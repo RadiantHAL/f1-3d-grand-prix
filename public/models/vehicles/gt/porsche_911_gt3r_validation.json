@@ -1,0 +1,58 @@
+{
+  "id": "porsche_911_gt3r",
+  "status": "PASS",
+  "gates": {
+    "dimensions": {
+      "status": "PASS",
+      "measured": {
+        "length": 4.7,
+        "width": 2.065,
+        "height": 1.34
+      },
+      "spec": {
+        "length": 4.62,
+        "width": 2.05,
+        "height": 1.26
+      }
+    },
+    "groundContact": {
+      "status": "PASS",
+      "minY_gltf": 0.0,
+      "tolerance_m": 0.01
+    },
+    "rigging": {
+      "status": "PASS",
+      "missingLod0": [],
+      "missingLod1": [],
+      "missingLod2": []
+    },
+    "materials": {
+      "status": "PASS",
+      "count": 15,
+      "brokenImages": []
+    },
+    "performance": {
+      "status": "PASS",
+      "lod0": {
+        "tris": 15336,
+        "sizeMb": 0.2628
+      },
+      "lod1": {
+        "tris": 14476,
+        "sizeMb": 0.2691
+      },
+      "lod2": {
+        "tris": 4732,
+        "sizeMb": 0.2128
+      },
+      "collision": {
+        "tris": 24
+      }
+    },
+    "threeJsCompatibility": {
+      "status": "PASS",
+      "negativeScales": [],
+      "metaExists": true
+    }
+  }
+}

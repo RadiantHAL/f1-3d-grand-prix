@@ -1,0 +1,58 @@
+{
+  "id": "peugeot_205_t16_e2",
+  "status": "PASS",
+  "gates": {
+    "dimensions": {
+      "status": "PASS",
+      "measured": {
+        "length": 3.935,
+        "width": 1.78,
+        "height": 1.435
+      },
+      "spec": {
+        "length": 3.825,
+        "width": 1.7,
+        "height": 1.35
+      }
+    },
+    "groundContact": {
+      "status": "PASS",
+      "minY_gltf": 0.0,
+      "tolerance_m": 0.01
+    },
+    "rigging": {
+      "status": "PASS",
+      "missingLod0": [],
+      "missingLod1": [],
+      "missingLod2": []
+    },
+    "materials": {
+      "status": "PASS",
+      "count": 17,
+      "brokenImages": []
+    },
+    "performance": {
+      "status": "PASS",
+      "lod0": {
+        "tris": 14608,
+        "sizeMb": 0.1466
+      },
+      "lod1": {
+        "tris": 13860,
+        "sizeMb": 0.1534
+      },
+      "lod2": {
+        "tris": 4759,
+        "sizeMb": 0.1011
+      },
+      "collision": {
+        "tris": 24
+      }
+    },
+    "threeJsCompatibility": {
+      "status": "PASS",
+      "negativeScales": [],
+      "metaExists": true
+    }
+  }
+}

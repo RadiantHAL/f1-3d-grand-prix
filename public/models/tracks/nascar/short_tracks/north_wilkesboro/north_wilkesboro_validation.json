@@ -1,0 +1,14 @@
+{
+  "id": "north_wilkesboro",
+  "category": "short_tracks",
+  "status": "PASS",
+  "checks": {
+    "hasRoadMesh": true,
+    "lengthOk": true,
+    "lengthErrorPct": 0.0,
+    "visualGlbMb": 0.0818,
+    "collisionGlbMb": 0.1896,
+    "bankingMaxDeg": 14.0,
+    "pitLaneConnected": true
+  }
+}

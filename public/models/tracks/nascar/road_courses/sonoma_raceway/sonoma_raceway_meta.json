@@ -1,0 +1,38 @@
+{
+  "id": "sonoma_raceway",
+  "name": "Sonoma Raceway",
+  "location": "Sonoma, CA",
+  "category": "road_courses",
+  "shape": "road",
+  "lengthMiles": 1.99,
+  "lengthMeters": 3202.6,
+  "measuredLengthMeters": 3202.6,
+  "lengthErrorPct": 0.0,
+  "turns": 12,
+  "widthMeters": 12.5,
+  "maxBankingDeg": 4.0,
+  "straightBankingDeg": 0.0,
+  "bankingLabel": "48 m hillside elevation",
+  "surface": "asphalt",
+  "elevationDeltaM": 32.0,
+  "defaultLaps": 110,
+  "nightCapable": false,
+  "pitLane": {
+    "connected": true,
+    "entry": true,
+    "exit": true,
+    "boxes": 40
+  },
+  "assets": {
+    "visual": "/models/tracks/nascar/road_courses/sonoma_raceway/sonoma_raceway.glb",
+    "collision": "/models/tracks/nascar/road_courses/sonoma_raceway/sonoma_raceway_collision.glb",
+    "meta": "/models/tracks/nascar/road_courses/sonoma_raceway/sonoma_raceway_meta.json",
+    "instances": "/models/tracks/nascar/road_courses/sonoma_raceway/sonoma_raceway_instances.json",
+    "validation": "/models/tracks/nascar/road_courses/sonoma_raceway/sonoma_raceway_validation.json"
+  },
+  "startPos": [
+    0.0,
+    0.0,
+    -0.0
+  ]
+}

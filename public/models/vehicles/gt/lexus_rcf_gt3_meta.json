@@ -1,0 +1,70 @@
+{
+  "id": "lexus_rcf_gt3",
+  "displayName": "RC F GT3",
+  "teamLabel": "Tahara GT Team",
+  "number": "14",
+  "category": "gt",
+  "year": 2025,
+  "coordinates": {
+    "forward": "+X",
+    "up": "+Y",
+    "left": "+Z",
+    "groundY": 0.0,
+    "units": "meters"
+  },
+  "dimensionsSpec": {
+    "length": 4.84,
+    "width": 2.03,
+    "height": 1.27,
+    "wheelbase": 2.73,
+    "frontTrack": 1.7,
+    "rearTrack": 1.69,
+    "wheelRadius": 0.348,
+    "frontTireWidth": 0.3,
+    "rearTireWidth": 0.325
+  },
+  "dimensionsMeasured": {
+    "length_m": 4.92,
+    "width_m": 2.0384,
+    "height_m": 1.35,
+    "ground_min_y_gltf": 0.0
+  },
+  "aeroConfig": {
+    "specClass": "GT3",
+    "layout": "front_engine",
+    "wingStyle": "upright",
+    "roofScoop": false,
+    "surfaceTire": "slick"
+  },
+  "performance": {
+    "topSpeedKmh": 291,
+    "downforceRating": 7.6,
+    "massKg": 1300
+  },
+  "assets": {
+    "lod0": "/models/vehicles/gt/lexus_rcf_gt3_lod0.glb",
+    "lod1": "/models/vehicles/gt/lexus_rcf_gt3_lod1.glb",
+    "lod2": "/models/vehicles/gt/lexus_rcf_gt3_lod2.glb",
+    "collision": "/models/vehicles/gt/lexus_rcf_gt3_collision.glb",
+    "meta": "/models/vehicles/gt/lexus_rcf_gt3_meta.json",
+    "validation": "/models/vehicles/gt/lexus_rcf_gt3_validation.json"
+  },
+  "stats": {
+    "lod0": {
+      "tris": 15256,
+      "sizeMb": 0.1519
+    },
+    "lod1": {
+      "tris": 14472,
+      "sizeMb": 0.1586
+    },
+    "lod2": {
+      "tris": 4742,
+      "sizeMb": 0.103
+    },
+    "collision": {
+      "tris": 24,
+      "sizeMb": 0.0014
+    }
+  }
+}

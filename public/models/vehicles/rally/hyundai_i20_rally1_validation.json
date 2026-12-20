@@ -1,0 +1,58 @@
+{
+  "id": "hyundai_i20_rally1",
+  "status": "PASS",
+  "gates": {
+    "dimensions": {
+      "status": "PASS",
+      "measured": {
+        "length": 4.33,
+        "width": 1.9,
+        "height": 1.504
+      },
+      "spec": {
+        "length": 4.22,
+        "width": 1.875,
+        "height": 1.42
+      }
+    },
+    "groundContact": {
+      "status": "PASS",
+      "minY_gltf": 0.0,
+      "tolerance_m": 0.01
+    },
+    "rigging": {
+      "status": "PASS",
+      "missingLod0": [],
+      "missingLod1": [],
+      "missingLod2": []
+    },
+    "materials": {
+      "status": "PASS",
+      "count": 17,
+      "brokenImages": []
+    },
+    "performance": {
+      "status": "PASS",
+      "lod0": {
+        "tris": 14608,
+        "sizeMb": 0.3102
+      },
+      "lod1": {
+        "tris": 13860,
+        "sizeMb": 0.3169
+      },
+      "lod2": {
+        "tris": 4761,
+        "sizeMb": 0.2646
+      },
+      "collision": {
+        "tris": 24
+      }
+    },
+    "threeJsCompatibility": {
+      "status": "PASS",
+      "negativeScales": [],
+      "metaExists": true
+    }
+  }
+}

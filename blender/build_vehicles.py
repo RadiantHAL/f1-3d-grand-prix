@@ -28,7 +28,14 @@ from vehicle_base import (
     ensure_collection,
 )
 from vehicle_body import build_f1_body
-from vehicle_config import all_phase1_ids, get_spec_by_id
+from vehicle_config import (
+    all_phase1_ids,
+    all_phase2_ids,
+    all_phase3_ids,
+    all_phase4_ids,
+    all_vehicle_ids,
+    get_spec_by_id,
+)
 from vehicle_damage import tag_damage_zones
 from vehicle_export import (
     export_collision_glb,
@@ -36,11 +43,13 @@ from vehicle_export import (
     update_manifest,
     write_vehicle_metadata,
 )
+from vehicle_gt import build_gt_vehicle
 from vehicle_interior import build_cockpit_and_driver
 from vehicle_lighting import build_vehicle_lighting
 from vehicle_livery import generate_livery_texture
 from vehicle_lod import apply_lod_decimation, build_collision_mesh, duplicate_hierarchy
 from vehicle_materials import create_vehicle_materials
+from vehicle_rally import build_rally_vehicle
 from vehicle_rigging import (
     bake_mesh_scales,
     build_corner_rigs,
@@ -67,12 +76,17 @@ def build_single_vehicle(car_id: str, out_root: str = DEFAULT_OUT_ROOT, skip_lod
     chassis_root["vehicle_id"] = spec.id
     chassis_root["category"] = spec.category
 
-    build_f1_body(spec, mats, chassis_root, col_lod0)
-    build_front_wing(spec, mats, chassis_root, col_lod0)
-    build_floor_and_diffuser(spec, mats, chassis_root, col_lod0)
-    build_rear_wing_and_drs(spec, mats, chassis_root, col_lod0)
-    build_cockpit_and_driver(spec, mats, chassis_root, col_lod0)
-    build_vehicle_lighting(spec, mats, chassis_root, col_lod0)
+    if spec.category in ("gt", "endurance"):
+        build_gt_vehicle(spec, mats, chassis_root, col_lod0)
+    elif spec.category == "rally":
+        build_rally_vehicle(spec, mats, chassis_root, col_lod0)
+    else:
+        build_f1_body(spec, mats, chassis_root, col_lod0)
+        build_front_wing(spec, mats, chassis_root, col_lod0)
+        build_floor_and_diffuser(spec, mats, chassis_root, col_lod0)
+        build_rear_wing_and_drs(spec, mats, chassis_root, col_lod0)
+        build_cockpit_and_driver(spec, mats, chassis_root, col_lod0)
+        build_vehicle_lighting(spec, mats, chassis_root, col_lod0)
     build_corner_rigs(spec, mats, chassis_root, col_lod0)
 
     tag_damage_zones(chassis_root)
@@ -119,6 +133,7 @@ def build_single_vehicle(car_id: str, out_root: str = DEFAULT_OUT_ROOT, skip_lod
             "teamLabel": spec.team_label,
             "number": spec.number,
             "category": spec.category,
+            "specClass": getattr(spec, "spec_class", "F1"),
             "year": spec.year,
             "primaryColor": "#{:02x}{:02x}{:02x}".format(
                 int(spec.primary_color[0] * 255),
@@ -172,8 +187,9 @@ def main() -> None:
 
     parser = argparse.ArgumentParser(description="Build 1:1 motorsport vehicles in Blender.")
     parser.add_argument("--car", help="Single vehicle id (e.g. mclaren_mcl39)")
-    parser.add_argument("--phase", type=int, help="Build entire phase (1 = all 10 2025 F1 cars)")
+    parser.add_argument("--phase", type=int, help="Build entire phase (1=F1, 2=GT, 3=Rally)")
     parser.add_argument("--all-f1", action="store_true", help="Build all 10 Phase 1 F1 cars")
+    parser.add_argument("--all", action="store_true", help="Build all 60 vehicles (F1 + GT + Rally)")
     parser.add_argument("--skip-lods", action="store_true", help="Only export LOD0 + collision")
     parser.add_argument("--output-dir", default=DEFAULT_OUT_ROOT, help="Output root directory")
     args = parser.parse_args(argv)
@@ -181,10 +197,18 @@ def main() -> None:
     targets = []
     if args.car:
         targets = [args.car]
+    elif args.all:
+        targets = all_vehicle_ids()
     elif args.phase == 1 or args.all_f1:
         targets = all_phase1_ids()
+    elif args.phase == 2:
+        targets = all_phase2_ids()
+    elif args.phase == 3:
+        targets = all_phase3_ids()
+    elif args.phase == 4:
+        targets = all_phase4_ids()
     else:
-        parser.error("Provide --car <id>, --phase 1, or --all-f1")
+        parser.error("Provide --car <id>, --phase 1|2|3|4, --all-f1, or --all")
 
     results = []
     for cid in targets:

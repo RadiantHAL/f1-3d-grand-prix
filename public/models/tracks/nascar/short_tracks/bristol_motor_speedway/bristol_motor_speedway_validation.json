@@ -1,0 +1,14 @@
+{
+  "id": "bristol_motor_speedway",
+  "category": "short_tracks",
+  "status": "PASS",
+  "checks": {
+    "hasRoadMesh": true,
+    "lengthOk": true,
+    "lengthErrorPct": 0.0,
+    "visualGlbMb": 0.0807,
+    "collisionGlbMb": 0.189,
+    "bankingMaxDeg": 28.0,
+    "pitLaneConnected": true
+  }
+}

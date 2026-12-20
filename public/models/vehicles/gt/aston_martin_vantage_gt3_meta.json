@@ -1,0 +1,70 @@
+{
+  "id": "aston_martin_vantage_gt3",
+  "displayName": "Vantage GT3",
+  "teamLabel": "Gaydon Racing",
+  "number": "97",
+  "category": "gt",
+  "year": 2025,
+  "coordinates": {
+    "forward": "+X",
+    "up": "+Y",
+    "left": "+Z",
+    "groundY": 0.0,
+    "units": "meters"
+  },
+  "dimensionsSpec": {
+    "length": 4.55,
+    "width": 2.05,
+    "height": 1.25,
+    "wheelbase": 2.694,
+    "frontTrack": 1.72,
+    "rearTrack": 1.7,
+    "wheelRadius": 0.345,
+    "frontTireWidth": 0.305,
+    "rearTireWidth": 0.33
+  },
+  "dimensionsMeasured": {
+    "length_m": 4.63,
+    "width_m": 2.0576,
+    "height_m": 1.33,
+    "ground_min_y_gltf": 0.0
+  },
+  "aeroConfig": {
+    "specClass": "GT3",
+    "layout": "front_engine",
+    "wingStyle": "swan_neck",
+    "roofScoop": false,
+    "surfaceTire": "slick"
+  },
+  "performance": {
+    "topSpeedKmh": 295,
+    "downforceRating": 7.9,
+    "massKg": 1265
+  },
+  "assets": {
+    "lod0": "/models/vehicles/gt/aston_martin_vantage_gt3_lod0.glb",
+    "lod1": "/models/vehicles/gt/aston_martin_vantage_gt3_lod1.glb",
+    "lod2": "/models/vehicles/gt/aston_martin_vantage_gt3_lod2.glb",
+    "collision": "/models/vehicles/gt/aston_martin_vantage_gt3_collision.glb",
+    "meta": "/models/vehicles/gt/aston_martin_vantage_gt3_meta.json",
+    "validation": "/models/vehicles/gt/aston_martin_vantage_gt3_validation.json"
+  },
+  "stats": {
+    "lod0": {
+      "tris": 15336,
+      "sizeMb": 0.276
+    },
+    "lod1": {
+      "tris": 14476,
+      "sizeMb": 0.2827
+    },
+    "lod2": {
+      "tris": 4744,
+      "sizeMb": 0.2256
+    },
+    "collision": {
+      "tris": 24,
+      "sizeMb": 0.0014
+    }
+  }
+}

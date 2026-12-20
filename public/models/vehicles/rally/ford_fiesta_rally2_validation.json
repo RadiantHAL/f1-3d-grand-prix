@@ -1,0 +1,58 @@
+{
+  "id": "ford_fiesta_rally2",
+  "status": "PASS",
+  "gates": {
+    "dimensions": {
+      "status": "PASS",
+      "measured": {
+        "length": 4.155,
+        "width": 1.86,
+        "height": 1.554
+      },
+      "spec": {
+        "length": 4.065,
+        "width": 1.82,
+        "height": 1.47
+      }
+    },
+    "groundContact": {
+      "status": "PASS",
+      "minY_gltf": 0.0,
+      "tolerance_m": 0.01
+    },
+    "rigging": {
+      "status": "PASS",
+      "missingLod0": [],
+      "missingLod1": [],
+      "missingLod2": []
+    },
+    "materials": {
+      "status": "PASS",
+      "count": 17,
+      "brokenImages": []
+    },
+    "performance": {
+      "status": "PASS",
+      "lod0": {
+        "tris": 14376,
+        "sizeMb": 0.1443
+      },
+      "lod1": {
+        "tris": 14376,
+        "sizeMb": 0.1462
+      },
+      "lod2": {
+        "tris": 4751,
+        "sizeMb": 0.1005
+      },
+      "collision": {
+        "tris": 24
+      }
+    },
+    "threeJsCompatibility": {
+      "status": "PASS",
+      "negativeScales": [],
+      "metaExists": true
+    }
+  }
+}

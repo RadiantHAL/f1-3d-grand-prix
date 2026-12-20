@@ -1,0 +1,38 @@
+{
+  "id": "indy_road_course",
+  "name": "Indianapolis Motor Speedway RC",
+  "location": "Speedway, IN",
+  "category": "road_courses",
+  "shape": "road",
+  "lengthMiles": 2.439,
+  "lengthMeters": 3925.2,
+  "measuredLengthMeters": 3925.2,
+  "lengthErrorPct": 0.0,
+  "turns": 14,
+  "widthMeters": 14.0,
+  "maxBankingDeg": 9.0,
+  "straightBankingDeg": 0.0,
+  "bankingLabel": "9\u00b0 banked T14 / flat infield",
+  "surface": "asphalt",
+  "elevationDeltaM": 2.5,
+  "defaultLaps": 82,
+  "nightCapable": false,
+  "pitLane": {
+    "connected": true,
+    "entry": true,
+    "exit": true,
+    "boxes": 40
+  },
+  "assets": {
+    "visual": "/models/tracks/nascar/road_courses/indy_road_course/indy_road_course.glb",
+    "collision": "/models/tracks/nascar/road_courses/indy_road_course/indy_road_course_collision.glb",
+    "meta": "/models/tracks/nascar/road_courses/indy_road_course/indy_road_course_meta.json",
+    "instances": "/models/tracks/nascar/road_courses/indy_road_course/indy_road_course_instances.json",
+    "validation": "/models/tracks/nascar/road_courses/indy_road_course/indy_road_course_validation.json"
+  },
+  "startPos": [
+    0.0,
+    0.0,
+    -0.0
+  ]
+}

@@ -1,0 +1,38 @@
+{
+  "id": "kansas_speedway",
+  "name": "Kansas Speedway",
+  "location": "Kansas City, KS",
+  "category": "intermediate",
+  "shape": "tri_oval",
+  "lengthMiles": 1.5,
+  "lengthMeters": 2414.0,
+  "measuredLengthMeters": 2414.0,
+  "lengthErrorPct": 0.0,
+  "turns": 4,
+  "widthMeters": 18.5,
+  "maxBankingDeg": 20.0,
+  "straightBankingDeg": 10.4,
+  "bankingLabel": "17\u201320\u00b0 progressive turns",
+  "surface": "asphalt",
+  "elevationDeltaM": 2.0,
+  "defaultLaps": 267,
+  "nightCapable": true,
+  "pitLane": {
+    "connected": true,
+    "entry": true,
+    "exit": true,
+    "boxes": 40
+  },
+  "assets": {
+    "visual": "/models/tracks/nascar/intermediate/kansas_speedway/kansas_speedway.glb",
+    "collision": "/models/tracks/nascar/intermediate/kansas_speedway/kansas_speedway_collision.glb",
+    "meta": "/models/tracks/nascar/intermediate/kansas_speedway/kansas_speedway_meta.json",
+    "instances": "/models/tracks/nascar/intermediate/kansas_speedway/kansas_speedway_instances.json",
+    "validation": "/models/tracks/nascar/intermediate/kansas_speedway/kansas_speedway_validation.json"
+  },
+  "startPos": [
+    0.0,
+    0.0,
+    -0.0
+  ]
+}

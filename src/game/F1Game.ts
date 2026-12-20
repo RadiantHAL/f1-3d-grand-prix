@@ -12,6 +12,30 @@ import {
   MaterialLibrary,
   SoundEngine,
 } from "../engine3d";
+import { TrackValidationSystem } from "../testing/TrackValidationSystem";
+import {
+  buildSuiteReport,
+  exportReportAsJson,
+  type SuiteReport,
+  type TrackTestResult,
+} from "../testing/TrackTestReporter";
+import {
+  clearPlayerSelectedVehicle,
+  setPlayerSelectedVehicle,
+} from "./BlenderAssets";
+import {
+  getNascarEnvironment,
+  NASCAR_TRACK_CATALOG,
+  type NascarCategory,
+  type NascarTrackEntry,
+  type NascarWeatherPreset,
+} from "./NascarTrackCatalog";
+import {
+  CUSTOM_PAINT_PRESETS,
+  CUSTOM_WHEEL_PRESETS,
+  getPhysicsProfile,
+  getSoundProfileForVehicleId,
+} from "./VehiclePhysicsProfiles";
 import {
   Car,
   type CarSetup,
@@ -3026,6 +3050,457 @@ export class F1Game implements Game3D {
       this.updateOverlays();
     });
 
+    // Track QA / Automated Validation Dashboard
+    const qaOverlay = document.getElementById("overlay-track-tests");
+    const qaValidator = new TrackValidationSystem();
+    let qaReport: SuiteReport | null = null;
+    const qaBadge = (ok: boolean) =>
+      `<span class="qa-pill ${ok ? "pass" : "fail"}">${ok ? "PASS" : "FAIL"}</span>`;
+    const renderQaReport = (report: SuiteReport) => {
+      qaReport = report;
+      const setTxt = (id: string, val: string) => {
+        const el = document.getElementById(id);
+        if (el) el.textContent = val;
+      };
+      setTxt("qa-sum-total", String(report.totalMaps));
+      setTxt("qa-sum-tested", String(report.testedMaps));
+      setTxt("qa-sum-pass", String(report.passedMaps));
+      setTxt("qa-sum-warn", String(report.warningMaps));
+      setTxt("qa-sum-fail", String(report.failedMaps));
+      setTxt("qa-sum-pct", `${report.validationPct}%`);
+      const badge = document.getElementById("qa-overall-badge");
+      if (badge) {
+        badge.textContent =
+          report.failedMaps > 0
+            ? `${report.failedMaps} FAILED`
+            : report.warningMaps > 0
+              ? `ALL VALID (${report.warningMaps} WARN)`
+              : "ALL PASS";
+        badge.className = `pill ${report.failedMaps > 0 ? "penalty" : report.warningMaps > 0 ? "slipstream" : "flag-green"}`;
+      }
+      const rows = document.getElementById("qa-rows");
+      if (rows) {
+        rows.innerHTML = report.results
+          .map(
+            (r) =>
+              `<tr>` +
+              `<td><strong>${r.trackName}</strong></td>` +
+              `<td>${qaBadge(r.geometry)}</td>` +
+              `<td>${qaBadge(r.vehicleGrounding)}</td>` +
+              `<td>${qaBadge(r.collisions)}</td>` +
+              `<td>${qaBadge(r.pitLane)}</td>` +
+              `<td>${qaBadge(r.environment)}</td>` +
+              `<td>${qaBadge(r.navigation)}</td>` +
+              `<td>${qaBadge(r.performance)}</td>` +
+              `<td><strong>${r.score}</strong></td>` +
+              `<td><span class="qa-pill ${r.status.toLowerCase()}">${r.status}</span></td>` +
+              `</tr>`
+          )
+          .join("");
+      }
+      const drawer = document.getElementById("qa-log-drawer");
+      if (drawer) {
+        const lines: string[] = [];
+        for (const r of report.results) {
+          if (r.errors.length === 0 && r.warnings.length === 0) continue;
+          lines.push(`• ${r.trackName} (${r.status} — score ${r.score})`);
+          for (const e of r.errors) lines.push(`   [ERROR] ${e}`);
+          for (const w of r.warnings) lines.push(`   [WARN]  ${w}`);
+        }
+        drawer.textContent = lines.length > 0 ? lines.join("\n") : "Zero errors and zero warnings across all tested tracks.";
+      }
+    };
+    const openQa = () => {
+      qaOverlay?.classList.remove("hidden");
+      if (!qaReport) renderQaReport(qaValidator.validateAllTracks());
+    };
+    document.getElementById("btn-open-track-qa")?.addEventListener("click", openQa);
+    document.getElementById("pause-btn-track-qa")?.addEventListener("click", openQa);
+    document.getElementById("qa-btn-close")?.addEventListener("click", () => {
+      qaOverlay?.classList.add("hidden");
+    });
+    document.getElementById("qa-btn-run-all")?.addEventListener("click", () => {
+      renderQaReport(qaValidator.validateAllTracks());
+    });
+    document.getElementById("qa-btn-run-current")?.addEventListener("click", () => {
+      const single = qaValidator.validateTrack(this.track.spec);
+      const merged: TrackTestResult[] = qaReport
+        ? qaReport.results.map((r) => (r.trackId === single.trackId ? single : r))
+        : [single];
+      if (qaReport && !merged.some((r) => r.trackId === single.trackId)) merged.push(single);
+      renderQaReport(buildSuiteReport(merged));
+    });
+    document.getElementById("qa-btn-retest-failed")?.addEventListener("click", () => {
+      if (!qaReport) {
+        renderQaReport(qaValidator.validateAllTracks());
+        return;
+      }
+      const next = qaReport.results.map((r) => {
+        if (r.status !== "FAIL") return r;
+        const spec = qaValidator.discoverAllTracks().find((s) => s.id === r.trackId);
+        return spec ? qaValidator.validateTrack(spec) : r;
+      });
+      renderQaReport(buildSuiteReport(next));
+    });
+    document.getElementById("qa-btn-toggle-logs")?.addEventListener("click", () => {
+      document.getElementById("qa-log-drawer")?.classList.toggle("hidden");
+    });
+    document.getElementById("qa-btn-export")?.addEventListener("click", () => {
+      const rep = qaReport ?? qaValidator.validateAllTracks();
+      const blob = new Blob([exportReportAsJson(rep)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `track-validation-report-${Date.now()}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+    });
+
+    // 11-Class Vehicle Showroom & Livery Customizer
+    type ManifestItem = {
+      id: string;
+      displayName: string;
+      teamLabel: string;
+      number: string;
+      category: string;
+      specClass?: string;
+      year: number;
+      primaryColor: string;
+      tris?: { lod0: number };
+    };
+    const srOverlay = document.getElementById("overlay-showroom");
+    const srTabsEl = document.getElementById("sr-class-tabs");
+    const srGridEl = document.getElementById("sr-grid");
+    const srPaintEl = document.getElementById("sr-paint-swatches");
+    const srWheelEl = document.getElementById("sr-wheel-swatches");
+    const srStatusEl = document.getElementById("sr-status");
+    const srNumInput = document.getElementById("sr-number-input") as HTMLInputElement | null;
+    const srClasses = ["All", "F1", "GT3", "GT4", "GT2", "GTE", "Endurance", "Rally1", "Rally2", "Rally3", "Rally4", "Historic"];
+    let srVehicles: ManifestItem[] = [];
+    let srFilter = "All";
+    let srSelected: ManifestItem | null = null;
+    let srPaintHex = "";
+    let srWheelHex = CUSTOM_WHEEL_PRESETS[0].hex;
+
+    const renderSrDetail = () => {
+      if (!srSelected) return;
+      const prof = getPhysicsProfile(srSelected.specClass, srSelected.category);
+      const snd = getSoundProfileForVehicleId(srSelected.id, srSelected.specClass);
+      const setTxt = (id: string, v: string) => {
+        const el = document.getElementById(id);
+        if (el) el.textContent = v;
+      };
+      setTxt("sr-spec-class", srSelected.specClass ?? srSelected.category.toUpperCase());
+      setTxt("sr-car-title", `${srSelected.displayName} (${srSelected.year})`);
+      setTxt("sr-team-sub", `${srSelected.teamLabel} • #${srSelected.number}`);
+      if (srNumInput && !srNumInput.value) srNumInput.value = srSelected.number;
+      const statsEl = document.getElementById("sr-stats");
+      if (statsEl) {
+        const rows = [
+          ["POWER", `${prof.horsepower} HP`],
+          ["TORQUE", `${prof.torqueNm} Nm`],
+          ["WEIGHT", `${prof.massKg} kg`],
+          ["DRIVETRAIN", prof.drivetrain],
+          ["TOP SPEED", `${prof.maxSpeedKmh} km/h`],
+          ["HANDLING", `${prof.handlingRating}/10`],
+          ["ABS / TC", `${prof.absEnabled ? "ON" : "OFF"} / ${prof.tcEnabled ? "ON" : "OFF"}`],
+          ["AUDIO", snd.replace(/_/g, " ").toUpperCase()],
+        ];
+        statsEl.innerHTML = rows
+          .map(([k, v]) => `<div class="sr-stat"><small>${k}</small><strong>${v}</strong></div>`)
+          .join("");
+      }
+    };
+
+    const renderSrGrid = () => {
+      if (!srGridEl) return;
+      const filtered =
+        srFilter === "All"
+          ? srVehicles
+          : srVehicles.filter((v) => (v.specClass ?? "F1") === srFilter);
+      const badge = document.getElementById("sr-count-badge");
+      if (badge) badge.textContent = `${filtered.length} VEHICLES`;
+      srGridEl.innerHTML = filtered
+        .map(
+          (v) =>
+            `<button type="button" class="sr-item${srSelected?.id === v.id ? " active" : ""}" data-sr-id="${v.id}" style="--swatch:${v.primaryColor}">` +
+            `<strong>${v.displayName}</strong>` +
+            `<small>${v.specClass ?? v.category.toUpperCase()} • ${v.teamLabel}</small>` +
+            `</button>`
+        )
+        .join("");
+      srGridEl.querySelectorAll<HTMLButtonElement>("[data-sr-id]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          srSelected = srVehicles.find((v) => v.id === btn.dataset.srId) ?? null;
+          if (srSelected && srNumInput) srNumInput.value = srSelected.number;
+          renderSrGrid();
+          renderSrDetail();
+        });
+      });
+    };
+
+    const renderSrSwatches = () => {
+      if (srPaintEl) {
+        srPaintEl.innerHTML = CUSTOM_PAINT_PRESETS.map(
+          (p) =>
+            `<button type="button" class="sr-swatch${srPaintHex === p.hex ? " active" : ""}" title="${p.name}" data-sr-paint="${p.hex}" style="background:${p.hex || "linear-gradient(135deg,#dc1e24 50%,#1e293b 50%)"}"></button>`
+        ).join("");
+        srPaintEl.querySelectorAll<HTMLButtonElement>("[data-sr-paint]").forEach((b) => {
+          b.addEventListener("click", () => {
+            srPaintHex = b.dataset.srPaint ?? "";
+            renderSrSwatches();
+          });
+        });
+      }
+      if (srWheelEl) {
+        srWheelEl.innerHTML = CUSTOM_WHEEL_PRESETS.map(
+          (w) =>
+            `<button type="button" class="sr-swatch${srWheelHex === w.hex ? " active" : ""}" title="${w.name}" data-sr-wheel="${w.hex}" style="background:${w.hex}"></button>`
+        ).join("");
+        srWheelEl.querySelectorAll<HTMLButtonElement>("[data-sr-wheel]").forEach((b) => {
+          b.addEventListener("click", () => {
+            srWheelHex = b.dataset.srWheel ?? CUSTOM_WHEEL_PRESETS[0].hex;
+            renderSrSwatches();
+          });
+        });
+      }
+    };
+
+    document.getElementById("btn-open-showroom")?.addEventListener("click", async () => {
+      srOverlay?.classList.remove("hidden");
+      if (srTabsEl && srTabsEl.children.length === 0) {
+        srTabsEl.innerHTML = srClasses
+          .map((cls) => `<button type="button" class="sr-tab${cls === srFilter ? " active" : ""}" data-sr-cls="${cls}">${cls === "Historic" ? "Classic Rally" : cls}</button>`)
+          .join("");
+        srTabsEl.querySelectorAll<HTMLButtonElement>("[data-sr-cls]").forEach((b) => {
+          b.addEventListener("click", () => {
+            srFilter = b.dataset.srCls ?? "All";
+            srTabsEl.querySelectorAll(".sr-tab").forEach((t) => t.classList.toggle("active", t === b));
+            renderSrGrid();
+          });
+        });
+      }
+      renderSrSwatches();
+      if (srVehicles.length === 0) {
+        try {
+          const res = await fetch("/models/vehicles/manifest.json");
+          const data = (await res.json()) as { vehicles: ManifestItem[] };
+          srVehicles = data.vehicles ?? [];
+          srSelected = srVehicles[0] ?? null;
+        } catch {
+          if (srStatusEl) srStatusEl.textContent = "Failed to load vehicle manifest.";
+        }
+      }
+      renderSrGrid();
+      renderSrDetail();
+    });
+
+    document.getElementById("sr-btn-close")?.addEventListener("click", () => {
+      srOverlay?.classList.add("hidden");
+    });
+    document.getElementById("sr-btn-reset")?.addEventListener("click", () => {
+      clearPlayerSelectedVehicle();
+      srPaintHex = "";
+      srWheelHex = CUSTOM_WHEEL_PRESETS[0].hex;
+      renderSrSwatches();
+      if (srStatusEl) srStatusEl.textContent = "Reset to factory team vehicle & livery.";
+    });
+    document.getElementById("sr-btn-select")?.addEventListener("click", async () => {
+      if (!srSelected) return;
+      if (srStatusEl) srStatusEl.textContent = `Loading ${srSelected.displayName}...`;
+      const ok = await setPlayerSelectedVehicle(
+        srSelected.id,
+        srSelected.category,
+        srPaintHex || undefined,
+        srWheelHex || undefined
+      );
+      if (ok) {
+        const snd = getSoundProfileForVehicleId(srSelected.id, srSelected.specClass);
+        this.sound.setEngineProfile(snd);
+        if (srSelected.category === "rally") this.vehicleClass = "rally";
+        else if (srSelected.category === "gt" || srSelected.category === "endurance") this.vehicleClass = "gt";
+        else this.vehicleClass = "f1";
+        if (srStatusEl) {
+          srStatusEl.textContent = `Selected ${srSelected.displayName} (${snd.replace(/_/g, " ")}) — start any session to drive it!`;
+        }
+      } else if (srStatusEl) {
+        srStatusEl.textContent = `Could not load GLB for ${srSelected.id}.`;
+      }
+    });
+
+    // Dedicated NASCAR Real-World Circuit Selector (36 circuits)
+    const nsOverlay = document.getElementById("overlay-nascar-tracks");
+    const nsTabsEl = document.getElementById("ns-cat-tabs");
+    const nsGridEl = document.getElementById("ns-grid");
+    const nsPreviewEl = document.getElementById("ns-preview-box");
+    const nsStatsEl = document.getElementById("ns-stats");
+    const nsWeatherRow = document.getElementById("ns-weather-row");
+    const nsLapsInput = document.getElementById("ns-laps-input") as HTMLInputElement | null;
+    const nsStatusEl = document.getElementById("ns-status");
+    const nsCategories: Array<{ key: "all" | NascarCategory; label: string }> = [
+      { key: "all", label: "All (36)" },
+      { key: "superspeedways", label: "Superspeedways (4)" },
+      { key: "intermediate", label: "Intermediate (10)" },
+      { key: "short_tracks", label: "Short Tracks (8)" },
+      { key: "road_courses", label: "Road Courses (10)" },
+      { key: "dirt_ovals", label: "Dirt Ovals (4)" },
+    ];
+    let nsFilter: "all" | NascarCategory = "all";
+    let nsSelected: NascarTrackEntry = NASCAR_TRACK_CATALOG[0];
+    let nsWeather: NascarWeatherPreset = "day";
+
+    const renderNsPreview = (entry: NascarTrackEntry) => {
+      if (!nsPreviewEl) return;
+      const pts = entry.spec.controlPoints;
+      if (!pts.length) {
+        nsPreviewEl.innerHTML = "";
+        return;
+      }
+      let minX = Infinity, maxX = -Infinity, minZ = Infinity, maxZ = -Infinity;
+      for (const [x, z] of pts) {
+        if (x < minX) minX = x;
+        if (x > maxX) maxX = x;
+        if (z < minZ) minZ = z;
+        if (z > maxZ) maxZ = z;
+      }
+      const w = 280;
+      const h = 148;
+      const pad = 18;
+      const spanX = Math.max(1, maxX - minX);
+      const spanZ = Math.max(1, maxZ - minZ);
+      const scale = Math.min((w - pad * 2) / spanX, (h - pad * 2) / spanZ);
+      const ox = (w - spanX * scale) * 0.5;
+      const oz = (h - spanZ * scale) * 0.5;
+      const mapPt = ([x, z]: [number, number]) => [ox + (x - minX) * scale, oz + (z - minZ) * scale] as const;
+      const poly = pts.map((p) => mapPt(p).map((v) => v.toFixed(1)).join(",")).join(" ");
+      const [sx, sy] = mapPt(pts[0]);
+      const stroke = entry.surface === "dirt" ? "#d97706" : entry.category === "road_courses" ? "#4ade80" : "#f8fafc";
+      nsPreviewEl.innerHTML =
+        `<svg viewBox="0 0 ${w} ${h}" role="img" aria-label="${entry.name} outline">` +
+        `<polygon points="${poly}" fill="none" stroke="rgba(148,163,184,0.22)" stroke-width="11" stroke-linejoin="round" />` +
+        `<polygon points="${poly}" fill="none" stroke="${stroke}" stroke-width="3.2" stroke-linejoin="round" />` +
+        `<circle cx="${sx.toFixed(1)}" cy="${sy.toFixed(1)}" r="4.8" fill="#ef4444" stroke="#fff" stroke-width="1.5" />` +
+        `</svg>`;
+    };
+
+    const renderNsDetail = () => {
+      const setTxt = (id: string, v: string) => {
+        const el = document.getElementById(id);
+        if (el) el.textContent = v;
+      };
+      setTxt("ns-cat-pill", nsSelected.category.replace(/_/g, " ").toUpperCase());
+      setTxt("ns-track-title", nsSelected.name);
+      setTxt("ns-track-location", `${nsSelected.location} • ${nsSelected.nightCapable ? "Lights Available" : "Daylight Venue"}`);
+      renderNsPreview(nsSelected);
+      if (nsLapsInput) nsLapsInput.value = String(nsSelected.defaultLaps);
+      if (nsStatsEl) {
+        const rows = [
+          ["LENGTH", `${nsSelected.lengthMiles.toFixed(2)} mi (${nsSelected.lengthMeters} m)`],
+          ["TURNS", `${nsSelected.turns}`],
+          ["BANKING", nsSelected.bankingLabel],
+          ["SURFACE", nsSelected.surface.toUpperCase()],
+          ["ELEVATION Δ", `${nsSelected.elevationDeltaM.toFixed(0)} m`],
+          ["DEFAULT LAPS", `${nsSelected.defaultLaps}`],
+        ];
+        nsStatsEl.innerHTML = rows
+          .map(([k, v]) => `<div class="sr-stat"><small>${k}</small><strong>${v}</strong></div>`)
+          .join("");
+      }
+      if (nsWeatherRow) {
+        nsWeatherRow.querySelectorAll<HTMLButtonElement>("[data-ns-weather]").forEach((btn) => {
+          btn.classList.toggle("active", btn.dataset.nsWeather === nsWeather);
+        });
+      }
+    };
+
+    const renderNsGrid = () => {
+      if (!nsGridEl) return;
+      const filtered =
+        nsFilter === "all"
+          ? NASCAR_TRACK_CATALOG
+          : NASCAR_TRACK_CATALOG.filter((t) => t.category === nsFilter);
+      const badge = document.getElementById("ns-count-badge");
+      if (badge) badge.textContent = `${filtered.length} CIRCUITS`;
+      nsGridEl.innerHTML = filtered
+        .map(
+          (t) =>
+            `<button type="button" class="sr-item${nsSelected.id === t.id ? " active" : ""}" data-ns-id="${t.id}" data-ns-cat="${t.category}">` +
+            `<strong>${t.name}</strong>` +
+            `<small>${t.location} • ${t.lengthMiles.toFixed(2)} mi • ${t.turns}T</small>` +
+            `</button>`
+        )
+        .join("");
+      nsGridEl.querySelectorAll<HTMLButtonElement>("[data-ns-id]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const found = NASCAR_TRACK_CATALOG.find((t) => t.id === btn.dataset.nsId);
+          if (found) {
+            nsSelected = found;
+            renderNsGrid();
+            renderNsDetail();
+          }
+        });
+      });
+    };
+
+    document.getElementById("btn-open-nascar")?.addEventListener("click", () => {
+      nsOverlay?.classList.remove("hidden");
+      if (nsTabsEl && nsTabsEl.children.length === 0) {
+        nsTabsEl.innerHTML = nsCategories
+          .map((c) => `<button type="button" class="sr-tab${c.key === nsFilter ? " active" : ""}" data-ns-filter="${c.key}">${c.label}</button>`)
+          .join("");
+        nsTabsEl.querySelectorAll<HTMLButtonElement>("[data-ns-filter]").forEach((b) => {
+          b.addEventListener("click", () => {
+            nsFilter = (b.dataset.nsFilter as "all" | NascarCategory) ?? "all";
+            nsTabsEl.querySelectorAll(".sr-tab").forEach((t) => t.classList.toggle("active", t === b));
+            renderNsGrid();
+          });
+        });
+      }
+      if (nsWeatherRow) {
+        nsWeatherRow.querySelectorAll<HTMLButtonElement>("[data-ns-weather]").forEach((b) => {
+          b.onclick = () => {
+            nsWeather = (b.dataset.nsWeather as NascarWeatherPreset) ?? "day";
+            nsWeatherRow.querySelectorAll(".sr-tab").forEach((t) => t.classList.toggle("active", t === b));
+          };
+        });
+      }
+      renderNsGrid();
+      renderNsDetail();
+    });
+
+    document.getElementById("ns-btn-close")?.addEventListener("click", () => {
+      nsOverlay?.classList.add("hidden");
+    });
+
+    document.getElementById("ns-btn-race")?.addEventListener("click", () => {
+      const lapsRaw = Number(nsLapsInput?.value ?? nsSelected.defaultLaps);
+      const laps = Math.max(1, Math.min(500, Math.round(Number.isFinite(lapsRaw) ? lapsRaw : nsSelected.defaultLaps)));
+      const spec: TrackSpec = {
+        ...nsSelected.spec,
+        laps,
+        environment: getNascarEnvironment(nsWeather),
+      };
+      this.weatherMode = nsWeather === "rain" ? "wet" : "dry";
+      this.weather = nsWeather === "rain" ? "wet" : "dry";
+      this.gameMode = "driver_only";
+      this.raceRules.customLaps = null;
+      this.gpLaps = laps;
+      this.enabledSessions = {
+        practice: false,
+        sprint_quali: false,
+        sprint_race: false,
+        quali: false,
+        quali_q1: false,
+        quali_q2: false,
+        quali_q3: false,
+        gp_race: true,
+      };
+      if (nsStatusEl) nsStatusEl.textContent = `Launching ${nsSelected.name} (${laps} laps, ${nsWeather})...`;
+      nsOverlay?.classList.add("hidden");
+      this.loadTrack(spec);
+      this.startWeekend();
+    });
+
     // Cheat code: UNLIMITEDMONEY (or HESOYAM / F1RICH)
     const cheatInput = document.getElementById("cheat-code-input") as HTMLInputElement | null;
     const cheatStatus = document.getElementById("cheat-status");
@@ -3069,6 +3544,54 @@ export class F1Game implements Game3D {
     if (mpDbUrlIn) mpDbUrlIn.value = this.mpBackend.cfg.supabaseUrl;
     if (mpDbKeyIn) mpDbKeyIn.value = this.mpBackend.cfg.supabaseAnonKey;
 
+    const mpVehicleBlock = document.getElementById("mp-vehicle-block");
+    const mpVehicleClassSel = document.getElementById("mp-vehicle-class") as HTMLSelectElement | null;
+    const mpVehicleSel = document.getElementById("mp-vehicle-select") as HTMLSelectElement | null;
+    type MpManifestVehicle = {
+      id: string;
+      displayName: string;
+      category: string;
+      specClass?: string;
+      teamLabel?: string;
+    };
+    let mpManifestVehicles: MpManifestVehicle[] = [];
+    const populateMpVehicles = () => {
+      if (!mpVehicleSel) return;
+      const prev = mpVehicleSel.value || "auto";
+      const cls = mpVehicleClassSel?.value ?? "All";
+      const filtered =
+        cls === "All"
+          ? mpManifestVehicles
+          : mpManifestVehicles.filter((v) => (v.specClass ?? "F1") === cls);
+      mpVehicleSel.innerHTML =
+        `<option value="auto">Current / Showroom Selection</option>` +
+        filtered
+          .map(
+            (v) =>
+              `<option value="${v.id}">${v.displayName} (${v.specClass ?? v.category.toUpperCase()})</option>`
+          )
+          .join("");
+      if (prev !== "auto" && filtered.some((v) => v.id === prev)) {
+        mpVehicleSel.value = prev;
+      } else {
+        mpVehicleSel.value = "auto";
+      }
+    };
+    const ensureMpVehiclesLoaded = async () => {
+      if (mpManifestVehicles.length > 0) {
+        populateMpVehicles();
+        return;
+      }
+      try {
+        const res = await fetch("/models/vehicles/manifest.json");
+        const data = (await res.json()) as { vehicles?: MpManifestVehicle[] };
+        mpManifestVehicles = data.vehicles ?? [];
+        populateMpVehicles();
+      } catch {
+        // Leave default "Current / Showroom Selection" option intact
+      }
+    };
+
     const refreshMpConfigUI = () => {
       document.querySelectorAll<HTMLElement>("[data-mp-mode]").forEach((btn) => {
         const active = btn.dataset.mpMode === this.mpMode;
@@ -3079,6 +3602,9 @@ export class F1Game implements Game3D {
       document.getElementById("mp-vis-public")?.classList.toggle("secondary", this.mpVisibility !== "public");
       document.getElementById("mp-vis-private")?.classList.toggle("active", this.mpVisibility === "private");
       document.getElementById("mp-vis-private")?.classList.toggle("secondary", this.mpVisibility !== "private");
+      if (mpVehicleBlock) {
+        mpVehicleBlock.classList.toggle("hidden", this.mpMode !== "gp_race");
+      }
       const teams = Math.max(1, Math.ceil(this.mpGridSize / 2));
       if (mpGridVal) {
         mpGridVal.textContent = `${this.mpGridSize} Drivers (${teams} Team${teams === 1 ? "" : "s"} • AI Backfill)`;
@@ -3089,7 +3615,7 @@ export class F1Game implements Game3D {
             ? "LOCKED: Co-op partner drives Seat 2 on your exact team. Remaining grid slots backfill with AI."
             : this.mpMode === "mario_kart"
               ? "Mario Kart Mode: All FIA flags disabled. Remaining slots backfill with AI."
-              : "Grand Prix Mode: Friends + AI backfill up to chosen grid size (2–22).";
+              : "Simple Racing Mode: Pick any F1, GT, Endurance, or Rally car (89 vehicles). Friends + AI backfill up to chosen grid size (2–22).";
       }
     };
 
@@ -3179,10 +3705,18 @@ export class F1Game implements Game3D {
       this.mpBackend.saveConfig(mpDbUrlIn?.value ?? "", mpDbKeyIn.value);
     });
 
+    mpVehicleClassSel?.addEventListener("change", () => {
+      populateMpVehicles();
+    });
+    document.getElementById("mp-btn-open-showroom")?.addEventListener("click", () => {
+      document.getElementById("btn-open-showroom")?.click();
+    });
+
     document.getElementById("btn-open-multiplayer")?.addEventListener("click", () => {
       this.multiplayerOpen = true;
       this.syncMultiplayerUI();
       refreshMpConfigUI();
+      void ensureMpVehiclesLoaded();
       void refreshPublicServers();
       this.updateOverlays();
     });
@@ -3263,7 +3797,7 @@ export class F1Game implements Game3D {
       refreshMpConfigUI();
       void refreshPublicServers();
     });
-    document.getElementById("mp-btn-start-race")?.addEventListener("click", () => {
+    document.getElementById("mp-btn-start-race")?.addEventListener("click", async () => {
       if (!this.mpUser) return;
       this.multiplayerOpen = false;
       this.activeGridCount = Math.max(2, Math.min(22, this.mpGridSize));
@@ -3284,7 +3818,27 @@ export class F1Game implements Game3D {
         };
         this.mpBackend.connectTransport(this.mpActiveRoom);
       }
-      this.vehicleClass = this.mpMode === "mario_kart" ? "rally" : "f1";
+      if (this.mpMode === "gp_race") {
+        const pickedId = mpVehicleSel?.value ?? "auto";
+        if (pickedId !== "auto") {
+          const v = mpManifestVehicles.find((item) => item.id === pickedId);
+          if (v) {
+            const ok = await setPlayerSelectedVehicle(v.id, v.category);
+            if (ok) {
+              const snd = getSoundProfileForVehicleId(v.id, v.specClass);
+              this.sound.setEngineProfile(snd);
+              if (v.category === "rally") this.vehicleClass = "rally";
+              else if (v.category === "gt" || v.category === "endurance") this.vehicleClass = "gt";
+              else this.vehicleClass = "f1";
+            }
+          }
+        }
+        // If "auto", preserve the player's current this.vehicleClass / Showroom choice
+      } else if (this.mpMode === "mario_kart") {
+        this.vehicleClass = "rally";
+      } else {
+        this.vehicleClass = "f1";
+      }
       this.raceRules.marioMode = this.mpMode === "mario_kart";
       this.raceRules.flagsEnabled = this.mpMode !== "mario_kart";
       this.rollWeatherIfRandom();
@@ -4247,15 +4801,17 @@ export class F1Game implements Game3D {
       }
     }
 
-    if (input.wasPressed("Digit1")) {
-      this.playerSetup.ersLevel = 1;
-      this.syncSetupUI();
-    } else if (input.wasPressed("Digit2")) {
-      this.playerSetup.ersLevel = 2;
-      this.syncSetupUI();
-    } else if (input.wasPressed("Digit3")) {
-      this.playerSetup.ersLevel = 3;
-      this.syncSetupUI();
+    if (this.vehicleClass === "f1") {
+      if (input.wasPressed("Digit1")) {
+        this.playerSetup.ersLevel = 1;
+        this.syncSetupUI();
+      } else if (input.wasPressed("Digit2")) {
+        this.playerSetup.ersLevel = 2;
+        this.syncSetupUI();
+      } else if (input.wasPressed("Digit3")) {
+        this.playerSetup.ersLevel = 3;
+        this.syncSetupUI();
+      }
     }
 
     const pitCar = this.cars[this.playerIdx];
@@ -5088,7 +5644,8 @@ export class F1Game implements Game3D {
         activePlayer.rpmRatio(),
         activePlayer.speed,
         this.phase.kind === "active" && !activePlayer.pitting,
-        activePlayer.boosting
+        activePlayer.boosting,
+        activePlayer.hasErs()
       );
       if (this.tireSquealTimer > 0) this.tireSquealTimer -= dt;
       if (
@@ -5883,6 +6440,7 @@ export class F1Game implements Game3D {
   private updateHud(): void {
     const p = this.cars[this.playerIdx];
     if (!p) return;
+    document.body.classList.toggle("no-ers-class", !p.hasErs());
     const meta = this.currentMeta();
     const order = meta.isTimed
       ? sortQualifyingStandings(this.cars)

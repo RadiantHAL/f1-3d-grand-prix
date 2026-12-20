@@ -1,0 +1,38 @@
+{
+  "id": "michigan_speedway",
+  "name": "Michigan International Speedway",
+  "location": "Brooklyn, MI",
+  "category": "intermediate",
+  "shape": "d_oval",
+  "lengthMiles": 2.0,
+  "lengthMeters": 3218.7,
+  "measuredLengthMeters": 3218.7,
+  "lengthErrorPct": 0.0,
+  "turns": 4,
+  "widthMeters": 22.0,
+  "maxBankingDeg": 18.0,
+  "straightBankingDeg": 12.0,
+  "bankingLabel": "18\u00b0 turns / 12\u00b0 front",
+  "surface": "asphalt",
+  "elevationDeltaM": 2.5,
+  "defaultLaps": 200,
+  "nightCapable": false,
+  "pitLane": {
+    "connected": true,
+    "entry": true,
+    "exit": true,
+    "boxes": 40
+  },
+  "assets": {
+    "visual": "/models/tracks/nascar/intermediate/michigan_speedway/michigan_speedway.glb",
+    "collision": "/models/tracks/nascar/intermediate/michigan_speedway/michigan_speedway_collision.glb",
+    "meta": "/models/tracks/nascar/intermediate/michigan_speedway/michigan_speedway_meta.json",
+    "instances": "/models/tracks/nascar/intermediate/michigan_speedway/michigan_speedway_instances.json",
+    "validation": "/models/tracks/nascar/intermediate/michigan_speedway/michigan_speedway_validation.json"
+  },
+  "startPos": [
+    0.0,
+    0.0,
+    -0.0
+  ]
+}

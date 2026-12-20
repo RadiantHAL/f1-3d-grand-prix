@@ -1,0 +1,14 @@
+{
+  "id": "knoxville_raceway",
+  "category": "dirt_ovals",
+  "status": "PASS",
+  "checks": {
+    "hasRoadMesh": true,
+    "lengthOk": true,
+    "lengthErrorPct": 0.0,
+    "visualGlbMb": 0.0807,
+    "collisionGlbMb": 0.1874,
+    "bankingMaxDeg": 12.0,
+    "pitLaneConnected": true
+  }
+}

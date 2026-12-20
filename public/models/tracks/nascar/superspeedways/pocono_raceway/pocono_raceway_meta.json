@@ -1,0 +1,38 @@
+{
+  "id": "pocono_raceway",
+  "name": "Pocono Raceway",
+  "location": "Long Pond, PA",
+  "category": "superspeedways",
+  "shape": "triangle",
+  "lengthMiles": 2.5,
+  "lengthMeters": 4023.4,
+  "measuredLengthMeters": 4023.4,
+  "lengthErrorPct": 0.0,
+  "turns": 3,
+  "widthMeters": 21.0,
+  "maxBankingDeg": 14.0,
+  "straightBankingDeg": 0.0,
+  "bankingLabel": "14\u00b0 T1 / 8\u00b0 T2 / 6\u00b0 T3",
+  "surface": "asphalt",
+  "elevationDeltaM": 4.5,
+  "defaultLaps": 160,
+  "nightCapable": false,
+  "pitLane": {
+    "connected": true,
+    "entry": true,
+    "exit": true,
+    "boxes": 40
+  },
+  "assets": {
+    "visual": "/models/tracks/nascar/superspeedways/pocono_raceway/pocono_raceway.glb",
+    "collision": "/models/tracks/nascar/superspeedways/pocono_raceway/pocono_raceway_collision.glb",
+    "meta": "/models/tracks/nascar/superspeedways/pocono_raceway/pocono_raceway_meta.json",
+    "instances": "/models/tracks/nascar/superspeedways/pocono_raceway/pocono_raceway_instances.json",
+    "validation": "/models/tracks/nascar/superspeedways/pocono_raceway/pocono_raceway_validation.json"
+  },
+  "startPos": [
+    0.0,
+    0.0,
+    -0.0
+  ]
+}

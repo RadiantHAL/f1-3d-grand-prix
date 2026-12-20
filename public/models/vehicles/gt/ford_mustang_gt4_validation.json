@@ -1,0 +1,58 @@
+{
+  "id": "ford_mustang_gt4",
+  "status": "PASS",
+  "gates": {
+    "dimensions": {
+      "status": "PASS",
+      "measured": {
+        "length": 4.89,
+        "width": 1.933,
+        "height": 1.353
+      },
+      "spec": {
+        "length": 4.81,
+        "width": 1.92,
+        "height": 1.345
+      }
+    },
+    "groundContact": {
+      "status": "PASS",
+      "minY_gltf": 0.0,
+      "tolerance_m": 0.01
+    },
+    "rigging": {
+      "status": "PASS",
+      "missingLod0": [],
+      "missingLod1": [],
+      "missingLod2": []
+    },
+    "materials": {
+      "status": "PASS",
+      "count": 15,
+      "brokenImages": []
+    },
+    "performance": {
+      "status": "PASS",
+      "lod0": {
+        "tris": 15232,
+        "sizeMb": 0.3183
+      },
+      "lod1": {
+        "tris": 14450,
+        "sizeMb": 0.3251
+      },
+      "lod2": {
+        "tris": 4733,
+        "sizeMb": 0.2684
+      },
+      "collision": {
+        "tris": 24
+      }
+    },
+    "threeJsCompatibility": {
+      "status": "PASS",
+      "negativeScales": [],
+      "metaExists": true
+    }
+  }
+}

@@ -1,0 +1,71 @@
+{
+  "id": "bmw_m_hybrid_v8",
+  "displayName": "M Hybrid V8 LMDh",
+  "teamLabel": "Munich Prototype",
+  "number": "20",
+  "category": "endurance",
+  "specClass": "Endurance",
+  "year": 2025,
+  "coordinates": {
+    "forward": "+X",
+    "up": "+Y",
+    "left": "+Z",
+    "groundY": 0.0,
+    "units": "meters"
+  },
+  "dimensionsSpec": {
+    "length": 5.1,
+    "width": 2.0,
+    "height": 1.06,
+    "wheelbase": 3.148,
+    "frontTrack": 1.68,
+    "rearTrack": 1.66,
+    "wheelRadius": 0.355,
+    "frontTireWidth": 0.31,
+    "rearTireWidth": 0.34
+  },
+  "dimensionsMeasured": {
+    "length_m": 5.18,
+    "width_m": 2.0096,
+    "height_m": 1.14,
+    "ground_min_y_gltf": 0.0
+  },
+  "aeroConfig": {
+    "specClass": "Endurance",
+    "layout": "prototype_lmdh",
+    "wingStyle": "swan_neck",
+    "roofScoop": true,
+    "surfaceTire": "slick"
+  },
+  "performance": {
+    "topSpeedKmh": 334,
+    "downforceRating": 9.1,
+    "massKg": 1030
+  },
+  "assets": {
+    "lod0": "/models/vehicles/endurance/bmw_m_hybrid_v8_lod0.glb",
+    "lod1": "/models/vehicles/endurance/bmw_m_hybrid_v8_lod1.glb",
+    "lod2": "/models/vehicles/endurance/bmw_m_hybrid_v8_lod2.glb",
+    "collision": "/models/vehicles/endurance/bmw_m_hybrid_v8_collision.glb",
+    "meta": "/models/vehicles/endurance/bmw_m_hybrid_v8_meta.json",
+    "validation": "/models/vehicles/endurance/bmw_m_hybrid_v8_validation.json"
+  },
+  "stats": {
+    "lod0": {
+      "tris": 15360,
+      "sizeMb": 0.1484
+    },
+    "lod1": {
+      "tris": 14480,
+      "sizeMb": 0.1548
+    },
+    "lod2": {
+      "tris": 4750,
+      "sizeMb": 0.0982
+    },
+    "collision": {
+      "tris": 24,
+      "sizeMb": 0.0014
+    }
+  }
+}

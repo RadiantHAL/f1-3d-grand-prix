@@ -1,0 +1,14 @@
+{
+  "id": "road_america",
+  "category": "road_courses",
+  "status": "PASS",
+  "checks": {
+    "hasRoadMesh": true,
+    "lengthOk": true,
+    "lengthErrorPct": 0.0,
+    "visualGlbMb": 0.0796,
+    "collisionGlbMb": 0.1821,
+    "bankingMaxDeg": 4.0,
+    "pitLaneConnected": true
+  }
+}

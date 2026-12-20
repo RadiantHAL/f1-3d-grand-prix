@@ -1,0 +1,58 @@
+{
+  "id": "audi_quattro_s1",
+  "status": "PASS",
+  "gates": {
+    "dimensions": {
+      "status": "PASS",
+      "measured": {
+        "length": 4.29,
+        "width": 1.857,
+        "height": 1.348
+      },
+      "spec": {
+        "length": 4.24,
+        "width": 1.86,
+        "height": 1.34
+      }
+    },
+    "groundContact": {
+      "status": "PASS",
+      "minY_gltf": 0.0,
+      "tolerance_m": 0.01
+    },
+    "rigging": {
+      "status": "PASS",
+      "missingLod0": [],
+      "missingLod1": [],
+      "missingLod2": []
+    },
+    "materials": {
+      "status": "PASS",
+      "count": 17,
+      "brokenImages": []
+    },
+    "performance": {
+      "status": "PASS",
+      "lod0": {
+        "tris": 14596,
+        "sizeMb": 0.2626
+      },
+      "lod1": {
+        "tris": 13848,
+        "sizeMb": 0.2688
+      },
+      "lod2": {
+        "tris": 4765,
+        "sizeMb": 0.2165
+      },
+      "collision": {
+        "tris": 24
+      }
+    },
+    "threeJsCompatibility": {
+      "status": "PASS",
+      "negativeScales": [],
+      "metaExists": true
+    }
+  }
+}

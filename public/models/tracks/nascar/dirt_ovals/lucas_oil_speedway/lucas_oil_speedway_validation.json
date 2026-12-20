@@ -1,0 +1,14 @@
+{
+  "id": "lucas_oil_speedway",
+  "category": "dirt_ovals",
+  "status": "PASS",
+  "checks": {
+    "hasRoadMesh": true,
+    "lengthOk": true,
+    "lengthErrorPct": 0.0,
+    "visualGlbMb": 0.0821,
+    "collisionGlbMb": 0.1886,
+    "bankingMaxDeg": 15.0,
+    "pitLaneConnected": true
+  }
+}

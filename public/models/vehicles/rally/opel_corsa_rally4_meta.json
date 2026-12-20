@@ -1,0 +1,70 @@
+{
+  "id": "opel_corsa_rally4",
+  "displayName": "Corsa Rally4",
+  "teamLabel": "Russelsheim Cup",
+  "number": "43",
+  "category": "rally",
+  "year": 2025,
+  "coordinates": {
+    "forward": "+X",
+    "up": "+Y",
+    "left": "+Z",
+    "groundY": 0.0,
+    "units": "meters"
+  },
+  "dimensionsSpec": {
+    "length": 4.06,
+    "width": 1.765,
+    "height": 1.43,
+    "wheelbase": 2.538,
+    "frontTrack": 1.53,
+    "rearTrack": 1.53,
+    "wheelRadius": 0.31,
+    "frontTireWidth": 0.205,
+    "rearTireWidth": 0.205
+  },
+  "dimensionsMeasured": {
+    "length_m": 4.1,
+    "width_m": 1.81,
+    "height_m": 1.441,
+    "ground_min_y_gltf": 0.0
+  },
+  "aeroConfig": {
+    "specClass": "Rally4",
+    "layout": "hatchback_modern",
+    "wingStyle": "wedge_lip",
+    "roofScoop": false,
+    "surfaceTire": "tarmac"
+  },
+  "performance": {
+    "topSpeedKmh": 179,
+    "downforceRating": 3.8,
+    "massKg": 1080
+  },
+  "assets": {
+    "lod0": "/models/vehicles/rally/opel_corsa_rally4_lod0.glb",
+    "lod1": "/models/vehicles/rally/opel_corsa_rally4_lod1.glb",
+    "lod2": "/models/vehicles/rally/opel_corsa_rally4_lod2.glb",
+    "collision": "/models/vehicles/rally/opel_corsa_rally4_collision.glb",
+    "meta": "/models/vehicles/rally/opel_corsa_rally4_meta.json",
+    "validation": "/models/vehicles/rally/opel_corsa_rally4_validation.json"
+  },
+  "stats": {
+    "lod0": {
+      "tris": 14056,
+      "sizeMb": 0.3084
+    },
+    "lod1": {
+      "tris": 14056,
+      "sizeMb": 0.3103
+    },
+    "lod2": {
+      "tris": 4760,
+      "sizeMb": 0.266
+    },
+    "collision": {
+      "tris": 24,
+      "sizeMb": 0.0014
+    }
+  }
+}

@@ -1,0 +1,70 @@
+{
+  "id": "mitsubishi_lancer_evo9",
+  "displayName": "Lancer Evo IX",
+  "teamLabel": "Tokyo Ralliart",
+  "number": "9",
+  "category": "rally",
+  "year": 2006,
+  "coordinates": {
+    "forward": "+X",
+    "up": "+Y",
+    "left": "+Z",
+    "groundY": 0.0,
+    "units": "meters"
+  },
+  "dimensionsSpec": {
+    "length": 4.49,
+    "width": 1.77,
+    "height": 1.45,
+    "wheelbase": 2.625,
+    "frontTrack": 1.53,
+    "rearTrack": 1.53,
+    "wheelRadius": 0.322,
+    "frontTireWidth": 0.225,
+    "rearTireWidth": 0.225
+  },
+  "dimensionsMeasured": {
+    "length_m": 4.54,
+    "width_m": 1.81,
+    "height_m": 1.458,
+    "ground_min_y_gltf": 0.0
+  },
+  "aeroConfig": {
+    "specClass": "Historic",
+    "layout": "sedan_box",
+    "wingStyle": "wrc_box",
+    "roofScoop": false,
+    "surfaceTire": "tarmac"
+  },
+  "performance": {
+    "topSpeedKmh": 215,
+    "downforceRating": 5.2,
+    "massKg": 1300
+  },
+  "assets": {
+    "lod0": "/models/vehicles/rally/mitsubishi_lancer_evo9_lod0.glb",
+    "lod1": "/models/vehicles/rally/mitsubishi_lancer_evo9_lod1.glb",
+    "lod2": "/models/vehicles/rally/mitsubishi_lancer_evo9_lod2.glb",
+    "collision": "/models/vehicles/rally/mitsubishi_lancer_evo9_collision.glb",
+    "meta": "/models/vehicles/rally/mitsubishi_lancer_evo9_meta.json",
+    "validation": "/models/vehicles/rally/mitsubishi_lancer_evo9_validation.json"
+  },
+  "stats": {
+    "lod0": {
+      "tris": 14756,
+      "sizeMb": 0.2394
+    },
+    "lod1": {
+      "tris": 14000,
+      "sizeMb": 0.2466
+    },
+    "lod2": {
+      "tris": 4768,
+      "sizeMb": 0.1918
+    },
+    "collision": {
+      "tris": 24,
+      "sizeMb": 0.0014
+    }
+  }
+}

@@ -1,0 +1,38 @@
+{
+  "id": "atlanta_speedway",
+  "name": "Atlanta Motor Speedway",
+  "location": "Hampton, GA",
+  "category": "intermediate",
+  "shape": "quad_oval",
+  "lengthMiles": 1.54,
+  "lengthMeters": 2478.4,
+  "measuredLengthMeters": 2478.4,
+  "lengthErrorPct": 0.0,
+  "turns": 4,
+  "widthMeters": 16.5,
+  "maxBankingDeg": 28.0,
+  "straightBankingDeg": 5.0,
+  "bankingLabel": "28\u00b0 turns / 5\u00b0 quad-oval",
+  "surface": "asphalt",
+  "elevationDeltaM": 2.0,
+  "defaultLaps": 260,
+  "nightCapable": true,
+  "pitLane": {
+    "connected": true,
+    "entry": true,
+    "exit": true,
+    "boxes": 40
+  },
+  "assets": {
+    "visual": "/models/tracks/nascar/intermediate/atlanta_speedway/atlanta_speedway.glb",
+    "collision": "/models/tracks/nascar/intermediate/atlanta_speedway/atlanta_speedway_collision.glb",
+    "meta": "/models/tracks/nascar/intermediate/atlanta_speedway/atlanta_speedway_meta.json",
+    "instances": "/models/tracks/nascar/intermediate/atlanta_speedway/atlanta_speedway_instances.json",
+    "validation": "/models/tracks/nascar/intermediate/atlanta_speedway/atlanta_speedway_validation.json"
+  },
+  "startPos": [
+    0.0,
+    0.0,
+    -0.0
+  ]
+}

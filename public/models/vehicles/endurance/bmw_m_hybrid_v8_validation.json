@@ -1,0 +1,58 @@
+{
+  "id": "bmw_m_hybrid_v8",
+  "status": "PASS",
+  "gates": {
+    "dimensions": {
+      "status": "PASS",
+      "measured": {
+        "length": 5.18,
+        "width": 2.01,
+        "height": 1.14
+      },
+      "spec": {
+        "length": 5.1,
+        "width": 2.0,
+        "height": 1.06
+      }
+    },
+    "groundContact": {
+      "status": "PASS",
+      "minY_gltf": 0.0,
+      "tolerance_m": 0.01
+    },
+    "rigging": {
+      "status": "PASS",
+      "missingLod0": [],
+      "missingLod1": [],
+      "missingLod2": []
+    },
+    "materials": {
+      "status": "PASS",
+      "count": 15,
+      "brokenImages": []
+    },
+    "performance": {
+      "status": "PASS",
+      "lod0": {
+        "tris": 15360,
+        "sizeMb": 0.1484
+      },
+      "lod1": {
+        "tris": 14480,
+        "sizeMb": 0.1548
+      },
+      "lod2": {
+        "tris": 4738,
+        "sizeMb": 0.0982
+      },
+      "collision": {
+        "tris": 24
+      }
+    },
+    "threeJsCompatibility": {
+      "status": "PASS",
+      "negativeScales": [],
+      "metaExists": true
+    }
+  }
+}

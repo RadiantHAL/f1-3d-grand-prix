@@ -1,0 +1,38 @@
+{
+  "id": "martinsville_speedway",
+  "name": "Martinsville Speedway",
+  "location": "Ridgeway, VA",
+  "category": "short_tracks",
+  "shape": "paperclip",
+  "lengthMiles": 0.526,
+  "lengthMeters": 846.5,
+  "measuredLengthMeters": 846.5,
+  "lengthErrorPct": 0.0,
+  "turns": 4,
+  "widthMeters": 16.8,
+  "maxBankingDeg": 12.0,
+  "straightBankingDeg": 0.0,
+  "bankingLabel": "12\u00b0 paperclip turns",
+  "surface": "concrete",
+  "elevationDeltaM": 0.8,
+  "defaultLaps": 500,
+  "nightCapable": true,
+  "pitLane": {
+    "connected": true,
+    "entry": true,
+    "exit": true,
+    "boxes": 40
+  },
+  "assets": {
+    "visual": "/models/tracks/nascar/short_tracks/martinsville_speedway/martinsville_speedway.glb",
+    "collision": "/models/tracks/nascar/short_tracks/martinsville_speedway/martinsville_speedway_collision.glb",
+    "meta": "/models/tracks/nascar/short_tracks/martinsville_speedway/martinsville_speedway_meta.json",
+    "instances": "/models/tracks/nascar/short_tracks/martinsville_speedway/martinsville_speedway_instances.json",
+    "validation": "/models/tracks/nascar/short_tracks/martinsville_speedway/martinsville_speedway_validation.json"
+  },
+  "startPos": [
+    0.0,
+    0.0,
+    -0.0
+  ]
+}

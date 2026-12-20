@@ -1,0 +1,14 @@
+{
+  "id": "charlotte_oval",
+  "category": "intermediate",
+  "status": "PASS",
+  "checks": {
+    "hasRoadMesh": true,
+    "lengthOk": true,
+    "lengthErrorPct": 0.0,
+    "visualGlbMb": 0.0802,
+    "collisionGlbMb": 0.1819,
+    "bankingMaxDeg": 24.0,
+    "pitLaneConnected": true
+  }
+}

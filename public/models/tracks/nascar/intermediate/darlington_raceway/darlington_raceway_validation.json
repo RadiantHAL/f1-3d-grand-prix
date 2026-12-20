@@ -1,0 +1,14 @@
+{
+  "id": "darlington_raceway",
+  "category": "intermediate",
+  "status": "PASS",
+  "checks": {
+    "hasRoadMesh": true,
+    "lengthOk": true,
+    "lengthErrorPct": 0.0,
+    "visualGlbMb": 0.081,
+    "collisionGlbMb": 0.1797,
+    "bankingMaxDeg": 25.0,
+    "pitLaneConnected": true
+  }
+}

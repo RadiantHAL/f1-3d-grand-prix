@@ -1,0 +1,14 @@
+{
+  "id": "indianapolis_oval",
+  "category": "superspeedways",
+  "status": "PASS",
+  "checks": {
+    "hasRoadMesh": true,
+    "lengthOk": true,
+    "lengthErrorPct": 0.0,
+    "visualGlbMb": 0.0728,
+    "collisionGlbMb": 0.1673,
+    "bankingMaxDeg": 9.2,
+    "pitLaneConnected": true
+  }
+}

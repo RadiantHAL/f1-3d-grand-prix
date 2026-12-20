@@ -1,0 +1,38 @@
+{
+  "id": "wwt_raceway_gateway",
+  "name": "World Wide Technology Raceway",
+  "location": "Madison, IL",
+  "category": "short_tracks",
+  "shape": "egg_oval",
+  "lengthMiles": 1.25,
+  "lengthMeters": 2011.7,
+  "measuredLengthMeters": 2011.7,
+  "lengthErrorPct": 0.0,
+  "turns": 4,
+  "widthMeters": 18.0,
+  "maxBankingDeg": 11.0,
+  "straightBankingDeg": 0.0,
+  "bankingLabel": "11\u00b0 T1-2 / 9\u00b0 T3-4",
+  "surface": "asphalt",
+  "elevationDeltaM": 1.2,
+  "defaultLaps": 240,
+  "nightCapable": true,
+  "pitLane": {
+    "connected": true,
+    "entry": true,
+    "exit": true,
+    "boxes": 40
+  },
+  "assets": {
+    "visual": "/models/tracks/nascar/short_tracks/wwt_raceway_gateway/wwt_raceway_gateway.glb",
+    "collision": "/models/tracks/nascar/short_tracks/wwt_raceway_gateway/wwt_raceway_gateway_collision.glb",
+    "meta": "/models/tracks/nascar/short_tracks/wwt_raceway_gateway/wwt_raceway_gateway_meta.json",
+    "instances": "/models/tracks/nascar/short_tracks/wwt_raceway_gateway/wwt_raceway_gateway_instances.json",
+    "validation": "/models/tracks/nascar/short_tracks/wwt_raceway_gateway/wwt_raceway_gateway_validation.json"
+  },
+  "startPos": [
+    0.0,
+    0.0,
+    -0.0
+  ]
+}

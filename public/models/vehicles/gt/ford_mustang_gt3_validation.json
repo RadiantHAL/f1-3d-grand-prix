@@ -1,0 +1,58 @@
+{
+  "id": "ford_mustang_gt3",
+  "status": "PASS",
+  "gates": {
+    "dimensions": {
+      "status": "PASS",
+      "measured": {
+        "length": 4.94,
+        "width": 2.058,
+        "height": 1.4
+      },
+      "spec": {
+        "length": 4.86,
+        "width": 2.05,
+        "height": 1.32
+      }
+    },
+    "groundContact": {
+      "status": "PASS",
+      "minY_gltf": 0.0,
+      "tolerance_m": 0.01
+    },
+    "rigging": {
+      "status": "PASS",
+      "missingLod0": [],
+      "missingLod1": [],
+      "missingLod2": []
+    },
+    "materials": {
+      "status": "PASS",
+      "count": 15,
+      "brokenImages": []
+    },
+    "performance": {
+      "status": "PASS",
+      "lod0": {
+        "tris": 15280,
+        "sizeMb": 0.3127
+      },
+      "lod1": {
+        "tris": 14466,
+        "sizeMb": 0.3199
+      },
+      "lod2": {
+        "tris": 4734,
+        "sizeMb": 0.263
+      },
+      "collision": {
+        "tris": 24
+      }
+    },
+    "threeJsCompatibility": {
+      "status": "PASS",
+      "negativeScales": [],
+      "metaExists": true
+    }
+  }
+}

@@ -1,0 +1,14 @@
+{
+  "id": "atlanta_speedway",
+  "category": "intermediate",
+  "status": "PASS",
+  "checks": {
+    "hasRoadMesh": true,
+    "lengthOk": true,
+    "lengthErrorPct": 0.0,
+    "visualGlbMb": 0.08,
+    "collisionGlbMb": 0.1815,
+    "bankingMaxDeg": 28.0,
+    "pitLaneConnected": true
+  }
+}

@@ -1,0 +1,58 @@
+{
+  "id": "subaru_impreza_22b",
+  "status": "PASS",
+  "gates": {
+    "dimensions": {
+      "status": "PASS",
+      "measured": {
+        "length": 4.415,
+        "width": 1.8,
+        "height": 1.475
+      },
+      "spec": {
+        "length": 4.365,
+        "width": 1.77,
+        "height": 1.39
+      }
+    },
+    "groundContact": {
+      "status": "PASS",
+      "minY_gltf": 0.0,
+      "tolerance_m": 0.01
+    },
+    "rigging": {
+      "status": "PASS",
+      "missingLod0": [],
+      "missingLod1": [],
+      "missingLod2": []
+    },
+    "materials": {
+      "status": "PASS",
+      "count": 17,
+      "brokenImages": []
+    },
+    "performance": {
+      "status": "PASS",
+      "lod0": {
+        "tris": 14768,
+        "sizeMb": 0.1496
+      },
+      "lod1": {
+        "tris": 14012,
+        "sizeMb": 0.1562
+      },
+      "lod2": {
+        "tris": 4768,
+        "sizeMb": 0.1027
+      },
+      "collision": {
+        "tris": 24
+      }
+    },
+    "threeJsCompatibility": {
+      "status": "PASS",
+      "negativeScales": [],
+      "metaExists": true
+    }
+  }
+}

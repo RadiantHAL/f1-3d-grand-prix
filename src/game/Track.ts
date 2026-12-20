@@ -190,6 +190,20 @@ export class Track {
       });
     }
 
+    // Gentle wrap-around elevation smoothing so steep crests (e.g. Eau Rouge) never break wheel contact
+    for (let pass = 0; pass < 16; pass++) {
+      const nextY = new Array<number>(n);
+      for (let i = 0; i < n; i++) {
+        const yPrev = this.points[(i + n - 1) % n].y;
+        const yCurr = this.points[i].y;
+        const yNext = this.points[(i + 1) % n].y;
+        nextY[i] = yCurr * 0.5 + (yPrev + yNext) * 0.25;
+      }
+      for (let i = 0; i < n; i++) {
+        this.points[i].y = nextY[i];
+      }
+    }
+
     // Compute longitudinal slope (dy / ds) for realistic uphill/downhill car pitch & gravity
     for (let i = 0; i < this.points.length; i++) {
       const pPrev = this.points[(i + n - 1) % n];
@@ -406,6 +420,14 @@ export class Track {
     }
 
     const ptAt = this.pointAtProgress(proj.progress);
+    const surfaceY =
+      surface === "Kerb"
+        ? ptAt.y + 0.03
+        : surface === "Gravel"
+          ? ptAt.y + 0.015
+          : surface === "Asphalt"
+            ? ptAt.y + 0.02
+            : this.terrainHeightAt(x, z).y;
     return {
       dist: proj.dist,
       progress: proj.progress,
@@ -413,12 +435,16 @@ export class Track {
       closestZ: proj.closestZ,
       nx: proj.nx,
       nz: proj.nz,
-      y: ptAt.y,
+      y: surfaceY,
       slope: ptAt.slope,
       surface,
       isDrsZone: this.isDrsProgress(proj.progress),
       inPitLane,
     };
+  }
+
+  public getTerrainHeight(x: number, z: number): number {
+    return this.terrainHeightAt(x, z).y;
   }
 
   private terrainHeightAt(x: number, z: number): { y: number; dist: number } {
@@ -800,6 +826,7 @@ export class Track {
         const gz = gpt.z + gpt.nz * offset;
         gsGlb.position.set(gx, gpt.y, gz);
         gsGlb.rotation.y = Math.atan2(-gpt.tz, gpt.tx) + Math.PI;
+        gsGlb.userData.propKind = "grandstand";
         grandstandPositions.push({ x: gx, z: gz });
         group.add(gsGlb);
       }
@@ -882,8 +909,9 @@ export class Track {
       return false;
     };
 
-    // Store for biome scenery builders so no procedural tree clips through grandstands
+    // Store for biome scenery builders & automated EnvironmentTests
     group.userData.nearStructure = nearStructure;
+    group.userData.grandstandPositions = grandstandPositions;
 
     // Dense forested trackside trees framing the entire circuit on the sculpted terrain
     for (let tp = 0.075; tp < 0.93; tp += 0.022) {
@@ -1039,7 +1067,7 @@ export class Track {
     const dummy = new THREE.Object3D();
 
     // Braking boards (100m / 50m) before the heaviest corners
-    const boardSpots: Array<{ x: number; z: number; yaw: number; red: boolean }> = [];
+    const boardSpots: Array<{ x: number; y: number; z: number; yaw: number; red: boolean }> = [];
     let lastBoardArc = -1e9;
     for (let i = 8; i < n; i++) {
       const pt = this.points[i];
@@ -1052,9 +1080,13 @@ export class Track {
           const lat = this.halfWidth + this.kerbWidth + 1.4;
           for (const side of [-1, 1]) {
             if (side === -1 && this.pit.inZone(bp.progress)) continue;
+            const bx = bp.x + bp.nx * lat * side;
+            const bz = bp.z + bp.nz * lat * side;
+            if (this.query(bx, bz).dist < this.halfWidth + 1.0) continue;
             boardSpots.push({
-              x: bp.x + bp.nx * lat * side,
-              z: bp.z + bp.nz * lat * side,
+              x: bx,
+              y: bp.y,
+              z: bz,
               yaw: Math.atan2(-bp.tz, bp.tx),
               red: dist === 50,
             });
@@ -1069,7 +1101,7 @@ export class Track {
         boardSpots.length
       );
       boardSpots.forEach((b, idx) => {
-        dummy.position.set(b.x, 1.0, b.z);
+        dummy.position.set(b.x, b.y + 1.0, b.z);
         dummy.rotation.set(0, b.yaw, 0);
         dummy.updateMatrix();
         boardMesh.setMatrixAt(idx, dummy.matrix);
@@ -1082,7 +1114,7 @@ export class Track {
 
     // Tyre barriers in front of the wall in tight corners + advertising hoardings on straights
     const tyreSpots: Array<{ x: number; z: number; y: number }> = [];
-    const adSpots: Array<{ x: number; z: number; yaw: number; colorIdx: number }> = [];
+    const adSpots: Array<{ x: number; y: number; z: number; yaw: number; colorIdx: number }> = [];
     for (let i = 0; i < n; i += 6) {
       const pt = this.points[i];
       const inPit = this.pit.inZone(pt.progress);
@@ -1092,14 +1124,22 @@ export class Track {
         if (side === -1 && inPit) continue;
         if (tight) {
           const lat = (this.barrierDist - 1.1) * side;
+          const tx = pt.x + pt.nx * lat;
+          const tz = pt.z + pt.nz * lat;
+          // Never place tyre stacks inside overlapping tight-hairpin asphalt!
+          if (this.query(tx, tz).dist < this.barrierDist - 2.0) continue;
           for (let h = 0; h < 3; h++) {
-            tyreSpots.push({ x: pt.x + pt.nx * lat, z: pt.z + pt.nz * lat, y: 0.3 + h * 0.58 });
+            tyreSpots.push({ x: tx, z: tz, y: pt.y + 0.3 + h * 0.58 });
           }
         } else if (straight && i % 18 === 0) {
           const lat = (this.barrierDist - 0.5) * side;
+          const ax = pt.x + pt.nx * lat;
+          const az = pt.z + pt.nz * lat;
+          if (this.query(ax, az).dist < this.barrierDist - 1.5) continue;
           adSpots.push({
-            x: pt.x + pt.nx * lat,
-            z: pt.z + pt.nz * lat,
+            x: ax,
+            y: pt.y,
+            z: az,
             yaw: Math.atan2(-pt.tz, pt.tx),
             colorIdx: (i / 18 + (side === 1 ? 1 : 0)) | 0,
           });
@@ -1112,6 +1152,7 @@ export class Track {
         new THREE.MeshStandardMaterial({ roughness: 0.9, metalness: 0.05 }),
         tyreSpots.length
       );
+      tyreMesh.userData.propKind = "tyre_barrier";
       tyreSpots.forEach((t, idx) => {
         dummy.position.set(t.x, t.y, t.z);
         dummy.rotation.set(0, 0, 0);
@@ -1134,7 +1175,7 @@ export class Track {
         adSpots.length
       );
       adSpots.forEach((a, idx) => {
-        dummy.position.set(a.x, 1.0, a.z);
+        dummy.position.set(a.x, a.y + 1.0, a.z);
         dummy.rotation.set(0, a.yaw, 0);
         dummy.updateMatrix();
         adMesh.setMatrixAt(idx, dummy.matrix);
@@ -1201,31 +1242,66 @@ export class Track {
   }
 
   private buildParklandScenery(group: THREE.Group, mats: MaterialLibrary): void {
-    const trunkMat = mats.standard(0x5c4033, 0.9, 0.0);
-    const pineMat = mats.standard(0x1e5631, 0.9, 0.0);
-    const cypressMat = mats.standard(0x14532d, 0.88, 0.0);
+    const trunkMat = mats.standard(0x5c4033, 0.92, 0.0);
+    const pineMat = mats.standard(0x1b4d32, 0.92, 0.0);
+    const pineLightMat = mats.standard(0x286342, 0.9, 0.0);
+    const nearStructure = group.userData.nearStructure as
+      | ((x: number, z: number) => boolean)
+      | undefined;
 
+    const placements: Array<{ x: number; y: number; z: number; scale: number }> = [];
     for (let i = 0; i < this.points.length; i += 14) {
       const pt = this.points[i];
       for (const side of [-1, 1]) {
-        const dist = this.barrierDist + 10 + ((i * 7) % 16);
+        const dist = this.barrierDist + 13 + ((i * 7) % 16);
         const tx = pt.x + pt.nx * dist * side;
         const tz = pt.z + pt.nz * dist * side;
-        if (this.query(tx, tz).dist > this.barrierDist + 6) {
-          const isCypress = (i + side) % 3 === 0;
-          group.add(
-            MeshBuilder.createCylinder(0.4, 0.6, 2.4, 6, trunkMat, [tx, 1.2, tz]),
-            MeshBuilder.createCone(
-              isCypress ? 1.5 : 2.7,
-              isCypress ? 9.2 : 6.6,
-              7,
-              isCypress ? cypressMat : pineMat,
-              [tx, isCypress ? 6.2 : 5.2, tz]
-            )
-          );
+        if (nearStructure && nearStructure(tx, tz)) continue;
+        if (this.query(tx, tz).dist > this.barrierDist + 8) {
+          const ty = this.terrainHeightAt(tx, tz).y;
+          const scale = 0.88 + ((i * 11 + (side > 0 ? 3 : 0)) % 5) * 0.08;
+          placements.push({ x: tx, y: ty, z: tz, scale });
         }
       }
     }
+    if (placements.length === 0) return;
+
+    const dummy = new THREE.Object3D();
+    const trunkGeo = new THREE.CylinderGeometry(0.24, 0.42, 2.4, 7);
+    const t1Geo = new THREE.ConeGeometry(2.15, 2.8, 8);
+    const t2Geo = new THREE.ConeGeometry(1.65, 2.5, 8);
+    const t3Geo = new THREE.ConeGeometry(1.05, 2.1, 8);
+
+    const trunks = new THREE.InstancedMesh(trunkGeo, trunkMat, placements.length);
+    trunks.userData.propKind = "instanced_tree";
+    const tier1 = new THREE.InstancedMesh(t1Geo, pineMat, placements.length);
+    const tier2 = new THREE.InstancedMesh(t2Geo, pineLightMat, placements.length);
+    const tier3 = new THREE.InstancedMesh(t3Geo, pineMat, placements.length);
+    trunks.castShadow = true;
+    tier1.castShadow = true;
+    tier2.castShadow = true;
+    tier3.castShadow = true;
+
+    placements.forEach((p, idx) => {
+      dummy.scale.setScalar(p.scale);
+      dummy.position.set(p.x, p.y + 1.2 * p.scale, p.z);
+      dummy.updateMatrix();
+      trunks.setMatrixAt(idx, dummy.matrix);
+
+      dummy.position.set(p.x, p.y + 3.0 * p.scale, p.z);
+      dummy.updateMatrix();
+      tier1.setMatrixAt(idx, dummy.matrix);
+
+      dummy.position.set(p.x, p.y + 4.45 * p.scale, p.z);
+      dummy.updateMatrix();
+      tier2.setMatrixAt(idx, dummy.matrix);
+
+      dummy.position.set(p.x, p.y + 5.75 * p.scale, p.z);
+      dummy.updateMatrix();
+      tier3.setMatrixAt(idx, dummy.matrix);
+    });
+    group.add(trunks, tier1, tier2, tier3);
+    group.userData.instancedTreeCount = placements.length;
   }
 
   private buildDesertTwilightScenery(group: THREE.Group, mats: MaterialLibrary): void {
@@ -1233,33 +1309,62 @@ export class Track {
     const lampMat = new THREE.MeshBasicMaterial({ color: 0xfef3c7 });
     const trunkMat = mats.standard(0x78350f, 0.9, 0.0);
     const palmMat = mats.standard(0x3f6212, 0.85, 0.0);
+    const nearStructure = group.userData.nearStructure as
+      | ((x: number, z: number) => boolean)
+      | undefined;
+
+    const lamps: Array<{ x: number; y: number; z: number }> = [];
+    const palms: Array<{ x: number; y: number; z: number }> = [];
 
     for (let i = 0; i < this.points.length; i += 24) {
       const pt = this.points[i];
       const side = (i / 24) % 2 === 0 ? 1 : -1;
       const lx = pt.x + pt.nx * (this.barrierDist + 5) * side;
       const lz = pt.z + pt.nz * (this.barrierDist + 5) * side;
-      if (this.query(lx, lz).dist > this.barrierDist + 3) {
-        group.add(
-          MeshBuilder.createCylinder(0.35, 0.5, 13, 8, poleMat, [lx, 6.5, lz]),
-          MeshBuilder.createBox(3.4, 0.8, 1.0, lampMat, [lx, 13.2, lz], false)
-        );
+      if ((!nearStructure || !nearStructure(lx, lz)) && this.query(lx, lz).dist > this.barrierDist + 3) {
+        lamps.push({ x: lx, y: this.terrainHeightAt(lx, lz).y, z: lz });
       }
 
       const px = pt.x - pt.nx * (this.barrierDist + 14) * side;
       const pz = pt.z - pt.nz * (this.barrierDist + 14) * side;
-      if (this.query(px, pz).dist > this.barrierDist + 8) {
-        group.add(
-          MeshBuilder.createCylinder(0.28, 0.45, 6.0, 6, trunkMat, [px, 3.0, pz]),
-          MeshBuilder.createCone(2.6, 2.2, 6, palmMat, [px, 6.5, pz])
-        );
+      if ((!nearStructure || !nearStructure(px, pz)) && this.query(px, pz).dist > this.barrierDist + 8) {
+        palms.push({ x: px, y: this.terrainHeightAt(px, pz).y, z: pz });
       }
+    }
+
+    const dummy = new THREE.Object3D();
+    // Instanced floodlight poles & lamps (2 draw calls total instead of ~85!)
+    if (lamps.length > 0) {
+      const poles = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.35, 0.5, 13, 8), poleMat, lamps.length);
+      const heads = new THREE.InstancedMesh(new THREE.BoxGeometry(3.4, 0.8, 1.0), lampMat, lamps.length);
+      poles.castShadow = true;
+      lamps.forEach((p, idx) => {
+        dummy.scale.setScalar(1);
+        dummy.position.set(p.x, p.y + 6.5, p.z); dummy.updateMatrix(); poles.setMatrixAt(idx, dummy.matrix);
+        dummy.position.set(p.x, p.y + 13.2, p.z); dummy.updateMatrix(); heads.setMatrixAt(idx, dummy.matrix);
+      });
+      group.add(poles, heads);
+    }
+
+    // Instanced desert palms (2 draw calls total instead of ~85!)
+    if (palms.length > 0) {
+      const pTrunks = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.28, 0.45, 6.0, 6), trunkMat, palms.length);
+      pTrunks.userData.propKind = "instanced_tree";
+      const pCrowns = new THREE.InstancedMesh(new THREE.ConeGeometry(2.6, 2.2, 6), palmMat, palms.length);
+      pTrunks.castShadow = true;
+      pCrowns.castShadow = true;
+      palms.forEach((p, idx) => {
+        dummy.scale.setScalar(1);
+        dummy.position.set(p.x, p.y + 3.0, p.z); dummy.updateMatrix(); pTrunks.setMatrixAt(idx, dummy.matrix);
+        dummy.position.set(p.x, p.y + 6.5, p.z); dummy.updateMatrix(); pCrowns.setMatrixAt(idx, dummy.matrix);
+      });
+      group.add(pTrunks, pCrowns);
     }
 
     // Illuminated Yas-style futuristic bridge arch at progress 0.85
     const archPt = this.pointAtProgress(0.85);
     const arch = new THREE.Group();
-    arch.position.set(archPt.x, 0, archPt.z);
+    arch.position.set(archPt.x, archPt.y, archPt.z);
     arch.rotation.y = Math.atan2(-archPt.tz, archPt.tx);
     const span = this.barrierDist * 2 + 8;
     const archMat = mats.standard(0x1e293b, 0.3, 0.7);
@@ -1312,19 +1417,24 @@ export class Track {
       group.add(yacht);
     }
 
-    // Pastel Mediterranean hillside buildings on the inland side
+    // Pastel Mediterranean hillside buildings on the inland side (grounded to terrain)
+    const nearStructure = group.userData.nearStructure as
+      | ((x: number, z: number) => boolean)
+      | undefined;
     const buildingColors = [0xfde68a, 0xfecaca, 0xe2e8f0, 0xfdba74];
     for (let i = 0; i < this.points.length; i += 20) {
       const pt = this.points[i];
       for (const side of [-1, 1]) {
         const bx = pt.x + pt.nx * (this.barrierDist + 18) * side;
         const bz = pt.z + pt.nz * (this.barrierDist + 18) * side;
+        if (nearStructure && nearStructure(bx, bz)) continue;
         if (bz < 138 && this.query(bx, bz).dist > this.barrierDist + 11) {
           const h = 10 + ((i * 3) % 14);
+          const by = this.terrainHeightAt(bx, bz).y;
           const col = buildingColors[(i / 20) % buildingColors.length];
-          group.add(
-            MeshBuilder.createBox(11, h, 11, mats.standard(col, 0.75, 0.05), [bx, h * 0.5, bz])
-          );
+          const b = MeshBuilder.createBox(11, h, 11, mats.standard(col, 0.75, 0.05), [bx, by + h * 0.5, bz]);
+          b.userData.propKind = "building";
+          group.add(b);
         }
       }
     }
@@ -1340,6 +1450,9 @@ export class Track {
       | ((x: number, z: number) => boolean)
       | undefined;
 
+    const sakuras: Array<{ x: number; y: number; z: number }> = [];
+    const pines: Array<{ x: number; y: number; z: number }> = [];
+
     for (let i = 0; i < this.points.length; i += 14) {
       const pt = this.points[i];
       for (const side of [-1, 1]) {
@@ -1348,34 +1461,51 @@ export class Track {
         const tz = pt.z + pt.nz * dist * side;
         if (nearStructure && nearStructure(tx, tz)) continue;
         if (this.query(tx, tz).dist > this.barrierDist + 8) {
+          const ty = this.terrainHeightAt(tx, tz).y;
           const isSakura = (i / 14 + (side > 0 ? 1 : 0)) % 2 === 0;
-          const glbTree = cloneBlenderAsset("track_trees");
-          if (glbTree && !isSakura) {
-            glbTree.position.set(tx, pt.y, tz);
-            glbTree.rotation.y = i * 0.7;
-            glbTree.scale.setScalar(0.95 + ((i * 13) % 5) * 0.09);
-            group.add(glbTree);
-          } else if (isSakura) {
-            // Multi-lobe realistic sakura blossom crown
-            group.add(
-              MeshBuilder.createCylinder(0.28, 0.46, 2.7, 7, trunkMat, [tx, pt.y + 1.35, tz]),
-              MeshBuilder.createSphere(1.55, sakuraDeepMat, [tx, pt.y + 3.4, tz]),
-              MeshBuilder.createSphere(1.25, sakuraMat, [tx + 0.95, pt.y + 3.1, tz + 0.5]),
-              MeshBuilder.createSphere(1.2, sakuraMat, [tx - 0.85, pt.y + 3.25, tz - 0.55]),
-              MeshBuilder.createSphere(1.05, sakuraMat, [tx + 0.25, pt.y + 4.15, tz - 0.35])
-            );
-          } else {
-            // Multi-tiered evergreen conifer silhouette
-            group.add(
-              MeshBuilder.createCylinder(0.24, 0.42, 2.4, 7, trunkMat, [tx, pt.y + 1.2, tz]),
-              MeshBuilder.createCone(2.15, 2.8, 8, pineMat, [tx, pt.y + 3.1, tz]),
-              MeshBuilder.createCone(1.65, 2.5, 8, pineLightMat, [tx, pt.y + 4.55, tz]),
-              MeshBuilder.createCone(1.05, 2.1, 8, pineMat, [tx, pt.y + 5.85, tz])
-            );
-          }
+          if (isSakura) sakuras.push({ x: tx, y: ty, z: tz });
+          else pines.push({ x: tx, y: ty, z: tz });
         }
       }
     }
+
+    const dummy = new THREE.Object3D();
+    // Instanced multi-lobe sakura trees (5 draw calls total for entire forest!)
+    if (sakuras.length > 0) {
+      const sTrunk = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.28, 0.46, 2.7, 7), trunkMat, sakuras.length);
+      sTrunk.userData.propKind = "instanced_tree";
+      const sCore = new THREE.InstancedMesh(new THREE.SphereGeometry(1.55, 10, 8), sakuraDeepMat, sakuras.length);
+      const sL1 = new THREE.InstancedMesh(new THREE.SphereGeometry(1.25, 10, 8), sakuraMat, sakuras.length);
+      const sL2 = new THREE.InstancedMesh(new THREE.SphereGeometry(1.2, 10, 8), sakuraMat, sakuras.length);
+      const sTop = new THREE.InstancedMesh(new THREE.SphereGeometry(1.05, 10, 8), sakuraMat, sakuras.length);
+      sakuras.forEach((p, idx) => {
+        dummy.scale.setScalar(1);
+        dummy.position.set(p.x, p.y + 1.35, p.z); dummy.updateMatrix(); sTrunk.setMatrixAt(idx, dummy.matrix);
+        dummy.position.set(p.x, p.y + 3.4, p.z); dummy.updateMatrix(); sCore.setMatrixAt(idx, dummy.matrix);
+        dummy.position.set(p.x + 0.95, p.y + 3.1, p.z + 0.5); dummy.updateMatrix(); sL1.setMatrixAt(idx, dummy.matrix);
+        dummy.position.set(p.x - 0.85, p.y + 3.25, p.z - 0.55); dummy.updateMatrix(); sL2.setMatrixAt(idx, dummy.matrix);
+        dummy.position.set(p.x + 0.25, p.y + 4.15, p.z - 0.35); dummy.updateMatrix(); sTop.setMatrixAt(idx, dummy.matrix);
+      });
+      group.add(sTrunk, sCore, sL1, sL2, sTop);
+    }
+
+    // Instanced multi-tiered evergreen pines (4 draw calls total!)
+    if (pines.length > 0) {
+      const pTrunk = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.24, 0.42, 2.4, 7), trunkMat, pines.length);
+      pTrunk.userData.propKind = "instanced_tree";
+      const pT1 = new THREE.InstancedMesh(new THREE.ConeGeometry(2.15, 2.8, 8), pineMat, pines.length);
+      const pT2 = new THREE.InstancedMesh(new THREE.ConeGeometry(1.65, 2.5, 8), pineLightMat, pines.length);
+      const pT3 = new THREE.InstancedMesh(new THREE.ConeGeometry(1.05, 2.1, 8), pineMat, pines.length);
+      pines.forEach((p, idx) => {
+        dummy.scale.setScalar(1);
+        dummy.position.set(p.x, p.y + 1.2, p.z); dummy.updateMatrix(); pTrunk.setMatrixAt(idx, dummy.matrix);
+        dummy.position.set(p.x, p.y + 3.1, p.z); dummy.updateMatrix(); pT1.setMatrixAt(idx, dummy.matrix);
+        dummy.position.set(p.x, p.y + 4.55, p.z); dummy.updateMatrix(); pT2.setMatrixAt(idx, dummy.matrix);
+        dummy.position.set(p.x, p.y + 5.85, p.z); dummy.updateMatrix(); pT3.setMatrixAt(idx, dummy.matrix);
+      });
+      group.add(pTrunk, pT1, pT2, pT3);
+    }
+    group.userData.instancedTreeCount = sakuras.length + pines.length;
 
     // Distant 3D mountain ring
     const mtnMat = mats.standard(0x475569, 0.95, 0.0);

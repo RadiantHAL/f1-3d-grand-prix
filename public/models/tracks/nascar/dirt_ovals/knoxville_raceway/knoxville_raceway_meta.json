@@ -1,0 +1,38 @@
+{
+  "id": "knoxville_raceway",
+  "name": "Knoxville Raceway",
+  "location": "Knoxville, IA",
+  "category": "dirt_ovals",
+  "shape": "dirt_oval",
+  "lengthMiles": 0.5,
+  "lengthMeters": 804.7,
+  "measuredLengthMeters": 804.7,
+  "lengthErrorPct": 0.0,
+  "turns": 4,
+  "widthMeters": 18.0,
+  "maxBankingDeg": 12.0,
+  "straightBankingDeg": 4.0,
+  "bankingLabel": "12\u00b0 wide dirt half-mile",
+  "surface": "dirt",
+  "elevationDeltaM": 1.0,
+  "defaultLaps": 150,
+  "nightCapable": true,
+  "pitLane": {
+    "connected": true,
+    "entry": true,
+    "exit": true,
+    "boxes": 40
+  },
+  "assets": {
+    "visual": "/models/tracks/nascar/dirt_ovals/knoxville_raceway/knoxville_raceway.glb",
+    "collision": "/models/tracks/nascar/dirt_ovals/knoxville_raceway/knoxville_raceway_collision.glb",
+    "meta": "/models/tracks/nascar/dirt_ovals/knoxville_raceway/knoxville_raceway_meta.json",
+    "instances": "/models/tracks/nascar/dirt_ovals/knoxville_raceway/knoxville_raceway_instances.json",
+    "validation": "/models/tracks/nascar/dirt_ovals/knoxville_raceway/knoxville_raceway_validation.json"
+  },
+  "startPos": [
+    0.0,
+    0.0,
+    -0.0
+  ]
+}

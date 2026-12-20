@@ -1,0 +1,58 @@
+{
+  "id": "mercedes_amg_gt3",
+  "status": "PASS",
+  "gates": {
+    "dimensions": {
+      "status": "PASS",
+      "measured": {
+        "length": 4.82,
+        "width": 2.058,
+        "height": 1.32
+      },
+      "spec": {
+        "length": 4.74,
+        "width": 2.05,
+        "height": 1.24
+      }
+    },
+    "groundContact": {
+      "status": "PASS",
+      "minY_gltf": 0.0,
+      "tolerance_m": 0.01
+    },
+    "rigging": {
+      "status": "PASS",
+      "missingLod0": [],
+      "missingLod1": [],
+      "missingLod2": []
+    },
+    "materials": {
+      "status": "PASS",
+      "count": 15,
+      "brokenImages": []
+    },
+    "performance": {
+      "status": "PASS",
+      "lod0": {
+        "tris": 15336,
+        "sizeMb": 0.2892
+      },
+      "lod1": {
+        "tris": 14476,
+        "sizeMb": 0.296
+      },
+      "lod2": {
+        "tris": 4730,
+        "sizeMb": 0.2387
+      },
+      "collision": {
+        "tris": 24
+      }
+    },
+    "threeJsCompatibility": {
+      "status": "PASS",
+      "negativeScales": [],
+      "metaExists": true
+    }
+  }
+}

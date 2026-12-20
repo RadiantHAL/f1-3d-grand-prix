@@ -1,0 +1,70 @@
+{
+  "id": "lancia_delta_integrale",
+  "displayName": "Delta HF Integrale",
+  "teamLabel": "Turin Heritage",
+  "number": "4",
+  "category": "rally",
+  "year": 1992,
+  "coordinates": {
+    "forward": "+X",
+    "up": "+Y",
+    "left": "+Z",
+    "groundY": 0.0,
+    "units": "meters"
+  },
+  "dimensionsSpec": {
+    "length": 3.9,
+    "width": 1.77,
+    "height": 1.38,
+    "wheelbase": 2.48,
+    "frontTrack": 1.5,
+    "rearTrack": 1.5,
+    "wheelRadius": 0.312,
+    "frontTireWidth": 0.215,
+    "rearTireWidth": 0.215
+  },
+  "dimensionsMeasured": {
+    "length_m": 4.01,
+    "width_m": 1.78,
+    "height_m": 1.4645,
+    "ground_min_y_gltf": 0.0
+  },
+  "aeroConfig": {
+    "specClass": "Historic",
+    "layout": "hatchback_modern",
+    "wingStyle": "whale_tail",
+    "roofScoop": true,
+    "surfaceTire": "tarmac"
+  },
+  "performance": {
+    "topSpeedKmh": 205,
+    "downforceRating": 4.5,
+    "massKg": 1120
+  },
+  "assets": {
+    "lod0": "/models/vehicles/rally/lancia_delta_integrale_lod0.glb",
+    "lod1": "/models/vehicles/rally/lancia_delta_integrale_lod1.glb",
+    "lod2": "/models/vehicles/rally/lancia_delta_integrale_lod2.glb",
+    "collision": "/models/vehicles/rally/lancia_delta_integrale_collision.glb",
+    "meta": "/models/vehicles/rally/lancia_delta_integrale_meta.json",
+    "validation": "/models/vehicles/rally/lancia_delta_integrale_validation.json"
+  },
+  "stats": {
+    "lod0": {
+      "tris": 14552,
+      "sizeMb": 0.1464
+    },
+    "lod1": {
+      "tris": 13808,
+      "sizeMb": 0.1533
+    },
+    "lod2": {
+      "tris": 4764,
+      "sizeMb": 0.1016
+    },
+    "collision": {
+      "tris": 24,
+      "sizeMb": 0.0014
+    }
+  }
+}

@@ -1,0 +1,58 @@
+{
+  "id": "chevrolet_camaro_gt4r",
+  "status": "PASS",
+  "gates": {
+    "dimensions": {
+      "status": "PASS",
+      "measured": {
+        "length": 4.864,
+        "width": 1.914,
+        "height": 1.343
+      },
+      "spec": {
+        "length": 4.784,
+        "width": 1.9,
+        "height": 1.335
+      }
+    },
+    "groundContact": {
+      "status": "PASS",
+      "minY_gltf": 0.0,
+      "tolerance_m": 0.01
+    },
+    "rigging": {
+      "status": "PASS",
+      "missingLod0": [],
+      "missingLod1": [],
+      "missingLod2": []
+    },
+    "materials": {
+      "status": "PASS",
+      "count": 15,
+      "brokenImages": []
+    },
+    "performance": {
+      "status": "PASS",
+      "lod0": {
+        "tris": 15232,
+        "sizeMb": 0.3055
+      },
+      "lod1": {
+        "tris": 14450,
+        "sizeMb": 0.3123
+      },
+      "lod2": {
+        "tris": 4731,
+        "sizeMb": 0.2555
+      },
+      "collision": {
+        "tris": 24
+      }
+    },
+    "threeJsCompatibility": {
+      "status": "PASS",
+      "negativeScales": [],
+      "metaExists": true
+    }
+  }
+}

@@ -1,0 +1,14 @@
+{
+  "id": "martinsville_speedway",
+  "category": "short_tracks",
+  "status": "PASS",
+  "checks": {
+    "hasRoadMesh": true,
+    "lengthOk": true,
+    "lengthErrorPct": 0.0,
+    "visualGlbMb": 0.079,
+    "collisionGlbMb": 0.18,
+    "bankingMaxDeg": 12.0,
+    "pitLaneConnected": true
+  }
+}

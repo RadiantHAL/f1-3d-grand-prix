@@ -1,0 +1,58 @@
+{
+  "id": "maserati_mc20_gt2",
+  "status": "PASS",
+  "gates": {
+    "dimensions": {
+      "status": "PASS",
+      "measured": {
+        "length": 4.749,
+        "width": 2.029,
+        "height": 1.304
+      },
+      "spec": {
+        "length": 4.669,
+        "width": 2.02,
+        "height": 1.224
+      }
+    },
+    "groundContact": {
+      "status": "PASS",
+      "minY_gltf": 0.0,
+      "tolerance_m": 0.01
+    },
+    "rigging": {
+      "status": "PASS",
+      "missingLod0": [],
+      "missingLod1": [],
+      "missingLod2": []
+    },
+    "materials": {
+      "status": "PASS",
+      "count": 15,
+      "brokenImages": []
+    },
+    "performance": {
+      "status": "PASS",
+      "lod0": {
+        "tris": 15324,
+        "sizeMb": 0.3117
+      },
+      "lod1": {
+        "tris": 14484,
+        "sizeMb": 0.3188
+      },
+      "lod2": {
+        "tris": 4739,
+        "sizeMb": 0.2615
+      },
+      "collision": {
+        "tris": 24
+      }
+    },
+    "threeJsCompatibility": {
+      "status": "PASS",
+      "negativeScales": [],
+      "metaExists": true
+    }
+  }
+}

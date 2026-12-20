@@ -1,0 +1,14 @@
+{
+  "id": "wwt_raceway_gateway",
+  "category": "short_tracks",
+  "status": "PASS",
+  "checks": {
+    "hasRoadMesh": true,
+    "lengthOk": true,
+    "lengthErrorPct": 0.0,
+    "visualGlbMb": 0.0801,
+    "collisionGlbMb": 0.1768,
+    "bankingMaxDeg": 11.0,
+    "pitLaneConnected": true
+  }
+}

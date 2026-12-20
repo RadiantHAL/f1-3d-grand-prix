@@ -41,7 +41,7 @@
             <span>RPM</span>
             <div class="bar-track"><div id="hud-rpm-fill" class="bar-fill rpm"></div></div>
           </div>
-          <div class="bar-wrap">
+          <div class="bar-wrap f1-only">
             <span>ERS</span>
             <div class="bar-track"><div id="hud-ers-fill" class="bar-fill ers"></div></div>
             <strong id="hud-ers-pct">100%</strong>
@@ -50,7 +50,7 @@
           <span class="metric">TIRE <span id="hud-tire-badge" class="tire-dot">S</span> <strong id="hud-tire-wear">100%</strong> <small id="hud-tire-push">(NORMAL)</small> <small id="hud-next-tire">(NEXT: H)</small></span>
           <span id="hud-pit-req" class="pill pit-req hidden">PIT 0/1</span>
           <span id="hud-box-pill" class="pill boost hidden">BOX THIS LAP</span>
-          <span id="hud-drs" class="pill muted">DRS</span>
+          <span id="hud-drs" class="pill muted f1-only">DRS</span>
           <button id="hud-mk-item" type="button" class="mini-btn hidden" title="Activate Power-Up (F)">SLOT 1: --</button>
           <button id="hud-mk-slot2" type="button" class="mini-btn secondary hidden" title="Swap Power-Up Slots (Q)">SLOT 2: --</button>
           <span id="hud-mk-active" class="pill career hidden">ACTIVE</span>
@@ -277,7 +277,7 @@
                 <button type="button" class="mini-btn" data-mfd-fuel="rich">Rich</button>
               </div>
             </div>
-            <div class="mfd-row">
+            <div class="mfd-row f1-only">
               <span>ERS Mode</span>
               <div class="mfd-btns">
                 <button type="button" class="mini-btn" data-mfd-ers="1">1</button>
@@ -324,7 +324,7 @@
         <div class="bcast-side bcast-inputs">
           <div class="bcast-bar-row"><span>THR</span><div class="bcast-mini-track"><div id="bcast-thr-fill" class="bcast-mini-fill thr"></div></div></div>
           <div class="bcast-bar-row"><span>BRK</span><div class="bcast-mini-track"><div id="bcast-brk-fill" class="bcast-mini-fill brk"></div></div></div>
-          <span id="bcast-drs" class="bcast-drs">DRS</span>
+          <span id="bcast-drs" class="bcast-drs f1-only">DRS</span>
         </div>
         <div class="bcast-core">
           <div class="bcast-rpm-leds" id="bcast-rpm-leds" aria-hidden="true">
@@ -342,7 +342,7 @@
             </div>
           </div>
         </div>
-        <div class="bcast-side bcast-ers">
+        <div class="bcast-side bcast-ers f1-only">
           <div class="bcast-ers-top"><span>ERS</span><strong id="bcast-ers-pct">100%</strong></div>
           <div class="bcast-ers-track"><div id="bcast-ers-fill" class="bcast-ers-fill"></div></div>
           <span id="bcast-ers-mode" class="bcast-ers-mode">MODE 2</span>
@@ -351,8 +351,8 @@
 
       <footer id="hud-bottom">
         <span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> Drive</span>
-        <span><kbd>Space</kbd> ERS Boost</span>
-        <span><kbd>1</kbd>-<kbd>3</kbd> ERS Mode</span>
+        <span class="f1-only"><kbd>Space</kbd> ERS Boost</span>
+        <span class="f1-only"><kbd>1</kbd>-<kbd>3</kbd> ERS Mode</span>
         <span><kbd>T</kbd> Next Tire</span>
         <span><kbd>P</kbd> Box / Garage</span>
         <span><kbd>E</kbd> Engineer</span>
@@ -378,6 +378,9 @@
               <button id="btn-open-leaderboards" type="button" class="mm-util-btn">Records</button>
               <button id="btn-open-multiplayer" type="button" class="mm-util-btn">Multiplayer</button>
               <button id="btn-open-profiles" type="button" class="mm-util-btn">Profiles</button>
+              <button id="btn-open-showroom" type="button" class="mm-util-btn">Showroom (89)</button>
+              <button id="btn-open-nascar" type="button" class="mm-util-btn">NASCAR (36)</button>
+              <button id="btn-open-track-qa" type="button" class="mm-util-btn">Track QA</button>
             </div>
           </div>
 
@@ -1236,6 +1239,7 @@
           </div>
           <div class="finish-actions" style="margin-top:16px;">
             <button id="pause-btn-resume" type="button">Resume (Esc)</button>
+            <button id="pause-btn-track-qa" type="button" class="secondary">Track QA</button>
             <button id="pause-btn-restart" type="button" class="secondary">Restart (R)</button>
             <button id="pause-btn-menu" type="button" class="secondary">Main Menu (M)</button>
           </div>
@@ -1302,12 +1306,44 @@
               <div class="mp-block">
                 <span class="mp-label">GAME MODE</span>
                 <div class="chip-row" style="flex-wrap:wrap;gap:6px;">
-                  <button type="button" class="mini-btn active" data-mp-mode="gp_race">Grand Prix</button>
+                  <button type="button" class="mini-btn active" data-mp-mode="gp_race">Simple Racing</button>
                   <button type="button" class="mini-btn secondary" data-mp-mode="team_career">Team + Driver Career</button>
                   <button type="button" class="mini-btn secondary" data-mp-mode="driver_only">Pure Driver Career</button>
                   <button type="button" class="mini-btn secondary" data-mp-mode="mario_kart">Mario Kart (No Flags)</button>
                 </div>
                 <p id="mp-partner-note" class="hint" style="margin-top:6px;">Co-op partner joins your team automatically in Career &amp; Pure Driver modes. Remaining slots backfill with AI.</p>
+                <div id="mp-vehicle-block" style="margin-top:8px;">
+                  <span class="mp-label">VEHICLE (SIMPLE RACING — ANY CAR)</span>
+                  <div class="creator-grid" style="grid-template-columns:0.75fr 1.25fr;margin-top:4px;">
+                    <label class="setup-row">
+                      <span>Class</span>
+                      <select id="mp-vehicle-class" class="mp-select">
+                        <option value="All">All Classes (89)</option>
+                        <option value="F1">F1</option>
+                        <option value="GT3">GT3</option>
+                        <option value="GT4">GT4</option>
+                        <option value="GT2">GT2</option>
+                        <option value="GTE">GTE</option>
+                        <option value="CUP">CUP</option>
+                        <option value="Endurance">Endurance</option>
+                        <option value="Rally1">Rally1</option>
+                        <option value="Rally2">Rally2</option>
+                        <option value="Rally3">Rally3</option>
+                        <option value="Rally4">Rally4</option>
+                        <option value="Historic">Classic Rally</option>
+                      </select>
+                    </label>
+                    <label class="setup-row">
+                      <span>Car Model</span>
+                      <select id="mp-vehicle-select" class="mp-select">
+                        <option value="auto">Current / Showroom Selection</option>
+                      </select>
+                    </label>
+                  </div>
+                  <div class="chip-row" style="margin-top:6px;">
+                    <button id="mp-btn-open-showroom" type="button" class="mini-btn secondary">3D Showroom (89)</button>
+                  </div>
+                </div>
               </div>
 
               <div class="mp-block">
@@ -1431,6 +1467,132 @@
             <button id="btn-next-session" type="button">Next Session (Enter)</button>
             <button id="btn-restart" class="secondary" type="button">Restart Session (R)</button>
             <button id="btn-menu" class="secondary" type="button">Weekend Setup (M)</button>
+          </div>
+        </div>
+      </div>
+
+      <div id="overlay-track-tests" class="overlay hidden" role="dialog" aria-label="Track Validation Diagnostics">
+        <div class="card lobby-card qa-card">
+          <div class="section-head">
+            <h2>TRACK VALIDATION SYSTEM</h2>
+            <span id="qa-overall-badge" class="pill muted">READY</span>
+          </div>
+          <p class="subtitle">Real-time geometry, vehicle grounding, collision, pit-lane, environment, navigation &amp; performance audit across all registered circuits.</p>
+          <div id="qa-summary-strip" class="qa-summary-strip">
+            <div><small>TOTAL</small><strong id="qa-sum-total">0</strong></div>
+            <div><small>TESTED</small><strong id="qa-sum-tested">0</strong></div>
+            <div><small>PASS</small><strong id="qa-sum-pass" class="qa-ok">0</strong></div>
+            <div><small>WARN</small><strong id="qa-sum-warn" class="qa-warn">0</strong></div>
+            <div><small>FAIL</small><strong id="qa-sum-fail" class="qa-err">0</strong></div>
+            <div><small>VALID %</small><strong id="qa-sum-pct">0%</strong></div>
+          </div>
+          <div class="qa-actions">
+            <button id="qa-btn-run-all" type="button">Run All Tests</button>
+            <button id="qa-btn-run-current" type="button" class="secondary">Test Current Track</button>
+            <button id="qa-btn-retest-failed" type="button" class="secondary">Retest Failed</button>
+            <button id="qa-btn-toggle-logs" type="button" class="secondary">View Errors / Warnings</button>
+            <button id="qa-btn-export" type="button" class="secondary">Export Report (JSON)</button>
+            <button id="qa-btn-close" type="button" class="secondary">Close</button>
+          </div>
+          <div class="qa-table-wrap">
+            <table class="standings-table qa-table">
+              <thead>
+                <tr>
+                  <th>CIRCUIT</th>
+                  <th>GEO</th>
+                  <th>GND</th>
+                  <th>COL</th>
+                  <th>PIT</th>
+                  <th>ENV</th>
+                  <th>NAV</th>
+                  <th>PRF</th>
+                  <th>SCORE</th>
+                  <th>STATUS</th>
+                </tr>
+              </thead>
+              <tbody id="qa-rows"></tbody>
+            </table>
+          </div>
+          <pre id="qa-log-drawer" class="qa-log-drawer hidden"></pre>
+        </div>
+      </div>
+
+      <div id="overlay-showroom" class="overlay hidden" role="dialog" aria-label="Motorsport Vehicle Showroom">
+        <div class="card lobby-card showroom-card">
+          <div class="section-head">
+            <h2>VEHICLE SHOWROOM &amp; LIVERY STUDIO</h2>
+            <span id="sr-count-badge" class="pill career">89 VEHICLES</span>
+          </div>
+          <div id="sr-class-tabs" class="sr-tabs"></div>
+          <div class="sr-layout">
+            <div id="sr-grid" class="sr-grid"></div>
+            <aside id="sr-detail" class="sr-detail">
+              <div class="sr-detail-head">
+                <span id="sr-spec-class" class="pill session">F1</span>
+                <h3 id="sr-car-title">Select a Vehicle</h3>
+                <p id="sr-team-sub" class="subtitle" style="margin:0;">Click any car to inspect specs &amp; customize livery.</p>
+              </div>
+              <div id="sr-stats" class="sr-stats"></div>
+              <div class="sr-cust-block">
+                <small class="sr-cust-label">PAINT FINISH</small>
+                <div id="sr-paint-swatches" class="sr-swatches"></div>
+              </div>
+              <div class="sr-cust-block">
+                <small class="sr-cust-label">WHEEL FINISH</small>
+                <div id="sr-wheel-swatches" class="sr-swatches"></div>
+              </div>
+              <div class="sr-cust-block">
+                <small class="sr-cust-label">RACING NUMBER</small>
+                <input id="sr-number-input" type="text" maxlength="3" placeholder="16" class="sr-num-input" />
+              </div>
+              <div class="sr-actions">
+                <button id="sr-btn-select" type="button">Drive This Car</button>
+                <button id="sr-btn-reset" type="button" class="secondary">Reset Factory</button>
+                <button id="sr-btn-close" type="button" class="secondary">Close</button>
+              </div>
+              <p id="sr-status" class="hint" style="margin:6px 0 0;"></p>
+            </aside>
+          </div>
+        </div>
+      </div>
+
+      <div id="overlay-nascar-tracks" class="overlay hidden" role="dialog" aria-label="NASCAR Real-World Circuits">
+        <div class="card lobby-card showroom-card nascar-card">
+          <div class="section-head">
+            <h2>NASCAR REAL-WORLD CIRCUIT COLLECTION</h2>
+            <span id="ns-count-badge" class="pill career">36 CIRCUITS</span>
+          </div>
+          <div id="ns-cat-tabs" class="sr-tabs ns-tabs"></div>
+          <div class="sr-layout ns-layout">
+            <div id="ns-grid" class="sr-grid ns-grid"></div>
+            <aside id="ns-detail" class="sr-detail ns-detail">
+              <div class="sr-detail-head">
+                <span id="ns-cat-pill" class="pill session">SUPERSPEEDWAY</span>
+                <h3 id="ns-track-title">Select a Circuit</h3>
+                <p id="ns-track-location" class="subtitle" style="margin:0;">Choose any real-world NASCAR oval, road course, or dirt track.</p>
+              </div>
+              <div id="ns-preview-box" class="ns-preview-box" aria-label="Track Layout Preview"></div>
+              <div id="ns-stats" class="sr-stats"></div>
+              <div class="sr-cust-block">
+                <small class="sr-cust-label">WEATHER &amp; LIGHTING</small>
+                <div id="ns-weather-row" class="ns-weather-row">
+                  <button type="button" class="sr-tab active" data-ns-weather="day">Day</button>
+                  <button type="button" class="sr-tab" data-ns-weather="sunset">Sunset</button>
+                  <button type="button" class="sr-tab" data-ns-weather="night">Night</button>
+                  <button type="button" class="sr-tab" data-ns-weather="cloudy">Cloudy</button>
+                  <button type="button" class="sr-tab" data-ns-weather="rain">Rain</button>
+                </div>
+              </div>
+              <div class="sr-cust-block ns-lap-block">
+                <small class="sr-cust-label">RACE LAPS</small>
+                <input id="ns-laps-input" type="number" min="1" max="500" value="5" class="sr-num-input ns-laps-input" />
+              </div>
+              <div class="sr-actions">
+                <button id="ns-btn-race" type="button">Race This Circuit</button>
+                <button id="ns-btn-close" type="button" class="secondary">Close</button>
+              </div>
+              <p id="ns-status" class="hint" style="margin:6px 0 0;"></p>
+            </aside>
           </div>
         </div>
       </div>

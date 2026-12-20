@@ -1,0 +1,38 @@
+{
+  "id": "chicago_street",
+  "name": "Chicago Street Course",
+  "location": "Chicago, IL",
+  "category": "road_courses",
+  "shape": "road",
+  "lengthMiles": 2.2,
+  "lengthMeters": 3540.6,
+  "measuredLengthMeters": 3540.6,
+  "lengthErrorPct": 0.0,
+  "turns": 12,
+  "widthMeters": 13.0,
+  "maxBankingDeg": 0.0,
+  "straightBankingDeg": 0.0,
+  "bankingLabel": "Flat urban street grid",
+  "surface": "asphalt",
+  "elevationDeltaM": 2.0,
+  "defaultLaps": 75,
+  "nightCapable": true,
+  "pitLane": {
+    "connected": true,
+    "entry": true,
+    "exit": true,
+    "boxes": 40
+  },
+  "assets": {
+    "visual": "/models/tracks/nascar/road_courses/chicago_street/chicago_street.glb",
+    "collision": "/models/tracks/nascar/road_courses/chicago_street/chicago_street_collision.glb",
+    "meta": "/models/tracks/nascar/road_courses/chicago_street/chicago_street_meta.json",
+    "instances": "/models/tracks/nascar/road_courses/chicago_street/chicago_street_instances.json",
+    "validation": "/models/tracks/nascar/road_courses/chicago_street/chicago_street_validation.json"
+  },
+  "startPos": [
+    0.0,
+    0.0,
+    -0.0
+  ]
+}

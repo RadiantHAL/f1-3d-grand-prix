@@ -1,0 +1,70 @@
+{
+  "id": "skoda_fabia_rally2_evo",
+  "displayName": "Fabia Rally2 Evo",
+  "teamLabel": "Bohemia Rally",
+  "number": "24",
+  "category": "rally",
+  "year": 2023,
+  "coordinates": {
+    "forward": "+X",
+    "up": "+Y",
+    "left": "+Z",
+    "groundY": 0.0,
+    "units": "meters"
+  },
+  "dimensionsSpec": {
+    "length": 3.997,
+    "width": 1.82,
+    "height": 1.47,
+    "wheelbase": 2.47,
+    "frontTrack": 1.58,
+    "rearTrack": 1.58,
+    "wheelRadius": 0.32,
+    "frontTireWidth": 0.225,
+    "rearTireWidth": 0.225
+  },
+  "dimensionsMeasured": {
+    "length_m": 4.087,
+    "width_m": 1.86,
+    "height_m": 1.5545,
+    "ground_min_y_gltf": 0.0
+  },
+  "aeroConfig": {
+    "specClass": "Rally2",
+    "layout": "hatchback_modern",
+    "wingStyle": "rally2_arch",
+    "roofScoop": true,
+    "surfaceTire": "gravel"
+  },
+  "performance": {
+    "topSpeedKmh": 194,
+    "downforceRating": 5.0,
+    "massKg": 1230
+  },
+  "assets": {
+    "lod0": "/models/vehicles/rally/skoda_fabia_rally2_evo_lod0.glb",
+    "lod1": "/models/vehicles/rally/skoda_fabia_rally2_evo_lod1.glb",
+    "lod2": "/models/vehicles/rally/skoda_fabia_rally2_evo_lod2.glb",
+    "collision": "/models/vehicles/rally/skoda_fabia_rally2_evo_collision.glb",
+    "meta": "/models/vehicles/rally/skoda_fabia_rally2_evo_meta.json",
+    "validation": "/models/vehicles/rally/skoda_fabia_rally2_evo_validation.json"
+  },
+  "stats": {
+    "lod0": {
+      "tris": 14376,
+      "sizeMb": 0.1579
+    },
+    "lod1": {
+      "tris": 14376,
+      "sizeMb": 0.1598
+    },
+    "lod2": {
+      "tris": 4752,
+      "sizeMb": 0.1141
+    },
+    "collision": {
+      "tris": 24,
+      "sizeMb": 0.0014
+    }
+  }
+}

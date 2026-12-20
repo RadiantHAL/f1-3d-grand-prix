@@ -36,10 +36,87 @@ const TEAM_TO_VEHICLE_ID: Record<CarModelId, string> = {
   detroit: "haas_vf25",
 };
 
+const TEAM_TO_GT_VEHICLE_ID: Record<CarModelId, string> = {
+  rossa: "ferrari_296_gt3",
+  apex_rb: "porsche_911_gt3r",
+  silver_arrow: "mercedes_amg_gt3",
+  papaya: "mclaren_720s_gt3",
+  emerald: "aston_martin_vantage_gt3",
+  enstone: "bmw_m4_gt3",
+  grove: "audi_r8_lms_gt3",
+  faenza: "lamborghini_huracan_gt3",
+  kannapolis: "ford_mustang_gt3",
+  hinwil: "nissan_gtr_gt3",
+  detroit: "corvette_z06_gt3r",
+};
+
+const TEAM_TO_RALLY_VEHICLE_ID: Record<CarModelId, string> = {
+  rossa: "citroen_c4_wrc",
+  apex_rb: "ford_puma_rally1",
+  silver_arrow: "peugeot_206_wrc",
+  papaya: "toyota_gr_yaris_rally1",
+  emerald: "ford_focus_wrc",
+  enstone: "hyundai_i20_rally1",
+  grove: "subaru_impreza_wrc_2001",
+  faenza: "skoda_fabia_rs_rally2",
+  kannapolis: "mitsubishi_lancer_evo9",
+  hinwil: "lancia_delta_integrale",
+  detroit: "audi_quattro_s1",
+};
+
 const UNIQUE_VEHICLE_IDS = Array.from(new Set(Object.values(TEAM_TO_VEHICLE_ID)));
+const UNIQUE_GT_IDS = Array.from(new Set(Object.values(TEAM_TO_GT_VEHICLE_ID)));
+const UNIQUE_RALLY_IDS = Array.from(new Set(Object.values(TEAM_TO_RALLY_VEHICLE_ID)));
 
 const cache = new Map<BlenderModelKey, THREE.Group>();
-const vehicleCache = new Map<string, THREE.Group>(); // key: `${id}_lod0` | `${id}_lod1`
+const vehicleCache = new Map<string, THREE.Group>(); // key: `${cat}_${id}_lod0|1`
+let playerVehicleOverride: {
+  id: string;
+  category: string;
+  paintHex?: number;
+  wheelHex?: number;
+} | null = null;
+
+export async function setPlayerSelectedVehicle(
+  id: string,
+  category: string,
+  customPaintHex?: string,
+  customWheelHex?: string
+): Promise<boolean> {
+  const cacheKey = `${category}_${id}_lod0`;
+  if (!vehicleCache.has(cacheKey)) {
+    const url = `/models/vehicles/${category}/${id}_lod0.glb`;
+    try {
+      const gltf = await loader.loadAsync(url);
+      gltf.scene.traverse((obj) => {
+        if (obj instanceof THREE.Mesh) {
+          obj.castShadow = true;
+          obj.receiveShadow = true;
+        }
+      });
+      vehicleCache.set(cacheKey, gltf.scene);
+    } catch {
+      return false;
+    }
+  }
+  const paintHex = customPaintHex ? Number.parseInt(customPaintHex.replace("#", ""), 16) : undefined;
+  const wheelHex = customWheelHex ? Number.parseInt(customWheelHex.replace("#", ""), 16) : undefined;
+  playerVehicleOverride = {
+    id,
+    category,
+    paintHex: Number.isFinite(paintHex) ? paintHex : undefined,
+    wheelHex: Number.isFinite(wheelHex) ? wheelHex : undefined,
+  };
+  return true;
+}
+
+export function clearPlayerSelectedVehicle(): void {
+  playerVehicleOverride = null;
+}
+
+export function getPlayerSelectedVehicle() {
+  return playerVehicleOverride;
+}
 const loader = new GLTFLoader();
 const dracoLoader = new DRACOLoader();
 dracoLoader.setDecoderPath("/draco/gltf/");
@@ -71,8 +148,32 @@ export function preloadBlenderAssets(onReady?: () => void): void {
 
   const vehicleLoads: Array<{ cacheKey: string; url: string }> = [];
   for (const vid of UNIQUE_VEHICLE_IDS) {
-    vehicleLoads.push({ cacheKey: `${vid}_lod0`, url: `/models/vehicles/f1/${vid}_lod0.glb` });
-    vehicleLoads.push({ cacheKey: `${vid}_lod1`, url: `/models/vehicles/f1/${vid}_lod1.glb` });
+    vehicleLoads.push({ cacheKey: `f1_${vid}_lod0`, url: `/models/vehicles/f1/${vid}_lod0.glb` });
+    vehicleLoads.push({ cacheKey: `f1_${vid}_lod1`, url: `/models/vehicles/f1/${vid}_lod1.glb` });
+  }
+  // Background-preload flagship GT3 & Rally GLBs so class switches render 1:1 vehicles seamlessly
+  const secondaryLoads: Array<{ cacheKey: string; url: string }> = [];
+  for (const gid of UNIQUE_GT_IDS) {
+    secondaryLoads.push({ cacheKey: `gt_${gid}_lod1`, url: `/models/vehicles/gt/${gid}_lod1.glb` });
+  }
+  for (const rid of UNIQUE_RALLY_IDS) {
+    secondaryLoads.push({ cacheKey: `rally_${rid}_lod1`, url: `/models/vehicles/rally/${rid}_lod1.glb` });
+  }
+  for (const item of secondaryLoads) {
+    loader.load(
+      item.url,
+      (gltf) => {
+        gltf.scene.traverse((obj) => {
+          if (obj instanceof THREE.Mesh) {
+            obj.castShadow = true;
+            obj.receiveShadow = true;
+          }
+        });
+        vehicleCache.set(item.cacheKey, gltf.scene);
+      },
+      undefined,
+      () => {}
+    );
   }
 
   let remaining = keys.length + vehicleLoads.length;
@@ -122,7 +223,9 @@ function build2025F1Rig(
   root: THREE.Group,
   src: THREE.Group,
   spec: CarTeamSpec,
-  isPlayer: boolean
+  isPlayer: boolean,
+  customPaintHex?: number,
+  customWheelHex?: number
 ): F1CarRig {
   const clone = src.clone(true);
   const tireRingMat = new THREE.MeshStandardMaterial({
@@ -163,7 +266,10 @@ function build2025F1Rig(
         cloned.color.setHex(isPlayer ? 0xfacc15 : spec.helmetHex);
         cloned.envMapIntensity = 1.45;
       } else if (lower.includes("livery") || lower.includes("primary") || lower.includes("drsflap")) {
-        if (isCustomTint) {
+        if (customPaintHex !== undefined) {
+          cloned.color.setHex(customPaintHex);
+          cloned.map = null;
+        } else if (isCustomTint) {
           cloned.color.setHex(spec.primaryHex);
           cloned.map = null;
         }
@@ -171,6 +277,9 @@ function build2025F1Rig(
       } else if (lower.includes("carbon")) {
         cloned.envMapIntensity = 1.15;
       } else if (lower.includes("rim")) {
+        if (customWheelHex !== undefined) {
+          cloned.color.setHex(customWheelHex);
+        }
         cloned.envMapIntensity = 1.6;
       }
       return cloned;
@@ -231,13 +340,39 @@ export function buildBlenderCarRig(
   spec: CarTeamSpec,
   isPlayer: boolean
 ): F1CarRig | null {
+  if (isPlayer && playerVehicleOverride) {
+    const key = `${playerVehicleOverride.category}_${playerVehicleOverride.id}_lod0`;
+    const customSrc = vehicleCache.get(key);
+    if (customSrc) {
+      return build2025F1Rig(
+        root,
+        customSrc,
+        spec,
+        true,
+        playerVehicleOverride.paintHex,
+        playerVehicleOverride.wheelHex
+      );
+    }
+  }
   if (vehicleClass === "f1") {
     const vid = TEAM_TO_VEHICLE_ID[spec.id];
-    const preferred = isPlayer ? `${vid}_lod0` : `${vid}_lod1`;
-    const fallback = isPlayer ? `${vid}_lod1` : `${vid}_lod0`;
+    const preferred = isPlayer ? `f1_${vid}_lod0` : `f1_${vid}_lod1`;
+    const fallback = isPlayer ? `f1_${vid}_lod1` : `f1_${vid}_lod0`;
     const f1Src = vehicleCache.get(preferred) ?? vehicleCache.get(fallback);
     if (f1Src) {
       return build2025F1Rig(root, f1Src, spec, isPlayer);
+    }
+  } else if (vehicleClass === "gt") {
+    const gid = TEAM_TO_GT_VEHICLE_ID[spec.id];
+    const gtSrc = vehicleCache.get(`gt_${gid}_lod1`) ?? vehicleCache.get(`gt_${gid}_lod0`);
+    if (gtSrc) {
+      return build2025F1Rig(root, gtSrc, spec, isPlayer);
+    }
+  } else if (vehicleClass === "rally") {
+    const rid = TEAM_TO_RALLY_VEHICLE_ID[spec.id];
+    const rallySrc = vehicleCache.get(`rally_${rid}_lod1`) ?? vehicleCache.get(`rally_${rid}_lod0`);
+    if (rallySrc) {
+      return build2025F1Rig(root, rallySrc, spec, isPlayer);
     }
   }
 

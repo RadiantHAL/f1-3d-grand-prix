@@ -1,0 +1,58 @@
+{
+  "id": "mini_jcw_wrc",
+  "status": "PASS",
+  "gates": {
+    "dimensions": {
+      "status": "PASS",
+      "measured": {
+        "length": 4.2,
+        "width": 1.86,
+        "height": 1.594
+      },
+      "spec": {
+        "length": 4.11,
+        "width": 1.82,
+        "height": 1.51
+      }
+    },
+    "groundContact": {
+      "status": "PASS",
+      "minY_gltf": 0.0,
+      "tolerance_m": 0.01
+    },
+    "rigging": {
+      "status": "PASS",
+      "missingLod0": [],
+      "missingLod1": [],
+      "missingLod2": []
+    },
+    "materials": {
+      "status": "PASS",
+      "count": 17,
+      "brokenImages": []
+    },
+    "performance": {
+      "status": "PASS",
+      "lod0": {
+        "tris": 14592,
+        "sizeMb": 0.1687
+      },
+      "lod1": {
+        "tris": 13846,
+        "sizeMb": 0.1748
+      },
+      "lod2": {
+        "tris": 4753,
+        "sizeMb": 0.1228
+      },
+      "collision": {
+        "tris": 24
+      }
+    },
+    "threeJsCompatibility": {
+      "status": "PASS",
+      "negativeScales": [],
+      "metaExists": true
+    }
+  }
+}

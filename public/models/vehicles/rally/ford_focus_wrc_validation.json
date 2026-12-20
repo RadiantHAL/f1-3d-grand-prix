@@ -1,0 +1,58 @@
+{
+  "id": "ford_focus_wrc",
+  "status": "PASS",
+  "gates": {
+    "dimensions": {
+      "status": "PASS",
+      "measured": {
+        "length": 4.452,
+        "width": 1.84,
+        "height": 1.564
+      },
+      "spec": {
+        "length": 4.362,
+        "width": 1.8,
+        "height": 1.48
+      }
+    },
+    "groundContact": {
+      "status": "PASS",
+      "minY_gltf": 0.0,
+      "tolerance_m": 0.01
+    },
+    "rigging": {
+      "status": "PASS",
+      "missingLod0": [],
+      "missingLod1": [],
+      "missingLod2": []
+    },
+    "materials": {
+      "status": "PASS",
+      "count": 17,
+      "brokenImages": []
+    },
+    "performance": {
+      "status": "PASS",
+      "lod0": {
+        "tris": 14592,
+        "sizeMb": 0.1493
+      },
+      "lod1": {
+        "tris": 13846,
+        "sizeMb": 0.1556
+      },
+      "lod2": {
+        "tris": 4751,
+        "sizeMb": 0.1027
+      },
+      "collision": {
+        "tris": 24
+      }
+    },
+    "threeJsCompatibility": {
+      "status": "PASS",
+      "negativeScales": [],
+      "metaExists": true
+    }
+  }
+}

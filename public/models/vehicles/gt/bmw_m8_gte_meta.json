@@ -1,0 +1,71 @@
+{
+  "id": "bmw_m8_gte",
+  "displayName": "M8 GTE",
+  "teamLabel": "Munich Big-Coupes",
+  "number": "82",
+  "category": "gt",
+  "specClass": "GTE",
+  "year": 2022,
+  "coordinates": {
+    "forward": "+X",
+    "up": "+Y",
+    "left": "+Z",
+    "groundY": 0.0,
+    "units": "meters"
+  },
+  "dimensionsSpec": {
+    "length": 4.98,
+    "width": 2.046,
+    "height": 1.212,
+    "wheelbase": 2.88,
+    "frontTrack": 1.72,
+    "rearTrack": 1.71,
+    "wheelRadius": 0.348,
+    "frontTireWidth": 0.305,
+    "rearTireWidth": 0.335
+  },
+  "dimensionsMeasured": {
+    "length_m": 5.06,
+    "width_m": 2.0538,
+    "height_m": 1.292,
+    "ground_min_y_gltf": 0.0
+  },
+  "aeroConfig": {
+    "specClass": "GTE",
+    "layout": "front_engine",
+    "wingStyle": "upright",
+    "roofScoop": false,
+    "surfaceTire": "slick"
+  },
+  "performance": {
+    "topSpeedKmh": 306,
+    "downforceRating": 8.2,
+    "massKg": 1260
+  },
+  "assets": {
+    "lod0": "/models/vehicles/gt/bmw_m8_gte_lod0.glb",
+    "lod1": "/models/vehicles/gt/bmw_m8_gte_lod1.glb",
+    "lod2": "/models/vehicles/gt/bmw_m8_gte_lod2.glb",
+    "collision": "/models/vehicles/gt/bmw_m8_gte_collision.glb",
+    "meta": "/models/vehicles/gt/bmw_m8_gte_meta.json",
+    "validation": "/models/vehicles/gt/bmw_m8_gte_validation.json"
+  },
+  "stats": {
+    "lod0": {
+      "tris": 15280,
+      "sizeMb": 0.148
+    },
+    "lod1": {
+      "tris": 14466,
+      "sizeMb": 0.1541
+    },
+    "lod2": {
+      "tris": 4746,
+      "sizeMb": 0.0986
+    },
+    "collision": {
+      "tris": 24,
+      "sizeMb": 0.0014
+    }
+  }
+}

@@ -1,0 +1,14 @@
+{
+  "id": "richmond_raceway",
+  "category": "short_tracks",
+  "status": "PASS",
+  "checks": {
+    "hasRoadMesh": true,
+    "lengthOk": true,
+    "lengthErrorPct": 0.0,
+    "visualGlbMb": 0.0803,
+    "collisionGlbMb": 0.1827,
+    "bankingMaxDeg": 14.0,
+    "pitLaneConnected": true
+  }
+}

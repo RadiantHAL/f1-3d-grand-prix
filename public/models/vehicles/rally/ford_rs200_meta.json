@@ -1,0 +1,71 @@
+{
+  "id": "ford_rs200",
+  "displayName": "RS200 Group B",
+  "teamLabel": "Boreham Mid-4WD",
+  "number": "10",
+  "category": "rally",
+  "specClass": "Historic",
+  "year": 1986,
+  "coordinates": {
+    "forward": "+X",
+    "up": "+Y",
+    "left": "+Z",
+    "groundY": 0.0,
+    "units": "meters"
+  },
+  "dimensionsSpec": {
+    "length": 4.0,
+    "width": 1.752,
+    "height": 1.32,
+    "wheelbase": 2.53,
+    "frontTrack": 1.52,
+    "rearTrack": 1.54,
+    "wheelRadius": 0.318,
+    "frontTireWidth": 0.225,
+    "rearTireWidth": 0.245
+  },
+  "dimensionsMeasured": {
+    "length_m": 4.05,
+    "width_m": 1.82,
+    "height_m": 1.4045,
+    "ground_min_y_gltf": 0.0
+  },
+  "aeroConfig": {
+    "specClass": "Historic",
+    "layout": "wedge_classic",
+    "wingStyle": "wrc_biplane",
+    "roofScoop": true,
+    "surfaceTire": "gravel"
+  },
+  "performance": {
+    "topSpeedKmh": 224,
+    "downforceRating": 5.2,
+    "massKg": 1050
+  },
+  "assets": {
+    "lod0": "/models/vehicles/rally/ford_rs200_lod0.glb",
+    "lod1": "/models/vehicles/rally/ford_rs200_lod1.glb",
+    "lod2": "/models/vehicles/rally/ford_rs200_lod2.glb",
+    "collision": "/models/vehicles/rally/ford_rs200_collision.glb",
+    "meta": "/models/vehicles/rally/ford_rs200_meta.json",
+    "validation": "/models/vehicles/rally/ford_rs200_validation.json"
+  },
+  "stats": {
+    "lod0": {
+      "tris": 14608,
+      "sizeMb": 0.1468
+    },
+    "lod1": {
+      "tris": 13860,
+      "sizeMb": 0.1535
+    },
+    "lod2": {
+      "tris": 4762,
+      "sizeMb": 0.1012
+    },
+    "collision": {
+      "tris": 24,
+      "sizeMb": 0.0014
+    }
+  }
+}

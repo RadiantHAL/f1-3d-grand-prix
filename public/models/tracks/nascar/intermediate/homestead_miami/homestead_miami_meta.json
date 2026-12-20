@@ -1,0 +1,38 @@
+{
+  "id": "homestead_miami",
+  "name": "Homestead-Miami Speedway",
+  "location": "Homestead, FL",
+  "category": "intermediate",
+  "shape": "d_oval",
+  "lengthMiles": 1.5,
+  "lengthMeters": 2414.0,
+  "measuredLengthMeters": 2414.0,
+  "lengthErrorPct": 0.0,
+  "turns": 4,
+  "widthMeters": 18.0,
+  "maxBankingDeg": 20.0,
+  "straightBankingDeg": 3.0,
+  "bankingLabel": "18\u201320\u00b0 variable turns",
+  "surface": "asphalt",
+  "elevationDeltaM": 1.5,
+  "defaultLaps": 267,
+  "nightCapable": true,
+  "pitLane": {
+    "connected": true,
+    "entry": true,
+    "exit": true,
+    "boxes": 40
+  },
+  "assets": {
+    "visual": "/models/tracks/nascar/intermediate/homestead_miami/homestead_miami.glb",
+    "collision": "/models/tracks/nascar/intermediate/homestead_miami/homestead_miami_collision.glb",
+    "meta": "/models/tracks/nascar/intermediate/homestead_miami/homestead_miami_meta.json",
+    "instances": "/models/tracks/nascar/intermediate/homestead_miami/homestead_miami_instances.json",
+    "validation": "/models/tracks/nascar/intermediate/homestead_miami/homestead_miami_validation.json"
+  },
+  "startPos": [
+    0.0,
+    0.0,
+    -0.0
+  ]
+}

@@ -1,0 +1,14 @@
+{
+  "id": "new_hampshire_oval",
+  "category": "short_tracks",
+  "status": "PASS",
+  "checks": {
+    "hasRoadMesh": true,
+    "lengthOk": true,
+    "lengthErrorPct": 0.0,
+    "visualGlbMb": 0.0784,
+    "collisionGlbMb": 0.184,
+    "bankingMaxDeg": 7.0,
+    "pitLaneConnected": true
+  }
+}

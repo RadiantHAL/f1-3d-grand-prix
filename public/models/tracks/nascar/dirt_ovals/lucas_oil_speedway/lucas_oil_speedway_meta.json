@@ -1,0 +1,38 @@
+{
+  "id": "lucas_oil_speedway",
+  "name": "Lucas Oil Speedway",
+  "location": "Wheatland, MO",
+  "category": "dirt_ovals",
+  "shape": "dirt_oval",
+  "lengthMiles": 0.375,
+  "lengthMeters": 603.5,
+  "measuredLengthMeters": 603.5,
+  "lengthErrorPct": 0.0,
+  "turns": 4,
+  "widthMeters": 16.5,
+  "maxBankingDeg": 15.0,
+  "straightBankingDeg": 4.0,
+  "bankingLabel": "15\u00b0 red-clay dirt oval",
+  "surface": "dirt",
+  "elevationDeltaM": 1.0,
+  "defaultLaps": 150,
+  "nightCapable": true,
+  "pitLane": {
+    "connected": true,
+    "entry": true,
+    "exit": true,
+    "boxes": 40
+  },
+  "assets": {
+    "visual": "/models/tracks/nascar/dirt_ovals/lucas_oil_speedway/lucas_oil_speedway.glb",
+    "collision": "/models/tracks/nascar/dirt_ovals/lucas_oil_speedway/lucas_oil_speedway_collision.glb",
+    "meta": "/models/tracks/nascar/dirt_ovals/lucas_oil_speedway/lucas_oil_speedway_meta.json",
+    "instances": "/models/tracks/nascar/dirt_ovals/lucas_oil_speedway/lucas_oil_speedway_instances.json",
+    "validation": "/models/tracks/nascar/dirt_ovals/lucas_oil_speedway/lucas_oil_speedway_validation.json"
+  },
+  "startPos": [
+    0.0,
+    0.0,
+    -0.0
+  ]
+}

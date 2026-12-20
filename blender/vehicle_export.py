@@ -102,6 +102,7 @@ def write_vehicle_metadata(
         "teamLabel": spec.team_label,
         "number": spec.number,
         "category": spec.category,
+        "specClass": getattr(spec, "spec_class", "F1"),
         "year": spec.year,
         "coordinates": {
             "forward": "+X",
@@ -122,18 +123,28 @@ def write_vehicle_metadata(
             "rearTireWidth": spec.rear_tire_width,
         },
         "dimensionsMeasured": measured,
-        "aeroConfig": {
-            "noseStyle": spec.nose_style,
-            "sidepodStyle": spec.sidepod_style,
-            "sidepodInletStyle": spec.sidepod_inlet_style,
-            "engineCoverStyle": spec.engine_cover_style,
-            "airboxShape": spec.airbox_shape,
-            "frontSuspension": spec.front_suspension,
-            "rearSuspension": spec.rear_suspension,
-            "rearWingStyle": spec.rear_wing_style,
-            "frontWingElements": spec.front_wing_elements,
-            "coolingGills": spec.cooling_gills,
-        },
+        "aeroConfig": (
+            {
+                "noseStyle": spec.nose_style,
+                "sidepodStyle": spec.sidepod_style,
+                "sidepodInletStyle": spec.sidepod_inlet_style,
+                "engineCoverStyle": spec.engine_cover_style,
+                "airboxShape": spec.airbox_shape,
+                "frontSuspension": spec.front_suspension,
+                "rearSuspension": spec.rear_suspension,
+                "rearWingStyle": spec.rear_wing_style,
+                "frontWingElements": spec.front_wing_elements,
+                "coolingGills": spec.cooling_gills,
+            }
+            if spec.category == "f1"
+            else {
+                "specClass": getattr(spec, "spec_class", spec.category.upper()),
+                "layout": getattr(spec, "layout", getattr(spec, "body_style", "standard")),
+                "wingStyle": getattr(spec, "wing_style", "standard"),
+                "roofScoop": getattr(spec, "roof_scoop", False),
+                "surfaceTire": getattr(spec, "surface_tire", "slick"),
+            }
+        ),
         "performance": {
             "topSpeedKmh": spec.top_speed_kmh,
             "downforceRating": spec.downforce_rating,

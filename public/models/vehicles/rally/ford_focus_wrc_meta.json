@@ -1,0 +1,70 @@
+{
+  "id": "ford_focus_wrc",
+  "displayName": "Focus RS WRC",
+  "teamLabel": "Cumbria Green",
+  "number": "3",
+  "category": "rally",
+  "year": 2007,
+  "coordinates": {
+    "forward": "+X",
+    "up": "+Y",
+    "left": "+Z",
+    "groundY": 0.0,
+    "units": "meters"
+  },
+  "dimensionsSpec": {
+    "length": 4.362,
+    "width": 1.8,
+    "height": 1.48,
+    "wheelbase": 2.64,
+    "frontTrack": 1.56,
+    "rearTrack": 1.56,
+    "wheelRadius": 0.322,
+    "frontTireWidth": 0.225,
+    "rearTireWidth": 0.225
+  },
+  "dimensionsMeasured": {
+    "length_m": 4.452,
+    "width_m": 1.84,
+    "height_m": 1.5645,
+    "ground_min_y_gltf": 0.0
+  },
+  "aeroConfig": {
+    "specClass": "Historic",
+    "layout": "hatchback_modern",
+    "wingStyle": "wrc_box",
+    "roofScoop": true,
+    "surfaceTire": "gravel"
+  },
+  "performance": {
+    "topSpeedKmh": 209,
+    "downforceRating": 5.2,
+    "massKg": 1230
+  },
+  "assets": {
+    "lod0": "/models/vehicles/rally/ford_focus_wrc_lod0.glb",
+    "lod1": "/models/vehicles/rally/ford_focus_wrc_lod1.glb",
+    "lod2": "/models/vehicles/rally/ford_focus_wrc_lod2.glb",
+    "collision": "/models/vehicles/rally/ford_focus_wrc_collision.glb",
+    "meta": "/models/vehicles/rally/ford_focus_wrc_meta.json",
+    "validation": "/models/vehicles/rally/ford_focus_wrc_validation.json"
+  },
+  "stats": {
+    "lod0": {
+      "tris": 14592,
+      "sizeMb": 0.1493
+    },
+    "lod1": {
+      "tris": 13846,
+      "sizeMb": 0.1556
+    },
+    "lod2": {
+      "tris": 4752,
+      "sizeMb": 0.1027
+    },
+    "collision": {
+      "tris": 24,
+      "sizeMb": 0.0014
+    }
+  }
+}

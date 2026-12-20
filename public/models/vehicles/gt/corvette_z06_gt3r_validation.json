@@ -1,0 +1,58 @@
+{
+  "id": "corvette_z06_gt3r",
+  "status": "PASS",
+  "gates": {
+    "dimensions": {
+      "status": "PASS",
+      "measured": {
+        "length": 4.8,
+        "width": 2.058,
+        "height": 1.29
+      },
+      "spec": {
+        "length": 4.72,
+        "width": 2.05,
+        "height": 1.21
+      }
+    },
+    "groundContact": {
+      "status": "PASS",
+      "minY_gltf": 0.0,
+      "tolerance_m": 0.01
+    },
+    "rigging": {
+      "status": "PASS",
+      "missingLod0": [],
+      "missingLod1": [],
+      "missingLod2": []
+    },
+    "materials": {
+      "status": "PASS",
+      "count": 15,
+      "brokenImages": []
+    },
+    "performance": {
+      "status": "PASS",
+      "lod0": {
+        "tris": 15348,
+        "sizeMb": 0.3252
+      },
+      "lod1": {
+        "tris": 14476,
+        "sizeMb": 0.3318
+      },
+      "lod2": {
+        "tris": 4734,
+        "sizeMb": 0.2749
+      },
+      "collision": {
+        "tris": 24
+      }
+    },
+    "threeJsCompatibility": {
+      "status": "PASS",
+      "negativeScales": [],
+      "metaExists": true
+    }
+  }
+}

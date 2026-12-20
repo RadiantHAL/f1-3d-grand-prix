@@ -1,0 +1,70 @@
+{
+  "id": "ford_puma_rally1",
+  "displayName": "Puma Rally1",
+  "teamLabel": "Cumbria M-Squad",
+  "number": "13",
+  "category": "rally",
+  "year": 2025,
+  "coordinates": {
+    "forward": "+X",
+    "up": "+Y",
+    "left": "+Z",
+    "groundY": 0.0,
+    "units": "meters"
+  },
+  "dimensionsSpec": {
+    "length": 4.226,
+    "width": 1.875,
+    "height": 1.46,
+    "wheelbase": 2.6,
+    "frontTrack": 1.62,
+    "rearTrack": 1.62,
+    "wheelRadius": 0.33,
+    "frontTireWidth": 0.235,
+    "rearTireWidth": 0.235
+  },
+  "dimensionsMeasured": {
+    "length_m": 4.336,
+    "width_m": 1.9,
+    "height_m": 1.5445,
+    "ground_min_y_gltf": 0.0
+  },
+  "aeroConfig": {
+    "specClass": "Rally1",
+    "layout": "crossover_rally1",
+    "wingStyle": "wrc_box",
+    "roofScoop": true,
+    "surfaceTire": "gravel"
+  },
+  "performance": {
+    "topSpeedKmh": 203,
+    "downforceRating": 5.9,
+    "massKg": 1190
+  },
+  "assets": {
+    "lod0": "/models/vehicles/rally/ford_puma_rally1_lod0.glb",
+    "lod1": "/models/vehicles/rally/ford_puma_rally1_lod1.glb",
+    "lod2": "/models/vehicles/rally/ford_puma_rally1_lod2.glb",
+    "collision": "/models/vehicles/rally/ford_puma_rally1_collision.glb",
+    "meta": "/models/vehicles/rally/ford_puma_rally1_meta.json",
+    "validation": "/models/vehicles/rally/ford_puma_rally1_validation.json"
+  },
+  "stats": {
+    "lod0": {
+      "tris": 14768,
+      "sizeMb": 0.2683
+    },
+    "lod1": {
+      "tris": 14012,
+      "sizeMb": 0.2748
+    },
+    "lod2": {
+      "tris": 4770,
+      "sizeMb": 0.2205
+    },
+    "collision": {
+      "tris": 24,
+      "sizeMb": 0.0014
+    }
+  }
+}

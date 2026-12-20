@@ -1,0 +1,14 @@
+{
+  "id": "pocono_raceway",
+  "category": "superspeedways",
+  "status": "PASS",
+  "checks": {
+    "hasRoadMesh": true,
+    "lengthOk": true,
+    "lengthErrorPct": 0.0,
+    "visualGlbMb": 0.0832,
+    "collisionGlbMb": 0.188,
+    "bankingMaxDeg": 14.0,
+    "pitLaneConnected": true
+  }
+}

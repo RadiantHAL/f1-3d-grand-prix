@@ -1,0 +1,71 @@
+{
+  "id": "aston_martin_vantage_gt4",
+  "displayName": "Vantage GT4",
+  "teamLabel": "Gaydon Clubsport",
+  "number": "7",
+  "category": "gt",
+  "specClass": "GT4",
+  "year": 2025,
+  "coordinates": {
+    "forward": "+X",
+    "up": "+Y",
+    "left": "+Z",
+    "groundY": 0.0,
+    "units": "meters"
+  },
+  "dimensionsSpec": {
+    "length": 4.495,
+    "width": 1.93,
+    "height": 1.27,
+    "wheelbase": 2.694,
+    "frontTrack": 1.63,
+    "rearTrack": 1.62,
+    "wheelRadius": 0.338,
+    "frontTireWidth": 0.265,
+    "rearTireWidth": 0.285
+  },
+  "dimensionsMeasured": {
+    "length_m": 4.575,
+    "width_m": 1.9424,
+    "height_m": 1.278,
+    "ground_min_y_gltf": 0.0
+  },
+  "aeroConfig": {
+    "specClass": "GT4",
+    "layout": "front_engine",
+    "wingStyle": "gt4_compact",
+    "roofScoop": false,
+    "surfaceTire": "slick"
+  },
+  "performance": {
+    "topSpeedKmh": 263,
+    "downforceRating": 5.9,
+    "massKg": 1440
+  },
+  "assets": {
+    "lod0": "/models/vehicles/gt/aston_martin_vantage_gt4_lod0.glb",
+    "lod1": "/models/vehicles/gt/aston_martin_vantage_gt4_lod1.glb",
+    "lod2": "/models/vehicles/gt/aston_martin_vantage_gt4_lod2.glb",
+    "collision": "/models/vehicles/gt/aston_martin_vantage_gt4_collision.glb",
+    "meta": "/models/vehicles/gt/aston_martin_vantage_gt4_meta.json",
+    "validation": "/models/vehicles/gt/aston_martin_vantage_gt4_validation.json"
+  },
+  "stats": {
+    "lod0": {
+      "tris": 15232,
+      "sizeMb": 0.2757
+    },
+    "lod1": {
+      "tris": 14450,
+      "sizeMb": 0.2827
+    },
+    "lod2": {
+      "tris": 4744,
+      "sizeMb": 0.2262
+    },
+    "collision": {
+      "tris": 24,
+      "sizeMb": 0.0014
+    }
+  }
+}

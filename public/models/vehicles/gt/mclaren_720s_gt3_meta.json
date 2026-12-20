@@ -1,0 +1,70 @@
+{
+  "id": "mclaren_720s_gt3",
+  "displayName": "720S GT3 EVO",
+  "teamLabel": "Woking Endurance",
+  "number": "59",
+  "category": "gt",
+  "year": 2025,
+  "coordinates": {
+    "forward": "+X",
+    "up": "+Y",
+    "left": "+Z",
+    "groundY": 0.0,
+    "units": "meters"
+  },
+  "dimensionsSpec": {
+    "length": 4.66,
+    "width": 2.04,
+    "height": 1.19,
+    "wheelbase": 2.67,
+    "frontTrack": 1.72,
+    "rearTrack": 1.7,
+    "wheelRadius": 0.342,
+    "frontTireWidth": 0.305,
+    "rearTireWidth": 0.33
+  },
+  "dimensionsMeasured": {
+    "length_m": 4.74,
+    "width_m": 2.048,
+    "height_m": 1.27,
+    "ground_min_y_gltf": 0.0
+  },
+  "aeroConfig": {
+    "specClass": "GT3",
+    "layout": "mid_engine",
+    "wingStyle": "upright",
+    "roofScoop": true,
+    "surfaceTire": "slick"
+  },
+  "performance": {
+    "topSpeedKmh": 298,
+    "downforceRating": 8.2,
+    "massKg": 1240
+  },
+  "assets": {
+    "lod0": "/models/vehicles/gt/mclaren_720s_gt3_lod0.glb",
+    "lod1": "/models/vehicles/gt/mclaren_720s_gt3_lod1.glb",
+    "lod2": "/models/vehicles/gt/mclaren_720s_gt3_lod2.glb",
+    "collision": "/models/vehicles/gt/mclaren_720s_gt3_collision.glb",
+    "meta": "/models/vehicles/gt/mclaren_720s_gt3_meta.json",
+    "validation": "/models/vehicles/gt/mclaren_720s_gt3_validation.json"
+  },
+  "stats": {
+    "lod0": {
+      "tris": 15452,
+      "sizeMb": 0.3264
+    },
+    "lod1": {
+      "tris": 14476,
+      "sizeMb": 0.3323
+    },
+    "lod2": {
+      "tris": 4746,
+      "sizeMb": 0.2741
+    },
+    "collision": {
+      "tris": 24,
+      "sizeMb": 0.0014
+    }
+  }
+}

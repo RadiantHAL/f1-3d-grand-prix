@@ -1,0 +1,70 @@
+{
+  "id": "ford_escort_cosworth",
+  "displayName": "Escort RS Cosworth",
+  "teamLabel": "Boreham Whale",
+  "number": "6",
+  "category": "rally",
+  "year": 1994,
+  "coordinates": {
+    "forward": "+X",
+    "up": "+Y",
+    "left": "+Z",
+    "groundY": 0.0,
+    "units": "meters"
+  },
+  "dimensionsSpec": {
+    "length": 4.211,
+    "width": 1.73,
+    "height": 1.42,
+    "wheelbase": 2.55,
+    "frontTrack": 1.49,
+    "rearTrack": 1.5,
+    "wheelRadius": 0.315,
+    "frontTireWidth": 0.215,
+    "rearTireWidth": 0.215
+  },
+  "dimensionsMeasured": {
+    "length_m": 4.321,
+    "width_m": 1.78,
+    "height_m": 1.5,
+    "ground_min_y_gltf": 0.0
+  },
+  "aeroConfig": {
+    "specClass": "Historic",
+    "layout": "hatchback_modern",
+    "wingStyle": "whale_tail",
+    "roofScoop": false,
+    "surfaceTire": "gravel"
+  },
+  "performance": {
+    "topSpeedKmh": 206,
+    "downforceRating": 4.7,
+    "massKg": 1230
+  },
+  "assets": {
+    "lod0": "/models/vehicles/rally/ford_escort_cosworth_lod0.glb",
+    "lod1": "/models/vehicles/rally/ford_escort_cosworth_lod1.glb",
+    "lod2": "/models/vehicles/rally/ford_escort_cosworth_lod2.glb",
+    "collision": "/models/vehicles/rally/ford_escort_cosworth_collision.glb",
+    "meta": "/models/vehicles/rally/ford_escort_cosworth_meta.json",
+    "validation": "/models/vehicles/rally/ford_escort_cosworth_validation.json"
+  },
+  "stats": {
+    "lod0": {
+      "tris": 14540,
+      "sizeMb": 0.146
+    },
+    "lod1": {
+      "tris": 13796,
+      "sizeMb": 0.1528
+    },
+    "lod2": {
+      "tris": 4760,
+      "sizeMb": 0.1015
+    },
+    "collision": {
+      "tris": 24,
+      "sizeMb": 0.0014
+    }
+  }
+}

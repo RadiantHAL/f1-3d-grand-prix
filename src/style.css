@@ -4407,3 +4407,316 @@ body.pitx-mode #broadcast-telemetry-pod {
     min-width: 44px;
   }
 }
+
+/* =====================================================================
+   Track QA / Automated Validation Dashboard (#overlay-track-tests)
+   ===================================================================== */
+.qa-card {
+  width: min(940px, 95vw) !important;
+  max-height: 88vh;
+  overflow-y: auto;
+}
+.qa-summary-strip {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 8px;
+  margin: 12px 0;
+}
+.qa-summary-strip > div {
+  background: rgba(18, 21, 29, 0.9);
+  border: 1px solid #293241;
+  border-radius: 5px;
+  padding: 8px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.qa-summary-strip small {
+  font-size: 0.6rem;
+  letter-spacing: 0.14em;
+  color: #8a94a6;
+  font-weight: 700;
+}
+.qa-summary-strip strong {
+  font-family: "Rajdhani", ui-monospace, monospace;
+  font-size: 1.25rem;
+  color: #f8fafc;
+}
+.qa-ok { color: #21d58b !important; }
+.qa-warn { color: #ffb020 !important; }
+.qa-err { color: #ff414d !important; }
+.qa-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+.qa-table-wrap {
+  max-height: 44vh;
+  overflow-y: auto;
+  border: 1px solid #293241;
+  border-radius: 5px;
+}
+.qa-table th,
+.qa-table td {
+  text-align: center;
+  padding: 6px 8px;
+  font-size: 0.72rem;
+}
+.qa-table th:first-child,
+.qa-table td:first-child {
+  text-align: left;
+}
+.qa-pill {
+  display: inline-block;
+  padding: 2px 6px;
+  border-radius: 3px;
+  font-size: 0.62rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+}
+.qa-pill.pass {
+  background: rgba(33, 213, 139, 0.16);
+  color: #21d58b;
+  border: 1px solid rgba(33, 213, 139, 0.45);
+}
+.qa-pill.warning {
+  background: rgba(255, 176, 32, 0.16);
+  color: #ffb020;
+  border: 1px solid rgba(255, 176, 32, 0.45);
+}
+.qa-pill.fail {
+  background: rgba(255, 65, 77, 0.18);
+  color: #ff414d;
+  border: 1px solid rgba(255, 65, 77, 0.5);
+}
+.qa-log-drawer {
+  margin-top: 12px;
+  padding: 10px 12px;
+  background: #080a0f;
+  border: 1px solid #293241;
+  border-radius: 5px;
+  color: #cbd5e1;
+  font-size: 0.72rem;
+  line-height: 1.45;
+  max-height: 22vh;
+  overflow-y: auto;
+  white-space: pre-wrap;
+}
+
+/* =====================================================================
+   11-Class Vehicle Showroom & Livery Customizer (#overlay-showroom)
+   ===================================================================== */
+.showroom-card {
+  width: min(1080px, 96vw) !important;
+  max-height: 90vh;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+.sr-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin: 8px 0 10px;
+}
+.sr-tab {
+  padding: 5px 10px;
+  border-radius: 4px;
+  background: rgba(18, 21, 29, 0.92);
+  border: 1px solid #293241;
+  color: #94a3b8;
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  cursor: pointer;
+}
+.sr-tab.active {
+  background: #ff303b;
+  border-color: #ff303b;
+  color: #fff;
+}
+.sr-layout {
+  display: grid;
+  grid-template-columns: 1fr 310px;
+  gap: 12px;
+  min-height: 0;
+  flex: 1;
+}
+.sr-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(175px, 1fr));
+  gap: 8px;
+  max-height: 60vh;
+  overflow-y: auto;
+  padding-right: 4px;
+}
+.sr-item {
+  text-align: left;
+  padding: 9px 10px;
+  background: rgba(18, 21, 29, 0.92);
+  border: 1px solid #293241;
+  border-left: 3px solid var(--swatch, #ff303b);
+  border-radius: 5px;
+  color: #f8fafc;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.sr-item.active {
+  border-color: #00d9ff;
+  background: rgba(0, 217, 255, 0.10);
+}
+.sr-item strong {
+  font-size: 0.78rem;
+  line-height: 1.15;
+}
+.sr-item small {
+  font-size: 0.62rem;
+  color: #8a94a6;
+}
+.sr-detail {
+  background: rgba(12, 15, 22, 0.95);
+  border: 1px solid #293241;
+  border-radius: 6px;
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  max-height: 60vh;
+  overflow-y: auto;
+}
+.sr-detail h3 {
+  margin: 4px 0 2px;
+  font-family: "Rajdhani", sans-serif;
+  font-size: 1.28rem;
+  color: #fff;
+}
+.sr-stats {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+}
+.sr-stat {
+  background: rgba(25, 31, 41, 0.7);
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  border-radius: 4px;
+  padding: 5px 7px;
+}
+.sr-stat small {
+  display: block;
+  font-size: 0.56rem;
+  color: #8a94a6;
+  letter-spacing: 0.1em;
+}
+.sr-stat strong {
+  font-size: 0.78rem;
+  color: #f8fafc;
+}
+.sr-cust-label {
+  display: block;
+  font-size: 0.58rem;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  color: #8a94a6;
+  margin-bottom: 4px;
+}
+.sr-swatches {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+.sr-swatch {
+  width: 24px;
+  height: 24px;
+  border-radius: 4px;
+  border: 2px solid #293241;
+  cursor: pointer;
+}
+.sr-swatch.active {
+  border-color: #00d9ff;
+  box-shadow: 0 0 0 1px #00d9ff;
+}
+.sr-num-input {
+  width: 72px;
+  padding: 4px 8px;
+  border-radius: 4px;
+  background: #090b10;
+  border: 1px solid #293241;
+  color: #fff;
+  font-family: "Rajdhani", monospace;
+  font-weight: 700;
+}
+.sr-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+@media (max-width: 820px) {
+  .sr-layout { grid-template-columns: 1fr; }
+}
+
+/* Hide F1-only ERS and DRS controls/telemetry when driving GT or Rally cars */
+body.no-ers-class .f1-only,
+body.no-ers-class #hud-boost {
+  display: none !important;
+}
+
+/* =====================================================================
+   NASCAR 36-Circuit Real-World Selector (#overlay-nascar-tracks)
+   ===================================================================== */
+.nascar-card {
+  border-color: rgba(250, 204, 21, 0.35);
+}
+.ns-preview-box {
+  background: radial-gradient(circle at 50% 45%, rgba(30, 41, 59, 0.85), rgba(9, 11, 16, 0.96));
+  border: 1px solid #293241;
+  border-radius: 6px;
+  height: 152px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+.ns-preview-box svg {
+  width: 100%;
+  height: 100%;
+}
+.ns-weather-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+.ns-weather-row .sr-tab.active {
+  background: #f59e0b;
+  border-color: #f59e0b;
+  color: #090b10;
+}
+.ns-lap-block {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.ns-laps-input {
+  width: 88px;
+}
+.nascar-card .sr-item {
+  --swatch: #f59e0b;
+}
+.nascar-card .sr-item[data-ns-cat="superspeedways"] {
+  --swatch: #ef4444;
+}
+.nascar-card .sr-item[data-ns-cat="intermediate"] {
+  --swatch: #f59e0b;
+}
+.nascar-card .sr-item[data-ns-cat="short_tracks"] {
+  --swatch: #38bdf8;
+}
+.nascar-card .sr-item[data-ns-cat="road_courses"] {
+  --swatch: #22c55e;
+}
+.nascar-card .sr-item[data-ns-cat="dirt_ovals"] {
+  --swatch: #a16207;
+}

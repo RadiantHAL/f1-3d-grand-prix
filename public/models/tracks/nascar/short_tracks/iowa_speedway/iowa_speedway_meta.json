@@ -1,0 +1,38 @@
+{
+  "id": "iowa_speedway",
+  "name": "Iowa Speedway",
+  "location": "Newton, IA",
+  "category": "short_tracks",
+  "shape": "d_oval",
+  "lengthMiles": 0.875,
+  "lengthMeters": 1408.2,
+  "measuredLengthMeters": 1408.2,
+  "lengthErrorPct": 0.0,
+  "turns": 4,
+  "widthMeters": 17.5,
+  "maxBankingDeg": 14.0,
+  "straightBankingDeg": 10.0,
+  "bankingLabel": "12\u201314\u00b0 progressive turns",
+  "surface": "asphalt",
+  "elevationDeltaM": 1.2,
+  "defaultLaps": 350,
+  "nightCapable": true,
+  "pitLane": {
+    "connected": true,
+    "entry": true,
+    "exit": true,
+    "boxes": 40
+  },
+  "assets": {
+    "visual": "/models/tracks/nascar/short_tracks/iowa_speedway/iowa_speedway.glb",
+    "collision": "/models/tracks/nascar/short_tracks/iowa_speedway/iowa_speedway_collision.glb",
+    "meta": "/models/tracks/nascar/short_tracks/iowa_speedway/iowa_speedway_meta.json",
+    "instances": "/models/tracks/nascar/short_tracks/iowa_speedway/iowa_speedway_instances.json",
+    "validation": "/models/tracks/nascar/short_tracks/iowa_speedway/iowa_speedway_validation.json"
+  },
+  "startPos": [
+    0.0,
+    0.0,
+    -0.0
+  ]
+}

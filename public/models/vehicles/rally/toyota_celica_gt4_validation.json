@@ -1,0 +1,58 @@
+{
+  "id": "toyota_celica_gt4",
+  "status": "PASS",
+  "gates": {
+    "dimensions": {
+      "status": "PASS",
+      "measured": {
+        "length": 4.47,
+        "width": 1.79,
+        "height": 1.308
+      },
+      "spec": {
+        "length": 4.42,
+        "width": 1.75,
+        "height": 1.3
+      }
+    },
+    "groundContact": {
+      "status": "PASS",
+      "minY_gltf": 0.0,
+      "tolerance_m": 0.01
+    },
+    "rigging": {
+      "status": "PASS",
+      "missingLod0": [],
+      "missingLod1": [],
+      "missingLod2": []
+    },
+    "materials": {
+      "status": "PASS",
+      "count": 17,
+      "brokenImages": []
+    },
+    "performance": {
+      "status": "PASS",
+      "lod0": {
+        "tris": 14540,
+        "sizeMb": 0.1473
+      },
+      "lod1": {
+        "tris": 13796,
+        "sizeMb": 0.1543
+      },
+      "lod2": {
+        "tris": 4759,
+        "sizeMb": 0.1029
+      },
+      "collision": {
+        "tris": 24
+      }
+    },
+    "threeJsCompatibility": {
+      "status": "PASS",
+      "negativeScales": [],
+      "metaExists": true
+    }
+  }
+}

@@ -1,0 +1,38 @@
+{
+  "id": "road_america",
+  "name": "Road America",
+  "location": "Elkhart Lake, WI",
+  "category": "road_courses",
+  "shape": "road",
+  "lengthMiles": 4.048,
+  "lengthMeters": 6514.6,
+  "measuredLengthMeters": 6514.6,
+  "lengthErrorPct": 0.0,
+  "turns": 14,
+  "widthMeters": 13.5,
+  "maxBankingDeg": 4.0,
+  "straightBankingDeg": 0.0,
+  "bankingLabel": "Fast rolling Wisconsin hills",
+  "surface": "asphalt",
+  "elevationDeltaM": 28.0,
+  "defaultLaps": 62,
+  "nightCapable": false,
+  "pitLane": {
+    "connected": true,
+    "entry": true,
+    "exit": true,
+    "boxes": 40
+  },
+  "assets": {
+    "visual": "/models/tracks/nascar/road_courses/road_america/road_america.glb",
+    "collision": "/models/tracks/nascar/road_courses/road_america/road_america_collision.glb",
+    "meta": "/models/tracks/nascar/road_courses/road_america/road_america_meta.json",
+    "instances": "/models/tracks/nascar/road_courses/road_america/road_america_instances.json",
+    "validation": "/models/tracks/nascar/road_courses/road_america/road_america_validation.json"
+  },
+  "startPos": [
+    0.0,
+    0.0,
+    -0.0
+  ]
+}

@@ -28,7 +28,14 @@ if SCRIPT_DIR not in sys.path:
 import bpy
 from mathutils import Vector
 
-from vehicle_config import get_spec_by_id
+from vehicle_config import (
+    all_phase1_ids,
+    all_phase2_ids,
+    all_phase3_ids,
+    all_phase4_ids,
+    all_vehicle_ids,
+    get_spec_by_id,
+)
 from vehicle_rigging import REQUIRED_RIG_NODES
 
 
@@ -220,12 +227,37 @@ def main() -> None:
     else:
         argv = []
     parser = argparse.ArgumentParser(description="Validate exported vehicle GLBs.")
-    parser.add_argument("--car", required=True, help="Vehicle id to validate")
+    parser.add_argument("--car", help="Single vehicle id to validate")
+    parser.add_argument("--phase", type=int, help="Validate entire phase (1=F1, 2=GT, 3=Rally)")
+    parser.add_argument("--all", action="store_true", help="Validate all 60 vehicles")
     parser.add_argument("--output-dir", default=DEFAULT_OUT_ROOT)
     args = parser.parse_args(argv)
-    report = validate_vehicle(args.car, out_root=args.output_dir)
-    if report["status"] != "PASS":
+
+    targets: List[str] = []
+    if args.car:
+        targets = [args.car]
+    elif args.all:
+        targets = all_vehicle_ids()
+    elif args.phase == 1:
+        targets = all_phase1_ids()
+    elif args.phase == 2:
+        targets = all_phase2_ids()
+    elif args.phase == 3:
+        targets = all_phase3_ids()
+    elif args.phase == 4:
+        targets = all_phase4_ids()
+    else:
+        parser.error("Provide --car <id>, --phase 1|2|3|4, or --all")
+
+    failed: List[str] = []
+    for cid in targets:
+        report = validate_vehicle(cid, out_root=args.output_dir)
+        if report["status"] != "PASS":
+            failed.append(cid)
+    if failed:
+        print(f"[VALIDATE SUMMARY] FAILED ({len(failed)}/{len(targets)}): {failed}")
         sys.exit(1)
+    print(f"[VALIDATE SUMMARY] ALL {len(targets)} PASS!")
 
 
 if __name__ == "__main__":

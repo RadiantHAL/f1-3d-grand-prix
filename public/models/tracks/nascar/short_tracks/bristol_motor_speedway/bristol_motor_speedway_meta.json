@@ -1,0 +1,38 @@
+{
+  "id": "bristol_motor_speedway",
+  "name": "Bristol Motor Speedway",
+  "location": "Bristol, TN",
+  "category": "short_tracks",
+  "shape": "bowl",
+  "lengthMiles": 0.533,
+  "lengthMeters": 857.8,
+  "measuredLengthMeters": 857.8,
+  "lengthErrorPct": 0.0,
+  "turns": 4,
+  "widthMeters": 12.2,
+  "maxBankingDeg": 28.0,
+  "straightBankingDeg": 5.0,
+  "bankingLabel": "24\u201328\u00b0 concrete bowl",
+  "surface": "concrete",
+  "elevationDeltaM": 1.2,
+  "defaultLaps": 500,
+  "nightCapable": true,
+  "pitLane": {
+    "connected": true,
+    "entry": true,
+    "exit": true,
+    "boxes": 40
+  },
+  "assets": {
+    "visual": "/models/tracks/nascar/short_tracks/bristol_motor_speedway/bristol_motor_speedway.glb",
+    "collision": "/models/tracks/nascar/short_tracks/bristol_motor_speedway/bristol_motor_speedway_collision.glb",
+    "meta": "/models/tracks/nascar/short_tracks/bristol_motor_speedway/bristol_motor_speedway_meta.json",
+    "instances": "/models/tracks/nascar/short_tracks/bristol_motor_speedway/bristol_motor_speedway_instances.json",
+    "validation": "/models/tracks/nascar/short_tracks/bristol_motor_speedway/bristol_motor_speedway_validation.json"
+  },
+  "startPos": [
+    0.0,
+    0.0,
+    -0.0
+  ]
+}

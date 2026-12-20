@@ -1,0 +1,38 @@
+{
+  "id": "charlotte_roval",
+  "name": "Charlotte Motor Speedway Roval",
+  "location": "Concord, NC",
+  "category": "road_courses",
+  "shape": "road",
+  "lengthMiles": 2.28,
+  "lengthMeters": 3669.3,
+  "measuredLengthMeters": 3669.3,
+  "lengthErrorPct": 0.0,
+  "turns": 17,
+  "widthMeters": 14.0,
+  "maxBankingDeg": 24.0,
+  "straightBankingDeg": 3.0,
+  "bankingLabel": "24\u00b0 outer oval / flat infield",
+  "surface": "asphalt",
+  "elevationDeltaM": 9.0,
+  "defaultLaps": 109,
+  "nightCapable": true,
+  "pitLane": {
+    "connected": true,
+    "entry": true,
+    "exit": true,
+    "boxes": 40
+  },
+  "assets": {
+    "visual": "/models/tracks/nascar/road_courses/charlotte_roval/charlotte_roval.glb",
+    "collision": "/models/tracks/nascar/road_courses/charlotte_roval/charlotte_roval_collision.glb",
+    "meta": "/models/tracks/nascar/road_courses/charlotte_roval/charlotte_roval_meta.json",
+    "instances": "/models/tracks/nascar/road_courses/charlotte_roval/charlotte_roval_instances.json",
+    "validation": "/models/tracks/nascar/road_courses/charlotte_roval/charlotte_roval_validation.json"
+  },
+  "startPos": [
+    0.0,
+    0.0,
+    -0.0
+  ]
+}

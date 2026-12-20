@@ -1,0 +1,71 @@
+{
+  "id": "porsche_911_gt2_rs_cs",
+  "displayName": "911 GT2 RS Clubsport",
+  "teamLabel": "Weissach Twin-Turbo",
+  "number": "2",
+  "category": "gt",
+  "specClass": "GT2",
+  "year": 2024,
+  "coordinates": {
+    "forward": "+X",
+    "up": "+Y",
+    "left": "+Z",
+    "groundY": 0.0,
+    "units": "meters"
+  },
+  "dimensionsSpec": {
+    "length": 4.743,
+    "width": 1.978,
+    "height": 1.27,
+    "wheelbase": 2.457,
+    "frontTrack": 1.65,
+    "rearTrack": 1.64,
+    "wheelRadius": 0.348,
+    "frontTireWidth": 0.295,
+    "rearTireWidth": 0.325
+  },
+  "dimensionsMeasured": {
+    "length_m": 4.823,
+    "width_m": 1.9885,
+    "height_m": 1.35,
+    "ground_min_y_gltf": 0.0
+  },
+  "aeroConfig": {
+    "specClass": "GT2",
+    "layout": "rear_engine",
+    "wingStyle": "swan_neck",
+    "roofScoop": false,
+    "surfaceTire": "slick"
+  },
+  "performance": {
+    "topSpeedKmh": 316,
+    "downforceRating": 7.1,
+    "massKg": 1390
+  },
+  "assets": {
+    "lod0": "/models/vehicles/gt/porsche_911_gt2_rs_cs_lod0.glb",
+    "lod1": "/models/vehicles/gt/porsche_911_gt2_rs_cs_lod1.glb",
+    "lod2": "/models/vehicles/gt/porsche_911_gt2_rs_cs_lod2.glb",
+    "collision": "/models/vehicles/gt/porsche_911_gt2_rs_cs_collision.glb",
+    "meta": "/models/vehicles/gt/porsche_911_gt2_rs_cs_meta.json",
+    "validation": "/models/vehicles/gt/porsche_911_gt2_rs_cs_validation.json"
+  },
+  "stats": {
+    "lod0": {
+      "tris": 15312,
+      "sizeMb": 0.3163
+    },
+    "lod1": {
+      "tris": 14482,
+      "sizeMb": 0.3229
+    },
+    "lod2": {
+      "tris": 4748,
+      "sizeMb": 0.2665
+    },
+    "collision": {
+      "tris": 24,
+      "sizeMb": 0.0014
+    }
+  }
+}

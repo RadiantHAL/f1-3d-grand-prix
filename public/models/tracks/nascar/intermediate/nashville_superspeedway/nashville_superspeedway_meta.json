@@ -1,0 +1,38 @@
+{
+  "id": "nashville_superspeedway",
+  "name": "Nashville Superspeedway",
+  "location": "Lebanon, TN",
+  "category": "intermediate",
+  "shape": "d_oval",
+  "lengthMiles": 1.33,
+  "lengthMeters": 2140.4,
+  "measuredLengthMeters": 2140.4,
+  "lengthErrorPct": 0.0,
+  "turns": 4,
+  "widthMeters": 17.5,
+  "maxBankingDeg": 14.0,
+  "straightBankingDeg": 9.0,
+  "bankingLabel": "14\u00b0 turns / 9\u00b0 front",
+  "surface": "concrete",
+  "elevationDeltaM": 1.5,
+  "defaultLaps": 300,
+  "nightCapable": true,
+  "pitLane": {
+    "connected": true,
+    "entry": true,
+    "exit": true,
+    "boxes": 40
+  },
+  "assets": {
+    "visual": "/models/tracks/nascar/intermediate/nashville_superspeedway/nashville_superspeedway.glb",
+    "collision": "/models/tracks/nascar/intermediate/nashville_superspeedway/nashville_superspeedway_collision.glb",
+    "meta": "/models/tracks/nascar/intermediate/nashville_superspeedway/nashville_superspeedway_meta.json",
+    "instances": "/models/tracks/nascar/intermediate/nashville_superspeedway/nashville_superspeedway_instances.json",
+    "validation": "/models/tracks/nascar/intermediate/nashville_superspeedway/nashville_superspeedway_validation.json"
+  },
+  "startPos": [
+    0.0,
+    0.0,
+    -0.0
+  ]
+}

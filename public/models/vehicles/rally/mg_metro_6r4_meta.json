@@ -1,0 +1,71 @@
+{
+  "id": "mg_metro_6r4",
+  "displayName": "Metro 6R4 Group B",
+  "teamLabel": "Oxford V6 Cube",
+  "number": "15",
+  "category": "rally",
+  "specClass": "Historic",
+  "year": 1986,
+  "coordinates": {
+    "forward": "+X",
+    "up": "+Y",
+    "left": "+Z",
+    "groundY": 0.0,
+    "units": "meters"
+  },
+  "dimensionsSpec": {
+    "length": 3.657,
+    "width": 1.836,
+    "height": 1.4,
+    "wheelbase": 2.41,
+    "frontTrack": 1.55,
+    "rearTrack": 1.56,
+    "wheelRadius": 0.31,
+    "frontTireWidth": 0.225,
+    "rearTireWidth": 0.245
+  },
+  "dimensionsMeasured": {
+    "length_m": 3.767,
+    "width_m": 1.84,
+    "height_m": 1.48,
+    "ground_min_y_gltf": 0.0
+  },
+  "aeroConfig": {
+    "specClass": "Historic",
+    "layout": "hatchback_modern",
+    "wingStyle": "wrc_box",
+    "roofScoop": false,
+    "surfaceTire": "gravel"
+  },
+  "performance": {
+    "topSpeedKmh": 216,
+    "downforceRating": 5.1,
+    "massKg": 1020
+  },
+  "assets": {
+    "lod0": "/models/vehicles/rally/mg_metro_6r4_lod0.glb",
+    "lod1": "/models/vehicles/rally/mg_metro_6r4_lod1.glb",
+    "lod2": "/models/vehicles/rally/mg_metro_6r4_lod2.glb",
+    "collision": "/models/vehicles/rally/mg_metro_6r4_collision.glb",
+    "meta": "/models/vehicles/rally/mg_metro_6r4_meta.json",
+    "validation": "/models/vehicles/rally/mg_metro_6r4_validation.json"
+  },
+  "stats": {
+    "lod0": {
+      "tris": 14436,
+      "sizeMb": 0.1462
+    },
+    "lod1": {
+      "tris": 14436,
+      "sizeMb": 0.1481
+    },
+    "lod2": {
+      "tris": 4760,
+      "sizeMb": 0.1024
+    },
+    "collision": {
+      "tris": 24,
+      "sizeMb": 0.0014
+    }
+  }
+}

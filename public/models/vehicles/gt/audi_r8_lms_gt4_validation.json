@@ -1,0 +1,58 @@
+{
+  "id": "audi_r8_lms_gt4",
+  "status": "PASS",
+  "gates": {
+    "dimensions": {
+      "status": "PASS",
+      "measured": {
+        "length": 4.54,
+        "width": 1.952,
+        "height": 1.248
+      },
+      "spec": {
+        "length": 4.46,
+        "width": 1.94,
+        "height": 1.24
+      }
+    },
+    "groundContact": {
+      "status": "PASS",
+      "minY_gltf": 0.0,
+      "tolerance_m": 0.01
+    },
+    "rigging": {
+      "status": "PASS",
+      "missingLod0": [],
+      "missingLod1": [],
+      "missingLod2": []
+    },
+    "materials": {
+      "status": "PASS",
+      "count": 15,
+      "brokenImages": []
+    },
+    "performance": {
+      "status": "PASS",
+      "lod0": {
+        "tris": 15232,
+        "sizeMb": 0.308
+      },
+      "lod1": {
+        "tris": 14450,
+        "sizeMb": 0.3149
+      },
+      "lod2": {
+        "tris": 4731,
+        "sizeMb": 0.2583
+      },
+      "collision": {
+        "tris": 24
+      }
+    },
+    "threeJsCompatibility": {
+      "status": "PASS",
+      "negativeScales": [],
+      "metaExists": true
+    }
+  }
+}

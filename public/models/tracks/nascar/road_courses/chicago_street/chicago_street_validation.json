@@ -1,0 +1,14 @@
+{
+  "id": "chicago_street",
+  "category": "road_courses",
+  "status": "PASS",
+  "checks": {
+    "hasRoadMesh": true,
+    "lengthOk": true,
+    "lengthErrorPct": 0.0,
+    "visualGlbMb": 0.0818,
+    "collisionGlbMb": 0.1805,
+    "bankingMaxDeg": 0.0,
+    "pitLaneConnected": true
+  }
+}

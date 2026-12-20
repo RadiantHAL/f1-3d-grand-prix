@@ -1,0 +1,71 @@
+{
+  "id": "cadillac_v_series_r",
+  "displayName": "V-Series.R LMDh",
+  "teamLabel": "Detroit Prototype",
+  "number": "2",
+  "category": "endurance",
+  "specClass": "Endurance",
+  "year": 2025,
+  "coordinates": {
+    "forward": "+X",
+    "up": "+Y",
+    "left": "+Z",
+    "groundY": 0.0,
+    "units": "meters"
+  },
+  "dimensionsSpec": {
+    "length": 5.1,
+    "width": 2.0,
+    "height": 1.06,
+    "wheelbase": 3.148,
+    "frontTrack": 1.68,
+    "rearTrack": 1.66,
+    "wheelRadius": 0.355,
+    "frontTireWidth": 0.31,
+    "rearTireWidth": 0.34
+  },
+  "dimensionsMeasured": {
+    "length_m": 5.18,
+    "width_m": 2.0096,
+    "height_m": 1.14,
+    "ground_min_y_gltf": 0.0
+  },
+  "aeroConfig": {
+    "specClass": "Endurance",
+    "layout": "prototype_lmdh",
+    "wingStyle": "upright",
+    "roofScoop": true,
+    "surfaceTire": "slick"
+  },
+  "performance": {
+    "topSpeedKmh": 335,
+    "downforceRating": 9.1,
+    "massKg": 1030
+  },
+  "assets": {
+    "lod0": "/models/vehicles/endurance/cadillac_v_series_r_lod0.glb",
+    "lod1": "/models/vehicles/endurance/cadillac_v_series_r_lod1.glb",
+    "lod2": "/models/vehicles/endurance/cadillac_v_series_r_lod2.glb",
+    "collision": "/models/vehicles/endurance/cadillac_v_series_r_collision.glb",
+    "meta": "/models/vehicles/endurance/cadillac_v_series_r_meta.json",
+    "validation": "/models/vehicles/endurance/cadillac_v_series_r_validation.json"
+  },
+  "stats": {
+    "lod0": {
+      "tris": 15304,
+      "sizeMb": 0.3083
+    },
+    "lod1": {
+      "tris": 14476,
+      "sizeMb": 0.3151
+    },
+    "lod2": {
+      "tris": 4744,
+      "sizeMb": 0.2584
+    },
+    "collision": {
+      "tris": 24,
+      "sizeMb": 0.0014
+    }
+  }
+}

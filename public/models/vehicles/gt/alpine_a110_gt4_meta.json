@@ -1,0 +1,71 @@
+{
+  "id": "alpine_a110_gt4",
+  "displayName": "A110 GT4",
+  "teamLabel": "Dieppe Lightweight",
+  "number": "36",
+  "category": "gt",
+  "specClass": "GT4",
+  "year": 2025,
+  "coordinates": {
+    "forward": "+X",
+    "up": "+Y",
+    "left": "+Z",
+    "groundY": 0.0,
+    "units": "meters"
+  },
+  "dimensionsSpec": {
+    "length": 4.18,
+    "width": 1.8,
+    "height": 1.245,
+    "wheelbase": 2.42,
+    "frontTrack": 1.56,
+    "rearTrack": 1.55,
+    "wheelRadius": 0.328,
+    "frontTireWidth": 0.245,
+    "rearTireWidth": 0.265
+  },
+  "dimensionsMeasured": {
+    "length_m": 4.26,
+    "width_m": 1.8176,
+    "height_m": 1.253,
+    "ground_min_y_gltf": 0.0
+  },
+  "aeroConfig": {
+    "specClass": "GT4",
+    "layout": "mid_engine",
+    "wingStyle": "gt4_compact",
+    "roofScoop": false,
+    "surfaceTire": "slick"
+  },
+  "performance": {
+    "topSpeedKmh": 258,
+    "downforceRating": 5.9,
+    "massKg": 1080
+  },
+  "assets": {
+    "lod0": "/models/vehicles/gt/alpine_a110_gt4_lod0.glb",
+    "lod1": "/models/vehicles/gt/alpine_a110_gt4_lod1.glb",
+    "lod2": "/models/vehicles/gt/alpine_a110_gt4_lod2.glb",
+    "collision": "/models/vehicles/gt/alpine_a110_gt4_collision.glb",
+    "meta": "/models/vehicles/gt/alpine_a110_gt4_meta.json",
+    "validation": "/models/vehicles/gt/alpine_a110_gt4_validation.json"
+  },
+  "stats": {
+    "lod0": {
+      "tris": 15232,
+      "sizeMb": 0.2561
+    },
+    "lod1": {
+      "tris": 14450,
+      "sizeMb": 0.2629
+    },
+    "lod2": {
+      "tris": 4744,
+      "sizeMb": 0.2064
+    },
+    "collision": {
+      "tris": 24,
+      "sizeMb": 0.0014
+    }
+  }
+}

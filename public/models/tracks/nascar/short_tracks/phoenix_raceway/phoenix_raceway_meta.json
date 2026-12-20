@@ -1,0 +1,38 @@
+{
+  "id": "phoenix_raceway",
+  "name": "Phoenix Raceway",
+  "location": "Avondale, AZ",
+  "category": "short_tracks",
+  "shape": "dogleg",
+  "lengthMiles": 1.0,
+  "lengthMeters": 1609.3,
+  "measuredLengthMeters": 1609.3,
+  "lengthErrorPct": 0.0,
+  "turns": 4,
+  "widthMeters": 18.5,
+  "maxBankingDeg": 11.0,
+  "straightBankingDeg": 3.0,
+  "bankingLabel": "8\u20139\u00b0 T1-2 / 10\u201311\u00b0 T3-4",
+  "surface": "asphalt",
+  "elevationDeltaM": 1.5,
+  "defaultLaps": 312,
+  "nightCapable": false,
+  "pitLane": {
+    "connected": true,
+    "entry": true,
+    "exit": true,
+    "boxes": 40
+  },
+  "assets": {
+    "visual": "/models/tracks/nascar/short_tracks/phoenix_raceway/phoenix_raceway.glb",
+    "collision": "/models/tracks/nascar/short_tracks/phoenix_raceway/phoenix_raceway_collision.glb",
+    "meta": "/models/tracks/nascar/short_tracks/phoenix_raceway/phoenix_raceway_meta.json",
+    "instances": "/models/tracks/nascar/short_tracks/phoenix_raceway/phoenix_raceway_instances.json",
+    "validation": "/models/tracks/nascar/short_tracks/phoenix_raceway/phoenix_raceway_validation.json"
+  },
+  "startPos": [
+    0.0,
+    0.0,
+    -0.0
+  ]
+}

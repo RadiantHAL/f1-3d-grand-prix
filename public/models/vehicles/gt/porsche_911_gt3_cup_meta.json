@@ -1,0 +1,70 @@
+{
+  "id": "porsche_911_gt3_cup",
+  "displayName": "911 GT3 Cup",
+  "teamLabel": "Stuttgart One-Make",
+  "number": "11",
+  "category": "gt",
+  "year": 2025,
+  "coordinates": {
+    "forward": "+X",
+    "up": "+Y",
+    "left": "+Z",
+    "groundY": 0.0,
+    "units": "meters"
+  },
+  "dimensionsSpec": {
+    "length": 4.585,
+    "width": 1.92,
+    "height": 1.27,
+    "wheelbase": 2.459,
+    "frontTrack": 1.62,
+    "rearTrack": 1.61,
+    "wheelRadius": 0.34,
+    "frontTireWidth": 0.275,
+    "rearTireWidth": 0.31
+  },
+  "dimensionsMeasured": {
+    "length_m": 4.665,
+    "width_m": 1.9328,
+    "height_m": 1.35,
+    "ground_min_y_gltf": 0.0
+  },
+  "aeroConfig": {
+    "specClass": "CUP",
+    "layout": "rear_engine",
+    "wingStyle": "swan_neck",
+    "roofScoop": false,
+    "surfaceTire": "slick"
+  },
+  "performance": {
+    "topSpeedKmh": 286,
+    "downforceRating": 6.9,
+    "massKg": 1260
+  },
+  "assets": {
+    "lod0": "/models/vehicles/gt/porsche_911_gt3_cup_lod0.glb",
+    "lod1": "/models/vehicles/gt/porsche_911_gt3_cup_lod1.glb",
+    "lod2": "/models/vehicles/gt/porsche_911_gt3_cup_lod2.glb",
+    "collision": "/models/vehicles/gt/porsche_911_gt3_cup_collision.glb",
+    "meta": "/models/vehicles/gt/porsche_911_gt3_cup_meta.json",
+    "validation": "/models/vehicles/gt/porsche_911_gt3_cup_validation.json"
+  },
+  "stats": {
+    "lod0": {
+      "tris": 15288,
+      "sizeMb": 0.3541
+    },
+    "lod1": {
+      "tris": 14474,
+      "sizeMb": 0.3606
+    },
+    "lod2": {
+      "tris": 4746,
+      "sizeMb": 0.3037
+    },
+    "collision": {
+      "tris": 24,
+      "sizeMb": 0.0014
+    }
+  }
+}

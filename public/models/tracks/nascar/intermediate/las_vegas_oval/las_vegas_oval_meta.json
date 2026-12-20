@@ -1,0 +1,38 @@
+{
+  "id": "las_vegas_oval",
+  "name": "Las Vegas Motor Speedway",
+  "location": "Las Vegas, NV",
+  "category": "intermediate",
+  "shape": "tri_oval",
+  "lengthMiles": 1.5,
+  "lengthMeters": 2414.0,
+  "measuredLengthMeters": 2414.0,
+  "lengthErrorPct": 0.0,
+  "turns": 4,
+  "widthMeters": 18.5,
+  "maxBankingDeg": 20.0,
+  "straightBankingDeg": 9.0,
+  "bankingLabel": "20\u00b0 progressive turns / 9\u00b0 front",
+  "surface": "asphalt",
+  "elevationDeltaM": 1.8,
+  "defaultLaps": 267,
+  "nightCapable": true,
+  "pitLane": {
+    "connected": true,
+    "entry": true,
+    "exit": true,
+    "boxes": 40
+  },
+  "assets": {
+    "visual": "/models/tracks/nascar/intermediate/las_vegas_oval/las_vegas_oval.glb",
+    "collision": "/models/tracks/nascar/intermediate/las_vegas_oval/las_vegas_oval_collision.glb",
+    "meta": "/models/tracks/nascar/intermediate/las_vegas_oval/las_vegas_oval_meta.json",
+    "instances": "/models/tracks/nascar/intermediate/las_vegas_oval/las_vegas_oval_instances.json",
+    "validation": "/models/tracks/nascar/intermediate/las_vegas_oval/las_vegas_oval_validation.json"
+  },
+  "startPos": [
+    0.0,
+    0.0,
+    -0.0
+  ]
+}

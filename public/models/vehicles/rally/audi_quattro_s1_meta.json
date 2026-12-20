@@ -1,0 +1,70 @@
+{
+  "id": "audi_quattro_s1",
+  "displayName": "Quattro S1 E2",
+  "teamLabel": "Ingolstadt Group B",
+  "number": "2",
+  "category": "rally",
+  "year": 1985,
+  "coordinates": {
+    "forward": "+X",
+    "up": "+Y",
+    "left": "+Z",
+    "groundY": 0.0,
+    "units": "meters"
+  },
+  "dimensionsSpec": {
+    "length": 4.24,
+    "width": 1.86,
+    "height": 1.34,
+    "wheelbase": 2.224,
+    "frontTrack": 1.54,
+    "rearTrack": 1.56,
+    "wheelRadius": 0.32,
+    "frontTireWidth": 0.235,
+    "rearTireWidth": 0.245
+  },
+  "dimensionsMeasured": {
+    "length_m": 4.29,
+    "width_m": 1.857,
+    "height_m": 1.348,
+    "ground_min_y_gltf": 0.0
+  },
+  "aeroConfig": {
+    "specClass": "Historic",
+    "layout": "sedan_box",
+    "wingStyle": "wrc_box",
+    "roofScoop": false,
+    "surfaceTire": "snow"
+  },
+  "performance": {
+    "topSpeedKmh": 220,
+    "downforceRating": 5.5,
+    "massKg": 1090
+  },
+  "assets": {
+    "lod0": "/models/vehicles/rally/audi_quattro_s1_lod0.glb",
+    "lod1": "/models/vehicles/rally/audi_quattro_s1_lod1.glb",
+    "lod2": "/models/vehicles/rally/audi_quattro_s1_lod2.glb",
+    "collision": "/models/vehicles/rally/audi_quattro_s1_collision.glb",
+    "meta": "/models/vehicles/rally/audi_quattro_s1_meta.json",
+    "validation": "/models/vehicles/rally/audi_quattro_s1_validation.json"
+  },
+  "stats": {
+    "lod0": {
+      "tris": 14596,
+      "sizeMb": 0.2626
+    },
+    "lod1": {
+      "tris": 13848,
+      "sizeMb": 0.2688
+    },
+    "lod2": {
+      "tris": 4766,
+      "sizeMb": 0.2165
+    },
+    "collision": {
+      "tris": 24,
+      "sizeMb": 0.0014
+    }
+  }
+}

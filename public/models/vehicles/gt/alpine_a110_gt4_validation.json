@@ -1,0 +1,58 @@
+{
+  "id": "alpine_a110_gt4",
+  "status": "PASS",
+  "gates": {
+    "dimensions": {
+      "status": "PASS",
+      "measured": {
+        "length": 4.26,
+        "width": 1.818,
+        "height": 1.253
+      },
+      "spec": {
+        "length": 4.18,
+        "width": 1.8,
+        "height": 1.245
+      }
+    },
+    "groundContact": {
+      "status": "PASS",
+      "minY_gltf": 0.0,
+      "tolerance_m": 0.01
+    },
+    "rigging": {
+      "status": "PASS",
+      "missingLod0": [],
+      "missingLod1": [],
+      "missingLod2": []
+    },
+    "materials": {
+      "status": "PASS",
+      "count": 15,
+      "brokenImages": []
+    },
+    "performance": {
+      "status": "PASS",
+      "lod0": {
+        "tris": 15232,
+        "sizeMb": 0.2561
+      },
+      "lod1": {
+        "tris": 14450,
+        "sizeMb": 0.2629
+      },
+      "lod2": {
+        "tris": 4733,
+        "sizeMb": 0.2064
+      },
+      "collision": {
+        "tris": 24
+      }
+    },
+    "threeJsCompatibility": {
+      "status": "PASS",
+      "negativeScales": [],
+      "metaExists": true
+    }
+  }
+}

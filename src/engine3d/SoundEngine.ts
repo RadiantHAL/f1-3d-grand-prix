@@ -9,8 +9,24 @@ export class SoundEngine {
   private oscErs: OscillatorNode | null = null;
   private oscErsHarm: OscillatorNode | null = null;
   private ersGain: GainNode | null = null;
+  private engineProfile: string = "f1_v6_hybrid";
   private readonly clips = new Map<string, Howl>();
   public muted = false;
+
+  public setEngineProfile(profile: string): void {
+    this.engineProfile = profile;
+    if (!this.oscMain || !this.oscSub) return;
+    if (profile === "gt_v8" || profile === "rally_groupb_i5") {
+      this.oscMain.type = "sawtooth";
+      this.oscSub.type = "square";
+    } else if (profile === "gt_flat6" || profile === "gt_v10") {
+      this.oscMain.type = "sawtooth";
+      this.oscSub.type = "triangle";
+    } else {
+      this.oscMain.type = "sawtooth";
+      this.oscSub.type = "triangle";
+    }
+  }
 
   public unlock(): void {
     if (this.ctx) {
@@ -86,7 +102,13 @@ export class SoundEngine {
     howl.play();
   }
 
-  public updateEngine(rpmRatio: number, speed: number, active: boolean, boosting: boolean): void {
+  public updateEngine(
+    rpmRatio: number,
+    speed: number,
+    active: boolean,
+    boosting: boolean,
+    ersEnabled = true
+  ): void {
     if (!this.ctx || !this.oscMain || !this.oscSub || !this.filter || !this.engineGain) return;
     const t = this.ctx.currentTime;
 
@@ -96,21 +118,46 @@ export class SoundEngine {
       return;
     }
 
-    const baseFreq = 62 + rpmRatio * 145 + (boosting ? 38 : 0);
+    // Class-specific pitch, harmonic ratio, and turbo/hybrid whine curve
+    let baseHz = 62;
+    let spanHz = 145;
+    let subRatio = 0.5;
+    let filterBase = 380;
+    let filterSpan = 950;
+    let whineBoost = 0.004;
+    if (this.engineProfile === "gt_v8") {
+      baseHz = 44; spanHz = 92; subRatio = 0.5; filterBase = 260; filterSpan = 640; whineBoost = 0.001;
+    } else if (this.engineProfile === "gt_flat6") {
+      baseHz = 56; spanHz = 128; subRatio = 0.75; filterBase = 360; filterSpan = 820; whineBoost = 0.002;
+    } else if (this.engineProfile === "gt_v10") {
+      baseHz = 70; spanHz = 152; subRatio = 0.66; filterBase = 440; filterSpan = 1040; whineBoost = 0.002;
+    } else if (this.engineProfile === "endurance_proto") {
+      baseHz = 58; spanHz = 132; subRatio = 0.5; filterBase = 350; filterSpan = 880; whineBoost = 0.012;
+    } else if (this.engineProfile === "rally_i4_turbo") {
+      baseHz = 50; spanHz = 110; subRatio = 0.5; filterBase = 300; filterSpan = 760; whineBoost = 0.010;
+    } else if (this.engineProfile === "rally_groupb_i5") {
+      baseHz = 54; spanHz = 126; subRatio = 0.6; filterBase = 340; filterSpan = 900; whineBoost = 0.014;
+    }
+
+    const baseFreq = baseHz + rpmRatio * spanHz + (boosting ? 38 : 0);
     this.oscMain.frequency.setTargetAtTime(baseFreq, t, 0.03);
-    this.oscSub.frequency.setTargetAtTime(baseFreq * 0.5, t, 0.03);
-    this.filter.frequency.setTargetAtTime(380 + rpmRatio * 950 + (boosting ? 620 : 0), t, 0.04);
+    this.oscSub.frequency.setTargetAtTime(baseFreq * subRatio, t, 0.03);
+    this.filter.frequency.setTargetAtTime(filterBase + rpmRatio * filterSpan + (boosting ? 620 : 0), t, 0.04);
 
     const baseVol = Math.min(0.03 + (Math.abs(speed) / 90) * 0.05, 0.085);
     const vol = Math.min(baseVol * (boosting ? 1.38 : 1.0), 0.125);
     this.engineGain.gain.setTargetAtTime(vol, t, 0.04);
 
     if (this.oscErs && this.oscErsHarm && this.ersGain) {
-      const ersFreq = 440 + rpmRatio * 880 + Math.abs(speed) * 4.2;
-      this.oscErs.frequency.setTargetAtTime(ersFreq, t, 0.03);
-      this.oscErsHarm.frequency.setTargetAtTime(ersFreq * 1.5, t, 0.03);
-      const targetErsGain = boosting ? 0.036 : Math.abs(speed) > 10 ? 0.004 : 0;
-      this.ersGain.gain.setTargetAtTime(targetErsGain, t, 0.04);
+      if (!ersEnabled && !this.engineProfile.startsWith("rally") && this.engineProfile !== "endurance_proto") {
+        this.ersGain.gain.setTargetAtTime(0, t, 0.04);
+      } else {
+        const ersFreq = (this.engineProfile.startsWith("rally") ? 620 : 440) + rpmRatio * 880 + Math.abs(speed) * 4.2;
+        this.oscErs.frequency.setTargetAtTime(ersFreq, t, 0.03);
+        this.oscErsHarm.frequency.setTargetAtTime(ersFreq * 1.5, t, 0.03);
+        const targetErsGain = ersEnabled && boosting ? 0.036 : Math.abs(speed) > 10 ? whineBoost : 0;
+        this.ersGain.gain.setTargetAtTime(targetErsGain, t, 0.04);
+      }
     }
   }
 

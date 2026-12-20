@@ -1,0 +1,38 @@
+{
+  "id": "texas_motor_speedway",
+  "name": "Texas Motor Speedway",
+  "location": "Fort Worth, TX",
+  "category": "intermediate",
+  "shape": "quad_oval",
+  "lengthMiles": 1.5,
+  "lengthMeters": 2414.0,
+  "measuredLengthMeters": 2414.0,
+  "lengthErrorPct": 0.0,
+  "turns": 4,
+  "widthMeters": 18.0,
+  "maxBankingDeg": 24.0,
+  "straightBankingDeg": 5.0,
+  "bankingLabel": "20\u00b0 T1-2 / 24\u00b0 T3-4",
+  "surface": "asphalt",
+  "elevationDeltaM": 1.8,
+  "defaultLaps": 267,
+  "nightCapable": true,
+  "pitLane": {
+    "connected": true,
+    "entry": true,
+    "exit": true,
+    "boxes": 40
+  },
+  "assets": {
+    "visual": "/models/tracks/nascar/intermediate/texas_motor_speedway/texas_motor_speedway.glb",
+    "collision": "/models/tracks/nascar/intermediate/texas_motor_speedway/texas_motor_speedway_collision.glb",
+    "meta": "/models/tracks/nascar/intermediate/texas_motor_speedway/texas_motor_speedway_meta.json",
+    "instances": "/models/tracks/nascar/intermediate/texas_motor_speedway/texas_motor_speedway_instances.json",
+    "validation": "/models/tracks/nascar/intermediate/texas_motor_speedway/texas_motor_speedway_validation.json"
+  },
+  "startPos": [
+    0.0,
+    0.0,
+    -0.0
+  ]
+}

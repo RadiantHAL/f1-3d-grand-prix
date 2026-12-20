@@ -1,0 +1,58 @@
+{
+  "id": "audi_r8_lms_gt3",
+  "status": "PASS",
+  "gates": {
+    "dimensions": {
+      "status": "PASS",
+      "measured": {
+        "length": 4.66,
+        "width": 2.015,
+        "height": 1.29
+      },
+      "spec": {
+        "length": 4.58,
+        "width": 2.0,
+        "height": 1.21
+      }
+    },
+    "groundContact": {
+      "status": "PASS",
+      "minY_gltf": 0.0,
+      "tolerance_m": 0.01
+    },
+    "rigging": {
+      "status": "PASS",
+      "missingLod0": [],
+      "missingLod1": [],
+      "missingLod2": []
+    },
+    "materials": {
+      "status": "PASS",
+      "count": 15,
+      "brokenImages": []
+    },
+    "performance": {
+      "status": "PASS",
+      "lod0": {
+        "tris": 15348,
+        "sizeMb": 0.3139
+      },
+      "lod1": {
+        "tris": 14476,
+        "sizeMb": 0.32
+      },
+      "lod2": {
+        "tris": 4734,
+        "sizeMb": 0.2635
+      },
+      "collision": {
+        "tris": 24
+      }
+    },
+    "threeJsCompatibility": {
+      "status": "PASS",
+      "negativeScales": [],
+      "metaExists": true
+    }
+  }
+}

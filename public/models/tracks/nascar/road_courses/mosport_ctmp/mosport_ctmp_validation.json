@@ -1,0 +1,14 @@
+{
+  "id": "mosport_ctmp",
+  "category": "road_courses",
+  "status": "PASS",
+  "checks": {
+    "hasRoadMesh": true,
+    "lengthOk": true,
+    "lengthErrorPct": 0.0,
+    "visualGlbMb": 0.0812,
+    "collisionGlbMb": 0.1896,
+    "bankingMaxDeg": 6.0,
+    "pitLaneConnected": true
+  }
+}

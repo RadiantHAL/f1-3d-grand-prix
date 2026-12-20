@@ -1,0 +1,14 @@
+{
+  "id": "texas_motor_speedway",
+  "category": "intermediate",
+  "status": "PASS",
+  "checks": {
+    "hasRoadMesh": true,
+    "lengthOk": true,
+    "lengthErrorPct": 0.0,
+    "visualGlbMb": 0.08,
+    "collisionGlbMb": 0.1806,
+    "bankingMaxDeg": 24.0,
+    "pitLaneConnected": true
+  }
+}

@@ -1,0 +1,38 @@
+{
+  "id": "richmond_raceway",
+  "name": "Richmond Raceway",
+  "location": "Richmond, VA",
+  "category": "short_tracks",
+  "shape": "d_oval",
+  "lengthMiles": 0.75,
+  "lengthMeters": 1207.0,
+  "measuredLengthMeters": 1207.0,
+  "lengthErrorPct": 0.0,
+  "turns": 4,
+  "widthMeters": 18.0,
+  "maxBankingDeg": 14.0,
+  "straightBankingDeg": 8.0,
+  "bankingLabel": "14\u00b0 turns / 8\u00b0 front",
+  "surface": "asphalt",
+  "elevationDeltaM": 1.0,
+  "defaultLaps": 400,
+  "nightCapable": true,
+  "pitLane": {
+    "connected": true,
+    "entry": true,
+    "exit": true,
+    "boxes": 40
+  },
+  "assets": {
+    "visual": "/models/tracks/nascar/short_tracks/richmond_raceway/richmond_raceway.glb",
+    "collision": "/models/tracks/nascar/short_tracks/richmond_raceway/richmond_raceway_collision.glb",
+    "meta": "/models/tracks/nascar/short_tracks/richmond_raceway/richmond_raceway_meta.json",
+    "instances": "/models/tracks/nascar/short_tracks/richmond_raceway/richmond_raceway_instances.json",
+    "validation": "/models/tracks/nascar/short_tracks/richmond_raceway/richmond_raceway_validation.json"
+  },
+  "startPos": [
+    0.0,
+    0.0,
+    -0.0
+  ]
+}

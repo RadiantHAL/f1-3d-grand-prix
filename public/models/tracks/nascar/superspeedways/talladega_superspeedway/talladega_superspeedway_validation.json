@@ -1,0 +1,14 @@
+{
+  "id": "talladega_superspeedway",
+  "category": "superspeedways",
+  "status": "PASS",
+  "checks": {
+    "hasRoadMesh": true,
+    "lengthOk": true,
+    "lengthErrorPct": 0.0,
+    "visualGlbMb": 0.0786,
+    "collisionGlbMb": 0.1784,
+    "bankingMaxDeg": 33.0,
+    "pitLaneConnected": true
+  }
+}

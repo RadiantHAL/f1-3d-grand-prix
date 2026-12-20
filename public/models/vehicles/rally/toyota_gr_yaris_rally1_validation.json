@@ -1,0 +1,58 @@
+{
+  "id": "toyota_gr_yaris_rally1",
+  "status": "PASS",
+  "gates": {
+    "dimensions": {
+      "status": "PASS",
+      "measured": {
+        "length": 4.335,
+        "width": 1.9,
+        "height": 1.525
+      },
+      "spec": {
+        "length": 4.225,
+        "width": 1.875,
+        "height": 1.44
+      }
+    },
+    "groundContact": {
+      "status": "PASS",
+      "minY_gltf": 0.0,
+      "tolerance_m": 0.01
+    },
+    "rigging": {
+      "status": "PASS",
+      "missingLod0": [],
+      "missingLod1": [],
+      "missingLod2": []
+    },
+    "materials": {
+      "status": "PASS",
+      "count": 17,
+      "brokenImages": []
+    },
+    "performance": {
+      "status": "PASS",
+      "lod0": {
+        "tris": 14608,
+        "sizeMb": 0.2711
+      },
+      "lod1": {
+        "tris": 13860,
+        "sizeMb": 0.2778
+      },
+      "lod2": {
+        "tris": 4761,
+        "sizeMb": 0.2255
+      },
+      "collision": {
+        "tris": 24
+      }
+    },
+    "threeJsCompatibility": {
+      "status": "PASS",
+      "negativeScales": [],
+      "metaExists": true
+    }
+  }
+}

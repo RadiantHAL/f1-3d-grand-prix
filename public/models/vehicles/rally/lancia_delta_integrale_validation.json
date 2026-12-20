@@ -1,0 +1,58 @@
+{
+  "id": "lancia_delta_integrale",
+  "status": "PASS",
+  "gates": {
+    "dimensions": {
+      "status": "PASS",
+      "measured": {
+        "length": 4.01,
+        "width": 1.78,
+        "height": 1.465
+      },
+      "spec": {
+        "length": 3.9,
+        "width": 1.77,
+        "height": 1.38
+      }
+    },
+    "groundContact": {
+      "status": "PASS",
+      "minY_gltf": 0.0,
+      "tolerance_m": 0.01
+    },
+    "rigging": {
+      "status": "PASS",
+      "missingLod0": [],
+      "missingLod1": [],
+      "missingLod2": []
+    },
+    "materials": {
+      "status": "PASS",
+      "count": 17,
+      "brokenImages": []
+    },
+    "performance": {
+      "status": "PASS",
+      "lod0": {
+        "tris": 14552,
+        "sizeMb": 0.1464
+      },
+      "lod1": {
+        "tris": 13808,
+        "sizeMb": 0.1533
+      },
+      "lod2": {
+        "tris": 4763,
+        "sizeMb": 0.1016
+      },
+      "collision": {
+        "tris": 24
+      }
+    },
+    "threeJsCompatibility": {
+      "status": "PASS",
+      "negativeScales": [],
+      "metaExists": true
+    }
+  }
+}

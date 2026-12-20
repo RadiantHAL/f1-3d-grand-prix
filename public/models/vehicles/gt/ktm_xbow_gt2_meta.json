@@ -1,0 +1,71 @@
+{
+  "id": "ktm_xbow_gt2",
+  "displayName": "X-Bow GT2",
+  "teamLabel": "Mattighofen Carbon",
+  "number": "17",
+  "category": "gt",
+  "specClass": "GT2",
+  "year": 2025,
+  "coordinates": {
+    "forward": "+X",
+    "up": "+Y",
+    "left": "+Z",
+    "groundY": 0.0,
+    "units": "meters"
+  },
+  "dimensionsSpec": {
+    "length": 4.678,
+    "width": 2.04,
+    "height": 1.14,
+    "wheelbase": 2.85,
+    "frontTrack": 1.7,
+    "rearTrack": 1.69,
+    "wheelRadius": 0.34,
+    "frontTireWidth": 0.295,
+    "rearTireWidth": 0.325
+  },
+  "dimensionsMeasured": {
+    "length_m": 4.758,
+    "width_m": 2.048,
+    "height_m": 1.22,
+    "ground_min_y_gltf": 0.0
+  },
+  "aeroConfig": {
+    "specClass": "GT2",
+    "layout": "mid_engine",
+    "wingStyle": "swan_neck",
+    "roofScoop": true,
+    "surfaceTire": "slick"
+  },
+  "performance": {
+    "topSpeedKmh": 312,
+    "downforceRating": 7.4,
+    "massKg": 1048
+  },
+  "assets": {
+    "lod0": "/models/vehicles/gt/ktm_xbow_gt2_lod0.glb",
+    "lod1": "/models/vehicles/gt/ktm_xbow_gt2_lod1.glb",
+    "lod2": "/models/vehicles/gt/ktm_xbow_gt2_lod2.glb",
+    "collision": "/models/vehicles/gt/ktm_xbow_gt2_collision.glb",
+    "meta": "/models/vehicles/gt/ktm_xbow_gt2_meta.json",
+    "validation": "/models/vehicles/gt/ktm_xbow_gt2_validation.json"
+  },
+  "stats": {
+    "lod0": {
+      "tris": 15348,
+      "sizeMb": 0.3572
+    },
+    "lod1": {
+      "tris": 14476,
+      "sizeMb": 0.3638
+    },
+    "lod2": {
+      "tris": 4746,
+      "sizeMb": 0.3071
+    },
+    "collision": {
+      "tris": 24,
+      "sizeMb": 0.0014
+    }
+  }
+}

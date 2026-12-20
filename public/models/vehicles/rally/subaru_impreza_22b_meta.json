@@ -1,0 +1,70 @@
+{
+  "id": "subaru_impreza_22b",
+  "displayName": "Impreza 22B STI",
+  "teamLabel": "Gunma Blue Legend",
+  "number": "55",
+  "category": "rally",
+  "year": 1998,
+  "coordinates": {
+    "forward": "+X",
+    "up": "+Y",
+    "left": "+Z",
+    "groundY": 0.0,
+    "units": "meters"
+  },
+  "dimensionsSpec": {
+    "length": 4.365,
+    "width": 1.77,
+    "height": 1.39,
+    "wheelbase": 2.52,
+    "frontTrack": 1.52,
+    "rearTrack": 1.52,
+    "wheelRadius": 0.32,
+    "frontTireWidth": 0.225,
+    "rearTireWidth": 0.225
+  },
+  "dimensionsMeasured": {
+    "length_m": 4.415,
+    "width_m": 1.8,
+    "height_m": 1.4745,
+    "ground_min_y_gltf": 0.0
+  },
+  "aeroConfig": {
+    "specClass": "Historic",
+    "layout": "sedan_box",
+    "wingStyle": "wrc_box",
+    "roofScoop": true,
+    "surfaceTire": "gravel"
+  },
+  "performance": {
+    "topSpeedKmh": 210,
+    "downforceRating": 4.8,
+    "massKg": 1270
+  },
+  "assets": {
+    "lod0": "/models/vehicles/rally/subaru_impreza_22b_lod0.glb",
+    "lod1": "/models/vehicles/rally/subaru_impreza_22b_lod1.glb",
+    "lod2": "/models/vehicles/rally/subaru_impreza_22b_lod2.glb",
+    "collision": "/models/vehicles/rally/subaru_impreza_22b_collision.glb",
+    "meta": "/models/vehicles/rally/subaru_impreza_22b_meta.json",
+    "validation": "/models/vehicles/rally/subaru_impreza_22b_validation.json"
+  },
+  "stats": {
+    "lod0": {
+      "tris": 14768,
+      "sizeMb": 0.1496
+    },
+    "lod1": {
+      "tris": 14012,
+      "sizeMb": 0.1562
+    },
+    "lod2": {
+      "tris": 4770,
+      "sizeMb": 0.1027
+    },
+    "collision": {
+      "tris": 24,
+      "sizeMb": 0.0014
+    }
+  }
+}

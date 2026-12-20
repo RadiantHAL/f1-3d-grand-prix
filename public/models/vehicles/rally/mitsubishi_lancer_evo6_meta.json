@@ -1,0 +1,70 @@
+{
+  "id": "mitsubishi_lancer_evo6",
+  "displayName": "Lancer Evo VI",
+  "teamLabel": "Okazaki Red",
+  "number": "1",
+  "category": "rally",
+  "year": 1999,
+  "coordinates": {
+    "forward": "+X",
+    "up": "+Y",
+    "left": "+Z",
+    "groundY": 0.0,
+    "units": "meters"
+  },
+  "dimensionsSpec": {
+    "length": 4.35,
+    "width": 1.77,
+    "height": 1.41,
+    "wheelbase": 2.51,
+    "frontTrack": 1.52,
+    "rearTrack": 1.52,
+    "wheelRadius": 0.32,
+    "frontTireWidth": 0.225,
+    "rearTireWidth": 0.225
+  },
+  "dimensionsMeasured": {
+    "length_m": 4.4,
+    "width_m": 1.8,
+    "height_m": 1.418,
+    "ground_min_y_gltf": 0.0
+  },
+  "aeroConfig": {
+    "specClass": "Historic",
+    "layout": "sedan_box",
+    "wingStyle": "wrc_biplane",
+    "roofScoop": false,
+    "surfaceTire": "gravel"
+  },
+  "performance": {
+    "topSpeedKmh": 212,
+    "downforceRating": 5.1,
+    "massKg": 1260
+  },
+  "assets": {
+    "lod0": "/models/vehicles/rally/mitsubishi_lancer_evo6_lod0.glb",
+    "lod1": "/models/vehicles/rally/mitsubishi_lancer_evo6_lod1.glb",
+    "lod2": "/models/vehicles/rally/mitsubishi_lancer_evo6_lod2.glb",
+    "collision": "/models/vehicles/rally/mitsubishi_lancer_evo6_collision.glb",
+    "meta": "/models/vehicles/rally/mitsubishi_lancer_evo6_meta.json",
+    "validation": "/models/vehicles/rally/mitsubishi_lancer_evo6_validation.json"
+  },
+  "stats": {
+    "lod0": {
+      "tris": 14756,
+      "sizeMb": 0.1649
+    },
+    "lod1": {
+      "tris": 14000,
+      "sizeMb": 0.1715
+    },
+    "lod2": {
+      "tris": 4768,
+      "sizeMb": 0.118
+    },
+    "collision": {
+      "tris": 24,
+      "sizeMb": 0.0014
+    }
+  }
+}

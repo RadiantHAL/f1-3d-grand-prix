@@ -1,0 +1,58 @@
+{
+  "id": "porsche_911_gt3_cup",
+  "status": "PASS",
+  "gates": {
+    "dimensions": {
+      "status": "PASS",
+      "measured": {
+        "length": 4.665,
+        "width": 1.933,
+        "height": 1.35
+      },
+      "spec": {
+        "length": 4.585,
+        "width": 1.92,
+        "height": 1.27
+      }
+    },
+    "groundContact": {
+      "status": "PASS",
+      "minY_gltf": 0.0,
+      "tolerance_m": 0.01
+    },
+    "rigging": {
+      "status": "PASS",
+      "missingLod0": [],
+      "missingLod1": [],
+      "missingLod2": []
+    },
+    "materials": {
+      "status": "PASS",
+      "count": 15,
+      "brokenImages": []
+    },
+    "performance": {
+      "status": "PASS",
+      "lod0": {
+        "tris": 15288,
+        "sizeMb": 0.3541
+      },
+      "lod1": {
+        "tris": 14474,
+        "sizeMb": 0.3606
+      },
+      "lod2": {
+        "tris": 4735,
+        "sizeMb": 0.3037
+      },
+      "collision": {
+        "tris": 24
+      }
+    },
+    "threeJsCompatibility": {
+      "status": "PASS",
+      "negativeScales": [],
+      "metaExists": true
+    }
+  }
+}

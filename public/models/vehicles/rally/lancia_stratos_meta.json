@@ -1,0 +1,70 @@
+{
+  "id": "lancia_stratos",
+  "displayName": "Stratos HF",
+  "teamLabel": "Piedmont Wedge",
+  "number": "1",
+  "category": "rally",
+  "year": 1975,
+  "coordinates": {
+    "forward": "+X",
+    "up": "+Y",
+    "left": "+Z",
+    "groundY": 0.0,
+    "units": "meters"
+  },
+  "dimensionsSpec": {
+    "length": 3.71,
+    "width": 1.75,
+    "height": 1.11,
+    "wheelbase": 2.18,
+    "frontTrack": 1.48,
+    "rearTrack": 1.5,
+    "wheelRadius": 0.305,
+    "frontTireWidth": 0.215,
+    "rearTireWidth": 0.235
+  },
+  "dimensionsMeasured": {
+    "length_m": 3.76,
+    "width_m": 1.78,
+    "height_m": 1.1945,
+    "ground_min_y_gltf": 0.0
+  },
+  "aeroConfig": {
+    "specClass": "Historic",
+    "layout": "wedge_classic",
+    "wingStyle": "wedge_lip",
+    "roofScoop": true,
+    "surfaceTire": "tarmac"
+  },
+  "performance": {
+    "topSpeedKmh": 208,
+    "downforceRating": 4.2,
+    "massKg": 980
+  },
+  "assets": {
+    "lod0": "/models/vehicles/rally/lancia_stratos_lod0.glb",
+    "lod1": "/models/vehicles/rally/lancia_stratos_lod1.glb",
+    "lod2": "/models/vehicles/rally/lancia_stratos_lod2.glb",
+    "collision": "/models/vehicles/rally/lancia_stratos_collision.glb",
+    "meta": "/models/vehicles/rally/lancia_stratos_meta.json",
+    "validation": "/models/vehicles/rally/lancia_stratos_validation.json"
+  },
+  "stats": {
+    "lod0": {
+      "tris": 14084,
+      "sizeMb": 0.1455
+    },
+    "lod1": {
+      "tris": 14084,
+      "sizeMb": 0.1474
+    },
+    "lod2": {
+      "tris": 4770,
+      "sizeMb": 0.1026
+    },
+    "collision": {
+      "tris": 24,
+      "sizeMb": 0.0014
+    }
+  }
+}

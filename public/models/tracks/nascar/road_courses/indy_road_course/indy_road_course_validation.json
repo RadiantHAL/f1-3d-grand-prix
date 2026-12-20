@@ -1,0 +1,14 @@
+{
+  "id": "indy_road_course",
+  "category": "road_courses",
+  "status": "PASS",
+  "checks": {
+    "hasRoadMesh": true,
+    "lengthOk": true,
+    "lengthErrorPct": 0.0,
+    "visualGlbMb": 0.0806,
+    "collisionGlbMb": 0.1792,
+    "bankingMaxDeg": 9.0,
+    "pitLaneConnected": true
+  }
+}

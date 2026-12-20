@@ -1,0 +1,58 @@
+{
+  "id": "nissan_gtr_gt3",
+  "status": "PASS",
+  "gates": {
+    "dimensions": {
+      "status": "PASS",
+      "measured": {
+        "length": 4.9,
+        "width": 2.048,
+        "height": 1.4
+      },
+      "spec": {
+        "length": 4.82,
+        "width": 2.04,
+        "height": 1.32
+      }
+    },
+    "groundContact": {
+      "status": "PASS",
+      "minY_gltf": 0.0,
+      "tolerance_m": 0.01
+    },
+    "rigging": {
+      "status": "PASS",
+      "missingLod0": [],
+      "missingLod1": [],
+      "missingLod2": []
+    },
+    "materials": {
+      "status": "PASS",
+      "count": 15,
+      "brokenImages": []
+    },
+    "performance": {
+      "status": "PASS",
+      "lod0": {
+        "tris": 15256,
+        "sizeMb": 0.3177
+      },
+      "lod1": {
+        "tris": 14472,
+        "sizeMb": 0.3248
+      },
+      "lod2": {
+        "tris": 4731,
+        "sizeMb": 0.2681
+      },
+      "collision": {
+        "tris": 24
+      }
+    },
+    "threeJsCompatibility": {
+      "status": "PASS",
+      "negativeScales": [],
+      "metaExists": true
+    }
+  }
+}

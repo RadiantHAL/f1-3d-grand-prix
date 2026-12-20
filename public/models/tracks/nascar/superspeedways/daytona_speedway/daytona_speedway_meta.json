@@ -1,0 +1,38 @@
+{
+  "id": "daytona_speedway",
+  "name": "Daytona International Speedway",
+  "location": "Daytona Beach, FL",
+  "category": "superspeedways",
+  "shape": "tri_oval",
+  "lengthMiles": 2.5,
+  "lengthMeters": 4023.4,
+  "measuredLengthMeters": 4023.4,
+  "lengthErrorPct": 0.0,
+  "turns": 4,
+  "widthMeters": 21.0,
+  "maxBankingDeg": 31.0,
+  "straightBankingDeg": 18.0,
+  "bankingLabel": "31\u00b0 turns / 18\u00b0 tri-oval",
+  "surface": "asphalt",
+  "elevationDeltaM": 2.0,
+  "defaultLaps": 200,
+  "nightCapable": true,
+  "pitLane": {
+    "connected": true,
+    "entry": true,
+    "exit": true,
+    "boxes": 40
+  },
+  "assets": {
+    "visual": "/models/tracks/nascar/superspeedways/daytona_speedway/daytona_speedway.glb",
+    "collision": "/models/tracks/nascar/superspeedways/daytona_speedway/daytona_speedway_collision.glb",
+    "meta": "/models/tracks/nascar/superspeedways/daytona_speedway/daytona_speedway_meta.json",
+    "instances": "/models/tracks/nascar/superspeedways/daytona_speedway/daytona_speedway_instances.json",
+    "validation": "/models/tracks/nascar/superspeedways/daytona_speedway/daytona_speedway_validation.json"
+  },
+  "startPos": [
+    0.0,
+    0.0,
+    -0.0
+  ]
+}

@@ -1,0 +1,58 @@
+{
+  "id": "lamborghini_huracan_gt3",
+  "status": "PASS",
+  "gates": {
+    "dimensions": {
+      "status": "PASS",
+      "measured": {
+        "length": 4.63,
+        "width": 2.058,
+        "height": 1.26
+      },
+      "spec": {
+        "length": 4.55,
+        "width": 2.05,
+        "height": 1.18
+      }
+    },
+    "groundContact": {
+      "status": "PASS",
+      "minY_gltf": 0.0,
+      "tolerance_m": 0.01
+    },
+    "rigging": {
+      "status": "PASS",
+      "missingLod0": [],
+      "missingLod1": [],
+      "missingLod2": []
+    },
+    "materials": {
+      "status": "PASS",
+      "count": 15,
+      "brokenImages": []
+    },
+    "performance": {
+      "status": "PASS",
+      "lod0": {
+        "tris": 15452,
+        "sizeMb": 0.3211
+      },
+      "lod1": {
+        "tris": 14476,
+        "sizeMb": 0.3271
+      },
+      "lod2": {
+        "tris": 4736,
+        "sizeMb": 0.2689
+      },
+      "collision": {
+        "tris": 24
+      }
+    },
+    "threeJsCompatibility": {
+      "status": "PASS",
+      "negativeScales": [],
+      "metaExists": true
+    }
+  }
+}

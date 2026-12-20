@@ -1,0 +1,14 @@
+{
+  "id": "kansas_speedway",
+  "category": "intermediate",
+  "status": "PASS",
+  "checks": {
+    "hasRoadMesh": true,
+    "lengthOk": true,
+    "lengthErrorPct": 0.0,
+    "visualGlbMb": 0.0799,
+    "collisionGlbMb": 0.1824,
+    "bankingMaxDeg": 20.0,
+    "pitLaneConnected": true
+  }
+}

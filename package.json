@@ -8,7 +8,10 @@
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
     "test:pitstop": "esbuild scripts/test-pitstop.ts --bundle --platform=node --format=esm --outfile=/tmp/pitstop-unit.mjs --log-level=error && node /tmp/pitstop-unit.mjs && esbuild scripts/test-pitstop-integration.ts --bundle --platform=node --format=esm --target=node20 --outfile=/tmp/pitstop-int.mjs --log-level=error --banner:js=\"import{createRequire}from'module';const require=createRequire(import.meta.url);\" && node /tmp/pitstop-int.mjs",
-    "test:voice": "esbuild scripts/test-voice.ts --bundle --platform=node --format=esm --outfile=/tmp/test-voice.mjs --log-level=error && node /tmp/test-voice.mjs"
+    "test:voice": "esbuild scripts/test-voice.ts --bundle --platform=node --format=esm --outfile=/tmp/test-voice.mjs --log-level=error && node /tmp/test-voice.mjs",
+    "test:tracks": "esbuild scripts/test-tracks.ts --bundle --platform=node --format=esm --outfile=/tmp/test-tracks.mjs --log-level=error --banner:js=\"import{createRequire}from'module';const require=createRequire(import.meta.url);\" && node /tmp/test-tracks.mjs",
+    "test:vehicles": "esbuild scripts/test-vehicles.ts --bundle --platform=node --format=esm --outfile=/tmp/test-vehicles.mjs --log-level=error --banner:js=\"import{createRequire}from'module';const require=createRequire(import.meta.url);\" && node /tmp/test-vehicles.mjs",
+    "test:nascar": "esbuild scripts/test-nascar.ts --bundle --platform=node --format=esm --outfile=/tmp/test-nascar.mjs --log-level=error --banner:js=\"import{createRequire}from'module';const require=createRequire(import.meta.url);\" && node /tmp/test-nascar.mjs"
   },
   "dependencies": {
     "gsap": "^3.15.1",

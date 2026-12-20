@@ -1,0 +1,70 @@
+{
+  "id": "subaru_impreza_wrc_2001",
+  "displayName": "Impreza WRC 2001",
+  "teamLabel": "Banbury Rally",
+  "number": "5",
+  "category": "rally",
+  "year": 2001,
+  "coordinates": {
+    "forward": "+X",
+    "up": "+Y",
+    "left": "+Z",
+    "groundY": 0.0,
+    "units": "meters"
+  },
+  "dimensionsSpec": {
+    "length": 4.405,
+    "width": 1.77,
+    "height": 1.42,
+    "wheelbase": 2.525,
+    "frontTrack": 1.54,
+    "rearTrack": 1.54,
+    "wheelRadius": 0.325,
+    "frontTireWidth": 0.225,
+    "rearTireWidth": 0.225
+  },
+  "dimensionsMeasured": {
+    "length_m": 4.455,
+    "width_m": 1.82,
+    "height_m": 1.5045,
+    "ground_min_y_gltf": 0.0
+  },
+  "aeroConfig": {
+    "specClass": "Historic",
+    "layout": "sedan_box",
+    "wingStyle": "wrc_biplane",
+    "roofScoop": true,
+    "surfaceTire": "gravel"
+  },
+  "performance": {
+    "topSpeedKmh": 214,
+    "downforceRating": 5.2,
+    "massKg": 1230
+  },
+  "assets": {
+    "lod0": "/models/vehicles/rally/subaru_impreza_wrc_2001_lod0.glb",
+    "lod1": "/models/vehicles/rally/subaru_impreza_wrc_2001_lod1.glb",
+    "lod2": "/models/vehicles/rally/subaru_impreza_wrc_2001_lod2.glb",
+    "collision": "/models/vehicles/rally/subaru_impreza_wrc_2001_collision.glb",
+    "meta": "/models/vehicles/rally/subaru_impreza_wrc_2001_meta.json",
+    "validation": "/models/vehicles/rally/subaru_impreza_wrc_2001_validation.json"
+  },
+  "stats": {
+    "lod0": {
+      "tris": 14768,
+      "sizeMb": 0.1515
+    },
+    "lod1": {
+      "tris": 14012,
+      "sizeMb": 0.1582
+    },
+    "lod2": {
+      "tris": 4770,
+      "sizeMb": 0.1043
+    },
+    "collision": {
+      "tris": 24,
+      "sizeMb": 0.0014
+    }
+  }
+}

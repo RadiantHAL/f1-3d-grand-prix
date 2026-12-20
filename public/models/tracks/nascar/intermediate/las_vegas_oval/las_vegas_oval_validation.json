@@ -1,0 +1,14 @@
+{
+  "id": "las_vegas_oval",
+  "category": "intermediate",
+  "status": "PASS",
+  "checks": {
+    "hasRoadMesh": true,
+    "lengthOk": true,
+    "lengthErrorPct": 0.0,
+    "visualGlbMb": 0.0797,
+    "collisionGlbMb": 0.1808,
+    "bankingMaxDeg": 20.0,
+    "pitLaneConnected": true
+  }
+}

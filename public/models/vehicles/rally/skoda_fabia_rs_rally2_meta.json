@@ -1,0 +1,70 @@
+{
+  "id": "skoda_fabia_rs_rally2",
+  "displayName": "Fabia RS Rally2",
+  "teamLabel": "Mlada Works",
+  "number": "21",
+  "category": "rally",
+  "year": 2025,
+  "coordinates": {
+    "forward": "+X",
+    "up": "+Y",
+    "left": "+Z",
+    "groundY": 0.0,
+    "units": "meters"
+  },
+  "dimensionsSpec": {
+    "length": 4.108,
+    "width": 1.82,
+    "height": 1.46,
+    "wheelbase": 2.564,
+    "frontTrack": 1.58,
+    "rearTrack": 1.58,
+    "wheelRadius": 0.32,
+    "frontTireWidth": 0.225,
+    "rearTireWidth": 0.225
+  },
+  "dimensionsMeasured": {
+    "length_m": 4.198,
+    "width_m": 1.86,
+    "height_m": 1.5445,
+    "ground_min_y_gltf": 0.0
+  },
+  "aeroConfig": {
+    "specClass": "Rally2",
+    "layout": "hatchback_modern",
+    "wingStyle": "rally2_arch",
+    "roofScoop": true,
+    "surfaceTire": "gravel"
+  },
+  "performance": {
+    "topSpeedKmh": 196,
+    "downforceRating": 5.2,
+    "massKg": 1230
+  },
+  "assets": {
+    "lod0": "/models/vehicles/rally/skoda_fabia_rs_rally2_lod0.glb",
+    "lod1": "/models/vehicles/rally/skoda_fabia_rs_rally2_lod1.glb",
+    "lod2": "/models/vehicles/rally/skoda_fabia_rs_rally2_lod2.glb",
+    "collision": "/models/vehicles/rally/skoda_fabia_rs_rally2_collision.glb",
+    "meta": "/models/vehicles/rally/skoda_fabia_rs_rally2_meta.json",
+    "validation": "/models/vehicles/rally/skoda_fabia_rs_rally2_validation.json"
+  },
+  "stats": {
+    "lod0": {
+      "tris": 14376,
+      "sizeMb": 0.3517
+    },
+    "lod1": {
+      "tris": 14376,
+      "sizeMb": 0.3536
+    },
+    "lod2": {
+      "tris": 4756,
+      "sizeMb": 0.3081
+    },
+    "collision": {
+      "tris": 24,
+      "sizeMb": 0.0014
+    }
+  }
+}

@@ -1,0 +1,38 @@
+{
+  "id": "auto_club_speedway",
+  "name": "Auto Club Speedway (Historic)",
+  "location": "Fontana, CA",
+  "category": "intermediate",
+  "shape": "d_oval",
+  "lengthMiles": 2.0,
+  "lengthMeters": 3218.7,
+  "measuredLengthMeters": 3218.7,
+  "lengthErrorPct": 0.0,
+  "turns": 4,
+  "widthMeters": 22.5,
+  "maxBankingDeg": 14.0,
+  "straightBankingDeg": 11.0,
+  "bankingLabel": "14\u00b0 turns / 11\u00b0 front",
+  "surface": "asphalt",
+  "elevationDeltaM": 2.0,
+  "defaultLaps": 200,
+  "nightCapable": false,
+  "pitLane": {
+    "connected": true,
+    "entry": true,
+    "exit": true,
+    "boxes": 40
+  },
+  "assets": {
+    "visual": "/models/tracks/nascar/intermediate/auto_club_speedway/auto_club_speedway.glb",
+    "collision": "/models/tracks/nascar/intermediate/auto_club_speedway/auto_club_speedway_collision.glb",
+    "meta": "/models/tracks/nascar/intermediate/auto_club_speedway/auto_club_speedway_meta.json",
+    "instances": "/models/tracks/nascar/intermediate/auto_club_speedway/auto_club_speedway_instances.json",
+    "validation": "/models/tracks/nascar/intermediate/auto_club_speedway/auto_club_speedway_validation.json"
+  },
+  "startPos": [
+    0.0,
+    0.0,
+    -0.0
+  ]
+}

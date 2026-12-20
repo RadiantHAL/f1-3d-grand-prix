@@ -1,0 +1,38 @@
+{
+  "id": "charlotte_oval",
+  "name": "Charlotte Motor Speedway",
+  "location": "Concord, NC",
+  "category": "intermediate",
+  "shape": "quad_oval",
+  "lengthMiles": 1.5,
+  "lengthMeters": 2414.0,
+  "measuredLengthMeters": 2414.0,
+  "lengthErrorPct": 0.0,
+  "turns": 4,
+  "widthMeters": 17.5,
+  "maxBankingDeg": 24.0,
+  "straightBankingDeg": 5.0,
+  "bankingLabel": "24\u00b0 turns / 5\u00b0 quad-oval",
+  "surface": "asphalt",
+  "elevationDeltaM": 2.0,
+  "defaultLaps": 400,
+  "nightCapable": true,
+  "pitLane": {
+    "connected": true,
+    "entry": true,
+    "exit": true,
+    "boxes": 40
+  },
+  "assets": {
+    "visual": "/models/tracks/nascar/intermediate/charlotte_oval/charlotte_oval.glb",
+    "collision": "/models/tracks/nascar/intermediate/charlotte_oval/charlotte_oval_collision.glb",
+    "meta": "/models/tracks/nascar/intermediate/charlotte_oval/charlotte_oval_meta.json",
+    "instances": "/models/tracks/nascar/intermediate/charlotte_oval/charlotte_oval_instances.json",
+    "validation": "/models/tracks/nascar/intermediate/charlotte_oval/charlotte_oval_validation.json"
+  },
+  "startPos": [
+    0.0,
+    0.0,
+    -0.0
+  ]
+}

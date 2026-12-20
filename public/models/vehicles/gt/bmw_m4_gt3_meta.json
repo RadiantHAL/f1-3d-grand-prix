@@ -1,0 +1,70 @@
+{
+  "id": "bmw_m4_gt3",
+  "displayName": "M4 GT3 EVO",
+  "teamLabel": "Munich Factory GT",
+  "number": "46",
+  "category": "gt",
+  "year": 2025,
+  "coordinates": {
+    "forward": "+X",
+    "up": "+Y",
+    "left": "+Z",
+    "groundY": 0.0,
+    "units": "meters"
+  },
+  "dimensionsSpec": {
+    "length": 5.02,
+    "width": 2.04,
+    "height": 1.31,
+    "wheelbase": 2.917,
+    "frontTrack": 1.71,
+    "rearTrack": 1.71,
+    "wheelRadius": 0.35,
+    "frontTireWidth": 0.305,
+    "rearTireWidth": 0.33
+  },
+  "dimensionsMeasured": {
+    "length_m": 5.1,
+    "width_m": 2.048,
+    "height_m": 1.39,
+    "ground_min_y_gltf": 0.0
+  },
+  "aeroConfig": {
+    "specClass": "GT3",
+    "layout": "front_engine",
+    "wingStyle": "swan_neck",
+    "roofScoop": false,
+    "surfaceTire": "slick"
+  },
+  "performance": {
+    "topSpeedKmh": 293,
+    "downforceRating": 7.9,
+    "massKg": 1295
+  },
+  "assets": {
+    "lod0": "/models/vehicles/gt/bmw_m4_gt3_lod0.glb",
+    "lod1": "/models/vehicles/gt/bmw_m4_gt3_lod1.glb",
+    "lod2": "/models/vehicles/gt/bmw_m4_gt3_lod2.glb",
+    "collision": "/models/vehicles/gt/bmw_m4_gt3_collision.glb",
+    "meta": "/models/vehicles/gt/bmw_m4_gt3_meta.json",
+    "validation": "/models/vehicles/gt/bmw_m4_gt3_validation.json"
+  },
+  "stats": {
+    "lod0": {
+      "tris": 15336,
+      "sizeMb": 0.1485
+    },
+    "lod1": {
+      "tris": 14476,
+      "sizeMb": 0.1555
+    },
+    "lod2": {
+      "tris": 4744,
+      "sizeMb": 0.0984
+    },
+    "collision": {
+      "tris": 24,
+      "sizeMb": 0.0014
+    }
+  }
+}

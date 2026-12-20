@@ -1,0 +1,70 @@
+{
+  "id": "mini_jcw_wrc",
+  "displayName": "JCW WRC",
+  "teamLabel": "Oxford Works",
+  "number": "37",
+  "category": "rally",
+  "year": 2011,
+  "coordinates": {
+    "forward": "+X",
+    "up": "+Y",
+    "left": "+Z",
+    "groundY": 0.0,
+    "units": "meters"
+  },
+  "dimensionsSpec": {
+    "length": 4.11,
+    "width": 1.82,
+    "height": 1.51,
+    "wheelbase": 2.595,
+    "frontTrack": 1.58,
+    "rearTrack": 1.58,
+    "wheelRadius": 0.32,
+    "frontTireWidth": 0.225,
+    "rearTireWidth": 0.225
+  },
+  "dimensionsMeasured": {
+    "length_m": 4.2,
+    "width_m": 1.86,
+    "height_m": 1.5945,
+    "ground_min_y_gltf": 0.0
+  },
+  "aeroConfig": {
+    "specClass": "Historic",
+    "layout": "crossover_rally1",
+    "wingStyle": "wrc_box",
+    "roofScoop": true,
+    "surfaceTire": "gravel"
+  },
+  "performance": {
+    "topSpeedKmh": 198,
+    "downforceRating": 4.8,
+    "massKg": 1200
+  },
+  "assets": {
+    "lod0": "/models/vehicles/rally/mini_jcw_wrc_lod0.glb",
+    "lod1": "/models/vehicles/rally/mini_jcw_wrc_lod1.glb",
+    "lod2": "/models/vehicles/rally/mini_jcw_wrc_lod2.glb",
+    "collision": "/models/vehicles/rally/mini_jcw_wrc_collision.glb",
+    "meta": "/models/vehicles/rally/mini_jcw_wrc_meta.json",
+    "validation": "/models/vehicles/rally/mini_jcw_wrc_validation.json"
+  },
+  "stats": {
+    "lod0": {
+      "tris": 14592,
+      "sizeMb": 0.1687
+    },
+    "lod1": {
+      "tris": 13846,
+      "sizeMb": 0.1748
+    },
+    "lod2": {
+      "tris": 4754,
+      "sizeMb": 0.1228
+    },
+    "collision": {
+      "tris": 24,
+      "sizeMb": 0.0014
+    }
+  }
+}

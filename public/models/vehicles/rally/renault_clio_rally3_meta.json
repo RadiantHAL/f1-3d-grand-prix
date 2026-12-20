@@ -1,0 +1,70 @@
+{
+  "id": "renault_clio_rally3",
+  "displayName": "Clio Rally3",
+  "teamLabel": "Dieppe Sport",
+  "number": "32",
+  "category": "rally",
+  "year": 2025,
+  "coordinates": {
+    "forward": "+X",
+    "up": "+Y",
+    "left": "+Z",
+    "groundY": 0.0,
+    "units": "meters"
+  },
+  "dimensionsSpec": {
+    "length": 4.05,
+    "width": 1.798,
+    "height": 1.44,
+    "wheelbase": 2.583,
+    "frontTrack": 1.55,
+    "rearTrack": 1.55,
+    "wheelRadius": 0.315,
+    "frontTireWidth": 0.215,
+    "rearTireWidth": 0.215
+  },
+  "dimensionsMeasured": {
+    "length_m": 4.14,
+    "width_m": 1.83,
+    "height_m": 1.5245,
+    "ground_min_y_gltf": 0.0
+  },
+  "aeroConfig": {
+    "specClass": "Rally3",
+    "layout": "hatchback_modern",
+    "wingStyle": "rally2_arch",
+    "roofScoop": true,
+    "surfaceTire": "tarmac"
+  },
+  "performance": {
+    "topSpeedKmh": 185,
+    "downforceRating": 4.4,
+    "massKg": 1210
+  },
+  "assets": {
+    "lod0": "/models/vehicles/rally/renault_clio_rally3_lod0.glb",
+    "lod1": "/models/vehicles/rally/renault_clio_rally3_lod1.glb",
+    "lod2": "/models/vehicles/rally/renault_clio_rally3_lod2.glb",
+    "collision": "/models/vehicles/rally/renault_clio_rally3_collision.glb",
+    "meta": "/models/vehicles/rally/renault_clio_rally3_meta.json",
+    "validation": "/models/vehicles/rally/renault_clio_rally3_validation.json"
+  },
+  "stats": {
+    "lod0": {
+      "tris": 14376,
+      "sizeMb": 0.3145
+    },
+    "lod1": {
+      "tris": 14376,
+      "sizeMb": 0.3164
+    },
+    "lod2": {
+      "tris": 4756,
+      "sizeMb": 0.2712
+    },
+    "collision": {
+      "tris": 24,
+      "sizeMb": 0.0014
+    }
+  }
+}

@@ -1,0 +1,38 @@
+{
+  "id": "watkins_glen_nascar",
+  "name": "Watkins Glen International",
+  "location": "Watkins Glen, NY",
+  "category": "road_courses",
+  "shape": "road",
+  "lengthMiles": 2.454,
+  "lengthMeters": 3949.3,
+  "measuredLengthMeters": 3949.3,
+  "lengthErrorPct": 0.0,
+  "turns": 7,
+  "widthMeters": 13.5,
+  "maxBankingDeg": 6.0,
+  "straightBankingDeg": 0.0,
+  "bankingLabel": "Up to 6\u00b0 Ess/Carousel",
+  "surface": "asphalt",
+  "elevationDeltaM": 24.0,
+  "defaultLaps": 90,
+  "nightCapable": false,
+  "pitLane": {
+    "connected": true,
+    "entry": true,
+    "exit": true,
+    "boxes": 40
+  },
+  "assets": {
+    "visual": "/models/tracks/nascar/road_courses/watkins_glen_nascar/watkins_glen_nascar.glb",
+    "collision": "/models/tracks/nascar/road_courses/watkins_glen_nascar/watkins_glen_nascar_collision.glb",
+    "meta": "/models/tracks/nascar/road_courses/watkins_glen_nascar/watkins_glen_nascar_meta.json",
+    "instances": "/models/tracks/nascar/road_courses/watkins_glen_nascar/watkins_glen_nascar_instances.json",
+    "validation": "/models/tracks/nascar/road_courses/watkins_glen_nascar/watkins_glen_nascar_validation.json"
+  },
+  "startPos": [
+    0.0,
+    0.0,
+    -0.0
+  ]
+}

@@ -1,0 +1,38 @@
+{
+  "id": "portland_raceway",
+  "name": "Portland International Raceway",
+  "location": "Portland, OR",
+  "category": "road_courses",
+  "shape": "road",
+  "lengthMiles": 1.967,
+  "lengthMeters": 3165.6,
+  "measuredLengthMeters": 3165.6,
+  "lengthErrorPct": 0.0,
+  "turns": 12,
+  "widthMeters": 13.0,
+  "maxBankingDeg": 0.0,
+  "straightBankingDeg": 0.0,
+  "bankingLabel": "Flat technical chicane circuit",
+  "surface": "asphalt",
+  "elevationDeltaM": 2.0,
+  "defaultLaps": 75,
+  "nightCapable": false,
+  "pitLane": {
+    "connected": true,
+    "entry": true,
+    "exit": true,
+    "boxes": 40
+  },
+  "assets": {
+    "visual": "/models/tracks/nascar/road_courses/portland_raceway/portland_raceway.glb",
+    "collision": "/models/tracks/nascar/road_courses/portland_raceway/portland_raceway_collision.glb",
+    "meta": "/models/tracks/nascar/road_courses/portland_raceway/portland_raceway_meta.json",
+    "instances": "/models/tracks/nascar/road_courses/portland_raceway/portland_raceway_instances.json",
+    "validation": "/models/tracks/nascar/road_courses/portland_raceway/portland_raceway_validation.json"
+  },
+  "startPos": [
+    0.0,
+    0.0,
+    -0.0
+  ]
+}

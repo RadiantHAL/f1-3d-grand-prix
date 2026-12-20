@@ -83,7 +83,7 @@ def apply_lod_decimation(root: bpy.types.Object, target_tris: int) -> int:
     return count_hierarchy_tris(root)
 
 
-def build_collision_mesh(spec: F1CarSpec, source_root: bpy.types.Object, col_name: str) -> bpy.types.Object:
+def build_collision_mesh(spec, source_root: bpy.types.Object, col_name: str) -> bpy.types.Object:
     """Create a clean, ultra-lightweight physics collision envelope (< 100 tris)."""
     col = ensure_collection(col_name)
     bpy.context.view_layer.update()
@@ -91,16 +91,22 @@ def build_collision_mesh(spec: F1CarSpec, source_root: bpy.types.Object, col_nam
     vmin, vmax = compute_world_bounds(meshes)
 
     bm = bmesh.new()
-    # 1. Main survival-cell + engine-cover envelope
-    add_box(bm, (-0.15, 0.0, 0.50), (3.85, 1.38, 0.88))
-    # 2. Front wing / nose bumper box
-    add_box(bm, (vmax.x - 0.52, 0.0, 0.24), (1.02, spec.width * 0.99, 0.34))
-    # 3. Rear wing + diffuser tail box
-    add_box(bm, (vmin.x + 0.42, 0.0, 0.56), (0.82, 1.04, 0.84))
-    # 4. Left & right wheel guards slightly inset above ground
-    for side in (-1, 1):
-        add_box(bm, (spec.wheelbase * 0.5, side * spec.front_track * 0.5, spec.wheel_radius + 0.02), (0.72, spec.front_tire_width, 0.68))
-        add_box(bm, (-spec.wheelbase * 0.5, side * spec.rear_track * 0.5, spec.wheel_radius + 0.02), (0.72, spec.rear_tire_width, 0.68))
+    if getattr(spec, "category", "f1") in ("gt", "rally", "endurance"):
+        # Accurate closed-cockpit hull envelope matching real car dimensions
+        body_h = spec.height - 0.10
+        add_box(bm, (0.0, 0.0, 0.12 + body_h * 0.5), (spec.length * 0.96, spec.width * 0.96, body_h))
+        add_box(bm, (0.0, 0.0, spec.height * 0.72), (spec.length * 0.54, spec.width * 0.78, spec.height * 0.42))
+    else:
+        # 1. Main survival-cell + engine-cover envelope
+        add_box(bm, (-0.15, 0.0, 0.50), (3.85, 1.38, 0.88))
+        # 2. Front wing / nose bumper box
+        add_box(bm, (vmax.x - 0.52, 0.0, 0.24), (1.02, spec.width * 0.99, 0.34))
+        # 3. Rear wing + diffuser tail box
+        add_box(bm, (vmin.x + 0.42, 0.0, 0.56), (0.82, 1.04, 0.84))
+        # 4. Left & right wheel guards slightly inset above ground
+        for side in (-1, 1):
+            add_box(bm, (spec.wheelbase * 0.5, side * spec.front_track * 0.5, spec.wheel_radius + 0.02), (0.72, spec.front_tire_width, 0.68))
+            add_box(bm, (-spec.wheelbase * 0.5, side * spec.rear_track * 0.5, spec.wheel_radius + 0.02), (0.72, spec.rear_tire_width, 0.68))
 
     col_obj = create_mesh_object("Collision_Hull", bm, col=col, smooth=False)
     col_obj.location = (0.0, 0.0, 0.0)

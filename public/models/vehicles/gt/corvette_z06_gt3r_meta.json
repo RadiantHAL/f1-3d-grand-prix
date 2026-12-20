@@ -1,0 +1,70 @@
+{
+  "id": "corvette_z06_gt3r",
+  "displayName": "Z06 GT3.R",
+  "teamLabel": "Detroit V8 Works",
+  "number": "3",
+  "category": "gt",
+  "year": 2025,
+  "coordinates": {
+    "forward": "+X",
+    "up": "+Y",
+    "left": "+Z",
+    "groundY": 0.0,
+    "units": "meters"
+  },
+  "dimensionsSpec": {
+    "length": 4.72,
+    "width": 2.05,
+    "height": 1.21,
+    "wheelbase": 2.722,
+    "frontTrack": 1.72,
+    "rearTrack": 1.71,
+    "wheelRadius": 0.345,
+    "frontTireWidth": 0.305,
+    "rearTireWidth": 0.335
+  },
+  "dimensionsMeasured": {
+    "length_m": 4.8,
+    "width_m": 2.0576,
+    "height_m": 1.29,
+    "ground_min_y_gltf": 0.0
+  },
+  "aeroConfig": {
+    "specClass": "GT3",
+    "layout": "mid_engine",
+    "wingStyle": "swan_neck",
+    "roofScoop": true,
+    "surfaceTire": "slick"
+  },
+  "performance": {
+    "topSpeedKmh": 297,
+    "downforceRating": 8.1,
+    "massKg": 1270
+  },
+  "assets": {
+    "lod0": "/models/vehicles/gt/corvette_z06_gt3r_lod0.glb",
+    "lod1": "/models/vehicles/gt/corvette_z06_gt3r_lod1.glb",
+    "lod2": "/models/vehicles/gt/corvette_z06_gt3r_lod2.glb",
+    "collision": "/models/vehicles/gt/corvette_z06_gt3r_collision.glb",
+    "meta": "/models/vehicles/gt/corvette_z06_gt3r_meta.json",
+    "validation": "/models/vehicles/gt/corvette_z06_gt3r_validation.json"
+  },
+  "stats": {
+    "lod0": {
+      "tris": 15348,
+      "sizeMb": 0.3252
+    },
+    "lod1": {
+      "tris": 14476,
+      "sizeMb": 0.3318
+    },
+    "lod2": {
+      "tris": 4746,
+      "sizeMb": 0.2749
+    },
+    "collision": {
+      "tris": 24,
+      "sizeMb": 0.0014
+    }
+  }
+}

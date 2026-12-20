@@ -1,0 +1,58 @@
+{
+  "id": "lancia_delta_s4",
+  "status": "PASS",
+  "gates": {
+    "dimensions": {
+      "status": "PASS",
+      "measured": {
+        "length": 4.1,
+        "width": 1.88,
+        "height": 1.485
+      },
+      "spec": {
+        "length": 3.99,
+        "width": 1.88,
+        "height": 1.4
+      }
+    },
+    "groundContact": {
+      "status": "PASS",
+      "minY_gltf": 0.0,
+      "tolerance_m": 0.01
+    },
+    "rigging": {
+      "status": "PASS",
+      "missingLod0": [],
+      "missingLod1": [],
+      "missingLod2": []
+    },
+    "materials": {
+      "status": "PASS",
+      "count": 17,
+      "brokenImages": []
+    },
+    "performance": {
+      "status": "PASS",
+      "lod0": {
+        "tris": 14608,
+        "sizeMb": 0.1472
+      },
+      "lod1": {
+        "tris": 13860,
+        "sizeMb": 0.1533
+      },
+      "lod2": {
+        "tris": 4761,
+        "sizeMb": 0.1008
+      },
+      "collision": {
+        "tris": 24
+      }
+    },
+    "threeJsCompatibility": {
+      "status": "PASS",
+      "negativeScales": [],
+      "metaExists": true
+    }
+  }
+}

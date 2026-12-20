@@ -1,0 +1,38 @@
+{
+  "id": "mosport_ctmp",
+  "name": "Canadian Tire Motorsport Park",
+  "location": "Bowmanville, ON, Canada",
+  "category": "road_courses",
+  "shape": "road",
+  "lengthMiles": 2.459,
+  "lengthMeters": 3957.4,
+  "measuredLengthMeters": 3957.4,
+  "lengthErrorPct": 0.0,
+  "turns": 10,
+  "widthMeters": 13.0,
+  "maxBankingDeg": 6.0,
+  "straightBankingDeg": 0.0,
+  "bankingLabel": "High-speed elevation sweeps",
+  "surface": "asphalt",
+  "elevationDeltaM": 30.0,
+  "defaultLaps": 64,
+  "nightCapable": false,
+  "pitLane": {
+    "connected": true,
+    "entry": true,
+    "exit": true,
+    "boxes": 40
+  },
+  "assets": {
+    "visual": "/models/tracks/nascar/road_courses/mosport_ctmp/mosport_ctmp.glb",
+    "collision": "/models/tracks/nascar/road_courses/mosport_ctmp/mosport_ctmp_collision.glb",
+    "meta": "/models/tracks/nascar/road_courses/mosport_ctmp/mosport_ctmp_meta.json",
+    "instances": "/models/tracks/nascar/road_courses/mosport_ctmp/mosport_ctmp_instances.json",
+    "validation": "/models/tracks/nascar/road_courses/mosport_ctmp/mosport_ctmp_validation.json"
+  },
+  "startPos": [
+    0.0,
+    0.0,
+    -0.0
+  ]
+}

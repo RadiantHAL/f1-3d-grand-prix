@@ -1,0 +1,58 @@
+{
+  "id": "renault_5_turbo",
+  "status": "PASS",
+  "gates": {
+    "dimensions": {
+      "status": "PASS",
+      "measured": {
+        "length": 3.724,
+        "width": 1.8,
+        "height": 1.331
+      },
+      "spec": {
+        "length": 3.664,
+        "width": 1.752,
+        "height": 1.32
+      }
+    },
+    "groundContact": {
+      "status": "PASS",
+      "minY_gltf": 0.0,
+      "tolerance_m": 0.01
+    },
+    "rigging": {
+      "status": "PASS",
+      "missingLod0": [],
+      "missingLod1": [],
+      "missingLod2": []
+    },
+    "materials": {
+      "status": "PASS",
+      "count": 17,
+      "brokenImages": []
+    },
+    "performance": {
+      "status": "PASS",
+      "lod0": {
+        "tris": 14072,
+        "sizeMb": 0.3088
+      },
+      "lod1": {
+        "tris": 14072,
+        "sizeMb": 0.3106
+      },
+      "lod2": {
+        "tris": 4767,
+        "sizeMb": 0.2657
+      },
+      "collision": {
+        "tris": 24
+      }
+    },
+    "threeJsCompatibility": {
+      "status": "PASS",
+      "negativeScales": [],
+      "metaExists": true
+    }
+  }
+}

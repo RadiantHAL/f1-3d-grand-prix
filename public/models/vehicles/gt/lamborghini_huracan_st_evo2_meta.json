@@ -1,0 +1,71 @@
+{
+  "id": "lamborghini_huracan_st_evo2",
+  "displayName": "Hurac\u00e1n Super Trofeo EVO2",
+  "teamLabel": "Sant'Agata One-Make",
+  "number": "6",
+  "category": "gt",
+  "specClass": "GT2",
+  "year": 2025,
+  "coordinates": {
+    "forward": "+X",
+    "up": "+Y",
+    "left": "+Z",
+    "groundY": 0.0,
+    "units": "meters"
+  },
+  "dimensionsSpec": {
+    "length": 4.55,
+    "width": 2.03,
+    "height": 1.165,
+    "wheelbase": 2.62,
+    "frontTrack": 1.71,
+    "rearTrack": 1.7,
+    "wheelRadius": 0.342,
+    "frontTireWidth": 0.305,
+    "rearTireWidth": 0.33
+  },
+  "dimensionsMeasured": {
+    "length_m": 4.63,
+    "width_m": 2.0384,
+    "height_m": 1.245,
+    "ground_min_y_gltf": 0.0
+  },
+  "aeroConfig": {
+    "specClass": "GT2",
+    "layout": "mid_engine",
+    "wingStyle": "upright",
+    "roofScoop": true,
+    "surfaceTire": "slick"
+  },
+  "performance": {
+    "topSpeedKmh": 314,
+    "downforceRating": 7.3,
+    "massKg": 1270
+  },
+  "assets": {
+    "lod0": "/models/vehicles/gt/lamborghini_huracan_st_evo2_lod0.glb",
+    "lod1": "/models/vehicles/gt/lamborghini_huracan_st_evo2_lod1.glb",
+    "lod2": "/models/vehicles/gt/lamborghini_huracan_st_evo2_lod2.glb",
+    "collision": "/models/vehicles/gt/lamborghini_huracan_st_evo2_collision.glb",
+    "meta": "/models/vehicles/gt/lamborghini_huracan_st_evo2_meta.json",
+    "validation": "/models/vehicles/gt/lamborghini_huracan_st_evo2_validation.json"
+  },
+  "stats": {
+    "lod0": {
+      "tris": 15452,
+      "sizeMb": 0.2839
+    },
+    "lod1": {
+      "tris": 14476,
+      "sizeMb": 0.2897
+    },
+    "lod2": {
+      "tris": 4748,
+      "sizeMb": 0.2316
+    },
+    "collision": {
+      "tris": 24,
+      "sizeMb": 0.0014
+    }
+  }
+}

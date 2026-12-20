@@ -1,0 +1,70 @@
+{
+  "id": "peugeot_206_wrc",
+  "displayName": "206 WRC",
+  "teamLabel": "Sochaux Silver",
+  "number": "2",
+  "category": "rally",
+  "year": 2002,
+  "coordinates": {
+    "forward": "+X",
+    "up": "+Y",
+    "left": "+Z",
+    "groundY": 0.0,
+    "units": "meters"
+  },
+  "dimensionsSpec": {
+    "length": 4.005,
+    "width": 1.77,
+    "height": 1.43,
+    "wheelbase": 2.468,
+    "frontTrack": 1.54,
+    "rearTrack": 1.54,
+    "wheelRadius": 0.32,
+    "frontTireWidth": 0.225,
+    "rearTireWidth": 0.225
+  },
+  "dimensionsMeasured": {
+    "length_m": 4.095,
+    "width_m": 1.82,
+    "height_m": 1.5145,
+    "ground_min_y_gltf": 0.0
+  },
+  "aeroConfig": {
+    "specClass": "Historic",
+    "layout": "hatchback_modern",
+    "wingStyle": "wrc_box",
+    "roofScoop": true,
+    "surfaceTire": "tarmac"
+  },
+  "performance": {
+    "topSpeedKmh": 208,
+    "downforceRating": 5.0,
+    "massKg": 1230
+  },
+  "assets": {
+    "lod0": "/models/vehicles/rally/peugeot_206_wrc_lod0.glb",
+    "lod1": "/models/vehicles/rally/peugeot_206_wrc_lod1.glb",
+    "lod2": "/models/vehicles/rally/peugeot_206_wrc_lod2.glb",
+    "collision": "/models/vehicles/rally/peugeot_206_wrc_collision.glb",
+    "meta": "/models/vehicles/rally/peugeot_206_wrc_meta.json",
+    "validation": "/models/vehicles/rally/peugeot_206_wrc_validation.json"
+  },
+  "stats": {
+    "lod0": {
+      "tris": 14432,
+      "sizeMb": 0.284
+    },
+    "lod1": {
+      "tris": 14432,
+      "sizeMb": 0.2858
+    },
+    "lod2": {
+      "tris": 4746,
+      "sizeMb": 0.2399
+    },
+    "collision": {
+      "tris": 24,
+      "sizeMb": 0.0014
+    }
+  }
+}

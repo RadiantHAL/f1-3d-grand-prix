@@ -1,0 +1,38 @@
+{
+  "id": "indianapolis_oval",
+  "name": "Indianapolis Motor Speedway",
+  "location": "Speedway, IN",
+  "category": "superspeedways",
+  "shape": "rect_oval",
+  "lengthMiles": 2.5,
+  "lengthMeters": 4023.4,
+  "measuredLengthMeters": 4023.4,
+  "lengthErrorPct": 0.0,
+  "turns": 4,
+  "widthMeters": 15.2,
+  "maxBankingDeg": 9.2,
+  "straightBankingDeg": 0.0,
+  "bankingLabel": "9.2\u00b0 all four turns",
+  "surface": "asphalt",
+  "elevationDeltaM": 1.0,
+  "defaultLaps": 160,
+  "nightCapable": false,
+  "pitLane": {
+    "connected": true,
+    "entry": true,
+    "exit": true,
+    "boxes": 40
+  },
+  "assets": {
+    "visual": "/models/tracks/nascar/superspeedways/indianapolis_oval/indianapolis_oval.glb",
+    "collision": "/models/tracks/nascar/superspeedways/indianapolis_oval/indianapolis_oval_collision.glb",
+    "meta": "/models/tracks/nascar/superspeedways/indianapolis_oval/indianapolis_oval_meta.json",
+    "instances": "/models/tracks/nascar/superspeedways/indianapolis_oval/indianapolis_oval_instances.json",
+    "validation": "/models/tracks/nascar/superspeedways/indianapolis_oval/indianapolis_oval_validation.json"
+  },
+  "startPos": [
+    0.0,
+    0.0,
+    -0.0
+  ]
+}

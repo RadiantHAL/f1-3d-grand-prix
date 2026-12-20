@@ -1,0 +1,14 @@
+{
+  "id": "bristol_dirt",
+  "category": "dirt_ovals",
+  "status": "PASS",
+  "checks": {
+    "hasRoadMesh": true,
+    "lengthOk": true,
+    "lengthErrorPct": 0.0,
+    "visualGlbMb": 0.0809,
+    "collisionGlbMb": 0.1878,
+    "bankingMaxDeg": 19.0,
+    "pitLaneConnected": true
+  }
+}

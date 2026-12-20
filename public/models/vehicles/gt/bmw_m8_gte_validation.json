@@ -1,0 +1,58 @@
+{
+  "id": "bmw_m8_gte",
+  "status": "PASS",
+  "gates": {
+    "dimensions": {
+      "status": "PASS",
+      "measured": {
+        "length": 5.06,
+        "width": 2.054,
+        "height": 1.292
+      },
+      "spec": {
+        "length": 4.98,
+        "width": 2.046,
+        "height": 1.212
+      }
+    },
+    "groundContact": {
+      "status": "PASS",
+      "minY_gltf": 0.0,
+      "tolerance_m": 0.01
+    },
+    "rigging": {
+      "status": "PASS",
+      "missingLod0": [],
+      "missingLod1": [],
+      "missingLod2": []
+    },
+    "materials": {
+      "status": "PASS",
+      "count": 15,
+      "brokenImages": []
+    },
+    "performance": {
+      "status": "PASS",
+      "lod0": {
+        "tris": 15280,
+        "sizeMb": 0.148
+      },
+      "lod1": {
+        "tris": 14466,
+        "sizeMb": 0.1541
+      },
+      "lod2": {
+        "tris": 4734,
+        "sizeMb": 0.0986
+      },
+      "collision": {
+        "tris": 24
+      }
+    },
+    "threeJsCompatibility": {
+      "status": "PASS",
+      "negativeScales": [],
+      "metaExists": true
+    }
+  }
+}

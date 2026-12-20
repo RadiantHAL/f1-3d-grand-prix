@@ -1,0 +1,38 @@
+{
+  "id": "north_wilkesboro",
+  "name": "North Wilkesboro Speedway",
+  "location": "North Wilkesboro, NC",
+  "category": "short_tracks",
+  "shape": "d_oval",
+  "lengthMiles": 0.625,
+  "lengthMeters": 1005.8,
+  "measuredLengthMeters": 1005.8,
+  "lengthErrorPct": 0.0,
+  "turns": 4,
+  "widthMeters": 14.0,
+  "maxBankingDeg": 14.0,
+  "straightBankingDeg": 4.0,
+  "bankingLabel": "14\u00b0 turns / uphill-downhill",
+  "surface": "asphalt",
+  "elevationDeltaM": 4.2,
+  "defaultLaps": 400,
+  "nightCapable": true,
+  "pitLane": {
+    "connected": true,
+    "entry": true,
+    "exit": true,
+    "boxes": 40
+  },
+  "assets": {
+    "visual": "/models/tracks/nascar/short_tracks/north_wilkesboro/north_wilkesboro.glb",
+    "collision": "/models/tracks/nascar/short_tracks/north_wilkesboro/north_wilkesboro_collision.glb",
+    "meta": "/models/tracks/nascar/short_tracks/north_wilkesboro/north_wilkesboro_meta.json",
+    "instances": "/models/tracks/nascar/short_tracks/north_wilkesboro/north_wilkesboro_instances.json",
+    "validation": "/models/tracks/nascar/short_tracks/north_wilkesboro/north_wilkesboro_validation.json"
+  },
+  "startPos": [
+    0.0,
+    0.0,
+    -0.0
+  ]
+}

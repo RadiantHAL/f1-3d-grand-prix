@@ -1,0 +1,38 @@
+{
+  "id": "cota_nascar",
+  "name": "Circuit of the Americas",
+  "location": "Austin, TX",
+  "category": "road_courses",
+  "shape": "road",
+  "lengthMiles": 3.41,
+  "lengthMeters": 5487.9,
+  "measuredLengthMeters": 5487.9,
+  "lengthErrorPct": 0.0,
+  "turns": 20,
+  "widthMeters": 15.0,
+  "maxBankingDeg": 3.0,
+  "straightBankingDeg": 0.0,
+  "bankingLabel": "40 m Turn 1 climb",
+  "surface": "asphalt",
+  "elevationDeltaM": 38.0,
+  "defaultLaps": 68,
+  "nightCapable": false,
+  "pitLane": {
+    "connected": true,
+    "entry": true,
+    "exit": true,
+    "boxes": 40
+  },
+  "assets": {
+    "visual": "/models/tracks/nascar/road_courses/cota_nascar/cota_nascar.glb",
+    "collision": "/models/tracks/nascar/road_courses/cota_nascar/cota_nascar_collision.glb",
+    "meta": "/models/tracks/nascar/road_courses/cota_nascar/cota_nascar_meta.json",
+    "instances": "/models/tracks/nascar/road_courses/cota_nascar/cota_nascar_instances.json",
+    "validation": "/models/tracks/nascar/road_courses/cota_nascar/cota_nascar_validation.json"
+  },
+  "startPos": [
+    0.0,
+    0.0,
+    -0.0
+  ]
+}

@@ -1,0 +1,38 @@
+{
+  "id": "talladega_superspeedway",
+  "name": "Talladega Superspeedway",
+  "location": "Lincoln, AL",
+  "category": "superspeedways",
+  "shape": "tri_oval",
+  "lengthMiles": 2.66,
+  "lengthMeters": 4280.9,
+  "measuredLengthMeters": 4280.9,
+  "lengthErrorPct": 0.0,
+  "turns": 4,
+  "widthMeters": 22.0,
+  "maxBankingDeg": 33.0,
+  "straightBankingDeg": 16.5,
+  "bankingLabel": "33\u00b0 turns / 16.5\u00b0 tri-oval",
+  "surface": "asphalt",
+  "elevationDeltaM": 2.5,
+  "defaultLaps": 188,
+  "nightCapable": false,
+  "pitLane": {
+    "connected": true,
+    "entry": true,
+    "exit": true,
+    "boxes": 40
+  },
+  "assets": {
+    "visual": "/models/tracks/nascar/superspeedways/talladega_superspeedway/talladega_superspeedway.glb",
+    "collision": "/models/tracks/nascar/superspeedways/talladega_superspeedway/talladega_superspeedway_collision.glb",
+    "meta": "/models/tracks/nascar/superspeedways/talladega_superspeedway/talladega_superspeedway_meta.json",
+    "instances": "/models/tracks/nascar/superspeedways/talladega_superspeedway/talladega_superspeedway_instances.json",
+    "validation": "/models/tracks/nascar/superspeedways/talladega_superspeedway/talladega_superspeedway_validation.json"
+  },
+  "startPos": [
+    0.0,
+    0.0,
+    -0.0
+  ]
+}

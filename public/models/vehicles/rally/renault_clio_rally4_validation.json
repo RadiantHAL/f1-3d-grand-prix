@@ -1,0 +1,58 @@
+{
+  "id": "renault_clio_rally4",
+  "status": "PASS",
+  "gates": {
+    "dimensions": {
+      "status": "PASS",
+      "measured": {
+        "length": 4.09,
+        "width": 1.81,
+        "height": 1.451
+      },
+      "spec": {
+        "length": 4.05,
+        "width": 1.798,
+        "height": 1.44
+      }
+    },
+    "groundContact": {
+      "status": "PASS",
+      "minY_gltf": 0.0,
+      "tolerance_m": 0.01
+    },
+    "rigging": {
+      "status": "PASS",
+      "missingLod0": [],
+      "missingLod1": [],
+      "missingLod2": []
+    },
+    "materials": {
+      "status": "PASS",
+      "count": 17,
+      "brokenImages": []
+    },
+    "performance": {
+      "status": "PASS",
+      "lod0": {
+        "tris": 14056,
+        "sizeMb": 0.2815
+      },
+      "lod1": {
+        "tris": 14056,
+        "sizeMb": 0.2834
+      },
+      "lod2": {
+        "tris": 4759,
+        "sizeMb": 0.239
+      },
+      "collision": {
+        "tris": 24
+      }
+    },
+    "threeJsCompatibility": {
+      "status": "PASS",
+      "negativeScales": [],
+      "metaExists": true
+    }
+  }
+}

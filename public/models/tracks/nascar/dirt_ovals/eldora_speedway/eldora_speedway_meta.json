@@ -1,0 +1,38 @@
+{
+  "id": "eldora_speedway",
+  "name": "Eldora Speedway",
+  "location": "New Weston, OH",
+  "category": "dirt_ovals",
+  "shape": "dirt_oval",
+  "lengthMiles": 0.5,
+  "lengthMeters": 804.7,
+  "measuredLengthMeters": 804.7,
+  "lengthErrorPct": 0.0,
+  "turns": 4,
+  "widthMeters": 15.0,
+  "maxBankingDeg": 24.0,
+  "straightBankingDeg": 8.0,
+  "bankingLabel": "24\u00b0 high-banked clay dirt",
+  "surface": "dirt",
+  "elevationDeltaM": 1.5,
+  "defaultLaps": 150,
+  "nightCapable": true,
+  "pitLane": {
+    "connected": true,
+    "entry": true,
+    "exit": true,
+    "boxes": 40
+  },
+  "assets": {
+    "visual": "/models/tracks/nascar/dirt_ovals/eldora_speedway/eldora_speedway.glb",
+    "collision": "/models/tracks/nascar/dirt_ovals/eldora_speedway/eldora_speedway_collision.glb",
+    "meta": "/models/tracks/nascar/dirt_ovals/eldora_speedway/eldora_speedway_meta.json",
+    "instances": "/models/tracks/nascar/dirt_ovals/eldora_speedway/eldora_speedway_instances.json",
+    "validation": "/models/tracks/nascar/dirt_ovals/eldora_speedway/eldora_speedway_validation.json"
+  },
+  "startPos": [
+    0.0,
+    0.0,
+    -0.0
+  ]
+}

@@ -1,0 +1,38 @@
+{
+  "id": "bristol_dirt",
+  "name": "Bristol Dirt (Historic)",
+  "location": "Bristol, TN",
+  "category": "dirt_ovals",
+  "shape": "dirt_oval",
+  "lengthMiles": 0.533,
+  "lengthMeters": 857.8,
+  "measuredLengthMeters": 857.8,
+  "lengthErrorPct": 0.0,
+  "turns": 4,
+  "widthMeters": 13.5,
+  "maxBankingDeg": 19.0,
+  "straightBankingDeg": 5.0,
+  "bankingLabel": "19\u00b0 clay dirt bowl",
+  "surface": "dirt",
+  "elevationDeltaM": 1.2,
+  "defaultLaps": 250,
+  "nightCapable": true,
+  "pitLane": {
+    "connected": true,
+    "entry": true,
+    "exit": true,
+    "boxes": 40
+  },
+  "assets": {
+    "visual": "/models/tracks/nascar/dirt_ovals/bristol_dirt/bristol_dirt.glb",
+    "collision": "/models/tracks/nascar/dirt_ovals/bristol_dirt/bristol_dirt_collision.glb",
+    "meta": "/models/tracks/nascar/dirt_ovals/bristol_dirt/bristol_dirt_meta.json",
+    "instances": "/models/tracks/nascar/dirt_ovals/bristol_dirt/bristol_dirt_instances.json",
+    "validation": "/models/tracks/nascar/dirt_ovals/bristol_dirt/bristol_dirt_validation.json"
+  },
+  "startPos": [
+    0.0,
+    0.0,
+    -0.0
+  ]
+}

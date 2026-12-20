@@ -1,0 +1,70 @@
+{
+  "id": "mclaren_artura_gt4",
+  "displayName": "Artura GT4",
+  "teamLabel": "Woking Junior",
+  "number": "24",
+  "category": "gt",
+  "year": 2025,
+  "coordinates": {
+    "forward": "+X",
+    "up": "+Y",
+    "left": "+Z",
+    "groundY": 0.0,
+    "units": "meters"
+  },
+  "dimensionsSpec": {
+    "length": 4.54,
+    "width": 1.92,
+    "height": 1.2,
+    "wheelbase": 2.64,
+    "frontTrack": 1.62,
+    "rearTrack": 1.61,
+    "wheelRadius": 0.335,
+    "frontTireWidth": 0.265,
+    "rearTireWidth": 0.295
+  },
+  "dimensionsMeasured": {
+    "length_m": 4.62,
+    "width_m": 1.9328,
+    "height_m": 1.2695,
+    "ground_min_y_gltf": 0.0
+  },
+  "aeroConfig": {
+    "specClass": "GT4",
+    "layout": "mid_engine",
+    "wingStyle": "gt4_compact",
+    "roofScoop": true,
+    "surfaceTire": "slick"
+  },
+  "performance": {
+    "topSpeedKmh": 268,
+    "downforceRating": 6.1,
+    "massKg": 1310
+  },
+  "assets": {
+    "lod0": "/models/vehicles/gt/mclaren_artura_gt4_lod0.glb",
+    "lod1": "/models/vehicles/gt/mclaren_artura_gt4_lod1.glb",
+    "lod2": "/models/vehicles/gt/mclaren_artura_gt4_lod2.glb",
+    "collision": "/models/vehicles/gt/mclaren_artura_gt4_collision.glb",
+    "meta": "/models/vehicles/gt/mclaren_artura_gt4_meta.json",
+    "validation": "/models/vehicles/gt/mclaren_artura_gt4_validation.json"
+  },
+  "stats": {
+    "lod0": {
+      "tris": 15244,
+      "sizeMb": 0.3153
+    },
+    "lod1": {
+      "tris": 14462,
+      "sizeMb": 0.3227
+    },
+    "lod2": {
+      "tris": 4744,
+      "sizeMb": 0.2655
+    },
+    "collision": {
+      "tris": 24,
+      "sizeMb": 0.0014
+    }
+  }
+}

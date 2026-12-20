@@ -1,0 +1,58 @@
+{
+  "id": "bmw_m4_gt3",
+  "status": "PASS",
+  "gates": {
+    "dimensions": {
+      "status": "PASS",
+      "measured": {
+        "length": 5.1,
+        "width": 2.048,
+        "height": 1.39
+      },
+      "spec": {
+        "length": 5.02,
+        "width": 2.04,
+        "height": 1.31
+      }
+    },
+    "groundContact": {
+      "status": "PASS",
+      "minY_gltf": 0.0,
+      "tolerance_m": 0.01
+    },
+    "rigging": {
+      "status": "PASS",
+      "missingLod0": [],
+      "missingLod1": [],
+      "missingLod2": []
+    },
+    "materials": {
+      "status": "PASS",
+      "count": 15,
+      "brokenImages": []
+    },
+    "performance": {
+      "status": "PASS",
+      "lod0": {
+        "tris": 15336,
+        "sizeMb": 0.1485
+      },
+      "lod1": {
+        "tris": 14476,
+        "sizeMb": 0.1555
+      },
+      "lod2": {
+        "tris": 4732,
+        "sizeMb": 0.0984
+      },
+      "collision": {
+        "tris": 24
+      }
+    },
+    "threeJsCompatibility": {
+      "status": "PASS",
+      "negativeScales": [],
+      "metaExists": true
+    }
+  }
+}

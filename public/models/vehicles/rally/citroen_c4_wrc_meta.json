@@ -1,0 +1,70 @@
+{
+  "id": "citroen_c4_wrc",
+  "displayName": "C4 WRC",
+  "teamLabel": "Alsace Red",
+  "number": "1",
+  "category": "rally",
+  "year": 2008,
+  "coordinates": {
+    "forward": "+X",
+    "up": "+Y",
+    "left": "+Z",
+    "groundY": 0.0,
+    "units": "meters"
+  },
+  "dimensionsSpec": {
+    "length": 4.274,
+    "width": 1.8,
+    "height": 1.45,
+    "wheelbase": 2.608,
+    "frontTrack": 1.56,
+    "rearTrack": 1.56,
+    "wheelRadius": 0.322,
+    "frontTireWidth": 0.225,
+    "rearTireWidth": 0.225
+  },
+  "dimensionsMeasured": {
+    "length_m": 4.364,
+    "width_m": 1.84,
+    "height_m": 1.5345,
+    "ground_min_y_gltf": 0.0
+  },
+  "aeroConfig": {
+    "specClass": "Historic",
+    "layout": "hatchback_modern",
+    "wingStyle": "wrc_biplane",
+    "roofScoop": true,
+    "surfaceTire": "tarmac"
+  },
+  "performance": {
+    "topSpeedKmh": 210,
+    "downforceRating": 5.3,
+    "massKg": 1230
+  },
+  "assets": {
+    "lod0": "/models/vehicles/rally/citroen_c4_wrc_lod0.glb",
+    "lod1": "/models/vehicles/rally/citroen_c4_wrc_lod1.glb",
+    "lod2": "/models/vehicles/rally/citroen_c4_wrc_lod2.glb",
+    "collision": "/models/vehicles/rally/citroen_c4_wrc_collision.glb",
+    "meta": "/models/vehicles/rally/citroen_c4_wrc_meta.json",
+    "validation": "/models/vehicles/rally/citroen_c4_wrc_validation.json"
+  },
+  "stats": {
+    "lod0": {
+      "tris": 14592,
+      "sizeMb": 0.1476
+    },
+    "lod1": {
+      "tris": 13846,
+      "sizeMb": 0.1541
+    },
+    "lod2": {
+      "tris": 4752,
+      "sizeMb": 0.101
+    },
+    "collision": {
+      "tris": 24,
+      "sizeMb": 0.0014
+    }
+  }
+}

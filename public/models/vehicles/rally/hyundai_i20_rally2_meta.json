@@ -1,0 +1,70 @@
+{
+  "id": "hyundai_i20_rally2",
+  "displayName": "i20 N Rally2",
+  "teamLabel": "Alzenau Customer",
+  "number": "28",
+  "category": "rally",
+  "year": 2024,
+  "coordinates": {
+    "forward": "+X",
+    "up": "+Y",
+    "left": "+Z",
+    "groundY": 0.0,
+    "units": "meters"
+  },
+  "dimensionsSpec": {
+    "length": 4.04,
+    "width": 1.82,
+    "height": 1.45,
+    "wheelbase": 2.58,
+    "frontTrack": 1.58,
+    "rearTrack": 1.58,
+    "wheelRadius": 0.32,
+    "frontTireWidth": 0.225,
+    "rearTireWidth": 0.225
+  },
+  "dimensionsMeasured": {
+    "length_m": 4.13,
+    "width_m": 1.86,
+    "height_m": 1.5345,
+    "ground_min_y_gltf": 0.0
+  },
+  "aeroConfig": {
+    "specClass": "Rally2",
+    "layout": "hatchback_modern",
+    "wingStyle": "rally2_arch",
+    "roofScoop": true,
+    "surfaceTire": "gravel"
+  },
+  "performance": {
+    "topSpeedKmh": 194,
+    "downforceRating": 5.1,
+    "massKg": 1230
+  },
+  "assets": {
+    "lod0": "/models/vehicles/rally/hyundai_i20_rally2_lod0.glb",
+    "lod1": "/models/vehicles/rally/hyundai_i20_rally2_lod1.glb",
+    "lod2": "/models/vehicles/rally/hyundai_i20_rally2_lod2.glb",
+    "collision": "/models/vehicles/rally/hyundai_i20_rally2_collision.glb",
+    "meta": "/models/vehicles/rally/hyundai_i20_rally2_meta.json",
+    "validation": "/models/vehicles/rally/hyundai_i20_rally2_validation.json"
+  },
+  "stats": {
+    "lod0": {
+      "tris": 14376,
+      "sizeMb": 0.1459
+    },
+    "lod1": {
+      "tris": 14376,
+      "sizeMb": 0.1478
+    },
+    "lod2": {
+      "tris": 4754,
+      "sizeMb": 0.1022
+    },
+    "collision": {
+      "tris": 24,
+      "sizeMb": 0.0014
+    }
+  }
+}

@@ -1,0 +1,70 @@
+{
+  "id": "toyota_gr_yaris_rally2",
+  "displayName": "GR Yaris Rally2",
+  "teamLabel": "Aichi Customer",
+  "number": "25",
+  "category": "rally",
+  "year": 2025,
+  "coordinates": {
+    "forward": "+X",
+    "up": "+Y",
+    "left": "+Z",
+    "groundY": 0.0,
+    "units": "meters"
+  },
+  "dimensionsSpec": {
+    "length": 3.995,
+    "width": 1.82,
+    "height": 1.45,
+    "wheelbase": 2.56,
+    "frontTrack": 1.58,
+    "rearTrack": 1.58,
+    "wheelRadius": 0.32,
+    "frontTireWidth": 0.225,
+    "rearTireWidth": 0.225
+  },
+  "dimensionsMeasured": {
+    "length_m": 4.085,
+    "width_m": 1.86,
+    "height_m": 1.5345,
+    "ground_min_y_gltf": 0.0
+  },
+  "aeroConfig": {
+    "specClass": "Rally2",
+    "layout": "hatchback_modern",
+    "wingStyle": "rally2_arch",
+    "roofScoop": true,
+    "surfaceTire": "gravel"
+  },
+  "performance": {
+    "topSpeedKmh": 195,
+    "downforceRating": 5.1,
+    "massKg": 1230
+  },
+  "assets": {
+    "lod0": "/models/vehicles/rally/toyota_gr_yaris_rally2_lod0.glb",
+    "lod1": "/models/vehicles/rally/toyota_gr_yaris_rally2_lod1.glb",
+    "lod2": "/models/vehicles/rally/toyota_gr_yaris_rally2_lod2.glb",
+    "collision": "/models/vehicles/rally/toyota_gr_yaris_rally2_collision.glb",
+    "meta": "/models/vehicles/rally/toyota_gr_yaris_rally2_meta.json",
+    "validation": "/models/vehicles/rally/toyota_gr_yaris_rally2_validation.json"
+  },
+  "stats": {
+    "lod0": {
+      "tris": 14376,
+      "sizeMb": 0.3101
+    },
+    "lod1": {
+      "tris": 14376,
+      "sizeMb": 0.312
+    },
+    "lod2": {
+      "tris": 4754,
+      "sizeMb": 0.2664
+    },
+    "collision": {
+      "tris": 24,
+      "sizeMb": 0.0014
+    }
+  }
+}

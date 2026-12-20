@@ -1,0 +1,71 @@
+{
+  "id": "porsche_718_cayman_gt4_rs",
+  "displayName": "718 Cayman GT4 RS CS",
+  "teamLabel": "Weissach Clubsport",
+  "number": "718",
+  "category": "gt",
+  "specClass": "GT4",
+  "year": 2025,
+  "coordinates": {
+    "forward": "+X",
+    "up": "+Y",
+    "left": "+Z",
+    "groundY": 0.0,
+    "units": "meters"
+  },
+  "dimensionsSpec": {
+    "length": 4.456,
+    "width": 1.822,
+    "height": 1.276,
+    "wheelbase": 2.482,
+    "frontTrack": 1.56,
+    "rearTrack": 1.55,
+    "wheelRadius": 0.335,
+    "frontTireWidth": 0.255,
+    "rearTireWidth": 0.285
+  },
+  "dimensionsMeasured": {
+    "length_m": 4.536,
+    "width_m": 1.8387,
+    "height_m": 1.356,
+    "ground_min_y_gltf": 0.0
+  },
+  "aeroConfig": {
+    "specClass": "GT4",
+    "layout": "mid_engine",
+    "wingStyle": "swan_neck",
+    "roofScoop": false,
+    "surfaceTire": "slick"
+  },
+  "performance": {
+    "topSpeedKmh": 268,
+    "downforceRating": 6.1,
+    "massKg": 1330
+  },
+  "assets": {
+    "lod0": "/models/vehicles/gt/porsche_718_cayman_gt4_rs_lod0.glb",
+    "lod1": "/models/vehicles/gt/porsche_718_cayman_gt4_rs_lod1.glb",
+    "lod2": "/models/vehicles/gt/porsche_718_cayman_gt4_rs_lod2.glb",
+    "collision": "/models/vehicles/gt/porsche_718_cayman_gt4_rs_collision.glb",
+    "meta": "/models/vehicles/gt/porsche_718_cayman_gt4_rs_meta.json",
+    "validation": "/models/vehicles/gt/porsche_718_cayman_gt4_rs_validation.json"
+  },
+  "stats": {
+    "lod0": {
+      "tris": 15288,
+      "sizeMb": 0.2652
+    },
+    "lod1": {
+      "tris": 14474,
+      "sizeMb": 0.2715
+    },
+    "lod2": {
+      "tris": 4746,
+      "sizeMb": 0.2143
+    },
+    "collision": {
+      "tris": 24,
+      "sizeMb": 0.0014
+    }
+  }
+}

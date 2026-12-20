@@ -1,0 +1,58 @@
+{
+  "id": "ford_escort_cosworth",
+  "status": "PASS",
+  "gates": {
+    "dimensions": {
+      "status": "PASS",
+      "measured": {
+        "length": 4.321,
+        "width": 1.78,
+        "height": 1.5
+      },
+      "spec": {
+        "length": 4.211,
+        "width": 1.73,
+        "height": 1.42
+      }
+    },
+    "groundContact": {
+      "status": "PASS",
+      "minY_gltf": 0.0,
+      "tolerance_m": 0.01
+    },
+    "rigging": {
+      "status": "PASS",
+      "missingLod0": [],
+      "missingLod1": [],
+      "missingLod2": []
+    },
+    "materials": {
+      "status": "PASS",
+      "count": 17,
+      "brokenImages": []
+    },
+    "performance": {
+      "status": "PASS",
+      "lod0": {
+        "tris": 14540,
+        "sizeMb": 0.146
+      },
+      "lod1": {
+        "tris": 13796,
+        "sizeMb": 0.1528
+      },
+      "lod2": {
+        "tris": 4759,
+        "sizeMb": 0.1015
+      },
+      "collision": {
+        "tris": 24
+      }
+    },
+    "threeJsCompatibility": {
+      "status": "PASS",
+      "negativeScales": [],
+      "metaExists": true
+    }
+  }
+}

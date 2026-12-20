@@ -1,0 +1,58 @@
+{
+  "id": "mg_metro_6r4",
+  "status": "PASS",
+  "gates": {
+    "dimensions": {
+      "status": "PASS",
+      "measured": {
+        "length": 3.767,
+        "width": 1.84,
+        "height": 1.48
+      },
+      "spec": {
+        "length": 3.657,
+        "width": 1.836,
+        "height": 1.4
+      }
+    },
+    "groundContact": {
+      "status": "PASS",
+      "minY_gltf": 0.0,
+      "tolerance_m": 0.01
+    },
+    "rigging": {
+      "status": "PASS",
+      "missingLod0": [],
+      "missingLod1": [],
+      "missingLod2": []
+    },
+    "materials": {
+      "status": "PASS",
+      "count": 17,
+      "brokenImages": []
+    },
+    "performance": {
+      "status": "PASS",
+      "lod0": {
+        "tris": 14436,
+        "sizeMb": 0.1462
+      },
+      "lod1": {
+        "tris": 14436,
+        "sizeMb": 0.1481
+      },
+      "lod2": {
+        "tris": 4759,
+        "sizeMb": 0.1024
+      },
+      "collision": {
+        "tris": 24
+      }
+    },
+    "threeJsCompatibility": {
+      "status": "PASS",
+      "negativeScales": [],
+      "metaExists": true
+    }
+  }
+}

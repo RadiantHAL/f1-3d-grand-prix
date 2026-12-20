@@ -9,6 +9,114 @@
   },
   "vehicles": [
     {
+      "id": "bmw_m_hybrid_v8",
+      "displayName": "M Hybrid V8 LMDh",
+      "teamLabel": "Munich Prototype",
+      "number": "20",
+      "category": "endurance",
+      "specClass": "Endurance",
+      "year": 2025,
+      "primaryColor": "#f2f4f9",
+      "lod0": "/models/vehicles/endurance/bmw_m_hybrid_v8_lod0.glb",
+      "lod1": "/models/vehicles/endurance/bmw_m_hybrid_v8_lod1.glb",
+      "lod2": "/models/vehicles/endurance/bmw_m_hybrid_v8_lod2.glb",
+      "collision": "/models/vehicles/endurance/bmw_m_hybrid_v8_collision.glb",
+      "meta": "/models/vehicles/endurance/bmw_m_hybrid_v8_meta.json",
+      "validation": "/models/vehicles/endurance/bmw_m_hybrid_v8_validation.json",
+      "tris": {
+        "lod0": 15360,
+        "lod1": 14480,
+        "lod2": 4750,
+        "collision": 24
+      },
+      "sizeMb": {
+        "lod0": 0.1484,
+        "lod1": 0.1548,
+        "lod2": 0.0982
+      }
+    },
+    {
+      "id": "cadillac_v_series_r",
+      "displayName": "V-Series.R LMDh",
+      "teamLabel": "Detroit Prototype",
+      "number": "2",
+      "category": "endurance",
+      "specClass": "Endurance",
+      "year": 2025,
+      "primaryColor": "#f4cc0a",
+      "lod0": "/models/vehicles/endurance/cadillac_v_series_r_lod0.glb",
+      "lod1": "/models/vehicles/endurance/cadillac_v_series_r_lod1.glb",
+      "lod2": "/models/vehicles/endurance/cadillac_v_series_r_lod2.glb",
+      "collision": "/models/vehicles/endurance/cadillac_v_series_r_collision.glb",
+      "meta": "/models/vehicles/endurance/cadillac_v_series_r_meta.json",
+      "validation": "/models/vehicles/endurance/cadillac_v_series_r_validation.json",
+      "tris": {
+        "lod0": 15304,
+        "lod1": 14476,
+        "lod2": 4744,
+        "collision": 24
+      },
+      "sizeMb": {
+        "lod0": 0.3083,
+        "lod1": 0.3151,
+        "lod2": 0.2584
+      }
+    },
+    {
+      "id": "ferrari_499p",
+      "displayName": "499P Hypercar",
+      "teamLabel": "Maranello Endurance",
+      "number": "50",
+      "category": "endurance",
+      "specClass": "Endurance",
+      "year": 2025,
+      "primaryColor": "#c6070a",
+      "lod0": "/models/vehicles/endurance/ferrari_499p_lod0.glb",
+      "lod1": "/models/vehicles/endurance/ferrari_499p_lod1.glb",
+      "lod2": "/models/vehicles/endurance/ferrari_499p_lod2.glb",
+      "collision": "/models/vehicles/endurance/ferrari_499p_collision.glb",
+      "meta": "/models/vehicles/endurance/ferrari_499p_meta.json",
+      "validation": "/models/vehicles/endurance/ferrari_499p_validation.json",
+      "tris": {
+        "lod0": 15360,
+        "lod1": 14480,
+        "lod2": 4750,
+        "collision": 24
+      },
+      "sizeMb": {
+        "lod0": 0.263,
+        "lod1": 0.2692,
+        "lod2": 0.2128
+      }
+    },
+    {
+      "id": "porsche_963",
+      "displayName": "963 LMDh",
+      "teamLabel": "Weissach Prototype",
+      "number": "6",
+      "category": "endurance",
+      "specClass": "Endurance",
+      "year": 2025,
+      "primaryColor": "#f2f4f7",
+      "lod0": "/models/vehicles/endurance/porsche_963_lod0.glb",
+      "lod1": "/models/vehicles/endurance/porsche_963_lod1.glb",
+      "lod2": "/models/vehicles/endurance/porsche_963_lod2.glb",
+      "collision": "/models/vehicles/endurance/porsche_963_collision.glb",
+      "meta": "/models/vehicles/endurance/porsche_963_meta.json",
+      "validation": "/models/vehicles/endurance/porsche_963_validation.json",
+      "tris": {
+        "lod0": 15360,
+        "lod1": 14480,
+        "lod2": 4750,
+        "collision": 24
+      },
+      "sizeMb": {
+        "lod0": 0.3187,
+        "lod1": 0.3251,
+        "lod2": 0.2685
+      }
+    },
+    {
       "id": "alpine_a525",
       "displayName": "A525",
       "teamLabel": "Enstone Tricolor",
@@ -32,7 +140,8 @@
         "lod0": 0.3146,
         "lod1": 0.2788,
         "lod2": 0.2204
-      }
+      },
+      "specClass": "F1"
     },
     {
       "id": "aston_martin_amr25",
@@ -58,7 +167,8 @@
         "lod0": 0.3378,
         "lod1": 0.2999,
         "lod2": 0.2405
-      }
+      },
+      "specClass": "F1"
     },
     {
       "id": "ferrari_sf25",
@@ -84,7 +194,8 @@
         "lod0": 0.3007,
         "lod1": 0.2629,
         "lod2": 0.2034
-      }
+      },
+      "specClass": "F1"
     },
     {
       "id": "haas_vf25",
@@ -110,7 +221,8 @@
         "lod0": 0.3755,
         "lod1": 0.3378,
         "lod2": 0.2782
-      }
+      },
+      "specClass": "F1"
     },
     {
       "id": "mclaren_mcl39",
@@ -136,7 +248,8 @@
         "lod0": 0.3883,
         "lod1": 0.3489,
         "lod2": 0.2888
-      }
+      },
+      "specClass": "F1"
     },
     {
       "id": "mercedes_w16",
@@ -162,7 +275,8 @@
         "lod0": 0.3456,
         "lod1": 0.3054,
         "lod2": 0.2445
-      }
+      },
+      "specClass": "F1"
     },
     {
       "id": "racing_bulls_vcarb02",
@@ -188,7 +302,8 @@
         "lod0": 0.2127,
         "lod1": 0.1737,
         "lod2": 0.1136
-      }
+      },
+      "specClass": "F1"
     },
     {
       "id": "redbull_rb21",
@@ -214,7 +329,8 @@
         "lod0": 0.4107,
         "lod1": 0.3732,
         "lod2": 0.3135
-      }
+      },
+      "specClass": "F1"
     },
     {
       "id": "sauber_c45",
@@ -240,7 +356,8 @@
         "lod0": 0.4012,
         "lod1": 0.3625,
         "lod2": 0.3022
-      }
+      },
+      "specClass": "F1"
     },
     {
       "id": "williams_fw47",
@@ -266,7 +383,2033 @@
         "lod0": 0.3705,
         "lod1": 0.333,
         "lod2": 0.2734
+      },
+      "specClass": "F1"
+    },
+    {
+      "id": "acura_nsx_gt3",
+      "displayName": "NSX GT3 EVO22",
+      "teamLabel": "Ohio Precision",
+      "number": "93",
+      "category": "gt",
+      "year": 2025,
+      "primaryColor": "#db0f14",
+      "lod0": "/models/vehicles/gt/acura_nsx_gt3_lod0.glb",
+      "lod1": "/models/vehicles/gt/acura_nsx_gt3_lod1.glb",
+      "lod2": "/models/vehicles/gt/acura_nsx_gt3_lod2.glb",
+      "collision": "/models/vehicles/gt/acura_nsx_gt3_collision.glb",
+      "meta": "/models/vehicles/gt/acura_nsx_gt3_meta.json",
+      "validation": "/models/vehicles/gt/acura_nsx_gt3_validation.json",
+      "tris": {
+        "lod0": 15452,
+        "lod1": 14476,
+        "lod2": 4748,
+        "collision": 24
+      },
+      "sizeMb": {
+        "lod0": 0.3083,
+        "lod1": 0.3139,
+        "lod2": 0.2567
+      },
+      "specClass": "GT3"
+    },
+    {
+      "id": "alpine_a110_gt4",
+      "displayName": "A110 GT4",
+      "teamLabel": "Dieppe Lightweight",
+      "number": "36",
+      "category": "gt",
+      "specClass": "GT4",
+      "year": 2025,
+      "primaryColor": "#0f51d6",
+      "lod0": "/models/vehicles/gt/alpine_a110_gt4_lod0.glb",
+      "lod1": "/models/vehicles/gt/alpine_a110_gt4_lod1.glb",
+      "lod2": "/models/vehicles/gt/alpine_a110_gt4_lod2.glb",
+      "collision": "/models/vehicles/gt/alpine_a110_gt4_collision.glb",
+      "meta": "/models/vehicles/gt/alpine_a110_gt4_meta.json",
+      "validation": "/models/vehicles/gt/alpine_a110_gt4_validation.json",
+      "tris": {
+        "lod0": 15232,
+        "lod1": 14450,
+        "lod2": 4744,
+        "collision": 24
+      },
+      "sizeMb": {
+        "lod0": 0.2561,
+        "lod1": 0.2629,
+        "lod2": 0.2064
       }
+    },
+    {
+      "id": "aston_martin_vantage_gt3",
+      "displayName": "Vantage GT3",
+      "teamLabel": "Gaydon Racing",
+      "number": "97",
+      "category": "gt",
+      "year": 2025,
+      "primaryColor": "#074735",
+      "lod0": "/models/vehicles/gt/aston_martin_vantage_gt3_lod0.glb",
+      "lod1": "/models/vehicles/gt/aston_martin_vantage_gt3_lod1.glb",
+      "lod2": "/models/vehicles/gt/aston_martin_vantage_gt3_lod2.glb",
+      "collision": "/models/vehicles/gt/aston_martin_vantage_gt3_collision.glb",
+      "meta": "/models/vehicles/gt/aston_martin_vantage_gt3_meta.json",
+      "validation": "/models/vehicles/gt/aston_martin_vantage_gt3_validation.json",
+      "tris": {
+        "lod0": 15336,
+        "lod1": 14476,
+        "lod2": 4744,
+        "collision": 24
+      },
+      "sizeMb": {
+        "lod0": 0.276,
+        "lod1": 0.2827,
+        "lod2": 0.2256
+      },
+      "specClass": "GT3"
+    },
+    {
+      "id": "aston_martin_vantage_gt4",
+      "displayName": "Vantage GT4",
+      "teamLabel": "Gaydon Clubsport",
+      "number": "7",
+      "category": "gt",
+      "specClass": "GT4",
+      "year": 2025,
+      "primaryColor": "#074733",
+      "lod0": "/models/vehicles/gt/aston_martin_vantage_gt4_lod0.glb",
+      "lod1": "/models/vehicles/gt/aston_martin_vantage_gt4_lod1.glb",
+      "lod2": "/models/vehicles/gt/aston_martin_vantage_gt4_lod2.glb",
+      "collision": "/models/vehicles/gt/aston_martin_vantage_gt4_collision.glb",
+      "meta": "/models/vehicles/gt/aston_martin_vantage_gt4_meta.json",
+      "validation": "/models/vehicles/gt/aston_martin_vantage_gt4_validation.json",
+      "tris": {
+        "lod0": 15232,
+        "lod1": 14450,
+        "lod2": 4744,
+        "collision": 24
+      },
+      "sizeMb": {
+        "lod0": 0.2757,
+        "lod1": 0.2827,
+        "lod2": 0.2262
+      }
+    },
+    {
+      "id": "aston_martin_vantage_gte",
+      "displayName": "Vantage GTE",
+      "teamLabel": "Gaydon Endurance",
+      "number": "95",
+      "category": "gt",
+      "specClass": "GTE",
+      "year": 2023,
+      "primaryColor": "#053d2d",
+      "lod0": "/models/vehicles/gt/aston_martin_vantage_gte_lod0.glb",
+      "lod1": "/models/vehicles/gt/aston_martin_vantage_gte_lod1.glb",
+      "lod2": "/models/vehicles/gt/aston_martin_vantage_gte_lod2.glb",
+      "collision": "/models/vehicles/gt/aston_martin_vantage_gte_collision.glb",
+      "meta": "/models/vehicles/gt/aston_martin_vantage_gte_meta.json",
+      "validation": "/models/vehicles/gt/aston_martin_vantage_gte_validation.json",
+      "tris": {
+        "lod0": 15336,
+        "lod1": 14476,
+        "lod2": 4744,
+        "collision": 24
+      },
+      "sizeMb": {
+        "lod0": 0.2762,
+        "lod1": 0.2826,
+        "lod2": 0.226
+      }
+    },
+    {
+      "id": "audi_r8_lms_gt2",
+      "displayName": "R8 LMS GT2",
+      "teamLabel": "Ingolstadt V10",
+      "number": "18",
+      "category": "gt",
+      "specClass": "GT2",
+      "year": 2024,
+      "primaryColor": "#f2f2f4",
+      "lod0": "/models/vehicles/gt/audi_r8_lms_gt2_lod0.glb",
+      "lod1": "/models/vehicles/gt/audi_r8_lms_gt2_lod1.glb",
+      "lod2": "/models/vehicles/gt/audi_r8_lms_gt2_lod2.glb",
+      "collision": "/models/vehicles/gt/audi_r8_lms_gt2_collision.glb",
+      "meta": "/models/vehicles/gt/audi_r8_lms_gt2_meta.json",
+      "validation": "/models/vehicles/gt/audi_r8_lms_gt2_validation.json",
+      "tris": {
+        "lod0": 15268,
+        "lod1": 14476,
+        "lod2": 4744,
+        "collision": 24
+      },
+      "sizeMb": {
+        "lod0": 0.238,
+        "lod1": 0.2448,
+        "lod2": 0.1876
+      }
+    },
+    {
+      "id": "audi_r8_lms_gt3",
+      "displayName": "R8 LMS GT3 EVO II",
+      "teamLabel": "Ingolstadt Sport",
+      "number": "32",
+      "category": "gt",
+      "year": 2025,
+      "primaryColor": "#bcc1c9",
+      "lod0": "/models/vehicles/gt/audi_r8_lms_gt3_lod0.glb",
+      "lod1": "/models/vehicles/gt/audi_r8_lms_gt3_lod1.glb",
+      "lod2": "/models/vehicles/gt/audi_r8_lms_gt3_lod2.glb",
+      "collision": "/models/vehicles/gt/audi_r8_lms_gt3_collision.glb",
+      "meta": "/models/vehicles/gt/audi_r8_lms_gt3_meta.json",
+      "validation": "/models/vehicles/gt/audi_r8_lms_gt3_validation.json",
+      "tris": {
+        "lod0": 15348,
+        "lod1": 14476,
+        "lod2": 4746,
+        "collision": 24
+      },
+      "sizeMb": {
+        "lod0": 0.3139,
+        "lod1": 0.32,
+        "lod2": 0.2635
+      },
+      "specClass": "GT3"
+    },
+    {
+      "id": "audi_r8_lms_gt4",
+      "displayName": "R8 LMS GT4",
+      "teamLabel": "Ingolstadt Clubsport",
+      "number": "42",
+      "category": "gt",
+      "specClass": "GT4",
+      "year": 2024,
+      "primaryColor": "#b7bcc6",
+      "lod0": "/models/vehicles/gt/audi_r8_lms_gt4_lod0.glb",
+      "lod1": "/models/vehicles/gt/audi_r8_lms_gt4_lod1.glb",
+      "lod2": "/models/vehicles/gt/audi_r8_lms_gt4_lod2.glb",
+      "collision": "/models/vehicles/gt/audi_r8_lms_gt4_collision.glb",
+      "meta": "/models/vehicles/gt/audi_r8_lms_gt4_meta.json",
+      "validation": "/models/vehicles/gt/audi_r8_lms_gt4_validation.json",
+      "tris": {
+        "lod0": 15232,
+        "lod1": 14450,
+        "lod2": 4742,
+        "collision": 24
+      },
+      "sizeMb": {
+        "lod0": 0.308,
+        "lod1": 0.3149,
+        "lod2": 0.2583
+      }
+    },
+    {
+      "id": "bentley_continental_gt3",
+      "displayName": "Continental GT3",
+      "teamLabel": "Crewe Works",
+      "number": "7",
+      "category": "gt",
+      "year": 2025,
+      "primaryColor": "#074228",
+      "lod0": "/models/vehicles/gt/bentley_continental_gt3_lod0.glb",
+      "lod1": "/models/vehicles/gt/bentley_continental_gt3_lod1.glb",
+      "lod2": "/models/vehicles/gt/bentley_continental_gt3_lod2.glb",
+      "collision": "/models/vehicles/gt/bentley_continental_gt3_collision.glb",
+      "meta": "/models/vehicles/gt/bentley_continental_gt3_meta.json",
+      "validation": "/models/vehicles/gt/bentley_continental_gt3_validation.json",
+      "tris": {
+        "lod0": 15416,
+        "lod1": 14472,
+        "lod2": 4750,
+        "collision": 24
+      },
+      "sizeMb": {
+        "lod0": 0.2614,
+        "lod1": 0.2673,
+        "lod2": 0.21
+      },
+      "specClass": "GT3"
+    },
+    {
+      "id": "bmw_m4_gt3",
+      "displayName": "M4 GT3 EVO",
+      "teamLabel": "Munich Factory GT",
+      "number": "46",
+      "category": "gt",
+      "year": 2025,
+      "primaryColor": "#f2f4f9",
+      "lod0": "/models/vehicles/gt/bmw_m4_gt3_lod0.glb",
+      "lod1": "/models/vehicles/gt/bmw_m4_gt3_lod1.glb",
+      "lod2": "/models/vehicles/gt/bmw_m4_gt3_lod2.glb",
+      "collision": "/models/vehicles/gt/bmw_m4_gt3_collision.glb",
+      "meta": "/models/vehicles/gt/bmw_m4_gt3_meta.json",
+      "validation": "/models/vehicles/gt/bmw_m4_gt3_validation.json",
+      "tris": {
+        "lod0": 15336,
+        "lod1": 14476,
+        "lod2": 4744,
+        "collision": 24
+      },
+      "sizeMb": {
+        "lod0": 0.1485,
+        "lod1": 0.1555,
+        "lod2": 0.0984
+      },
+      "specClass": "GT3"
+    },
+    {
+      "id": "bmw_m4_gt4",
+      "displayName": "M4 GT4 EVO",
+      "teamLabel": "Bavaria Customer",
+      "number": "82",
+      "category": "gt",
+      "year": 2025,
+      "primaryColor": "#0f236b",
+      "lod0": "/models/vehicles/gt/bmw_m4_gt4_lod0.glb",
+      "lod1": "/models/vehicles/gt/bmw_m4_gt4_lod1.glb",
+      "lod2": "/models/vehicles/gt/bmw_m4_gt4_lod2.glb",
+      "collision": "/models/vehicles/gt/bmw_m4_gt4_collision.glb",
+      "meta": "/models/vehicles/gt/bmw_m4_gt4_meta.json",
+      "validation": "/models/vehicles/gt/bmw_m4_gt4_validation.json",
+      "tris": {
+        "lod0": 15232,
+        "lod1": 14450,
+        "lod2": 4744,
+        "collision": 24
+      },
+      "sizeMb": {
+        "lod0": 0.2807,
+        "lod1": 0.2877,
+        "lod2": 0.231
+      },
+      "specClass": "GT4"
+    },
+    {
+      "id": "bmw_m8_gte",
+      "displayName": "M8 GTE",
+      "teamLabel": "Munich Big-Coupes",
+      "number": "82",
+      "category": "gt",
+      "specClass": "GTE",
+      "year": 2022,
+      "primaryColor": "#f2f4f9",
+      "lod0": "/models/vehicles/gt/bmw_m8_gte_lod0.glb",
+      "lod1": "/models/vehicles/gt/bmw_m8_gte_lod1.glb",
+      "lod2": "/models/vehicles/gt/bmw_m8_gte_lod2.glb",
+      "collision": "/models/vehicles/gt/bmw_m8_gte_collision.glb",
+      "meta": "/models/vehicles/gt/bmw_m8_gte_meta.json",
+      "validation": "/models/vehicles/gt/bmw_m8_gte_validation.json",
+      "tris": {
+        "lod0": 15280,
+        "lod1": 14466,
+        "lod2": 4746,
+        "collision": 24
+      },
+      "sizeMb": {
+        "lod0": 0.148,
+        "lod1": 0.1541,
+        "lod2": 0.0986
+      }
+    },
+    {
+      "id": "chevrolet_camaro_gt4r",
+      "displayName": "Camaro GT4.R",
+      "teamLabel": "Detroit Muscle GT",
+      "number": "20",
+      "category": "gt",
+      "specClass": "GT4",
+      "year": 2024,
+      "primaryColor": "#f4cc0a",
+      "lod0": "/models/vehicles/gt/chevrolet_camaro_gt4r_lod0.glb",
+      "lod1": "/models/vehicles/gt/chevrolet_camaro_gt4r_lod1.glb",
+      "lod2": "/models/vehicles/gt/chevrolet_camaro_gt4r_lod2.glb",
+      "collision": "/models/vehicles/gt/chevrolet_camaro_gt4r_collision.glb",
+      "meta": "/models/vehicles/gt/chevrolet_camaro_gt4r_meta.json",
+      "validation": "/models/vehicles/gt/chevrolet_camaro_gt4r_validation.json",
+      "tris": {
+        "lod0": 15232,
+        "lod1": 14450,
+        "lod2": 4742,
+        "collision": 24
+      },
+      "sizeMb": {
+        "lod0": 0.3055,
+        "lod1": 0.3123,
+        "lod2": 0.2555
+      }
+    },
+    {
+      "id": "corvette_c8r_gte",
+      "displayName": "Corvette C8.R",
+      "teamLabel": "Detroit Endurance",
+      "number": "63",
+      "category": "gt",
+      "specClass": "GTE",
+      "year": 2023,
+      "primaryColor": "#f4cc0a",
+      "lod0": "/models/vehicles/gt/corvette_c8r_gte_lod0.glb",
+      "lod1": "/models/vehicles/gt/corvette_c8r_gte_lod1.glb",
+      "lod2": "/models/vehicles/gt/corvette_c8r_gte_lod2.glb",
+      "collision": "/models/vehicles/gt/corvette_c8r_gte_collision.glb",
+      "meta": "/models/vehicles/gt/corvette_c8r_gte_meta.json",
+      "validation": "/models/vehicles/gt/corvette_c8r_gte_validation.json",
+      "tris": {
+        "lod0": 15336,
+        "lod1": 14476,
+        "lod2": 4744,
+        "collision": 24
+      },
+      "sizeMb": {
+        "lod0": 0.3248,
+        "lod1": 0.3317,
+        "lod2": 0.2745
+      }
+    },
+    {
+      "id": "corvette_z06_gt3r",
+      "displayName": "Z06 GT3.R",
+      "teamLabel": "Detroit V8 Works",
+      "number": "3",
+      "category": "gt",
+      "year": 2025,
+      "primaryColor": "#f4cc0a",
+      "lod0": "/models/vehicles/gt/corvette_z06_gt3r_lod0.glb",
+      "lod1": "/models/vehicles/gt/corvette_z06_gt3r_lod1.glb",
+      "lod2": "/models/vehicles/gt/corvette_z06_gt3r_lod2.glb",
+      "collision": "/models/vehicles/gt/corvette_z06_gt3r_collision.glb",
+      "meta": "/models/vehicles/gt/corvette_z06_gt3r_meta.json",
+      "validation": "/models/vehicles/gt/corvette_z06_gt3r_validation.json",
+      "tris": {
+        "lod0": 15348,
+        "lod1": 14476,
+        "lod2": 4746,
+        "collision": 24
+      },
+      "sizeMb": {
+        "lod0": 0.3252,
+        "lod1": 0.3318,
+        "lod2": 0.2749
+      },
+      "specClass": "GT3"
+    },
+    {
+      "id": "ferrari_296_gt3",
+      "displayName": "296 GT3",
+      "teamLabel": "Maranello GT Corse",
+      "number": "51",
+      "category": "gt",
+      "year": 2025,
+      "primaryColor": "#c60a0c",
+      "lod0": "/models/vehicles/gt/ferrari_296_gt3_lod0.glb",
+      "lod1": "/models/vehicles/gt/ferrari_296_gt3_lod1.glb",
+      "lod2": "/models/vehicles/gt/ferrari_296_gt3_lod2.glb",
+      "collision": "/models/vehicles/gt/ferrari_296_gt3_collision.glb",
+      "meta": "/models/vehicles/gt/ferrari_296_gt3_meta.json",
+      "validation": "/models/vehicles/gt/ferrari_296_gt3_validation.json",
+      "tris": {
+        "lod0": 15348,
+        "lod1": 14476,
+        "lod2": 4744,
+        "collision": 24
+      },
+      "sizeMb": {
+        "lod0": 0.2634,
+        "lod1": 0.27,
+        "lod2": 0.2123
+      },
+      "specClass": "GT3"
+    },
+    {
+      "id": "ferrari_488_gte_evo",
+      "displayName": "488 GTE EVO",
+      "teamLabel": "Maranello Le Mans",
+      "number": "51",
+      "category": "gt",
+      "specClass": "GTE",
+      "year": 2023,
+      "primaryColor": "#c1070a",
+      "lod0": "/models/vehicles/gt/ferrari_488_gte_evo_lod0.glb",
+      "lod1": "/models/vehicles/gt/ferrari_488_gte_evo_lod1.glb",
+      "lod2": "/models/vehicles/gt/ferrari_488_gte_evo_lod2.glb",
+      "collision": "/models/vehicles/gt/ferrari_488_gte_evo_collision.glb",
+      "meta": "/models/vehicles/gt/ferrari_488_gte_evo_meta.json",
+      "validation": "/models/vehicles/gt/ferrari_488_gte_evo_validation.json",
+      "tris": {
+        "lod0": 15336,
+        "lod1": 14476,
+        "lod2": 4744,
+        "collision": 24
+      },
+      "sizeMb": {
+        "lod0": 0.2631,
+        "lod1": 0.2697,
+        "lod2": 0.2128
+      }
+    },
+    {
+      "id": "ford_gt_gte",
+      "displayName": "Ford GT GTE",
+      "teamLabel": "Dearborn Le Mans",
+      "number": "66",
+      "category": "gt",
+      "specClass": "GTE",
+      "year": 2021,
+      "primaryColor": "#0c38b7",
+      "lod0": "/models/vehicles/gt/ford_gt_gte_lod0.glb",
+      "lod1": "/models/vehicles/gt/ford_gt_gte_lod1.glb",
+      "lod2": "/models/vehicles/gt/ford_gt_gte_lod2.glb",
+      "collision": "/models/vehicles/gt/ford_gt_gte_collision.glb",
+      "meta": "/models/vehicles/gt/ford_gt_gte_meta.json",
+      "validation": "/models/vehicles/gt/ford_gt_gte_validation.json",
+      "tris": {
+        "lod0": 15292,
+        "lod1": 14476,
+        "lod2": 4742,
+        "collision": 24
+      },
+      "sizeMb": {
+        "lod0": 0.1483,
+        "lod1": 0.155,
+        "lod2": 0.098
+      }
+    },
+    {
+      "id": "ford_mustang_gt3",
+      "displayName": "Mustang GT3",
+      "teamLabel": "Dearborn Blue",
+      "number": "64",
+      "category": "gt",
+      "year": 2025,
+      "primaryColor": "#0f3db7",
+      "lod0": "/models/vehicles/gt/ford_mustang_gt3_lod0.glb",
+      "lod1": "/models/vehicles/gt/ford_mustang_gt3_lod1.glb",
+      "lod2": "/models/vehicles/gt/ford_mustang_gt3_lod2.glb",
+      "collision": "/models/vehicles/gt/ford_mustang_gt3_collision.glb",
+      "meta": "/models/vehicles/gt/ford_mustang_gt3_meta.json",
+      "validation": "/models/vehicles/gt/ford_mustang_gt3_validation.json",
+      "tris": {
+        "lod0": 15280,
+        "lod1": 14466,
+        "lod2": 4746,
+        "collision": 24
+      },
+      "sizeMb": {
+        "lod0": 0.3127,
+        "lod1": 0.3199,
+        "lod2": 0.263
+      },
+      "specClass": "GT3"
+    },
+    {
+      "id": "ford_mustang_gt4",
+      "displayName": "Mustang GT4",
+      "teamLabel": "Dearborn Clubsport",
+      "number": "59",
+      "category": "gt",
+      "specClass": "GT4",
+      "year": 2025,
+      "primaryColor": "#0f42c1",
+      "lod0": "/models/vehicles/gt/ford_mustang_gt4_lod0.glb",
+      "lod1": "/models/vehicles/gt/ford_mustang_gt4_lod1.glb",
+      "lod2": "/models/vehicles/gt/ford_mustang_gt4_lod2.glb",
+      "collision": "/models/vehicles/gt/ford_mustang_gt4_collision.glb",
+      "meta": "/models/vehicles/gt/ford_mustang_gt4_meta.json",
+      "validation": "/models/vehicles/gt/ford_mustang_gt4_validation.json",
+      "tris": {
+        "lod0": 15232,
+        "lod1": 14450,
+        "lod2": 4744,
+        "collision": 24
+      },
+      "sizeMb": {
+        "lod0": 0.3183,
+        "lod1": 0.3251,
+        "lod2": 0.2684
+      }
+    },
+    {
+      "id": "honda_nsx_gt3",
+      "displayName": "NSX GT3 Spec",
+      "teamLabel": "Suzuka Engineering",
+      "number": "18",
+      "category": "gt",
+      "year": 2025,
+      "primaryColor": "#0c38c6",
+      "lod0": "/models/vehicles/gt/honda_nsx_gt3_lod0.glb",
+      "lod1": "/models/vehicles/gt/honda_nsx_gt3_lod1.glb",
+      "lod2": "/models/vehicles/gt/honda_nsx_gt3_lod2.glb",
+      "collision": "/models/vehicles/gt/honda_nsx_gt3_collision.glb",
+      "meta": "/models/vehicles/gt/honda_nsx_gt3_meta.json",
+      "validation": "/models/vehicles/gt/honda_nsx_gt3_validation.json",
+      "tris": {
+        "lod0": 15292,
+        "lod1": 14476,
+        "lod2": 4742,
+        "collision": 24
+      },
+      "sizeMb": {
+        "lod0": 0.2399,
+        "lod1": 0.2466,
+        "lod2": 0.1899
+      },
+      "specClass": "GT3"
+    },
+    {
+      "id": "ktm_xbow_gt2",
+      "displayName": "X-Bow GT2",
+      "teamLabel": "Mattighofen Carbon",
+      "number": "17",
+      "category": "gt",
+      "specClass": "GT2",
+      "year": 2025,
+      "primaryColor": "#f95b05",
+      "lod0": "/models/vehicles/gt/ktm_xbow_gt2_lod0.glb",
+      "lod1": "/models/vehicles/gt/ktm_xbow_gt2_lod1.glb",
+      "lod2": "/models/vehicles/gt/ktm_xbow_gt2_lod2.glb",
+      "collision": "/models/vehicles/gt/ktm_xbow_gt2_collision.glb",
+      "meta": "/models/vehicles/gt/ktm_xbow_gt2_meta.json",
+      "validation": "/models/vehicles/gt/ktm_xbow_gt2_validation.json",
+      "tris": {
+        "lod0": 15348,
+        "lod1": 14476,
+        "lod2": 4746,
+        "collision": 24
+      },
+      "sizeMb": {
+        "lod0": 0.3572,
+        "lod1": 0.3638,
+        "lod2": 0.3071
+      }
+    },
+    {
+      "id": "lamborghini_huracan_gt3",
+      "displayName": "Hurac\u00e1n GT3 EVO2",
+      "teamLabel": "Sant'Agata Squadra",
+      "number": "63",
+      "category": "gt",
+      "year": 2025,
+      "primaryColor": "#4cd114",
+      "lod0": "/models/vehicles/gt/lamborghini_huracan_gt3_lod0.glb",
+      "lod1": "/models/vehicles/gt/lamborghini_huracan_gt3_lod1.glb",
+      "lod2": "/models/vehicles/gt/lamborghini_huracan_gt3_lod2.glb",
+      "collision": "/models/vehicles/gt/lamborghini_huracan_gt3_collision.glb",
+      "meta": "/models/vehicles/gt/lamborghini_huracan_gt3_meta.json",
+      "validation": "/models/vehicles/gt/lamborghini_huracan_gt3_validation.json",
+      "tris": {
+        "lod0": 15452,
+        "lod1": 14476,
+        "lod2": 4748,
+        "collision": 24
+      },
+      "sizeMb": {
+        "lod0": 0.3211,
+        "lod1": 0.3271,
+        "lod2": 0.2689
+      },
+      "specClass": "GT3"
+    },
+    {
+      "id": "lamborghini_huracan_st_evo2",
+      "displayName": "Hurac\u00e1n Super Trofeo EVO2",
+      "teamLabel": "Sant'Agata One-Make",
+      "number": "6",
+      "category": "gt",
+      "specClass": "GT2",
+      "year": 2025,
+      "primaryColor": "#0a0a0c",
+      "lod0": "/models/vehicles/gt/lamborghini_huracan_st_evo2_lod0.glb",
+      "lod1": "/models/vehicles/gt/lamborghini_huracan_st_evo2_lod1.glb",
+      "lod2": "/models/vehicles/gt/lamborghini_huracan_st_evo2_lod2.glb",
+      "collision": "/models/vehicles/gt/lamborghini_huracan_st_evo2_collision.glb",
+      "meta": "/models/vehicles/gt/lamborghini_huracan_st_evo2_meta.json",
+      "validation": "/models/vehicles/gt/lamborghini_huracan_st_evo2_validation.json",
+      "tris": {
+        "lod0": 15452,
+        "lod1": 14476,
+        "lod2": 4748,
+        "collision": 24
+      },
+      "sizeMb": {
+        "lod0": 0.2839,
+        "lod1": 0.2897,
+        "lod2": 0.2316
+      }
+    },
+    {
+      "id": "lexus_rcf_gt3",
+      "displayName": "RC F GT3",
+      "teamLabel": "Tahara GT Team",
+      "number": "14",
+      "category": "gt",
+      "year": 2025,
+      "primaryColor": "#f2f2f4",
+      "lod0": "/models/vehicles/gt/lexus_rcf_gt3_lod0.glb",
+      "lod1": "/models/vehicles/gt/lexus_rcf_gt3_lod1.glb",
+      "lod2": "/models/vehicles/gt/lexus_rcf_gt3_lod2.glb",
+      "collision": "/models/vehicles/gt/lexus_rcf_gt3_collision.glb",
+      "meta": "/models/vehicles/gt/lexus_rcf_gt3_meta.json",
+      "validation": "/models/vehicles/gt/lexus_rcf_gt3_validation.json",
+      "tris": {
+        "lod0": 15256,
+        "lod1": 14472,
+        "lod2": 4742,
+        "collision": 24
+      },
+      "sizeMb": {
+        "lod0": 0.1519,
+        "lod1": 0.1586,
+        "lod2": 0.103
+      },
+      "specClass": "GT3"
+    },
+    {
+      "id": "maserati_mc20_gt2",
+      "displayName": "MC20 GT2",
+      "teamLabel": "Modena Trident",
+      "number": "1",
+      "category": "gt",
+      "specClass": "GT2",
+      "year": 2025,
+      "primaryColor": "#0a2d8e",
+      "lod0": "/models/vehicles/gt/maserati_mc20_gt2_lod0.glb",
+      "lod1": "/models/vehicles/gt/maserati_mc20_gt2_lod1.glb",
+      "lod2": "/models/vehicles/gt/maserati_mc20_gt2_lod2.glb",
+      "collision": "/models/vehicles/gt/maserati_mc20_gt2_collision.glb",
+      "meta": "/models/vehicles/gt/maserati_mc20_gt2_meta.json",
+      "validation": "/models/vehicles/gt/maserati_mc20_gt2_validation.json",
+      "tris": {
+        "lod0": 15324,
+        "lod1": 14484,
+        "lod2": 4750,
+        "collision": 24
+      },
+      "sizeMb": {
+        "lod0": 0.3117,
+        "lod1": 0.3188,
+        "lod2": 0.2615
+      }
+    },
+    {
+      "id": "mclaren_720s_gt3",
+      "displayName": "720S GT3 EVO",
+      "teamLabel": "Woking Endurance",
+      "number": "59",
+      "category": "gt",
+      "year": 2025,
+      "primaryColor": "#f95905",
+      "lod0": "/models/vehicles/gt/mclaren_720s_gt3_lod0.glb",
+      "lod1": "/models/vehicles/gt/mclaren_720s_gt3_lod1.glb",
+      "lod2": "/models/vehicles/gt/mclaren_720s_gt3_lod2.glb",
+      "collision": "/models/vehicles/gt/mclaren_720s_gt3_collision.glb",
+      "meta": "/models/vehicles/gt/mclaren_720s_gt3_meta.json",
+      "validation": "/models/vehicles/gt/mclaren_720s_gt3_validation.json",
+      "tris": {
+        "lod0": 15452,
+        "lod1": 14476,
+        "lod2": 4746,
+        "collision": 24
+      },
+      "sizeMb": {
+        "lod0": 0.3264,
+        "lod1": 0.3323,
+        "lod2": 0.2741
+      },
+      "specClass": "GT3"
+    },
+    {
+      "id": "mclaren_artura_gt4",
+      "displayName": "Artura GT4",
+      "teamLabel": "Woking Junior",
+      "number": "24",
+      "category": "gt",
+      "year": 2025,
+      "primaryColor": "#f46b0a",
+      "lod0": "/models/vehicles/gt/mclaren_artura_gt4_lod0.glb",
+      "lod1": "/models/vehicles/gt/mclaren_artura_gt4_lod1.glb",
+      "lod2": "/models/vehicles/gt/mclaren_artura_gt4_lod2.glb",
+      "collision": "/models/vehicles/gt/mclaren_artura_gt4_collision.glb",
+      "meta": "/models/vehicles/gt/mclaren_artura_gt4_meta.json",
+      "validation": "/models/vehicles/gt/mclaren_artura_gt4_validation.json",
+      "tris": {
+        "lod0": 15244,
+        "lod1": 14462,
+        "lod2": 4744,
+        "collision": 24
+      },
+      "sizeMb": {
+        "lod0": 0.3153,
+        "lod1": 0.3227,
+        "lod2": 0.2655
+      },
+      "specClass": "GT4"
+    },
+    {
+      "id": "mercedes_amg_gt3",
+      "displayName": "AMG GT3 EVO",
+      "teamLabel": "Affalterbach Works",
+      "number": "48",
+      "category": "gt",
+      "year": 2025,
+      "primaryColor": "#adb5bf",
+      "lod0": "/models/vehicles/gt/mercedes_amg_gt3_lod0.glb",
+      "lod1": "/models/vehicles/gt/mercedes_amg_gt3_lod1.glb",
+      "lod2": "/models/vehicles/gt/mercedes_amg_gt3_lod2.glb",
+      "collision": "/models/vehicles/gt/mercedes_amg_gt3_collision.glb",
+      "meta": "/models/vehicles/gt/mercedes_amg_gt3_meta.json",
+      "validation": "/models/vehicles/gt/mercedes_amg_gt3_validation.json",
+      "tris": {
+        "lod0": 15336,
+        "lod1": 14476,
+        "lod2": 4742,
+        "collision": 24
+      },
+      "sizeMb": {
+        "lod0": 0.2892,
+        "lod1": 0.296,
+        "lod2": 0.2387
+      },
+      "specClass": "GT3"
+    },
+    {
+      "id": "mercedes_amg_gt4",
+      "displayName": "AMG GT4",
+      "teamLabel": "Stuttgart Track",
+      "number": "19",
+      "category": "gt",
+      "year": 2025,
+      "primaryColor": "#3d444f",
+      "lod0": "/models/vehicles/gt/mercedes_amg_gt4_lod0.glb",
+      "lod1": "/models/vehicles/gt/mercedes_amg_gt4_lod1.glb",
+      "lod2": "/models/vehicles/gt/mercedes_amg_gt4_lod2.glb",
+      "collision": "/models/vehicles/gt/mercedes_amg_gt4_collision.glb",
+      "meta": "/models/vehicles/gt/mercedes_amg_gt4_meta.json",
+      "validation": "/models/vehicles/gt/mercedes_amg_gt4_validation.json",
+      "tris": {
+        "lod0": 15232,
+        "lod1": 14450,
+        "lod2": 4744,
+        "collision": 24
+      },
+      "sizeMb": {
+        "lod0": 0.3035,
+        "lod1": 0.3104,
+        "lod2": 0.254
+      },
+      "specClass": "GT4"
+    },
+    {
+      "id": "nissan_gtr_gt3",
+      "displayName": "GT-R NISMO GT3",
+      "teamLabel": "Yokohama GT",
+      "number": "23",
+      "category": "gt",
+      "year": 2025,
+      "primaryColor": "#edeff2",
+      "lod0": "/models/vehicles/gt/nissan_gtr_gt3_lod0.glb",
+      "lod1": "/models/vehicles/gt/nissan_gtr_gt3_lod1.glb",
+      "lod2": "/models/vehicles/gt/nissan_gtr_gt3_lod2.glb",
+      "collision": "/models/vehicles/gt/nissan_gtr_gt3_collision.glb",
+      "meta": "/models/vehicles/gt/nissan_gtr_gt3_meta.json",
+      "validation": "/models/vehicles/gt/nissan_gtr_gt3_validation.json",
+      "tris": {
+        "lod0": 15256,
+        "lod1": 14472,
+        "lod2": 4742,
+        "collision": 24
+      },
+      "sizeMb": {
+        "lod0": 0.3177,
+        "lod1": 0.3248,
+        "lod2": 0.2681
+      },
+      "specClass": "GT3"
+    },
+    {
+      "id": "porsche_718_cayman_gt4_rs",
+      "displayName": "718 Cayman GT4 RS CS",
+      "teamLabel": "Weissach Clubsport",
+      "number": "718",
+      "category": "gt",
+      "specClass": "GT4",
+      "year": 2025,
+      "primaryColor": "#eff2f4",
+      "lod0": "/models/vehicles/gt/porsche_718_cayman_gt4_rs_lod0.glb",
+      "lod1": "/models/vehicles/gt/porsche_718_cayman_gt4_rs_lod1.glb",
+      "lod2": "/models/vehicles/gt/porsche_718_cayman_gt4_rs_lod2.glb",
+      "collision": "/models/vehicles/gt/porsche_718_cayman_gt4_rs_collision.glb",
+      "meta": "/models/vehicles/gt/porsche_718_cayman_gt4_rs_meta.json",
+      "validation": "/models/vehicles/gt/porsche_718_cayman_gt4_rs_validation.json",
+      "tris": {
+        "lod0": 15288,
+        "lod1": 14474,
+        "lod2": 4746,
+        "collision": 24
+      },
+      "sizeMb": {
+        "lod0": 0.2652,
+        "lod1": 0.2715,
+        "lod2": 0.2143
+      }
+    },
+    {
+      "id": "porsche_911_gt2_rs_cs",
+      "displayName": "911 GT2 RS Clubsport",
+      "teamLabel": "Weissach Twin-Turbo",
+      "number": "2",
+      "category": "gt",
+      "specClass": "GT2",
+      "year": 2024,
+      "primaryColor": "#eff2f4",
+      "lod0": "/models/vehicles/gt/porsche_911_gt2_rs_cs_lod0.glb",
+      "lod1": "/models/vehicles/gt/porsche_911_gt2_rs_cs_lod1.glb",
+      "lod2": "/models/vehicles/gt/porsche_911_gt2_rs_cs_lod2.glb",
+      "collision": "/models/vehicles/gt/porsche_911_gt2_rs_cs_collision.glb",
+      "meta": "/models/vehicles/gt/porsche_911_gt2_rs_cs_meta.json",
+      "validation": "/models/vehicles/gt/porsche_911_gt2_rs_cs_validation.json",
+      "tris": {
+        "lod0": 15312,
+        "lod1": 14482,
+        "lod2": 4748,
+        "collision": 24
+      },
+      "sizeMb": {
+        "lod0": 0.3163,
+        "lod1": 0.3229,
+        "lod2": 0.2665
+      }
+    },
+    {
+      "id": "porsche_911_gt3_cup",
+      "displayName": "911 GT3 Cup",
+      "teamLabel": "Stuttgart One-Make",
+      "number": "11",
+      "category": "gt",
+      "year": 2025,
+      "primaryColor": "#f4f4f7",
+      "lod0": "/models/vehicles/gt/porsche_911_gt3_cup_lod0.glb",
+      "lod1": "/models/vehicles/gt/porsche_911_gt3_cup_lod1.glb",
+      "lod2": "/models/vehicles/gt/porsche_911_gt3_cup_lod2.glb",
+      "collision": "/models/vehicles/gt/porsche_911_gt3_cup_collision.glb",
+      "meta": "/models/vehicles/gt/porsche_911_gt3_cup_meta.json",
+      "validation": "/models/vehicles/gt/porsche_911_gt3_cup_validation.json",
+      "tris": {
+        "lod0": 15288,
+        "lod1": 14474,
+        "lod2": 4746,
+        "collision": 24
+      },
+      "sizeMb": {
+        "lod0": 0.3541,
+        "lod1": 0.3606,
+        "lod2": 0.3037
+      },
+      "specClass": "CUP"
+    },
+    {
+      "id": "porsche_911_gt3r",
+      "displayName": "911 GT3 R",
+      "teamLabel": "Weissach Motorsport",
+      "number": "911",
+      "category": "gt",
+      "year": 2025,
+      "primaryColor": "#f2f2f4",
+      "lod0": "/models/vehicles/gt/porsche_911_gt3r_lod0.glb",
+      "lod1": "/models/vehicles/gt/porsche_911_gt3r_lod1.glb",
+      "lod2": "/models/vehicles/gt/porsche_911_gt3r_lod2.glb",
+      "collision": "/models/vehicles/gt/porsche_911_gt3r_collision.glb",
+      "meta": "/models/vehicles/gt/porsche_911_gt3r_meta.json",
+      "validation": "/models/vehicles/gt/porsche_911_gt3r_validation.json",
+      "tris": {
+        "lod0": 15336,
+        "lod1": 14476,
+        "lod2": 4744,
+        "collision": 24
+      },
+      "sizeMb": {
+        "lod0": 0.2628,
+        "lod1": 0.2691,
+        "lod2": 0.2128
+      },
+      "specClass": "GT3"
+    },
+    {
+      "id": "porsche_911_rsr_19",
+      "displayName": "911 RSR-19",
+      "teamLabel": "Weissach Mid-Flat6",
+      "number": "91",
+      "category": "gt",
+      "specClass": "GTE",
+      "year": 2023,
+      "primaryColor": "#f2f4f7",
+      "lod0": "/models/vehicles/gt/porsche_911_rsr_19_lod0.glb",
+      "lod1": "/models/vehicles/gt/porsche_911_rsr_19_lod1.glb",
+      "lod2": "/models/vehicles/gt/porsche_911_rsr_19_lod2.glb",
+      "collision": "/models/vehicles/gt/porsche_911_rsr_19_collision.glb",
+      "meta": "/models/vehicles/gt/porsche_911_rsr_19_meta.json",
+      "validation": "/models/vehicles/gt/porsche_911_rsr_19_validation.json",
+      "tris": {
+        "lod0": 15336,
+        "lod1": 14476,
+        "lod2": 4744,
+        "collision": 24
+      },
+      "sizeMb": {
+        "lod0": 0.2628,
+        "lod1": 0.2695,
+        "lod2": 0.2126
+      }
+    },
+    {
+      "id": "toyota_gr_supra_gt4",
+      "displayName": "GR Supra GT4",
+      "teamLabel": "Fuji Clubsport",
+      "number": "90",
+      "category": "gt",
+      "year": 2025,
+      "primaryColor": "#eff2f4",
+      "lod0": "/models/vehicles/gt/toyota_gr_supra_gt4_lod0.glb",
+      "lod1": "/models/vehicles/gt/toyota_gr_supra_gt4_lod1.glb",
+      "lod2": "/models/vehicles/gt/toyota_gr_supra_gt4_lod2.glb",
+      "collision": "/models/vehicles/gt/toyota_gr_supra_gt4_collision.glb",
+      "meta": "/models/vehicles/gt/toyota_gr_supra_gt4_meta.json",
+      "validation": "/models/vehicles/gt/toyota_gr_supra_gt4_validation.json",
+      "tris": {
+        "lod0": 15232,
+        "lod1": 14450,
+        "lod2": 4744,
+        "collision": 24
+      },
+      "sizeMb": {
+        "lod0": 0.3078,
+        "lod1": 0.3149,
+        "lod2": 0.2581
+      },
+      "specClass": "GT4"
+    },
+    {
+      "id": "audi_quattro_s1",
+      "displayName": "Quattro S1 E2",
+      "teamLabel": "Ingolstadt Group B",
+      "number": "2",
+      "category": "rally",
+      "year": 1985,
+      "primaryColor": "#f2f2ef",
+      "lod0": "/models/vehicles/rally/audi_quattro_s1_lod0.glb",
+      "lod1": "/models/vehicles/rally/audi_quattro_s1_lod1.glb",
+      "lod2": "/models/vehicles/rally/audi_quattro_s1_lod2.glb",
+      "collision": "/models/vehicles/rally/audi_quattro_s1_collision.glb",
+      "meta": "/models/vehicles/rally/audi_quattro_s1_meta.json",
+      "validation": "/models/vehicles/rally/audi_quattro_s1_validation.json",
+      "tris": {
+        "lod0": 14596,
+        "lod1": 13848,
+        "lod2": 4766,
+        "collision": 24
+      },
+      "sizeMb": {
+        "lod0": 0.2626,
+        "lod1": 0.2688,
+        "lod2": 0.2165
+      },
+      "specClass": "Historic"
+    },
+    {
+      "id": "citroen_c3_rally2",
+      "displayName": "C3 Rally2",
+      "teamLabel": "Satory Customer",
+      "number": "27",
+      "category": "rally",
+      "year": 2024,
+      "primaryColor": "#db1419",
+      "lod0": "/models/vehicles/rally/citroen_c3_rally2_lod0.glb",
+      "lod1": "/models/vehicles/rally/citroen_c3_rally2_lod1.glb",
+      "lod2": "/models/vehicles/rally/citroen_c3_rally2_lod2.glb",
+      "collision": "/models/vehicles/rally/citroen_c3_rally2_collision.glb",
+      "meta": "/models/vehicles/rally/citroen_c3_rally2_meta.json",
+      "validation": "/models/vehicles/rally/citroen_c3_rally2_validation.json",
+      "tris": {
+        "lod0": 14376,
+        "lod1": 14376,
+        "lod2": 4752,
+        "collision": 24
+      },
+      "sizeMb": {
+        "lod0": 0.1457,
+        "lod1": 0.1476,
+        "lod2": 0.1019
+      },
+      "specClass": "Rally2"
+    },
+    {
+      "id": "citroen_c4_wrc",
+      "displayName": "C4 WRC",
+      "teamLabel": "Alsace Red",
+      "number": "1",
+      "category": "rally",
+      "year": 2008,
+      "primaryColor": "#e00f14",
+      "lod0": "/models/vehicles/rally/citroen_c4_wrc_lod0.glb",
+      "lod1": "/models/vehicles/rally/citroen_c4_wrc_lod1.glb",
+      "lod2": "/models/vehicles/rally/citroen_c4_wrc_lod2.glb",
+      "collision": "/models/vehicles/rally/citroen_c4_wrc_collision.glb",
+      "meta": "/models/vehicles/rally/citroen_c4_wrc_meta.json",
+      "validation": "/models/vehicles/rally/citroen_c4_wrc_validation.json",
+      "tris": {
+        "lod0": 14592,
+        "lod1": 13846,
+        "lod2": 4752,
+        "collision": 24
+      },
+      "sizeMb": {
+        "lod0": 0.1476,
+        "lod1": 0.1541,
+        "lod2": 0.101
+      },
+      "specClass": "Historic"
+    },
+    {
+      "id": "ford_escort_cosworth",
+      "displayName": "Escort RS Cosworth",
+      "teamLabel": "Boreham Whale",
+      "number": "6",
+      "category": "rally",
+      "year": 1994,
+      "primaryColor": "#0a47c6",
+      "lod0": "/models/vehicles/rally/ford_escort_cosworth_lod0.glb",
+      "lod1": "/models/vehicles/rally/ford_escort_cosworth_lod1.glb",
+      "lod2": "/models/vehicles/rally/ford_escort_cosworth_lod2.glb",
+      "collision": "/models/vehicles/rally/ford_escort_cosworth_collision.glb",
+      "meta": "/models/vehicles/rally/ford_escort_cosworth_meta.json",
+      "validation": "/models/vehicles/rally/ford_escort_cosworth_validation.json",
+      "tris": {
+        "lod0": 14540,
+        "lod1": 13796,
+        "lod2": 4760,
+        "collision": 24
+      },
+      "sizeMb": {
+        "lod0": 0.146,
+        "lod1": 0.1528,
+        "lod2": 0.1015
+      },
+      "specClass": "Historic"
+    },
+    {
+      "id": "ford_fiesta_rally2",
+      "displayName": "Fiesta Rally2",
+      "teamLabel": "Dovenby Rally",
+      "number": "26",
+      "category": "rally",
+      "year": 2024,
+      "primaryColor": "#1447c6",
+      "lod0": "/models/vehicles/rally/ford_fiesta_rally2_lod0.glb",
+      "lod1": "/models/vehicles/rally/ford_fiesta_rally2_lod1.glb",
+      "lod2": "/models/vehicles/rally/ford_fiesta_rally2_lod2.glb",
+      "collision": "/models/vehicles/rally/ford_fiesta_rally2_collision.glb",
+      "meta": "/models/vehicles/rally/ford_fiesta_rally2_meta.json",
+      "validation": "/models/vehicles/rally/ford_fiesta_rally2_validation.json",
+      "tris": {
+        "lod0": 14376,
+        "lod1": 14376,
+        "lod2": 4752,
+        "collision": 24
+      },
+      "sizeMb": {
+        "lod0": 0.1443,
+        "lod1": 0.1462,
+        "lod2": 0.1005
+      },
+      "specClass": "Rally2"
+    },
+    {
+      "id": "ford_fiesta_rally3",
+      "displayName": "Fiesta Rally3",
+      "teamLabel": "Krakow Junior",
+      "number": "31",
+      "category": "rally",
+      "year": 2025,
+      "primaryColor": "#1456d6",
+      "lod0": "/models/vehicles/rally/ford_fiesta_rally3_lod0.glb",
+      "lod1": "/models/vehicles/rally/ford_fiesta_rally3_lod1.glb",
+      "lod2": "/models/vehicles/rally/ford_fiesta_rally3_lod2.glb",
+      "collision": "/models/vehicles/rally/ford_fiesta_rally3_collision.glb",
+      "meta": "/models/vehicles/rally/ford_fiesta_rally3_meta.json",
+      "validation": "/models/vehicles/rally/ford_fiesta_rally3_validation.json",
+      "tris": {
+        "lod0": 14376,
+        "lod1": 14376,
+        "lod2": 4752,
+        "collision": 24
+      },
+      "sizeMb": {
+        "lod0": 0.1484,
+        "lod1": 0.1503,
+        "lod2": 0.1049
+      },
+      "specClass": "Rally3"
+    },
+    {
+      "id": "ford_fiesta_rally4",
+      "displayName": "Fiesta Rally4",
+      "teamLabel": "Oval Cup",
+      "number": "42",
+      "category": "rally",
+      "year": 2025,
+      "primaryColor": "#0f42b7",
+      "lod0": "/models/vehicles/rally/ford_fiesta_rally4_lod0.glb",
+      "lod1": "/models/vehicles/rally/ford_fiesta_rally4_lod1.glb",
+      "lod2": "/models/vehicles/rally/ford_fiesta_rally4_lod2.glb",
+      "collision": "/models/vehicles/rally/ford_fiesta_rally4_collision.glb",
+      "meta": "/models/vehicles/rally/ford_fiesta_rally4_meta.json",
+      "validation": "/models/vehicles/rally/ford_fiesta_rally4_validation.json",
+      "tris": {
+        "lod0": 14056,
+        "lod1": 14056,
+        "lod2": 4756,
+        "collision": 24
+      },
+      "sizeMb": {
+        "lod0": 0.1436,
+        "lod1": 0.1454,
+        "lod2": 0.1008
+      },
+      "specClass": "Rally4"
+    },
+    {
+      "id": "ford_focus_wrc",
+      "displayName": "Focus RS WRC",
+      "teamLabel": "Cumbria Green",
+      "number": "3",
+      "category": "rally",
+      "year": 2007,
+      "primaryColor": "#f2f4f7",
+      "lod0": "/models/vehicles/rally/ford_focus_wrc_lod0.glb",
+      "lod1": "/models/vehicles/rally/ford_focus_wrc_lod1.glb",
+      "lod2": "/models/vehicles/rally/ford_focus_wrc_lod2.glb",
+      "collision": "/models/vehicles/rally/ford_focus_wrc_collision.glb",
+      "meta": "/models/vehicles/rally/ford_focus_wrc_meta.json",
+      "validation": "/models/vehicles/rally/ford_focus_wrc_validation.json",
+      "tris": {
+        "lod0": 14592,
+        "lod1": 13846,
+        "lod2": 4752,
+        "collision": 24
+      },
+      "sizeMb": {
+        "lod0": 0.1493,
+        "lod1": 0.1556,
+        "lod2": 0.1027
+      },
+      "specClass": "Historic"
+    },
+    {
+      "id": "ford_puma_rally1",
+      "displayName": "Puma Rally1",
+      "teamLabel": "Cumbria M-Squad",
+      "number": "13",
+      "category": "rally",
+      "year": 2025,
+      "primaryColor": "#0f38ad",
+      "lod0": "/models/vehicles/rally/ford_puma_rally1_lod0.glb",
+      "lod1": "/models/vehicles/rally/ford_puma_rally1_lod1.glb",
+      "lod2": "/models/vehicles/rally/ford_puma_rally1_lod2.glb",
+      "collision": "/models/vehicles/rally/ford_puma_rally1_collision.glb",
+      "meta": "/models/vehicles/rally/ford_puma_rally1_meta.json",
+      "validation": "/models/vehicles/rally/ford_puma_rally1_validation.json",
+      "tris": {
+        "lod0": 14768,
+        "lod1": 14012,
+        "lod2": 4770,
+        "collision": 24
+      },
+      "sizeMb": {
+        "lod0": 0.2683,
+        "lod1": 0.2748,
+        "lod2": 0.2205
+      },
+      "specClass": "Rally1"
+    },
+    {
+      "id": "ford_rs200",
+      "displayName": "RS200 Group B",
+      "teamLabel": "Boreham Mid-4WD",
+      "number": "10",
+      "category": "rally",
+      "specClass": "Historic",
+      "year": 1986,
+      "primaryColor": "#f2f4f7",
+      "lod0": "/models/vehicles/rally/ford_rs200_lod0.glb",
+      "lod1": "/models/vehicles/rally/ford_rs200_lod1.glb",
+      "lod2": "/models/vehicles/rally/ford_rs200_lod2.glb",
+      "collision": "/models/vehicles/rally/ford_rs200_collision.glb",
+      "meta": "/models/vehicles/rally/ford_rs200_meta.json",
+      "validation": "/models/vehicles/rally/ford_rs200_validation.json",
+      "tris": {
+        "lod0": 14608,
+        "lod1": 13860,
+        "lod2": 4762,
+        "collision": 24
+      },
+      "sizeMb": {
+        "lod0": 0.1468,
+        "lod1": 0.1535,
+        "lod2": 0.1012
+      }
+    },
+    {
+      "id": "hyundai_i20_rally1",
+      "displayName": "i20 N Rally1",
+      "teamLabel": "Alzenau Motorsport",
+      "number": "11",
+      "category": "rally",
+      "year": 2025,
+      "primaryColor": "#4c9eea",
+      "lod0": "/models/vehicles/rally/hyundai_i20_rally1_lod0.glb",
+      "lod1": "/models/vehicles/rally/hyundai_i20_rally1_lod1.glb",
+      "lod2": "/models/vehicles/rally/hyundai_i20_rally1_lod2.glb",
+      "collision": "/models/vehicles/rally/hyundai_i20_rally1_collision.glb",
+      "meta": "/models/vehicles/rally/hyundai_i20_rally1_meta.json",
+      "validation": "/models/vehicles/rally/hyundai_i20_rally1_validation.json",
+      "tris": {
+        "lod0": 14608,
+        "lod1": 13860,
+        "lod2": 4762,
+        "collision": 24
+      },
+      "sizeMb": {
+        "lod0": 0.3102,
+        "lod1": 0.3169,
+        "lod2": 0.2646
+      },
+      "specClass": "Rally1"
+    },
+    {
+      "id": "hyundai_i20_rally2",
+      "displayName": "i20 N Rally2",
+      "teamLabel": "Alzenau Customer",
+      "number": "28",
+      "category": "rally",
+      "year": 2024,
+      "primaryColor": "#3d8ee0",
+      "lod0": "/models/vehicles/rally/hyundai_i20_rally2_lod0.glb",
+      "lod1": "/models/vehicles/rally/hyundai_i20_rally2_lod1.glb",
+      "lod2": "/models/vehicles/rally/hyundai_i20_rally2_lod2.glb",
+      "collision": "/models/vehicles/rally/hyundai_i20_rally2_collision.glb",
+      "meta": "/models/vehicles/rally/hyundai_i20_rally2_meta.json",
+      "validation": "/models/vehicles/rally/hyundai_i20_rally2_validation.json",
+      "tris": {
+        "lod0": 14376,
+        "lod1": 14376,
+        "lod2": 4754,
+        "collision": 24
+      },
+      "sizeMb": {
+        "lod0": 0.1459,
+        "lod1": 0.1478,
+        "lod2": 0.1022
+      },
+      "specClass": "Rally2"
+    },
+    {
+      "id": "lancia_037_rally",
+      "displayName": "037 Rally Group B",
+      "teamLabel": "Turin RWD Legend",
+      "number": "1",
+      "category": "rally",
+      "specClass": "Historic",
+      "year": 1983,
+      "primaryColor": "#f4f2ef",
+      "lod0": "/models/vehicles/rally/lancia_037_rally_lod0.glb",
+      "lod1": "/models/vehicles/rally/lancia_037_rally_lod1.glb",
+      "lod2": "/models/vehicles/rally/lancia_037_rally_lod2.glb",
+      "collision": "/models/vehicles/rally/lancia_037_rally_collision.glb",
+      "meta": "/models/vehicles/rally/lancia_037_rally_meta.json",
+      "validation": "/models/vehicles/rally/lancia_037_rally_validation.json",
+      "tris": {
+        "lod0": 14608,
+        "lod1": 13860,
+        "lod2": 4762,
+        "collision": 24
+      },
+      "sizeMb": {
+        "lod0": 0.147,
+        "lod1": 0.1537,
+        "lod2": 0.1009
+      }
+    },
+    {
+      "id": "lancia_delta_integrale",
+      "displayName": "Delta HF Integrale",
+      "teamLabel": "Turin Heritage",
+      "number": "4",
+      "category": "rally",
+      "year": 1992,
+      "primaryColor": "#f4f2ef",
+      "lod0": "/models/vehicles/rally/lancia_delta_integrale_lod0.glb",
+      "lod1": "/models/vehicles/rally/lancia_delta_integrale_lod1.glb",
+      "lod2": "/models/vehicles/rally/lancia_delta_integrale_lod2.glb",
+      "collision": "/models/vehicles/rally/lancia_delta_integrale_collision.glb",
+      "meta": "/models/vehicles/rally/lancia_delta_integrale_meta.json",
+      "validation": "/models/vehicles/rally/lancia_delta_integrale_validation.json",
+      "tris": {
+        "lod0": 14552,
+        "lod1": 13808,
+        "lod2": 4764,
+        "collision": 24
+      },
+      "sizeMb": {
+        "lod0": 0.1464,
+        "lod1": 0.1533,
+        "lod2": 0.1016
+      },
+      "specClass": "Historic"
+    },
+    {
+      "id": "lancia_delta_s4",
+      "displayName": "Delta S4 Group B",
+      "teamLabel": "Turin Twin-Charge",
+      "number": "4",
+      "category": "rally",
+      "specClass": "Historic",
+      "year": 1986,
+      "primaryColor": "#f4f2ef",
+      "lod0": "/models/vehicles/rally/lancia_delta_s4_lod0.glb",
+      "lod1": "/models/vehicles/rally/lancia_delta_s4_lod1.glb",
+      "lod2": "/models/vehicles/rally/lancia_delta_s4_lod2.glb",
+      "collision": "/models/vehicles/rally/lancia_delta_s4_collision.glb",
+      "meta": "/models/vehicles/rally/lancia_delta_s4_meta.json",
+      "validation": "/models/vehicles/rally/lancia_delta_s4_validation.json",
+      "tris": {
+        "lod0": 14608,
+        "lod1": 13860,
+        "lod2": 4762,
+        "collision": 24
+      },
+      "sizeMb": {
+        "lod0": 0.1472,
+        "lod1": 0.1533,
+        "lod2": 0.1008
+      }
+    },
+    {
+      "id": "lancia_stratos",
+      "displayName": "Stratos HF",
+      "teamLabel": "Piedmont Wedge",
+      "number": "1",
+      "category": "rally",
+      "year": 1975,
+      "primaryColor": "#f4f2ef",
+      "lod0": "/models/vehicles/rally/lancia_stratos_lod0.glb",
+      "lod1": "/models/vehicles/rally/lancia_stratos_lod1.glb",
+      "lod2": "/models/vehicles/rally/lancia_stratos_lod2.glb",
+      "collision": "/models/vehicles/rally/lancia_stratos_collision.glb",
+      "meta": "/models/vehicles/rally/lancia_stratos_meta.json",
+      "validation": "/models/vehicles/rally/lancia_stratos_validation.json",
+      "tris": {
+        "lod0": 14084,
+        "lod1": 14084,
+        "lod2": 4770,
+        "collision": 24
+      },
+      "sizeMb": {
+        "lod0": 0.1455,
+        "lod1": 0.1474,
+        "lod2": 0.1026
+      },
+      "specClass": "Historic"
+    },
+    {
+      "id": "lancia_ypsilon_rally4",
+      "displayName": "Ypsilon Rally4 HF",
+      "teamLabel": "Turin Junior",
+      "number": "45",
+      "category": "rally",
+      "specClass": "Rally4",
+      "year": 2025,
+      "primaryColor": "#f4f2ef",
+      "lod0": "/models/vehicles/rally/lancia_ypsilon_rally4_lod0.glb",
+      "lod1": "/models/vehicles/rally/lancia_ypsilon_rally4_lod1.glb",
+      "lod2": "/models/vehicles/rally/lancia_ypsilon_rally4_lod2.glb",
+      "collision": "/models/vehicles/rally/lancia_ypsilon_rally4_collision.glb",
+      "meta": "/models/vehicles/rally/lancia_ypsilon_rally4_meta.json",
+      "validation": "/models/vehicles/rally/lancia_ypsilon_rally4_validation.json",
+      "tris": {
+        "lod0": 14056,
+        "lod1": 14056,
+        "lod2": 4760,
+        "collision": 24
+      },
+      "sizeMb": {
+        "lod0": 0.1436,
+        "lod1": 0.1455,
+        "lod2": 0.1011
+      }
+    },
+    {
+      "id": "mg_metro_6r4",
+      "displayName": "Metro 6R4 Group B",
+      "teamLabel": "Oxford V6 Cube",
+      "number": "15",
+      "category": "rally",
+      "specClass": "Historic",
+      "year": 1986,
+      "primaryColor": "#f2f2f4",
+      "lod0": "/models/vehicles/rally/mg_metro_6r4_lod0.glb",
+      "lod1": "/models/vehicles/rally/mg_metro_6r4_lod1.glb",
+      "lod2": "/models/vehicles/rally/mg_metro_6r4_lod2.glb",
+      "collision": "/models/vehicles/rally/mg_metro_6r4_collision.glb",
+      "meta": "/models/vehicles/rally/mg_metro_6r4_meta.json",
+      "validation": "/models/vehicles/rally/mg_metro_6r4_validation.json",
+      "tris": {
+        "lod0": 14436,
+        "lod1": 14436,
+        "lod2": 4760,
+        "collision": 24
+      },
+      "sizeMb": {
+        "lod0": 0.1462,
+        "lod1": 0.1481,
+        "lod2": 0.1024
+      }
+    },
+    {
+      "id": "mini_jcw_wrc",
+      "displayName": "JCW WRC",
+      "teamLabel": "Oxford Works",
+      "number": "37",
+      "category": "rally",
+      "year": 2011,
+      "primaryColor": "#d10c0f",
+      "lod0": "/models/vehicles/rally/mini_jcw_wrc_lod0.glb",
+      "lod1": "/models/vehicles/rally/mini_jcw_wrc_lod1.glb",
+      "lod2": "/models/vehicles/rally/mini_jcw_wrc_lod2.glb",
+      "collision": "/models/vehicles/rally/mini_jcw_wrc_collision.glb",
+      "meta": "/models/vehicles/rally/mini_jcw_wrc_meta.json",
+      "validation": "/models/vehicles/rally/mini_jcw_wrc_validation.json",
+      "tris": {
+        "lod0": 14592,
+        "lod1": 13846,
+        "lod2": 4754,
+        "collision": 24
+      },
+      "sizeMb": {
+        "lod0": 0.1687,
+        "lod1": 0.1748,
+        "lod2": 0.1228
+      },
+      "specClass": "Historic"
+    },
+    {
+      "id": "mitsubishi_lancer_evo6",
+      "displayName": "Lancer Evo VI",
+      "teamLabel": "Okazaki Red",
+      "number": "1",
+      "category": "rally",
+      "year": 1999,
+      "primaryColor": "#db0c0f",
+      "lod0": "/models/vehicles/rally/mitsubishi_lancer_evo6_lod0.glb",
+      "lod1": "/models/vehicles/rally/mitsubishi_lancer_evo6_lod1.glb",
+      "lod2": "/models/vehicles/rally/mitsubishi_lancer_evo6_lod2.glb",
+      "collision": "/models/vehicles/rally/mitsubishi_lancer_evo6_collision.glb",
+      "meta": "/models/vehicles/rally/mitsubishi_lancer_evo6_meta.json",
+      "validation": "/models/vehicles/rally/mitsubishi_lancer_evo6_validation.json",
+      "tris": {
+        "lod0": 14756,
+        "lod1": 14000,
+        "lod2": 4768,
+        "collision": 24
+      },
+      "sizeMb": {
+        "lod0": 0.1649,
+        "lod1": 0.1715,
+        "lod2": 0.118
+      },
+      "specClass": "Historic"
+    },
+    {
+      "id": "mitsubishi_lancer_evo9",
+      "displayName": "Lancer Evo IX",
+      "teamLabel": "Tokyo Ralliart",
+      "number": "9",
+      "category": "rally",
+      "year": 2006,
+      "primaryColor": "#f2f2f4",
+      "lod0": "/models/vehicles/rally/mitsubishi_lancer_evo9_lod0.glb",
+      "lod1": "/models/vehicles/rally/mitsubishi_lancer_evo9_lod1.glb",
+      "lod2": "/models/vehicles/rally/mitsubishi_lancer_evo9_lod2.glb",
+      "collision": "/models/vehicles/rally/mitsubishi_lancer_evo9_collision.glb",
+      "meta": "/models/vehicles/rally/mitsubishi_lancer_evo9_meta.json",
+      "validation": "/models/vehicles/rally/mitsubishi_lancer_evo9_validation.json",
+      "tris": {
+        "lod0": 14756,
+        "lod1": 14000,
+        "lod2": 4768,
+        "collision": 24
+      },
+      "sizeMb": {
+        "lod0": 0.2394,
+        "lod1": 0.2466,
+        "lod2": 0.1918
+      },
+      "specClass": "Historic"
+    },
+    {
+      "id": "opel_corsa_rally4",
+      "displayName": "Corsa Rally4",
+      "teamLabel": "Russelsheim Cup",
+      "number": "43",
+      "category": "rally",
+      "year": 2025,
+      "primaryColor": "#f4cc0a",
+      "lod0": "/models/vehicles/rally/opel_corsa_rally4_lod0.glb",
+      "lod1": "/models/vehicles/rally/opel_corsa_rally4_lod1.glb",
+      "lod2": "/models/vehicles/rally/opel_corsa_rally4_lod2.glb",
+      "collision": "/models/vehicles/rally/opel_corsa_rally4_collision.glb",
+      "meta": "/models/vehicles/rally/opel_corsa_rally4_meta.json",
+      "validation": "/models/vehicles/rally/opel_corsa_rally4_validation.json",
+      "tris": {
+        "lod0": 14056,
+        "lod1": 14056,
+        "lod2": 4760,
+        "collision": 24
+      },
+      "sizeMb": {
+        "lod0": 0.3084,
+        "lod1": 0.3103,
+        "lod2": 0.266
+      },
+      "specClass": "Rally4"
+    },
+    {
+      "id": "peugeot_205_t16_e2",
+      "displayName": "205 Turbo 16 E2",
+      "teamLabel": "Sochaux Group B",
+      "number": "1",
+      "category": "rally",
+      "specClass": "Historic",
+      "year": 1986,
+      "primaryColor": "#f2f2f4",
+      "lod0": "/models/vehicles/rally/peugeot_205_t16_e2_lod0.glb",
+      "lod1": "/models/vehicles/rally/peugeot_205_t16_e2_lod1.glb",
+      "lod2": "/models/vehicles/rally/peugeot_205_t16_e2_lod2.glb",
+      "collision": "/models/vehicles/rally/peugeot_205_t16_e2_collision.glb",
+      "meta": "/models/vehicles/rally/peugeot_205_t16_e2_meta.json",
+      "validation": "/models/vehicles/rally/peugeot_205_t16_e2_validation.json",
+      "tris": {
+        "lod0": 14608,
+        "lod1": 13860,
+        "lod2": 4760,
+        "collision": 24
+      },
+      "sizeMb": {
+        "lod0": 0.1466,
+        "lod1": 0.1534,
+        "lod2": 0.1011
+      }
+    },
+    {
+      "id": "peugeot_206_wrc",
+      "displayName": "206 WRC",
+      "teamLabel": "Sochaux Silver",
+      "number": "2",
+      "category": "rally",
+      "year": 2002,
+      "primaryColor": "#bcc4cc",
+      "lod0": "/models/vehicles/rally/peugeot_206_wrc_lod0.glb",
+      "lod1": "/models/vehicles/rally/peugeot_206_wrc_lod1.glb",
+      "lod2": "/models/vehicles/rally/peugeot_206_wrc_lod2.glb",
+      "collision": "/models/vehicles/rally/peugeot_206_wrc_collision.glb",
+      "meta": "/models/vehicles/rally/peugeot_206_wrc_meta.json",
+      "validation": "/models/vehicles/rally/peugeot_206_wrc_validation.json",
+      "tris": {
+        "lod0": 14432,
+        "lod1": 14432,
+        "lod2": 4746,
+        "collision": 24
+      },
+      "sizeMb": {
+        "lod0": 0.284,
+        "lod1": 0.2858,
+        "lod2": 0.2399
+      },
+      "specClass": "Historic"
+    },
+    {
+      "id": "peugeot_208_rally4",
+      "displayName": "208 Rally4",
+      "teamLabel": "Lion Junior",
+      "number": "41",
+      "category": "rally",
+      "year": 2025,
+      "primaryColor": "#f2f2f4",
+      "lod0": "/models/vehicles/rally/peugeot_208_rally4_lod0.glb",
+      "lod1": "/models/vehicles/rally/peugeot_208_rally4_lod1.glb",
+      "lod2": "/models/vehicles/rally/peugeot_208_rally4_lod2.glb",
+      "collision": "/models/vehicles/rally/peugeot_208_rally4_collision.glb",
+      "meta": "/models/vehicles/rally/peugeot_208_rally4_meta.json",
+      "validation": "/models/vehicles/rally/peugeot_208_rally4_validation.json",
+      "tris": {
+        "lod0": 14056,
+        "lod1": 14056,
+        "lod2": 4760,
+        "collision": 24
+      },
+      "sizeMb": {
+        "lod0": 0.2637,
+        "lod1": 0.2656,
+        "lod2": 0.2212
+      },
+      "specClass": "Rally4"
+    },
+    {
+      "id": "peugeot_208_t16_r5",
+      "displayName": "208 T16 R5",
+      "teamLabel": "Velizy Rally",
+      "number": "30",
+      "category": "rally",
+      "year": 2021,
+      "primaryColor": "#f2f2f4",
+      "lod0": "/models/vehicles/rally/peugeot_208_t16_r5_lod0.glb",
+      "lod1": "/models/vehicles/rally/peugeot_208_t16_r5_lod1.glb",
+      "lod2": "/models/vehicles/rally/peugeot_208_t16_r5_lod2.glb",
+      "collision": "/models/vehicles/rally/peugeot_208_t16_r5_collision.glb",
+      "meta": "/models/vehicles/rally/peugeot_208_t16_r5_meta.json",
+      "validation": "/models/vehicles/rally/peugeot_208_t16_r5_validation.json",
+      "tris": {
+        "lod0": 14376,
+        "lod1": 14376,
+        "lod2": 4756,
+        "collision": 24
+      },
+      "sizeMb": {
+        "lod0": 0.2354,
+        "lod1": 0.2373,
+        "lod2": 0.1918
+      },
+      "specClass": "Rally2"
+    },
+    {
+      "id": "renault_5_turbo",
+      "displayName": "5 Turbo Maxi",
+      "teamLabel": "Dieppe Mid-RWD",
+      "number": "9",
+      "category": "rally",
+      "specClass": "Historic",
+      "year": 1985,
+      "primaryColor": "#f4c60a",
+      "lod0": "/models/vehicles/rally/renault_5_turbo_lod0.glb",
+      "lod1": "/models/vehicles/rally/renault_5_turbo_lod1.glb",
+      "lod2": "/models/vehicles/rally/renault_5_turbo_lod2.glb",
+      "collision": "/models/vehicles/rally/renault_5_turbo_collision.glb",
+      "meta": "/models/vehicles/rally/renault_5_turbo_meta.json",
+      "validation": "/models/vehicles/rally/renault_5_turbo_validation.json",
+      "tris": {
+        "lod0": 14072,
+        "lod1": 14072,
+        "lod2": 4768,
+        "collision": 24
+      },
+      "sizeMb": {
+        "lod0": 0.3088,
+        "lod1": 0.3106,
+        "lod2": 0.2657
+      }
+    },
+    {
+      "id": "renault_clio_rally3",
+      "displayName": "Clio Rally3",
+      "teamLabel": "Dieppe Sport",
+      "number": "32",
+      "category": "rally",
+      "year": 2025,
+      "primaryColor": "#f4c10f",
+      "lod0": "/models/vehicles/rally/renault_clio_rally3_lod0.glb",
+      "lod1": "/models/vehicles/rally/renault_clio_rally3_lod1.glb",
+      "lod2": "/models/vehicles/rally/renault_clio_rally3_lod2.glb",
+      "collision": "/models/vehicles/rally/renault_clio_rally3_collision.glb",
+      "meta": "/models/vehicles/rally/renault_clio_rally3_meta.json",
+      "validation": "/models/vehicles/rally/renault_clio_rally3_validation.json",
+      "tris": {
+        "lod0": 14376,
+        "lod1": 14376,
+        "lod2": 4756,
+        "collision": 24
+      },
+      "sizeMb": {
+        "lod0": 0.3145,
+        "lod1": 0.3164,
+        "lod2": 0.2712
+      },
+      "specClass": "Rally3"
+    },
+    {
+      "id": "renault_clio_rally4",
+      "displayName": "Clio Rally4",
+      "teamLabel": "Alpine Trophy",
+      "number": "44",
+      "category": "rally",
+      "year": 2025,
+      "primaryColor": "#eff2f4",
+      "lod0": "/models/vehicles/rally/renault_clio_rally4_lod0.glb",
+      "lod1": "/models/vehicles/rally/renault_clio_rally4_lod1.glb",
+      "lod2": "/models/vehicles/rally/renault_clio_rally4_lod2.glb",
+      "collision": "/models/vehicles/rally/renault_clio_rally4_collision.glb",
+      "meta": "/models/vehicles/rally/renault_clio_rally4_meta.json",
+      "validation": "/models/vehicles/rally/renault_clio_rally4_validation.json",
+      "tris": {
+        "lod0": 14056,
+        "lod1": 14056,
+        "lod2": 4760,
+        "collision": 24
+      },
+      "sizeMb": {
+        "lod0": 0.2815,
+        "lod1": 0.2834,
+        "lod2": 0.239
+      },
+      "specClass": "Rally4"
+    },
+    {
+      "id": "skoda_fabia_rally2_evo",
+      "displayName": "Fabia Rally2 Evo",
+      "teamLabel": "Bohemia Rally",
+      "number": "24",
+      "category": "rally",
+      "year": 2023,
+      "primaryColor": "#f2f4f7",
+      "lod0": "/models/vehicles/rally/skoda_fabia_rally2_evo_lod0.glb",
+      "lod1": "/models/vehicles/rally/skoda_fabia_rally2_evo_lod1.glb",
+      "lod2": "/models/vehicles/rally/skoda_fabia_rally2_evo_lod2.glb",
+      "collision": "/models/vehicles/rally/skoda_fabia_rally2_evo_collision.glb",
+      "meta": "/models/vehicles/rally/skoda_fabia_rally2_evo_meta.json",
+      "validation": "/models/vehicles/rally/skoda_fabia_rally2_evo_validation.json",
+      "tris": {
+        "lod0": 14376,
+        "lod1": 14376,
+        "lod2": 4752,
+        "collision": 24
+      },
+      "sizeMb": {
+        "lod0": 0.1579,
+        "lod1": 0.1598,
+        "lod2": 0.1141
+      },
+      "specClass": "Rally2"
+    },
+    {
+      "id": "skoda_fabia_rally3",
+      "displayName": "Fabia Rally3",
+      "teamLabel": "Bohemia Junior 4WD",
+      "number": "33",
+      "category": "rally",
+      "specClass": "Rally3",
+      "year": 2025,
+      "primaryColor": "#0fad33",
+      "lod0": "/models/vehicles/rally/skoda_fabia_rally3_lod0.glb",
+      "lod1": "/models/vehicles/rally/skoda_fabia_rally3_lod1.glb",
+      "lod2": "/models/vehicles/rally/skoda_fabia_rally3_lod2.glb",
+      "collision": "/models/vehicles/rally/skoda_fabia_rally3_collision.glb",
+      "meta": "/models/vehicles/rally/skoda_fabia_rally3_meta.json",
+      "validation": "/models/vehicles/rally/skoda_fabia_rally3_validation.json",
+      "tris": {
+        "lod0": 14376,
+        "lod1": 14376,
+        "lod2": 4756,
+        "collision": 24
+      },
+      "sizeMb": {
+        "lod0": 0.3521,
+        "lod1": 0.354,
+        "lod2": 0.3088
+      }
+    },
+    {
+      "id": "skoda_fabia_rs_rally2",
+      "displayName": "Fabia RS Rally2",
+      "teamLabel": "Mlada Works",
+      "number": "21",
+      "category": "rally",
+      "year": 2025,
+      "primaryColor": "#14b738",
+      "lod0": "/models/vehicles/rally/skoda_fabia_rs_rally2_lod0.glb",
+      "lod1": "/models/vehicles/rally/skoda_fabia_rs_rally2_lod1.glb",
+      "lod2": "/models/vehicles/rally/skoda_fabia_rs_rally2_lod2.glb",
+      "collision": "/models/vehicles/rally/skoda_fabia_rs_rally2_collision.glb",
+      "meta": "/models/vehicles/rally/skoda_fabia_rs_rally2_meta.json",
+      "validation": "/models/vehicles/rally/skoda_fabia_rs_rally2_validation.json",
+      "tris": {
+        "lod0": 14376,
+        "lod1": 14376,
+        "lod2": 4756,
+        "collision": 24
+      },
+      "sizeMb": {
+        "lod0": 0.3517,
+        "lod1": 0.3536,
+        "lod2": 0.3081
+      },
+      "specClass": "Rally2"
+    },
+    {
+      "id": "subaru_impreza_22b",
+      "displayName": "Impreza 22B STI",
+      "teamLabel": "Gunma Blue Legend",
+      "number": "55",
+      "category": "rally",
+      "year": 1998,
+      "primaryColor": "#0a38b7",
+      "lod0": "/models/vehicles/rally/subaru_impreza_22b_lod0.glb",
+      "lod1": "/models/vehicles/rally/subaru_impreza_22b_lod1.glb",
+      "lod2": "/models/vehicles/rally/subaru_impreza_22b_lod2.glb",
+      "collision": "/models/vehicles/rally/subaru_impreza_22b_collision.glb",
+      "meta": "/models/vehicles/rally/subaru_impreza_22b_meta.json",
+      "validation": "/models/vehicles/rally/subaru_impreza_22b_validation.json",
+      "tris": {
+        "lod0": 14768,
+        "lod1": 14012,
+        "lod2": 4770,
+        "collision": 24
+      },
+      "sizeMb": {
+        "lod0": 0.1496,
+        "lod1": 0.1562,
+        "lod2": 0.1027
+      },
+      "specClass": "Historic"
+    },
+    {
+      "id": "subaru_impreza_wrc_2001",
+      "displayName": "Impreza WRC 2001",
+      "teamLabel": "Banbury Rally",
+      "number": "5",
+      "category": "rally",
+      "year": 2001,
+      "primaryColor": "#0a33b2",
+      "lod0": "/models/vehicles/rally/subaru_impreza_wrc_2001_lod0.glb",
+      "lod1": "/models/vehicles/rally/subaru_impreza_wrc_2001_lod1.glb",
+      "lod2": "/models/vehicles/rally/subaru_impreza_wrc_2001_lod2.glb",
+      "collision": "/models/vehicles/rally/subaru_impreza_wrc_2001_collision.glb",
+      "meta": "/models/vehicles/rally/subaru_impreza_wrc_2001_meta.json",
+      "validation": "/models/vehicles/rally/subaru_impreza_wrc_2001_validation.json",
+      "tris": {
+        "lod0": 14768,
+        "lod1": 14012,
+        "lod2": 4770,
+        "collision": 24
+      },
+      "sizeMb": {
+        "lod0": 0.1515,
+        "lod1": 0.1582,
+        "lod2": 0.1043
+      },
+      "specClass": "Historic"
+    },
+    {
+      "id": "toyota_celica_gt4",
+      "displayName": "Celica GT-Four",
+      "teamLabel": "Cologne Castrol",
+      "number": "3",
+      "category": "rally",
+      "year": 1995,
+      "primaryColor": "#f4f4f4",
+      "lod0": "/models/vehicles/rally/toyota_celica_gt4_lod0.glb",
+      "lod1": "/models/vehicles/rally/toyota_celica_gt4_lod1.glb",
+      "lod2": "/models/vehicles/rally/toyota_celica_gt4_lod2.glb",
+      "collision": "/models/vehicles/rally/toyota_celica_gt4_collision.glb",
+      "meta": "/models/vehicles/rally/toyota_celica_gt4_meta.json",
+      "validation": "/models/vehicles/rally/toyota_celica_gt4_validation.json",
+      "tris": {
+        "lod0": 14540,
+        "lod1": 13796,
+        "lod2": 4760,
+        "collision": 24
+      },
+      "sizeMb": {
+        "lod0": 0.1473,
+        "lod1": 0.1543,
+        "lod2": 0.1029
+      },
+      "specClass": "Historic"
+    },
+    {
+      "id": "toyota_gr_yaris_rally1",
+      "displayName": "GR Yaris Rally1",
+      "teamLabel": "Nagoya Gazoo Works",
+      "number": "33",
+      "category": "rally",
+      "year": 2025,
+      "primaryColor": "#0a0a0c",
+      "lod0": "/models/vehicles/rally/toyota_gr_yaris_rally1_lod0.glb",
+      "lod1": "/models/vehicles/rally/toyota_gr_yaris_rally1_lod1.glb",
+      "lod2": "/models/vehicles/rally/toyota_gr_yaris_rally1_lod2.glb",
+      "collision": "/models/vehicles/rally/toyota_gr_yaris_rally1_collision.glb",
+      "meta": "/models/vehicles/rally/toyota_gr_yaris_rally1_meta.json",
+      "validation": "/models/vehicles/rally/toyota_gr_yaris_rally1_validation.json",
+      "tris": {
+        "lod0": 14608,
+        "lod1": 13860,
+        "lod2": 4762,
+        "collision": 24
+      },
+      "sizeMb": {
+        "lod0": 0.2711,
+        "lod1": 0.2778,
+        "lod2": 0.2255
+      },
+      "specClass": "Rally1"
+    },
+    {
+      "id": "toyota_gr_yaris_rally2",
+      "displayName": "GR Yaris Rally2",
+      "teamLabel": "Aichi Customer",
+      "number": "25",
+      "category": "rally",
+      "year": 2025,
+      "primaryColor": "#f2f2f4",
+      "lod0": "/models/vehicles/rally/toyota_gr_yaris_rally2_lod0.glb",
+      "lod1": "/models/vehicles/rally/toyota_gr_yaris_rally2_lod1.glb",
+      "lod2": "/models/vehicles/rally/toyota_gr_yaris_rally2_lod2.glb",
+      "collision": "/models/vehicles/rally/toyota_gr_yaris_rally2_collision.glb",
+      "meta": "/models/vehicles/rally/toyota_gr_yaris_rally2_meta.json",
+      "validation": "/models/vehicles/rally/toyota_gr_yaris_rally2_validation.json",
+      "tris": {
+        "lod0": 14376,
+        "lod1": 14376,
+        "lod2": 4754,
+        "collision": 24
+      },
+      "sizeMb": {
+        "lod0": 0.3101,
+        "lod1": 0.312,
+        "lod2": 0.2664
+      },
+      "specClass": "Rally2"
+    },
+    {
+      "id": "vw_polo_gti_r5",
+      "displayName": "Polo GTI R5",
+      "teamLabel": "Hannover Rally",
+      "number": "29",
+      "category": "rally",
+      "year": 2022,
+      "primaryColor": "#f2f4f7",
+      "lod0": "/models/vehicles/rally/vw_polo_gti_r5_lod0.glb",
+      "lod1": "/models/vehicles/rally/vw_polo_gti_r5_lod1.glb",
+      "lod2": "/models/vehicles/rally/vw_polo_gti_r5_lod2.glb",
+      "collision": "/models/vehicles/rally/vw_polo_gti_r5_collision.glb",
+      "meta": "/models/vehicles/rally/vw_polo_gti_r5_meta.json",
+      "validation": "/models/vehicles/rally/vw_polo_gti_r5_validation.json",
+      "tris": {
+        "lod0": 14376,
+        "lod1": 14376,
+        "lod2": 4756,
+        "collision": 24
+      },
+      "sizeMb": {
+        "lod0": 0.1441,
+        "lod1": 0.146,
+        "lod2": 0.1005
+      },
+      "specClass": "Rally2"
     }
   ]
 }

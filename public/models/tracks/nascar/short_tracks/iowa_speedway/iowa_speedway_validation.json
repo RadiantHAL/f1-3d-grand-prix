@@ -1,0 +1,14 @@
+{
+  "id": "iowa_speedway",
+  "category": "short_tracks",
+  "status": "PASS",
+  "checks": {
+    "hasRoadMesh": true,
+    "lengthOk": true,
+    "lengthErrorPct": 0.0,
+    "visualGlbMb": 0.0801,
+    "collisionGlbMb": 0.1832,
+    "bankingMaxDeg": 14.0,
+    "pitLaneConnected": true
+  }
+}

@@ -1,0 +1,70 @@
+{
+  "id": "ford_fiesta_rally3",
+  "displayName": "Fiesta Rally3",
+  "teamLabel": "Krakow Junior",
+  "number": "31",
+  "category": "rally",
+  "year": 2025,
+  "coordinates": {
+    "forward": "+X",
+    "up": "+Y",
+    "left": "+Z",
+    "groundY": 0.0,
+    "units": "meters"
+  },
+  "dimensionsSpec": {
+    "length": 4.065,
+    "width": 1.78,
+    "height": 1.47,
+    "wheelbase": 2.493,
+    "frontTrack": 1.54,
+    "rearTrack": 1.54,
+    "wheelRadius": 0.315,
+    "frontTireWidth": 0.215,
+    "rearTireWidth": 0.215
+  },
+  "dimensionsMeasured": {
+    "length_m": 4.155,
+    "width_m": 1.82,
+    "height_m": 1.5545,
+    "ground_min_y_gltf": 0.0
+  },
+  "aeroConfig": {
+    "specClass": "Rally3",
+    "layout": "hatchback_modern",
+    "wingStyle": "rally2_arch",
+    "roofScoop": true,
+    "surfaceTire": "gravel"
+  },
+  "performance": {
+    "topSpeedKmh": 186,
+    "downforceRating": 4.4,
+    "massKg": 1210
+  },
+  "assets": {
+    "lod0": "/models/vehicles/rally/ford_fiesta_rally3_lod0.glb",
+    "lod1": "/models/vehicles/rally/ford_fiesta_rally3_lod1.glb",
+    "lod2": "/models/vehicles/rally/ford_fiesta_rally3_lod2.glb",
+    "collision": "/models/vehicles/rally/ford_fiesta_rally3_collision.glb",
+    "meta": "/models/vehicles/rally/ford_fiesta_rally3_meta.json",
+    "validation": "/models/vehicles/rally/ford_fiesta_rally3_validation.json"
+  },
+  "stats": {
+    "lod0": {
+      "tris": 14376,
+      "sizeMb": 0.1484
+    },
+    "lod1": {
+      "tris": 14376,
+      "sizeMb": 0.1503
+    },
+    "lod2": {
+      "tris": 4752,
+      "sizeMb": 0.1049
+    },
+    "collision": {
+      "tris": 24,
+      "sizeMb": 0.0014
+    }
+  }
+}

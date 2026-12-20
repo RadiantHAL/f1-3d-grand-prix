@@ -905,6 +905,14 @@ export class Car extends Entity3D {
     this.syncTransform();
   }
 
+  public hasErs(): boolean {
+    return this.vehicleClass === "f1";
+  }
+
+  public hasDrs(): boolean {
+    return this.vehicleClass === "f1";
+  }
+
   private evaluateErsLock(
     q: TrackQuery,
     track: Track,
@@ -912,6 +920,10 @@ export class Car extends Entity3D {
     safetyCarActive: boolean,
     redFlagActive: boolean
   ): string | null {
+    // GT and Rally cars do not have F1-style ERS deployment
+    if (!this.hasErs()) {
+      return "NO ERS";
+    }
     // Strictly block ERS in pit stops, garage, pit lane, pit entry & pit exit
     if (
       this.pitting ||
@@ -969,9 +981,10 @@ export class Car extends Entity3D {
         ? Math.sin(performance.now() * 0.065) * (this.surface === "Gravel" ? 0.045 : 0.022)
         : 0;
     this.root.position.y = this.trackY + this.pitLiftY + kerbVib + this.suspBounceY;
+    this.root.rotation.order = "YZX";
     this.root.rotation.x = this.bodyRoll;
     this.root.rotation.z = this.bodyPitch + Math3D.clamp(this.trackSlope, -0.22, 0.22);
-    const ersActive = this.boosting && !this.pitting && !this.finished;
+    const ersActive = this.hasErs() && this.boosting && !this.pitting && !this.finished;
     this.ersFxGroup.visible = ersActive;
     const flameOn =
       ersActive ||
@@ -1352,6 +1365,7 @@ export class Car extends Entity3D {
     const ersThresh =
       isHardPlus && isAggressive ? 12 : isHardPlus || isAggressive ? 20 : 45;
     const canBoost =
+      this.hasErs() &&
       !safetyCarActive &&
       !this.finished &&
       !this.pitRequested &&
@@ -1675,8 +1689,9 @@ export class Car extends Entity3D {
       }
     }
 
-    // Automatic DRS black-wing flap (blocked in pit lane / neutralized / EMP DRS)
+    // Automatic DRS black-wing flap (F1 only — GT and Rally cars do not have F1 DRS)
     this.drsActive =
+      this.hasDrs() &&
       this.mkEmpTimer <= 0 &&
       !q.inPitLane &&
       !this.inPitLane &&
@@ -1694,7 +1709,7 @@ export class Car extends Entity3D {
 
     const effectiveThrottle = controls.throttle && !controls.brake;
 
-    // ERS deployment legality check (blocks pit stop, pit lane, standstill, off-track, neutralized)
+    // ERS deployment legality check (disabled on GT & Rally cars; blocked in pits/off-track/neutralized on F1)
     const ersSpec = ERS_LEVELS[this.setup.ersLevel];
     this.ersLockReason = this.evaluateErsLock(
       q,
@@ -1704,10 +1719,12 @@ export class Car extends Entity3D {
       redFlagActive
     );
     const spaceBoost =
-      this.ersLockReason === null && controls.boost && effectiveThrottle;
+      this.hasErs() && this.ersLockReason === null && controls.boost && effectiveThrottle;
     this.boosting = spaceBoost;
 
-    if (spaceBoost) {
+    if (!this.hasErs()) {
+      this.ers = 0;
+    } else if (spaceBoost) {
       this.ers = Math.max(this.ers - ersSpec.drainRate * dt, 0);
     } else {
       let regen = 7.5; // Not using ERS -> steady auto-recharge

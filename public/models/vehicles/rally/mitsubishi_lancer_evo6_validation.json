@@ -1,0 +1,58 @@
+{
+  "id": "mitsubishi_lancer_evo6",
+  "status": "PASS",
+  "gates": {
+    "dimensions": {
+      "status": "PASS",
+      "measured": {
+        "length": 4.4,
+        "width": 1.8,
+        "height": 1.418
+      },
+      "spec": {
+        "length": 4.35,
+        "width": 1.77,
+        "height": 1.41
+      }
+    },
+    "groundContact": {
+      "status": "PASS",
+      "minY_gltf": 0.0,
+      "tolerance_m": 0.01
+    },
+    "rigging": {
+      "status": "PASS",
+      "missingLod0": [],
+      "missingLod1": [],
+      "missingLod2": []
+    },
+    "materials": {
+      "status": "PASS",
+      "count": 17,
+      "brokenImages": []
+    },
+    "performance": {
+      "status": "PASS",
+      "lod0": {
+        "tris": 14756,
+        "sizeMb": 0.1649
+      },
+      "lod1": {
+        "tris": 14000,
+        "sizeMb": 0.1715
+      },
+      "lod2": {
+        "tris": 4766,
+        "sizeMb": 0.118
+      },
+      "collision": {
+        "tris": 24
+      }
+    },
+    "threeJsCompatibility": {
+      "status": "PASS",
+      "negativeScales": [],
+      "metaExists": true
+    }
+  }
+}

@@ -1,0 +1,71 @@
+{
+  "id": "lancia_037_rally",
+  "displayName": "037 Rally Group B",
+  "teamLabel": "Turin RWD Legend",
+  "number": "1",
+  "category": "rally",
+  "specClass": "Historic",
+  "year": 1983,
+  "coordinates": {
+    "forward": "+X",
+    "up": "+Y",
+    "left": "+Z",
+    "groundY": 0.0,
+    "units": "meters"
+  },
+  "dimensionsSpec": {
+    "length": 3.915,
+    "width": 1.85,
+    "height": 1.24,
+    "wheelbase": 2.44,
+    "frontTrack": 1.54,
+    "rearTrack": 1.56,
+    "wheelRadius": 0.315,
+    "frontTireWidth": 0.225,
+    "rearTireWidth": 0.255
+  },
+  "dimensionsMeasured": {
+    "length_m": 3.965,
+    "width_m": 1.8475,
+    "height_m": 1.3245,
+    "ground_min_y_gltf": 0.0
+  },
+  "aeroConfig": {
+    "specClass": "Historic",
+    "layout": "wedge_classic",
+    "wingStyle": "wrc_box",
+    "roofScoop": true,
+    "surfaceTire": "tarmac"
+  },
+  "performance": {
+    "topSpeedKmh": 220,
+    "downforceRating": 4.9,
+    "massKg": 960
+  },
+  "assets": {
+    "lod0": "/models/vehicles/rally/lancia_037_rally_lod0.glb",
+    "lod1": "/models/vehicles/rally/lancia_037_rally_lod1.glb",
+    "lod2": "/models/vehicles/rally/lancia_037_rally_lod2.glb",
+    "collision": "/models/vehicles/rally/lancia_037_rally_collision.glb",
+    "meta": "/models/vehicles/rally/lancia_037_rally_meta.json",
+    "validation": "/models/vehicles/rally/lancia_037_rally_validation.json"
+  },
+  "stats": {
+    "lod0": {
+      "tris": 14608,
+      "sizeMb": 0.147
+    },
+    "lod1": {
+      "tris": 13860,
+      "sizeMb": 0.1537
+    },
+    "lod2": {
+      "tris": 4762,
+      "sizeMb": 0.1009
+    },
+    "collision": {
+      "tris": 24,
+      "sizeMb": 0.0014
+    }
+  }
+}

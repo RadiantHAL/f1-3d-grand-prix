@@ -1,0 +1,38 @@
+{
+  "id": "daytona_road_course",
+  "name": "Daytona Road Course",
+  "location": "Daytona Beach, FL",
+  "category": "road_courses",
+  "shape": "road",
+  "lengthMiles": 3.61,
+  "lengthMeters": 5809.7,
+  "measuredLengthMeters": 5809.7,
+  "lengthErrorPct": 0.0,
+  "turns": 14,
+  "widthMeters": 15.5,
+  "maxBankingDeg": 31.0,
+  "straightBankingDeg": 12.0,
+  "bankingLabel": "31\u00b0 outer oval / flat infield",
+  "surface": "asphalt",
+  "elevationDeltaM": 3.0,
+  "defaultLaps": 70,
+  "nightCapable": true,
+  "pitLane": {
+    "connected": true,
+    "entry": true,
+    "exit": true,
+    "boxes": 40
+  },
+  "assets": {
+    "visual": "/models/tracks/nascar/road_courses/daytona_road_course/daytona_road_course.glb",
+    "collision": "/models/tracks/nascar/road_courses/daytona_road_course/daytona_road_course_collision.glb",
+    "meta": "/models/tracks/nascar/road_courses/daytona_road_course/daytona_road_course_meta.json",
+    "instances": "/models/tracks/nascar/road_courses/daytona_road_course/daytona_road_course_instances.json",
+    "validation": "/models/tracks/nascar/road_courses/daytona_road_course/daytona_road_course_validation.json"
+  },
+  "startPos": [
+    0.0,
+    0.0,
+    -0.0
+  ]
+}

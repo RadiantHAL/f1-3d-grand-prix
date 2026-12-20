@@ -1,0 +1,58 @@
+{
+  "id": "citroen_c4_wrc",
+  "status": "PASS",
+  "gates": {
+    "dimensions": {
+      "status": "PASS",
+      "measured": {
+        "length": 4.364,
+        "width": 1.84,
+        "height": 1.534
+      },
+      "spec": {
+        "length": 4.274,
+        "width": 1.8,
+        "height": 1.45
+      }
+    },
+    "groundContact": {
+      "status": "PASS",
+      "minY_gltf": 0.0,
+      "tolerance_m": 0.01
+    },
+    "rigging": {
+      "status": "PASS",
+      "missingLod0": [],
+      "missingLod1": [],
+      "missingLod2": []
+    },
+    "materials": {
+      "status": "PASS",
+      "count": 17,
+      "brokenImages": []
+    },
+    "performance": {
+      "status": "PASS",
+      "lod0": {
+        "tris": 14592,
+        "sizeMb": 0.1476
+      },
+      "lod1": {
+        "tris": 13846,
+        "sizeMb": 0.1541
+      },
+      "lod2": {
+        "tris": 4751,
+        "sizeMb": 0.101
+      },
+      "collision": {
+        "tris": 24
+      }
+    },
+    "threeJsCompatibility": {
+      "status": "PASS",
+      "negativeScales": [],
+      "metaExists": true
+    }
+  }
+}

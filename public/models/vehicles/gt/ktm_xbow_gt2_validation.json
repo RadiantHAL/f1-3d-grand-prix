@@ -1,0 +1,58 @@
+{
+  "id": "ktm_xbow_gt2",
+  "status": "PASS",
+  "gates": {
+    "dimensions": {
+      "status": "PASS",
+      "measured": {
+        "length": 4.758,
+        "width": 2.048,
+        "height": 1.22
+      },
+      "spec": {
+        "length": 4.678,
+        "width": 2.04,
+        "height": 1.14
+      }
+    },
+    "groundContact": {
+      "status": "PASS",
+      "minY_gltf": 0.0,
+      "tolerance_m": 0.01
+    },
+    "rigging": {
+      "status": "PASS",
+      "missingLod0": [],
+      "missingLod1": [],
+      "missingLod2": []
+    },
+    "materials": {
+      "status": "PASS",
+      "count": 15,
+      "brokenImages": []
+    },
+    "performance": {
+      "status": "PASS",
+      "lod0": {
+        "tris": 15348,
+        "sizeMb": 0.3572
+      },
+      "lod1": {
+        "tris": 14476,
+        "sizeMb": 0.3638
+      },
+      "lod2": {
+        "tris": 4734,
+        "sizeMb": 0.3071
+      },
+      "collision": {
+        "tris": 24
+      }
+    },
+    "threeJsCompatibility": {
+      "status": "PASS",
+      "negativeScales": [],
+      "metaExists": true
+    }
+  }
+}

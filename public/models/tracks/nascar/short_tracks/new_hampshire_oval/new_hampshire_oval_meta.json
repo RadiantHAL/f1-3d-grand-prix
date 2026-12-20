@@ -1,0 +1,38 @@
+{
+  "id": "new_hampshire_oval",
+  "name": "New Hampshire Motor Speedway",
+  "location": "Loudon, NH",
+  "category": "short_tracks",
+  "shape": "flat_mile",
+  "lengthMiles": 1.058,
+  "lengthMeters": 1702.7,
+  "measuredLengthMeters": 1702.7,
+  "lengthErrorPct": 0.0,
+  "turns": 4,
+  "widthMeters": 16.5,
+  "maxBankingDeg": 7.0,
+  "straightBankingDeg": 1.0,
+  "bankingLabel": "2\u20137\u00b0 flat turns",
+  "surface": "asphalt",
+  "elevationDeltaM": 1.5,
+  "defaultLaps": 301,
+  "nightCapable": false,
+  "pitLane": {
+    "connected": true,
+    "entry": true,
+    "exit": true,
+    "boxes": 40
+  },
+  "assets": {
+    "visual": "/models/tracks/nascar/short_tracks/new_hampshire_oval/new_hampshire_oval.glb",
+    "collision": "/models/tracks/nascar/short_tracks/new_hampshire_oval/new_hampshire_oval_collision.glb",
+    "meta": "/models/tracks/nascar/short_tracks/new_hampshire_oval/new_hampshire_oval_meta.json",
+    "instances": "/models/tracks/nascar/short_tracks/new_hampshire_oval/new_hampshire_oval_instances.json",
+    "validation": "/models/tracks/nascar/short_tracks/new_hampshire_oval/new_hampshire_oval_validation.json"
+  },
+  "startPos": [
+    0.0,
+    0.0,
+    -0.0
+  ]
+}
