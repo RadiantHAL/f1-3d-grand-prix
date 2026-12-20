@@ -1,0 +1,8 @@
+=== VALIDATION: spa_francorchamps ===
+[PASS] length_accuracy: 6954.7m vs 7004.0m (0.70% err)
+[PASS] surface_continuity: max sample dZ=1.179m, max grade=17.5%
+[PASS] elevation_sanity: delta=98.7m, source=gis_dem
+[PASS] pit_and_grid: grid=22, pitBoxes=22
+[PASS] perf_budget: visual=0.24MB, collision=0.68MB, inst=475
+[PASS] meta_schema: all required keys present
+RESULT: PASS (ALL 6 QA GATES)

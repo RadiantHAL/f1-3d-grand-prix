@@ -1,0 +1,58 @@
+{
+  "id": "ferrari_sf25",
+  "status": "PASS",
+  "gates": {
+    "dimensions": {
+      "status": "PASS",
+      "measured": {
+        "length": 5.632,
+        "width": 1.984,
+        "height": 1.053
+      },
+      "spec": {
+        "length": 5.64,
+        "width": 2.0,
+        "height": 0.96
+      }
+    },
+    "groundContact": {
+      "status": "PASS",
+      "minY_gltf": 0.0,
+      "tolerance_m": 0.01
+    },
+    "rigging": {
+      "status": "PASS",
+      "missingLod0": [],
+      "missingLod1": [],
+      "missingLod2": []
+    },
+    "materials": {
+      "status": "PASS",
+      "count": 22,
+      "brokenImages": []
+    },
+    "performance": {
+      "status": "PASS",
+      "lod0": {
+        "tris": 30212,
+        "sizeMb": 0.3007
+      },
+      "lod1": {
+        "tris": 14533,
+        "sizeMb": 0.2629
+      },
+      "lod2": {
+        "tris": 4778,
+        "sizeMb": 0.2034
+      },
+      "collision": {
+        "tris": 84
+      }
+    },
+    "threeJsCompatibility": {
+      "status": "PASS",
+      "negativeScales": [],
+      "metaExists": true
+    }
+  }
+}

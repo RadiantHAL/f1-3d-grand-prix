@@ -1,0 +1,20 @@
+{
+  "trackId": "monza",
+  "status": "PASS",
+  "geometry": "PASS",
+  "elevation": "PASS",
+  "pitLane": "PASS",
+  "materials": "PASS",
+  "performance": "PASS",
+  "threeJsCompatibility": "PASS",
+  "metrics": {
+    "lengthM": 5741.4,
+    "lengthErrorPct": 0.89,
+    "elevationDeltaM": 20.4,
+    "maxGradePct": 17.5,
+    "dataSource": "gis_dem",
+    "instanceCount": 270
+  },
+  "warnings": [],
+  "errors": []
+}

@@ -1,0 +1,58 @@
+{
+  "id": "mercedes_w16",
+  "status": "PASS",
+  "gates": {
+    "dimensions": {
+      "status": "PASS",
+      "measured": {
+        "length": 5.632,
+        "width": 1.984,
+        "height": 1.051
+      },
+      "spec": {
+        "length": 5.65,
+        "width": 2.0,
+        "height": 0.958
+      }
+    },
+    "groundContact": {
+      "status": "PASS",
+      "minY_gltf": 0.0,
+      "tolerance_m": 0.01
+    },
+    "rigging": {
+      "status": "PASS",
+      "missingLod0": [],
+      "missingLod1": [],
+      "missingLod2": []
+    },
+    "materials": {
+      "status": "PASS",
+      "count": 22,
+      "brokenImages": []
+    },
+    "performance": {
+      "status": "PASS",
+      "lod0": {
+        "tris": 30536,
+        "sizeMb": 0.3456
+      },
+      "lod1": {
+        "tris": 14537,
+        "sizeMb": 0.3054
+      },
+      "lod2": {
+        "tris": 4751,
+        "sizeMb": 0.2445
+      },
+      "collision": {
+        "tris": 84
+      }
+    },
+    "threeJsCompatibility": {
+      "status": "PASS",
+      "negativeScales": [],
+      "metaExists": true
+    }
+  }
+}

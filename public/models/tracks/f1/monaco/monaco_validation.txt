@@ -1,0 +1,8 @@
+=== VALIDATION: monaco ===
+[PASS] length_accuracy: 3332.0m vs 3337.0m (0.15% err)
+[PASS] surface_continuity: max sample dZ=1.161m, max grade=19.4%
+[PASS] elevation_sanity: delta=53.8m, source=gis_dem
+[PASS] pit_and_grid: grid=22, pitBoxes=22
+[PASS] perf_budget: visual=0.17MB, collision=0.44MB, inst=119
+[PASS] meta_schema: all required keys present
+RESULT: PASS (ALL 6 QA GATES)

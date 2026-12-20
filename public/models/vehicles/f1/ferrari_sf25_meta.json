@@ -1,0 +1,75 @@
+{
+  "id": "ferrari_sf25",
+  "displayName": "SF-25",
+  "teamLabel": "Scuderia Modena",
+  "number": "16",
+  "category": "f1",
+  "year": 2025,
+  "coordinates": {
+    "forward": "+X",
+    "up": "+Y",
+    "left": "+Z",
+    "groundY": 0.0,
+    "units": "meters"
+  },
+  "dimensionsSpec": {
+    "length": 5.64,
+    "width": 2.0,
+    "height": 0.96,
+    "wheelbase": 3.6,
+    "frontTrack": 1.618,
+    "rearTrack": 1.558,
+    "wheelRadius": 0.36,
+    "frontTireWidth": 0.305,
+    "rearTireWidth": 0.405
+  },
+  "dimensionsMeasured": {
+    "length_m": 5.632,
+    "width_m": 1.984,
+    "height_m": 1.053,
+    "ground_min_y_gltf": 0.0
+  },
+  "aeroConfig": {
+    "noseStyle": "sleek_narrow",
+    "sidepodStyle": "waterside",
+    "sidepodInletStyle": "overbite",
+    "engineCoverStyle": "tapered_gull",
+    "airboxShape": "triangular",
+    "frontSuspension": "pullrod",
+    "rearSuspension": "pullrod",
+    "rearWingStyle": "swan_single",
+    "frontWingElements": 4,
+    "coolingGills": 9
+  },
+  "performance": {
+    "topSpeedKmh": 345.0,
+    "downforceRating": 9.4,
+    "massKg": 800.0
+  },
+  "assets": {
+    "lod0": "/models/vehicles/f1/ferrari_sf25_lod0.glb",
+    "lod1": "/models/vehicles/f1/ferrari_sf25_lod1.glb",
+    "lod2": "/models/vehicles/f1/ferrari_sf25_lod2.glb",
+    "collision": "/models/vehicles/f1/ferrari_sf25_collision.glb",
+    "meta": "/models/vehicles/f1/ferrari_sf25_meta.json",
+    "validation": "/models/vehicles/f1/ferrari_sf25_validation.json"
+  },
+  "stats": {
+    "lod0": {
+      "tris": 30212,
+      "sizeMb": 0.3007
+    },
+    "lod1": {
+      "tris": 14536,
+      "sizeMb": 0.2629
+    },
+    "lod2": {
+      "tris": 4844,
+      "sizeMb": 0.2034
+    },
+    "collision": {
+      "tris": 84,
+      "sizeMb": 0.0019
+    }
+  }
+}

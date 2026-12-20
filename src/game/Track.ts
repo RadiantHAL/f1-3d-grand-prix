@@ -669,10 +669,42 @@ export class Track {
       }
     }
 
-    group.add(MeshBuilder.createRibbonMesh(gravelQuads, 0.96));
-    group.add(MeshBuilder.createRibbonMesh(roadQuads, 0.85));
-    group.add(MeshBuilder.createRibbonMesh(kerbQuads, 0.75));
-    group.add(MeshBuilder.createRibbonMesh(wallQuads, 0.6));
+    group.add(MeshBuilder.createRibbonMesh(gravelQuads, 0.96, 0.14));
+    const roadMesh = MeshBuilder.createRibbonMesh(roadQuads, 0.84, 0.12);
+    if (roadMesh.material instanceof THREE.MeshStandardMaterial && typeof document !== "undefined") {
+      const c = document.createElement("canvas");
+      c.width = 256;
+      c.height = 256;
+      const ctx = c.getContext("2d");
+      if (ctx) {
+        ctx.fillStyle = "#c8ccd2";
+        ctx.fillRect(0, 0, 256, 256);
+        let seed = 42;
+        const rand = () => {
+          seed = (seed * 1664525 + 1013904223) >>> 0;
+          return seed / 4294967296;
+        };
+        for (let i = 0; i < 4200; i++) {
+          const v = 148 + Math.floor(rand() * 78);
+          ctx.fillStyle = `rgb(${v},${v},${v})`;
+          const sz = rand() > 0.72 ? 2 : 1;
+          ctx.fillRect(Math.floor(rand() * 256), Math.floor(rand() * 256), sz, sz);
+        }
+        const tex = new THREE.CanvasTexture(c);
+        tex.wrapS = THREE.RepeatWrapping;
+        tex.wrapT = THREE.RepeatWrapping;
+        tex.colorSpace = THREE.SRGBColorSpace;
+        tex.anisotropy = 4;
+        roadMesh.material.map = tex;
+        roadMesh.material.bumpMap = tex;
+        roadMesh.material.bumpScale = 0.045;
+        roadMesh.material.roughness = 0.86;
+        roadMesh.material.metalness = 0.04;
+      }
+    }
+    group.add(roadMesh);
+    group.add(MeshBuilder.createRibbonMesh(kerbQuads, 0.72, 0.18));
+    group.add(MeshBuilder.createRibbonMesh(wallQuads, 0.62, 0.15));
 
     // Pit entry road, pit lane, pit wall, exit road, markings and signage
     group.add(this.pit.build(mats));
@@ -756,13 +788,19 @@ export class Track {
       }
     }
 
+    const grandstandPositions: Array<{ x: number; z: number }> = [];
+    const brakingBoardPositions: Array<{ x: number; z: number }> = [];
+
     for (const gsProg of [0.02, 0.19, 0.34, 0.52, 0.68, 0.84]) {
       const gsGlb = cloneBlenderAsset("grandstand", this.spec.kerbColorA);
       if (gsGlb) {
         const gpt = this.pointAtProgress(gsProg);
         const offset = this.barrierDist + 14.5;
-        gsGlb.position.set(gpt.x + gpt.nx * offset, gpt.y, gpt.z + gpt.nz * offset);
+        const gx = gpt.x + gpt.nx * offset;
+        const gz = gpt.z + gpt.nz * offset;
+        gsGlb.position.set(gx, gpt.y, gz);
         gsGlb.rotation.y = Math.atan2(-gpt.tz, gpt.tx) + Math.PI;
+        grandstandPositions.push({ x: gx, z: gz });
         group.add(gsGlb);
       }
     }
@@ -824,16 +862,28 @@ export class Track {
           lastGlbBoard = pt.arcLen;
           const bpt = this.points[Math.max(0, i - 6)];
           const side = pt.curvature > 0 ? -1 : 1;
-          bb.position.set(
-            bpt.x + bpt.nx * (this.halfWidth + 4.8) * side,
-            bpt.y,
-            bpt.z + bpt.nz * (this.halfWidth + 4.8) * side
-          );
+          const bx = bpt.x + bpt.nx * (this.halfWidth + 4.8) * side;
+          const bz = bpt.z + bpt.nz * (this.halfWidth + 4.8) * side;
+          bb.position.set(bx, bpt.y, bz);
           bb.rotation.y = Math.atan2(-bpt.tx, -bpt.tz);
+          brakingBoardPositions.push({ x: bx, z: bz });
           group.add(bb);
         }
       }
     }
+
+    const nearStructure = (x: number, z: number): boolean => {
+      for (const gs of grandstandPositions) {
+        if (Math.hypot(x - gs.x, z - gs.z) < 28) return true;
+      }
+      for (const bb of brakingBoardPositions) {
+        if (Math.hypot(x - bb.x, z - bb.z) < 10) return true;
+      }
+      return false;
+    };
+
+    // Store for biome scenery builders so no procedural tree clips through grandstands
+    group.userData.nearStructure = nearStructure;
 
     // Dense forested trackside trees framing the entire circuit on the sculpted terrain
     for (let tp = 0.075; tp < 0.93; tp += 0.022) {
@@ -844,6 +894,7 @@ export class Track {
         const off = this.barrierDist + 20 + (Math.round(tp * 1000) % 26);
         const tx = tpt.x + tpt.nx * off * side;
         const tz = tpt.z + tpt.nz * off * side;
+        if (nearStructure(tx, tz)) continue;
         const ty = this.terrainHeightAt(tx, tz).y;
         tr.position.set(tx, ty, tz);
         tr.rotation.y = tp * Math.PI * 6;
@@ -1280,24 +1331,48 @@ export class Track {
   }
 
   private buildSakuraHighlandsScenery(group: THREE.Group, mats: MaterialLibrary): void {
-    const trunkMat = mats.standard(0x4a3525, 0.9, 0.0);
-    const sakuraMat = mats.standard(0xf9a8d4, 0.85, 0.0);
-    const pineMat = mats.standard(0x14532d, 0.9, 0.0);
+    const trunkMat = mats.standard(0x4a3525, 0.92, 0.0);
+    const sakuraMat = mats.standard(0xefb4cb, 0.88, 0.0);
+    const sakuraDeepMat = mats.standard(0xd992af, 0.9, 0.0);
+    const pineMat = mats.standard(0x1b4d32, 0.92, 0.0);
+    const pineLightMat = mats.standard(0x286342, 0.9, 0.0);
+    const nearStructure = group.userData.nearStructure as
+      | ((x: number, z: number) => boolean)
+      | undefined;
 
     for (let i = 0; i < this.points.length; i += 14) {
       const pt = this.points[i];
       for (const side of [-1, 1]) {
-        const dist = this.barrierDist + 10 + ((i * 5) % 15);
+        const dist = this.barrierDist + 13 + ((i * 5) % 16);
         const tx = pt.x + pt.nx * dist * side;
         const tz = pt.z + pt.nz * dist * side;
-        if (this.query(tx, tz).dist > this.barrierDist + 6) {
+        if (nearStructure && nearStructure(tx, tz)) continue;
+        if (this.query(tx, tz).dist > this.barrierDist + 8) {
           const isSakura = (i / 14 + (side > 0 ? 1 : 0)) % 2 === 0;
-          group.add(
-            MeshBuilder.createCylinder(0.35, 0.55, 2.5, 6, trunkMat, [tx, 1.25, tz]),
-            isSakura
-              ? MeshBuilder.createSphere(2.4, sakuraMat, [tx, 3.8, tz])
-              : MeshBuilder.createCone(2.4, 6.4, 7, pineMat, [tx, 5.0, tz])
-          );
+          const glbTree = cloneBlenderAsset("track_trees");
+          if (glbTree && !isSakura) {
+            glbTree.position.set(tx, pt.y, tz);
+            glbTree.rotation.y = i * 0.7;
+            glbTree.scale.setScalar(0.95 + ((i * 13) % 5) * 0.09);
+            group.add(glbTree);
+          } else if (isSakura) {
+            // Multi-lobe realistic sakura blossom crown
+            group.add(
+              MeshBuilder.createCylinder(0.28, 0.46, 2.7, 7, trunkMat, [tx, pt.y + 1.35, tz]),
+              MeshBuilder.createSphere(1.55, sakuraDeepMat, [tx, pt.y + 3.4, tz]),
+              MeshBuilder.createSphere(1.25, sakuraMat, [tx + 0.95, pt.y + 3.1, tz + 0.5]),
+              MeshBuilder.createSphere(1.2, sakuraMat, [tx - 0.85, pt.y + 3.25, tz - 0.55]),
+              MeshBuilder.createSphere(1.05, sakuraMat, [tx + 0.25, pt.y + 4.15, tz - 0.35])
+            );
+          } else {
+            // Multi-tiered evergreen conifer silhouette
+            group.add(
+              MeshBuilder.createCylinder(0.24, 0.42, 2.4, 7, trunkMat, [tx, pt.y + 1.2, tz]),
+              MeshBuilder.createCone(2.15, 2.8, 8, pineMat, [tx, pt.y + 3.1, tz]),
+              MeshBuilder.createCone(1.65, 2.5, 8, pineLightMat, [tx, pt.y + 4.55, tz]),
+              MeshBuilder.createCone(1.05, 2.1, 8, pineMat, [tx, pt.y + 5.85, tz])
+            );
+          }
         }
       }
     }

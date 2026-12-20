@@ -1,0 +1,4113 @@
+{
+  "id": "ouninpohja",
+  "name": "Ouninpohja \u2014 Rally Finland",
+  "categories": [
+    "RALLY"
+  ],
+  "country": "Finland",
+  "lengthMeters": 6000,
+  "rawOsmLengthMeters": 6757.1,
+  "scaleFactor": 0.888,
+  "direction": "point_to_point",
+  "closed": false,
+  "surface": "gravel",
+  "biome": "finnish_forest",
+  "nightCapable": false,
+  "dataSource": "gis_dem",
+  "elevationMinM": 95.0,
+  "elevationMaxM": 178.0,
+  "elevationDeltaM": 63.8,
+  "pitLane": null,
+  "drsZones": [],
+  "sectors": [
+    0.333,
+    0.666,
+    1.0
+  ],
+  "corners": [
+    {
+      "number": 1,
+      "name": "Yellow House Jump",
+      "progress": 0.18
+    },
+    {
+      "number": 2,
+      "name": "Kakaristo Junction",
+      "progress": 0.56
+    },
+    {
+      "number": 3,
+      "name": "Hassi Crest",
+      "progress": 0.84
+    }
+  ],
+  "startGrid": [
+    {
+      "slot": 1,
+      "pos": [
+        1.354,
+        0.0,
+        1.734
+      ],
+      "forward": [
+        0.788,
+        0.0,
+        -0.615
+      ]
+    },
+    {
+      "slot": 2,
+      "pos": [
+        -1.354,
+        0.0,
+        -1.734
+      ],
+      "forward": [
+        0.788,
+        0.0,
+        -0.615
+      ]
+    },
+    {
+      "slot": 3,
+      "pos": [
+        9.25,
+        -0.07,
+        -4.429
+      ],
+      "forward": [
+        0.788,
+        0.0,
+        -0.615
+      ]
+    },
+    {
+      "slot": 4,
+      "pos": [
+        6.542,
+        -0.07,
+        -7.897
+      ],
+      "forward": [
+        0.788,
+        0.0,
+        -0.615
+      ]
+    },
+    {
+      "slot": 5,
+      "pos": [
+        17.146,
+        -0.157,
+        -10.592
+      ],
+      "forward": [
+        0.788,
+        0.0,
+        -0.615
+      ]
+    },
+    {
+      "slot": 6,
+      "pos": [
+        14.438,
+        -0.157,
+        -14.06
+      ],
+      "forward": [
+        0.788,
+        0.0,
+        -0.615
+      ]
+    },
+    {
+      "slot": 7,
+      "pos": [
+        25.043,
+        -0.255,
+        -16.755
+      ],
+      "forward": [
+        0.788,
+        0.0,
+        -0.615
+      ]
+    },
+    {
+      "slot": 8,
+      "pos": [
+        22.335,
+        -0.255,
+        -20.223
+      ],
+      "forward": [
+        0.788,
+        0.0,
+        -0.615
+      ]
+    },
+    {
+      "slot": 9,
+      "pos": [
+        32.939,
+        -0.362,
+        -22.918
+      ],
+      "forward": [
+        0.788,
+        0.0,
+        -0.615
+      ]
+    },
+    {
+      "slot": 10,
+      "pos": [
+        30.231,
+        -0.362,
+        -26.386
+      ],
+      "forward": [
+        0.788,
+        0.0,
+        -0.615
+      ]
+    },
+    {
+      "slot": 11,
+      "pos": [
+        40.835,
+        -0.475,
+        -29.081
+      ],
+      "forward": [
+        0.788,
+        0.0,
+        -0.615
+      ]
+    },
+    {
+      "slot": 12,
+      "pos": [
+        38.127,
+        -0.475,
+        -32.549
+      ],
+      "forward": [
+        0.788,
+        0.0,
+        -0.615
+      ]
+    },
+    {
+      "slot": 13,
+      "pos": [
+        48.731,
+        -0.677,
+        -35.244
+      ],
+      "forward": [
+        0.788,
+        0.0,
+        -0.615
+      ]
+    },
+    {
+      "slot": 14,
+      "pos": [
+        46.023,
+        -0.677,
+        -38.712
+      ],
+      "forward": [
+        0.788,
+        0.0,
+        -0.615
+      ]
+    },
+    {
+      "slot": 15,
+      "pos": [
+        56.628,
+        -0.893,
+        -41.407
+      ],
+      "forward": [
+        0.788,
+        0.0,
+        -0.615
+      ]
+    },
+    {
+      "slot": 16,
+      "pos": [
+        53.92,
+        -0.893,
+        -44.875
+      ],
+      "forward": [
+        0.788,
+        0.0,
+        -0.615
+      ]
+    },
+    {
+      "slot": 17,
+      "pos": [
+        64.524,
+        -1.121,
+        -47.571
+      ],
+      "forward": [
+        0.788,
+        0.0,
+        -0.615
+      ]
+    },
+    {
+      "slot": 18,
+      "pos": [
+        61.816,
+        -1.121,
+        -51.039
+      ],
+      "forward": [
+        0.788,
+        0.0,
+        -0.615
+      ]
+    },
+    {
+      "slot": 19,
+      "pos": [
+        72.42,
+        -1.361,
+        -53.734
+      ],
+      "forward": [
+        0.788,
+        0.0,
+        -0.615
+      ]
+    },
+    {
+      "slot": 20,
+      "pos": [
+        69.712,
+        -1.361,
+        -57.202
+      ],
+      "forward": [
+        0.788,
+        0.0,
+        -0.615
+      ]
+    },
+    {
+      "slot": 21,
+      "pos": [
+        80.316,
+        -1.615,
+        -59.897
+      ],
+      "forward": [
+        0.788,
+        0.0,
+        -0.615
+      ]
+    },
+    {
+      "slot": 22,
+      "pos": [
+        77.608,
+        -1.615,
+        -63.365
+      ],
+      "forward": [
+        0.788,
+        0.0,
+        -0.615
+      ]
+    }
+  ],
+  "racingLine": [
+    {
+      "p": 0.0,
+      "pos": [
+        0.0,
+        0.0,
+        -0.0
+      ],
+      "tangent": [
+        0.788,
+        0.0,
+        -0.615
+      ],
+      "curvature": 0.0,
+      "recommendedSpeedKmh": 175.0,
+      "brakingRef": false,
+      "accelRef": true,
+      "sectorId": 1
+    },
+    {
+      "p": 0.005,
+      "pos": [
+        23.689,
+        -0.255,
+        -18.489
+      ],
+      "tangent": [
+        0.788,
+        0.0,
+        -0.615
+      ],
+      "curvature": 1e-05,
+      "recommendedSpeedKmh": 175.0,
+      "brakingRef": false,
+      "accelRef": true,
+      "sectorId": 1
+    },
+    {
+      "p": 0.01,
+      "pos": [
+        47.377,
+        -0.677,
+        -36.978
+      ],
+      "tangent": [
+        0.788,
+        0.0,
+        -0.615
+      ],
+      "curvature": -1e-05,
+      "recommendedSpeedKmh": 175.0,
+      "brakingRef": false,
+      "accelRef": true,
+      "sectorId": 1
+    },
+    {
+      "p": 0.015,
+      "pos": [
+        71.066,
+        -1.361,
+        -55.468
+      ],
+      "tangent": [
+        0.788,
+        0.0,
+        -0.615
+      ],
+      "curvature": -0.0,
+      "recommendedSpeedKmh": 175.0,
+      "brakingRef": false,
+      "accelRef": true,
+      "sectorId": 1
+    },
+    {
+      "p": 0.02,
+      "pos": [
+        94.755,
+        -2.16,
+        -73.957
+      ],
+      "tangent": [
+        0.788,
+        0.0,
+        -0.615
+      ],
+      "curvature": 0.0,
+      "recommendedSpeedKmh": 175.0,
+      "brakingRef": false,
+      "accelRef": true,
+      "sectorId": 1
+    },
+    {
+      "p": 0.025,
+      "pos": [
+        118.444,
+        -2.999,
+        -92.446
+      ],
+      "tangent": [
+        0.788,
+        0.0,
+        -0.615
+      ],
+      "curvature": 1e-05,
+      "recommendedSpeedKmh": 175.0,
+      "brakingRef": false,
+      "accelRef": true,
+      "sectorId": 1
+    },
+    {
+      "p": 0.0301,
+      "pos": [
+        142.132,
+        -3.844,
+        -110.935
+      ],
+      "tangent": [
+        0.788,
+        0.0,
+        -0.615
+      ],
+      "curvature": -1e-05,
+      "recommendedSpeedKmh": 175.0,
+      "brakingRef": false,
+      "accelRef": true,
+      "sectorId": 1
+    },
+    {
+      "p": 0.0351,
+      "pos": [
+        165.821,
+        -4.696,
+        -129.424
+      ],
+      "tangent": [
+        0.788,
+        0.0,
+        -0.615
+      ],
+      "curvature": -0.0,
+      "recommendedSpeedKmh": 175.0,
+      "brakingRef": false,
+      "accelRef": true,
+      "sectorId": 1
+    },
+    {
+      "p": 0.0401,
+      "pos": [
+        189.51,
+        -5.558,
+        -147.914
+      ],
+      "tangent": [
+        0.788,
+        0.0,
+        -0.615
+      ],
+      "curvature": 0.0,
+      "recommendedSpeedKmh": 175.0,
+      "brakingRef": false,
+      "accelRef": true,
+      "sectorId": 1
+    },
+    {
+      "p": 0.0451,
+      "pos": [
+        213.199,
+        -6.433,
+        -166.403
+      ],
+      "tangent": [
+        0.788,
+        0.0,
+        -0.615
+      ],
+      "curvature": 1e-05,
+      "recommendedSpeedKmh": 175.0,
+      "brakingRef": false,
+      "accelRef": true,
+      "sectorId": 1
+    },
+    {
+      "p": 0.0501,
+      "pos": [
+        236.887,
+        -7.322,
+        -184.892
+      ],
+      "tangent": [
+        0.788,
+        0.0,
+        -0.615
+      ],
+      "curvature": -1e-05,
+      "recommendedSpeedKmh": 175.0,
+      "brakingRef": false,
+      "accelRef": true,
+      "sectorId": 1
+    },
+    {
+      "p": 0.0551,
+      "pos": [
+        260.576,
+        -8.229,
+        -203.381
+      ],
+      "tangent": [
+        0.788,
+        0.0,
+        -0.615
+      ],
+      "curvature": 0.0,
+      "recommendedSpeedKmh": 175.0,
+      "brakingRef": false,
+      "accelRef": true,
+      "sectorId": 1
+    },
+    {
+      "p": 0.0601,
+      "pos": [
+        284.265,
+        -9.159,
+        -221.87
+      ],
+      "tangent": [
+        0.788,
+        0.0,
+        -0.615
+      ],
+      "curvature": 1e-05,
+      "recommendedSpeedKmh": 175.0,
+      "brakingRef": false,
+      "accelRef": true,
+      "sectorId": 1
+    },
+    {
+      "p": 0.0651,
+      "pos": [
+        307.954,
+        -10.119,
+        -240.36
+      ],
+      "tangent": [
+        0.788,
+        0.0,
+        -0.615
+      ],
+      "curvature": 1e-05,
+      "recommendedSpeedKmh": 175.0,
+      "brakingRef": false,
+      "accelRef": true,
+      "sectorId": 1
+    },
+    {
+      "p": 0.0701,
+      "pos": [
+        331.642,
+        -11.116,
+        -258.849
+      ],
+      "tangent": [
+        0.788,
+        0.0,
+        -0.615
+      ],
+      "curvature": -1e-05,
+      "recommendedSpeedKmh": 175.0,
+      "brakingRef": false,
+      "accelRef": true,
+      "sectorId": 1
+    },
+    {
+      "p": 0.0751,
+      "pos": [
+        355.294,
+        -12.158,
+        -277.386
+      ],
+      "tangent": [
+        0.786,
+        0.0,
+        -0.618
+      ],
+      "curvature": 1e-05,
+      "recommendedSpeedKmh": 175.0,
+      "brakingRef": false,
+      "accelRef": true,
+      "sectorId": 1
+    },
+    {
+      "p": 0.0801,
+      "pos": [
+        378.877,
+        -13.251,
+        -296.01
+      ],
+      "tangent": [
+        0.783,
+        0.0,
+        -0.623
+      ],
+      "curvature": 0.0,
+      "recommendedSpeedKmh": 175.0,
+      "brakingRef": false,
+      "accelRef": true,
+      "sectorId": 1
+    },
+    {
+      "p": 0.0851,
+      "pos": [
+        402.38,
+        -14.394,
+        -314.735
+      ],
+      "tangent": [
+        0.781,
+        0.0,
+        -0.625
+      ],
+      "curvature": 0.00016,
+      "recommendedSpeedKmh": 175.0,
+      "brakingRef": false,
+      "accelRef": true,
+      "sectorId": 1
+    },
+    {
+      "p": 0.0902,
+      "pos": [
+        425.824,
+        -15.58,
+        -333.533
+      ],
+      "tangent": [
+        0.78,
+        0.0,
+        -0.626
+      ],
+      "curvature": 0.0002,
+      "recommendedSpeedKmh": 175.0,
+      "brakingRef": false,
+      "accelRef": true,
+      "sectorId": 1
+    },
+    {
+      "p": 0.0952,
+      "pos": [
+        449.232,
+        -16.802,
+        -352.377
+      ],
+      "tangent": [
+        0.779,
+        0.0,
+        -0.627
+      ],
+      "curvature": -0.0,
+      "recommendedSpeedKmh": 175.0,
+      "brakingRef": false,
+      "accelRef": true,
+      "sectorId": 1
+    },
+    {
+      "p": 0.1002,
+      "pos": [
+        472.639,
+        -18.045,
+        -371.22
+      ],
+      "tangent": [
+        0.779,
+        0.0,
+        -0.627
+      ],
+      "curvature": -1e-05,
+      "recommendedSpeedKmh": 175.0,
+      "brakingRef": false,
+      "accelRef": true,
+      "sectorId": 1
+    },
+    {
+      "p": 0.1052,
+      "pos": [
+        496.07,
+        -19.297,
+        -390.035
+      ],
+      "tangent": [
+        0.78,
+        0.0,
+        -0.626
+      ],
+      "curvature": -0.0,
+      "recommendedSpeedKmh": 175.0,
+      "brakingRef": false,
+      "accelRef": true,
+      "sectorId": 1
+    },
+    {
+      "p": 0.1102,
+      "pos": [
+        519.547,
+        -20.545,
+        -408.793
+      ],
+      "tangent": [
+        0.783,
+        0.0,
+        -0.623
+      ],
+      "curvature": 0.0,
+      "recommendedSpeedKmh": 175.0,
+      "brakingRef": false,
+      "accelRef": true,
+      "sectorId": 1
+    },
+    {
+      "p": 0.1152,
+      "pos": [
+        543.09,
+        -21.776,
+        -427.466
+      ],
+      "tangent": [
+        0.786,
+        0.0,
+        -0.619
+      ],
+      "curvature": -0.00014,
+      "recommendedSpeedKmh": 175.0,
+      "brakingRef": false,
+      "accelRef": true,
+      "sectorId": 1
+    },
+    {
+      "p": 0.1202,
+      "pos": [
+        566.722,
+        -22.977,
+        -446.028
+      ],
+      "tangent": [
+        0.789,
+        0.0,
+        -0.615
+      ],
+      "curvature": -0.00064,
+      "recommendedSpeedKmh": 175.0,
+      "brakingRef": false,
+      "accelRef": true,
+      "sectorId": 1
+    },
+    {
+      "p": 0.1252,
+      "pos": [
+        590.486,
+        -24.136,
+        -464.42
+      ],
+      "tangent": [
+        0.792,
+        0.0,
+        -0.61
+      ],
+      "curvature": -0.0005,
+      "recommendedSpeedKmh": 175.0,
+      "brakingRef": false,
+      "accelRef": true,
+      "sectorId": 1
+    },
+    {
+      "p": 0.1302,
+      "pos": [
+        614.395,
+        -25.243,
+        -482.624
+      ],
+      "tangent": [
+        0.797,
+        0.0,
+        -0.605
+      ],
+      "curvature": -1e-05,
+      "recommendedSpeedKmh": 175.0,
+      "brakingRef": false,
+      "accelRef": true,
+      "sectorId": 1
+    },
+    {
+      "p": 0.1352,
+      "pos": [
+        638.456,
+        -26.29,
+        -500.626
+      ],
+      "tangent": [
+        0.803,
+        0.0,
+        -0.596
+      ],
+      "curvature": 1e-05,
+      "recommendedSpeedKmh": 175.0,
+      "brakingRef": false,
+      "accelRef": true,
+      "sectorId": 1
+    },
+    {
+      "p": 0.1402,
+      "pos": [
+        662.679,
+        -27.275,
+        -518.408
+      ],
+      "tangent": [
+        0.811,
+        0.0,
+        -0.586
+      ],
+      "curvature": 0.0,
+      "recommendedSpeedKmh": 175.0,
+      "brakingRef": false,
+      "accelRef": true,
+      "sectorId": 1
+    },
+    {
+      "p": 0.1452,
+      "pos": [
+        687.072,
+        -28.201,
+        -535.957
+      ],
+      "tangent": [
+        0.816,
+        0.0,
+        -0.578
+      ],
+      "curvature": -0.00067,
+      "recommendedSpeedKmh": 175.0,
+      "brakingRef": false,
+      "accelRef": true,
+      "sectorId": 1
+    },
+    {
+      "p": 0.1503,
+      "pos": [
+        711.655,
+        -29.076,
+        -553.24
+      ],
+      "tangent": [
+        0.82,
+        0.0,
+        -0.572
+      ],
+      "curvature": -0.0008,
+      "recommendedSpeedKmh": 175.0,
+      "brakingRef": false,
+      "accelRef": true,
+      "sectorId": 1
+    },
+    {
+      "p": 0.1553,
+      "pos": [
+        736.412,
+        -29.909,
+        -570.272
+      ],
+      "tangent": [
+        0.824,
+        0.0,
+        -0.566
+      ],
+      "curvature": 1e-05,
+      "recommendedSpeedKmh": 175.0,
+      "brakingRef": false,
+      "accelRef": true,
+      "sectorId": 1
+    },
+    {
+      "p": 0.1603,
+      "pos": [
+        761.29,
+        -30.708,
+        -587.126
+      ],
+      "tangent": [
+        0.83,
+        0.0,
+        -0.558
+      ],
+      "curvature": 1e-05,
+      "recommendedSpeedKmh": 175.0,
+      "brakingRef": false,
+      "accelRef": true,
+      "sectorId": 1
+    },
+    {
+      "p": 0.1653,
+      "pos": [
+        786.274,
+        -31.475,
+        -603.823
+      ],
+      "tangent": [
+        0.834,
+        0.0,
+        -0.551
+      ],
+      "curvature": 1e-05,
+      "recommendedSpeedKmh": 175.0,
+      "brakingRef": false,
+      "accelRef": true,
+      "sectorId": 1
+    },
+    {
+      "p": 0.1703,
+      "pos": [
+        811.351,
+        -32.21,
+        -620.381
+      ],
+      "tangent": [
+        0.836,
+        0.0,
+        -0.548
+      ],
+      "curvature": -0.00054,
+      "recommendedSpeedKmh": 175.0,
+      "brakingRef": false,
+      "accelRef": true,
+      "sectorId": 1
+    },
+    {
+      "p": 0.1753,
+      "pos": [
+        836.529,
+        -32.911,
+        -636.784
+      ],
+      "tangent": [
+        0.838,
+        0.0,
+        -0.545
+      ],
+      "curvature": -0.00013,
+      "recommendedSpeedKmh": 175.0,
+      "brakingRef": false,
+      "accelRef": true,
+      "sectorId": 1
+    },
+    {
+      "p": 0.1803,
+      "pos": [
+        861.769,
+        -33.576,
+        -653.092
+      ],
+      "tangent": [
+        0.841,
+        0.0,
+        -0.542
+      ],
+      "curvature": -1e-05,
+      "recommendedSpeedKmh": 175.0,
+      "brakingRef": false,
+      "accelRef": true,
+      "sectorId": 1
+    },
+    {
+      "p": 0.1853,
+      "pos": [
+        887.056,
+        -34.202,
+        -669.327
+      ],
+      "tangent": [
+        0.843,
+        0.0,
+        -0.539
+      ],
+      "curvature": 0.0,
+      "recommendedSpeedKmh": 175.0,
+      "brakingRef": false,
+      "accelRef": true,
+      "sectorId": 1
+    },
+    {
+      "p": 0.1903,
+      "pos": [
+        912.38,
+        -34.785,
+        -685.504
+      ],
+      "tangent": [
+        0.843,
+        0.0,
+        -0.537
+      ],
+      "curvature": -0.00013,
+      "recommendedSpeedKmh": 175.0,
+      "brakingRef": false,
+      "accelRef": true,
+      "sectorId": 1
+    },
+    {
+      "p": 0.1953,
+      "pos": [
+        937.735,
+        -35.326,
+        -701.632
+      ],
+      "tangent": [
+        0.844,
+        0.0,
+        -0.537
+      ],
+      "curvature": -4e-05,
+      "recommendedSpeedKmh": 175.0,
+      "brakingRef": false,
+      "accelRef": true,
+      "sectorId": 1
+    },
+    {
+      "p": 0.2003,
+      "pos": [
+        963.102,
+        -35.819,
+        -717.742
+      ],
+      "tangent": [
+        0.844,
+        0.0,
+        -0.536
+      ],
+      "curvature": -1e-05,
+      "recommendedSpeedKmh": 175.0,
+      "brakingRef": false,
+      "accelRef": true,
+      "sectorId": 1
+    },
+    {
+      "p": 0.2053,
+      "pos": [
+        988.468,
+        -36.263,
+        -733.853
+      ],
+      "tangent": [
+        0.844,
+        0.0,
+        -0.536
+      ],
+      "curvature": -1e-05,
+      "recommendedSpeedKmh": 175.0,
+      "brakingRef": false,
+      "accelRef": true,
+      "sectorId": 1
+    },
+    {
+      "p": 0.2104,
+      "pos": [
+        1013.826,
+        -36.653,
+        -749.978
+      ],
+      "tangent": [
+        0.843,
+        0.0,
+        -0.538
+      ],
+      "curvature": 9e-05,
+      "recommendedSpeedKmh": 175.0,
+      "brakingRef": false,
+      "accelRef": true,
+      "sectorId": 1
+    },
+    {
+      "p": 0.2154,
+      "pos": [
+        1039.158,
+        -36.986,
+        -766.142
+      ],
+      "tangent": [
+        0.843,
+        0.0,
+        -0.539
+      ],
+      "curvature": 0.00017,
+      "recommendedSpeedKmh": 175.0,
+      "brakingRef": false,
+      "accelRef": true,
+      "sectorId": 1
+    },
+    {
+      "p": 0.2204,
+      "pos": [
+        1064.447,
+        -37.255,
+        -782.375
+      ],
+      "tangent": [
+        0.841,
+        0.0,
+        -0.541
+      ],
+      "curvature": 1e-05,
+      "recommendedSpeedKmh": 175.0,
+      "brakingRef": false,
+      "accelRef": true,
+      "sectorId": 1
+    },
+    {
+      "p": 0.2254,
+      "pos": [
+        1089.786,
+        -37.455,
+        -798.527
+      ],
+      "tangent": [
+        0.845,
+        0.0,
+        -0.535
+      ],
+      "curvature": 0.0,
+      "recommendedSpeedKmh": 175.0,
+      "brakingRef": false,
+      "accelRef": true,
+      "sectorId": 1
+    },
+    {
+      "p": 0.2304,
+      "pos": [
+        1115.228,
+        -37.582,
+        -814.517
+      ],
+      "tangent": [
+        0.851,
+        0.0,
+        -0.525
+      ],
+      "curvature": -0.00048,
+      "recommendedSpeedKmh": 175.0,
+      "brakingRef": false,
+      "accelRef": true,
+      "sectorId": 1
+    },
+    {
+      "p": 0.2354,
+      "pos": [
+        1140.85,
+        -37.636,
+        -830.218
+      ],
+      "tangent": [
+        0.854,
+        0.0,
+        -0.519
+      ],
+      "curvature": -0.00069,
+      "recommendedSpeedKmh": 175.0,
+      "brakingRef": false,
+      "accelRef": true,
+      "sectorId": 1
+    },
+    {
+      "p": 0.2404,
+      "pos": [
+        1166.611,
+        -37.62,
+        -845.689
+      ],
+      "tangent": [
+        0.858,
+        0.0,
+        -0.514
+      ],
+      "curvature": 0.0,
+      "recommendedSpeedKmh": 175.0,
+      "brakingRef": false,
+      "accelRef": true,
+      "sectorId": 1
+    },
+    {
+      "p": 0.2454,
+      "pos": [
+        1192.436,
+        -37.543,
+        -861.055
+      ],
+      "tangent": [
+        0.861,
+        0.0,
+        -0.509
+      ],
+      "curvature": 1e-05,
+      "recommendedSpeedKmh": 175.0,
+      "brakingRef": false,
+      "accelRef": true,
+      "sectorId": 1
+    },
+    {
+      "p": 0.2504,
+      "pos": [
+        1218.298,
+        -37.412,
+        -876.358
+      ],
+      "tangent": [
+        0.861,
+        0.0,
+        -0.509
+      ],
+      "curvature": -3e-05,
+      "recommendedSpeedKmh": 175.0,
+      "brakingRef": false,
+      "accelRef": true,
+      "sectorId": 1
+    },
+    {
+      "p": 0.2554,
+      "pos": [
+        1244.169,
+        -37.238,
+        -891.644
+      ],
+      "tangent": [
+        0.86,
+        0.0,
+        -0.51
+      ],
+      "curvature": 0.00027,
+      "recommendedSpeedKmh": 175.0,
+      "brakingRef": false,
+      "accelRef": true,
+      "sectorId": 1
+    },
+    {
+      "p": 0.2604,
+      "pos": [
+        1269.989,
+        -37.029,
+        -907.017
+      ],
+      "tangent": [
+        0.859,
+        0.0,
+        -0.512
+      ],
+      "curvature": 1e-05,
+      "recommendedSpeedKmh": 175.0,
+      "brakingRef": false,
+      "accelRef": true,
+      "sectorId": 1
+    },
+    {
+      "p": 0.2654,
+      "pos": [
+        1295.729,
+        -36.796,
+        -922.523
+      ],
+      "tangent": [
+        0.855,
+        0.0,
+        -0.519
+      ],
+      "curvature": 1e-05,
+      "recommendedSpeedKmh": 175.0,
+      "brakingRef": false,
+      "accelRef": true,
+      "sectorId": 1
+    },
+    {
+      "p": 0.2705,
+      "pos": [
+        1321.365,
+        -36.547,
+        -938.201
+      ],
+      "tangent": [
+        0.849,
+        0.0,
+        -0.529
+      ],
+      "curvature": 0.00026,
+      "recommendedSpeedKmh": 175.0,
+      "brakingRef": false,
+      "accelRef": true,
+      "sectorId": 1
+    },
+    {
+      "p": 0.2755,
+      "pos": [
+        1346.853,
+        -36.293,
+        -954.118
+      ],
+      "tangent": [
+        0.844,
+        0.0,
+        -0.536
+      ],
+      "curvature": 0.00138,
+      "recommendedSpeedKmh": 175.0,
+      "brakingRef": false,
+      "accelRef": true,
+      "sectorId": 1
+    },
+    {
+      "p": 0.2805,
+      "pos": [
+        1372.081,
+        -36.041,
+        -970.445
+      ],
+      "tangent": [
+        0.839,
+        0.0,
+        -0.544
+      ],
+      "curvature": -0.0,
+      "recommendedSpeedKmh": 175.0,
+      "brakingRef": false,
+      "accelRef": true,
+      "sectorId": 1
+    },
+    {
+      "p": 0.2855,
+      "pos": [
+        1397.069,
+        -35.801,
+        -987.134
+      ],
+      "tangent": [
+        0.827,
+        0.0,
+        -0.563
+      ],
+      "curvature": -0.0,
+      "recommendedSpeedKmh": 175.0,
+      "brakingRef": false,
+      "accelRef": true,
+      "sectorId": 1
+    },
+    {
+      "p": 0.2905,
+      "pos": [
+        1421.783,
+        -35.584,
+        -1004.223
+      ],
+      "tangent": [
+        0.813,
+        0.0,
+        -0.583
+      ],
+      "curvature": 0.0004,
+      "recommendedSpeedKmh": 175.0,
+      "brakingRef": false,
+      "accelRef": true,
+      "sectorId": 1
+    },
+    {
+      "p": 0.2955,
+      "pos": [
+        1446.17,
+        -35.398,
+        -1021.782
+      ],
+      "tangent": [
+        0.803,
+        0.0,
+        -0.596
+      ],
+      "curvature": 0.00277,
+      "recommendedSpeedKmh": 175.0,
+      "brakingRef": false,
+      "accelRef": true,
+      "sectorId": 1
+    },
+    {
+      "p": 0.3005,
+      "pos": [
+        1470.017,
+        -35.249,
+        -1040.066
+      ],
+      "tangent": [
+        0.793,
+        0.0,
+        -0.609
+      ],
+      "curvature": 0.0,
+      "recommendedSpeedKmh": 175.0,
+      "brakingRef": false,
+      "accelRef": true,
+      "sectorId": 1
+    },
+    {
+      "p": 0.3055,
+      "pos": [
+        1493.474,
+        -35.144,
+        -1058.842
+      ],
+      "tangent": [
+        0.774,
+        0.0,
+        -0.633
+      ],
+      "curvature": 1e-05,
+      "recommendedSpeedKmh": 175.0,
+      "brakingRef": false,
+      "accelRef": true,
+      "sectorId": 1
+    },
+    {
+      "p": 0.3105,
+      "pos": [
+        1516.57,
+        -35.081,
+        -1078.064
+      ],
+      "tangent": [
+        0.758,
+        0.0,
+        -0.652
+      ],
+      "curvature": 8e-05,
+      "recommendedSpeedKmh": 175.0,
+      "brakingRef": false,
+      "accelRef": true,
+      "sectorId": 1
+    },
+    {
+      "p": 0.3155,
+      "pos": [
+        1539.336,
+        -35.056,
+        -1097.678
+      ],
+      "tangent": [
+        0.75,
+        0.0,
+        -0.661
+      ],
+      "curvature": 0.00223,
+      "recommendedSpeedKmh": 175.0,
+      "brakingRef": false,
+      "accelRef": true,
+      "sectorId": 1
+    },
+    {
+      "p": 0.3205,
+      "pos": [
+        1561.656,
+        -35.063,
+        -1117.799
+      ],
+      "tangent": [
+        0.743,
+        0.0,
+        -0.67
+      ],
+      "curvature": 7e-05,
+      "recommendedSpeedKmh": 175.0,
+      "brakingRef": false,
+      "accelRef": true,
+      "sectorId": 1
+    },
+    {
+      "p": 0.3255,
+      "pos": [
+        1583.701,
+        -35.091,
+        -1138.217
+      ],
+      "tangent": [
+        0.729,
+        0.0,
+        -0.684
+      ],
+      "curvature": -1e-05,
+      "recommendedSpeedKmh": 175.0,
+      "brakingRef": false,
+      "accelRef": true,
+      "sectorId": 1
+    },
+    {
+      "p": 0.3306,
+      "pos": [
+        1605.491,
+        -35.13,
+        -1158.909
+      ],
+      "tangent": [
+        0.717,
+        0.0,
+        -0.697
+      ],
+      "curvature": -0.0,
+      "recommendedSpeedKmh": 175.0,
+      "brakingRef": false,
+      "accelRef": true,
+      "sectorId": 1
+    },
+    {
+      "p": 0.3356,
+      "pos": [
+        1627.042,
+        -35.169,
+        -1179.851
+      ],
+      "tangent": [
+        0.712,
+        0.0,
+        -0.702
+      ],
+      "curvature": 0.00137,
+      "recommendedSpeedKmh": 175.0,
+      "brakingRef": false,
+      "accelRef": true,
+      "sectorId": 2
+    },
+    {
+      "p": 0.3406,
+      "pos": [
+        1648.29,
+        -35.198,
+        -1201.1
+      ],
+      "tangent": [
+        0.707,
+        0.0,
+        -0.707
+      ],
+      "curvature": 8e-05,
+      "recommendedSpeedKmh": 175.0,
+      "brakingRef": false,
+      "accelRef": true,
+      "sectorId": 2
+    },
+    {
+      "p": 0.3456,
+      "pos": [
+        1669.36,
+        -35.206,
+        -1222.526
+      ],
+      "tangent": [
+        0.698,
+        0.0,
+        -0.716
+      ],
+      "curvature": 0.0,
+      "recommendedSpeedKmh": 175.0,
+      "brakingRef": false,
+      "accelRef": true,
+      "sectorId": 2
+    },
+    {
+      "p": 0.3506,
+      "pos": [
+        1690.275,
+        -35.182,
+        -1244.102
+      ],
+      "tangent": [
+        0.692,
+        0.0,
+        -0.722
+      ],
+      "curvature": -1e-05,
+      "recommendedSpeedKmh": 175.0,
+      "brakingRef": false,
+      "accelRef": true,
+      "sectorId": 2
+    },
+    {
+      "p": 0.3556,
+      "pos": [
+        1711.054,
+        -35.117,
+        -1265.81
+      ],
+      "tangent": [
+        0.689,
+        0.0,
+        -0.725
+      ],
+      "curvature": 0.00066,
+      "recommendedSpeedKmh": 175.0,
+      "brakingRef": false,
+      "accelRef": true,
+      "sectorId": 2
+    },
+    {
+      "p": 0.3606,
+      "pos": [
+        1731.683,
+        -35.0,
+        -1287.661
+      ],
+      "tangent": [
+        0.686,
+        0.0,
+        -0.727
+      ],
+      "curvature": 2e-05,
+      "recommendedSpeedKmh": 175.0,
+      "brakingRef": false,
+      "accelRef": true,
+      "sectorId": 2
+    },
+    {
+      "p": 0.3656,
+      "pos": [
+        1752.243,
+        -34.819,
+        -1309.576
+      ],
+      "tangent": [
+        0.683,
+        0.0,
+        -0.73
+      ],
+      "curvature": -0.0,
+      "recommendedSpeedKmh": 175.0,
+      "brakingRef": false,
+      "accelRef": true,
+      "sectorId": 2
+    },
+    {
+      "p": 0.3706,
+      "pos": [
+        1772.756,
+        -34.564,
+        -1331.536
+      ],
+      "tangent": [
+        0.682,
+        0.0,
+        -0.732
+      ],
+      "curvature": 0.0,
+      "recommendedSpeedKmh": 175.0,
+      "brakingRef": false,
+      "accelRef": true,
+      "sectorId": 2
+    },
+    {
+      "p": 0.3756,
+      "pos": [
+        1793.24,
+        -34.221,
+        -1353.522
+      ],
+      "tangent": [
+        0.682,
+        0.0,
+        -0.732
+      ],
+      "curvature": -4e-05,
+      "recommendedSpeedKmh": 175.0,
+      "brakingRef": false,
+      "accelRef": true,
+      "sectorId": 2
+    },
+    {
+      "p": 0.3806,
+      "pos": [
+        1813.733,
+        -33.776,
+        -1375.5
+      ],
+      "tangent": [
+        0.682,
+        0.0,
+        -0.732
+      ],
+      "curvature": 9e-05,
+      "recommendedSpeedKmh": 175.0,
+      "brakingRef": false,
+      "accelRef": true,
+      "sectorId": 2
+    },
+    {
+      "p": 0.3856,
+      "pos": [
+        1834.029,
+        -33.219,
+        -1397.66
+      ],
+      "tangent": [
+        0.672,
+        0.0,
+        -0.74
+      ],
+      "curvature": 1e-05,
+      "recommendedSpeedKmh": 175.0,
+      "brakingRef": false,
+      "accelRef": true,
+      "sectorId": 2
+    },
+    {
+      "p": 0.3907,
+      "pos": [
+        1854.046,
+        -32.545,
+        -1420.071
+      ],
+      "tangent": [
+        0.655,
+        0.0,
+        -0.756
+      ],
+      "curvature": 0.0,
+      "recommendedSpeedKmh": 175.0,
+      "brakingRef": false,
+      "accelRef": true,
+      "sectorId": 2
+    },
+    {
+      "p": 0.3957,
+      "pos": [
+        1873.713,
+        -31.756,
+        -1442.791
+      ],
+      "tangent": [
+        0.648,
+        0.0,
+        -0.762
+      ],
+      "curvature": 0.00176,
+      "recommendedSpeedKmh": 175.0,
+      "brakingRef": false,
+      "accelRef": true,
+      "sectorId": 2
+    },
+    {
+      "p": 0.4007,
+      "pos": [
+        1892.97,
+        -30.865,
+        -1465.859
+      ],
+      "tangent": [
+        0.641,
+        0.0,
+        -0.768
+      ],
+      "curvature": 1e-05,
+      "recommendedSpeedKmh": 175.0,
+      "brakingRef": false,
+      "accelRef": true,
+      "sectorId": 2
+    },
+    {
+      "p": 0.4057,
+      "pos": [
+        1912.04,
+        -29.889,
+        -1489.082
+      ],
+      "tangent": [
+        0.631,
+        0.0,
+        -0.776
+      ],
+      "curvature": -0.0,
+      "recommendedSpeedKmh": 175.0,
+      "brakingRef": false,
+      "accelRef": true,
+      "sectorId": 2
+    },
+    {
+      "p": 0.4107,
+      "pos": [
+        1930.964,
+        -28.849,
+        -1512.426
+      ],
+      "tangent": [
+        0.626,
+        0.0,
+        -0.78
+      ],
+      "curvature": 8e-05,
+      "recommendedSpeedKmh": 175.0,
+      "brakingRef": false,
+      "accelRef": true,
+      "sectorId": 2
+    },
+    {
+      "p": 0.4157,
+      "pos": [
+        1949.774,
+        -27.764,
+        -1535.86
+      ],
+      "tangent": [
+        0.626,
+        0.0,
+        -0.78
+      ],
+      "curvature": 0.00012,
+      "recommendedSpeedKmh": 175.0,
+      "brakingRef": false,
+      "accelRef": true,
+      "sectorId": 2
+    },
+    {
+      "p": 0.4207,
+      "pos": [
+        1968.552,
+        -26.657,
+        -1559.321
+      ],
+      "tangent": [
+        0.625,
+        0.0,
+        -0.781
+      ],
+      "curvature": -1e-05,
+      "recommendedSpeedKmh": 175.0,
+      "brakingRef": false,
+      "accelRef": true,
+      "sectorId": 2
+    },
+    {
+      "p": 0.4257,
+      "pos": [
+        1987.382,
+        -25.546,
+        -1582.739
+      ],
+      "tangent": [
+        0.628,
+        0.0,
+        -0.778
+      ],
+      "curvature": 1e-05,
+      "recommendedSpeedKmh": 175.0,
+      "brakingRef": false,
+      "accelRef": true,
+      "sectorId": 2
+    },
+    {
+      "p": 0.4307,
+      "pos": [
+        2006.302,
+        -24.453,
+        -1606.086
+      ],
+      "tangent": [
+        0.634,
+        0.0,
+        -0.773
+      ],
+      "curvature": -0.00031,
+      "recommendedSpeedKmh": 175.0,
+      "brakingRef": false,
+      "accelRef": true,
+      "sectorId": 2
+    },
+    {
+      "p": 0.4357,
+      "pos": [
+        2025.394,
+        -23.4,
+        -1629.291
+      ],
+      "tangent": [
+        0.639,
+        0.0,
+        -0.769
+      ],
+      "curvature": -0.00098,
+      "recommendedSpeedKmh": 175.0,
+      "brakingRef": false,
+      "accelRef": true,
+      "sectorId": 2
+    },
+    {
+      "p": 0.4407,
+      "pos": [
+        2044.797,
+        -22.408,
+        -1652.237
+      ],
+      "tangent": [
+        0.647,
+        0.0,
+        -0.762
+      ],
+      "curvature": 1e-05,
+      "recommendedSpeedKmh": 175.0,
+      "brakingRef": false,
+      "accelRef": true,
+      "sectorId": 2
+    },
+    {
+      "p": 0.4457,
+      "pos": [
+        2064.508,
+        -21.502,
+        -1674.917
+      ],
+      "tangent": [
+        0.663,
+        0.0,
+        -0.748
+      ],
+      "curvature": 0.0,
+      "recommendedSpeedKmh": 175.0,
+      "brakingRef": false,
+      "accelRef": true,
+      "sectorId": 2
+    },
+    {
+      "p": 0.4508,
+      "pos": [
+        2084.582,
+        -20.704,
+        -1697.276
+      ],
+      "tangent": [
+        0.681,
+        0.0,
+        -0.733
+      ],
+      "curvature": -0.0008,
+      "recommendedSpeedKmh": 175.0,
+      "brakingRef": false,
+      "accelRef": true,
+      "sectorId": 2
+    },
+    {
+      "p": 0.4558,
+      "pos": [
+        2105.125,
+        -20.035,
+        -1719.207
+      ],
+      "tangent": [
+        0.694,
+        0.0,
+        -0.72
+      ],
+      "curvature": -0.00282,
+      "recommendedSpeedKmh": 175.0,
+      "brakingRef": false,
+      "accelRef": true,
+      "sectorId": 2
+    },
+    {
+      "p": 0.4608,
+      "pos": [
+        2126.368,
+        -19.507,
+        -1740.46
+      ],
+      "tangent": [
+        0.708,
+        0.0,
+        -0.706
+      ],
+      "curvature": 0.0,
+      "recommendedSpeedKmh": 175.0,
+      "brakingRef": false,
+      "accelRef": true,
+      "sectorId": 2
+    },
+    {
+      "p": 0.4658,
+      "pos": [
+        2148.103,
+        -19.123,
+        -1761.206
+      ],
+      "tangent": [
+        0.731,
+        0.0,
+        -0.683
+      ],
+      "curvature": -1e-05,
+      "recommendedSpeedKmh": 175.0,
+      "brakingRef": false,
+      "accelRef": true,
+      "sectorId": 2
+    },
+    {
+      "p": 0.4708,
+      "pos": [
+        2170.271,
+        -18.879,
+        -1781.49
+      ],
+      "tangent": [
+        0.748,
+        0.0,
+        -0.664
+      ],
+      "curvature": 1e-05,
+      "recommendedSpeedKmh": 175.0,
+      "brakingRef": false,
+      "accelRef": true,
+      "sectorId": 2
+    },
+    {
+      "p": 0.4758,
+      "pos": [
+        2192.815,
+        -18.764,
+        -1801.357
+      ],
+      "tangent": [
+        0.759,
+        0.0,
+        -0.651
+      ],
+      "curvature": -0.00106,
+      "recommendedSpeedKmh": 175.0,
+      "brakingRef": false,
+      "accelRef": true,
+      "sectorId": 2
+    },
+    {
+      "p": 0.4808,
+      "pos": [
+        2215.732,
+        -18.764,
+        -1820.795
+      ],
+      "tangent": [
+        0.769,
+        0.0,
+        -0.64
+      ],
+      "curvature": -0.0019,
+      "recommendedSpeedKmh": 175.0,
+      "brakingRef": false,
+      "accelRef": true,
+      "sectorId": 2
+    },
+    {
+      "p": 0.4858,
+      "pos": [
+        2239.041,
+        -18.867,
+        -1839.76
+      ],
+      "tangent": [
+        0.778,
+        0.0,
+        -0.628
+      ],
+      "curvature": -0.00057,
+      "recommendedSpeedKmh": 175.0,
+      "brakingRef": false,
+      "accelRef": true,
+      "sectorId": 2
+    },
+    {
+      "p": 0.4908,
+      "pos": [
+        2262.635,
+        -19.059,
+        -1858.368
+      ],
+      "tangent": [
+        0.788,
+        0.0,
+        -0.616
+      ],
+      "curvature": 0.0,
+      "recommendedSpeedKmh": 175.0,
+      "brakingRef": false,
+      "accelRef": true,
+      "sectorId": 2
+    },
+    {
+      "p": 0.4958,
+      "pos": [
+        2286.484,
+        -19.328,
+        -1876.648
+      ],
+      "tangent": [
+        0.798,
+        0.0,
+        -0.603
+      ],
+      "curvature": 1e-05,
+      "recommendedSpeedKmh": 175.0,
+      "brakingRef": false,
+      "accelRef": true,
+      "sectorId": 2
+    },
+    {
+      "p": 0.5008,
+      "pos": [
+        2310.556,
+        -19.659,
+        -1894.635
+      ],
+      "tangent": [
+        0.806,
+        0.0,
+        -0.592
+      ],
+      "curvature": 0.0,
+      "recommendedSpeedKmh": 175.0,
+      "brakingRef": false,
+      "accelRef": true,
+      "sectorId": 2
+    },
+    {
+      "p": 0.5058,
+      "pos": [
+        2334.815,
+        -20.036,
+        -1912.369
+      ],
+      "tangent": [
+        0.811,
+        0.0,
+        -0.585
+      ],
+      "curvature": -0.00043,
+      "recommendedSpeedKmh": 175.0,
+      "brakingRef": false,
+      "accelRef": true,
+      "sectorId": 2
+    },
+    {
+      "p": 0.5109,
+      "pos": [
+        2359.228,
+        -20.444,
+        -1929.891
+      ],
+      "tangent": [
+        0.815,
+        0.0,
+        -0.58
+      ],
+      "curvature": -0.00075,
+      "recommendedSpeedKmh": 175.0,
+      "brakingRef": false,
+      "accelRef": true,
+      "sectorId": 2
+    },
+    {
+      "p": 0.5159,
+      "pos": [
+        2383.776,
+        -20.868,
+        -1947.224
+      ],
+      "tangent": [
+        0.817,
+        0.0,
+        -0.576
+      ],
+      "curvature": -0.00021,
+      "recommendedSpeedKmh": 175.0,
+      "brakingRef": false,
+      "accelRef": true,
+      "sectorId": 2
+    },
+    {
+      "p": 0.5209,
+      "pos": [
+        2408.391,
+        -21.292,
+        -1964.459
+      ],
+      "tangent": [
+        0.82,
+        0.0,
+        -0.573
+      ],
+      "curvature": 0.0,
+      "recommendedSpeedKmh": 175.0,
+      "brakingRef": false,
+      "accelRef": true,
+      "sectorId": 2
+    },
+    {
+      "p": 0.5259,
+      "pos": [
+        2433.044,
+        -21.703,
+        -1981.643
+      ],
+      "tangent": [
+        0.821,
+        0.0,
+        -0.571
+      ],
+      "curvature": -1e-05,
+      "recommendedSpeedKmh": 175.0,
+      "brakingRef": false,
+      "accelRef": true,
+      "sectorId": 2
+    },
+    {
+      "p": 0.5309,
+      "pos": [
+        2457.705,
+        -22.092,
+        -1998.814
+      ],
+      "tangent": [
+        0.82,
+        0.0,
+        -0.572
+      ],
+      "curvature": 1e-05,
+      "recommendedSpeedKmh": 175.0,
+      "brakingRef": false,
+      "accelRef": true,
+      "sectorId": 2
+    },
+    {
+      "p": 0.5359,
+      "pos": [
+        2482.376,
+        -22.452,
+        -2015.969
+      ],
+      "tangent": [
+        0.824,
+        0.0,
+        -0.566
+      ],
+      "curvature": -0.00075,
+      "recommendedSpeedKmh": 175.0,
+      "brakingRef": false,
+      "accelRef": true,
+      "sectorId": 2
+    },
+    {
+      "p": 0.5409,
+      "pos": [
+        2507.216,
+        -22.785,
+        -2032.88
+      ],
+      "tangent": [
+        0.829,
+        0.0,
+        -0.559
+      ],
+      "curvature": -0.00101,
+      "recommendedSpeedKmh": 175.0,
+      "brakingRef": false,
+      "accelRef": true,
+      "sectorId": 2
+    },
+    {
+      "p": 0.5459,
+      "pos": [
+        2532.346,
+        -23.094,
+        -2049.355
+      ],
+      "tangent": [
+        0.838,
+        0.0,
+        -0.545
+      ],
+      "curvature": 1e-05,
+      "recommendedSpeedKmh": 175.0,
+      "brakingRef": false,
+      "accelRef": true,
+      "sectorId": 2
+    },
+    {
+      "p": 0.5509,
+      "pos": [
+        2557.675,
+        -23.387,
+        -2065.524
+      ],
+      "tangent": [
+        0.847,
+        0.0,
+        -0.532
+      ],
+      "curvature": -1e-05,
+      "recommendedSpeedKmh": 175.0,
+      "brakingRef": false,
+      "accelRef": true,
+      "sectorId": 2
+    },
+    {
+      "p": 0.5559,
+      "pos": [
+        2583.163,
+        -23.674,
+        -2081.44
+      ],
+      "tangent": [
+        0.852,
+        0.0,
+        -0.524
+      ],
+      "curvature": -0.00038,
+      "recommendedSpeedKmh": 175.0,
+      "brakingRef": false,
+      "accelRef": true,
+      "sectorId": 2
+    },
+    {
+      "p": 0.5609,
+      "pos": [
+        2608.789,
+        -23.964,
+        -2097.134
+      ],
+      "tangent": [
+        0.854,
+        0.0,
+        -0.52
+      ],
+      "curvature": -0.00045,
+      "recommendedSpeedKmh": 175.0,
+      "brakingRef": false,
+      "accelRef": true,
+      "sectorId": 2
+    },
+    {
+      "p": 0.5659,
+      "pos": [
+        2634.507,
+        -24.265,
+        -2112.678
+      ],
+      "tangent": [
+        0.856,
+        0.0,
+        -0.517
+      ],
+      "curvature": 0.0,
+      "recommendedSpeedKmh": 175.0,
+      "brakingRef": false,
+      "accelRef": true,
+      "sectorId": 2
+    },
+    {
+      "p": 0.571,
+      "pos": [
+        2660.253,
+        -24.586,
+        -2128.174
+      ],
+      "tangent": [
+        0.857,
+        0.0,
+        -0.515
+      ],
+      "curvature": -1e-05,
+      "recommendedSpeedKmh": 175.0,
+      "brakingRef": false,
+      "accelRef": true,
+      "sectorId": 2
+    },
+    {
+      "p": 0.576,
+      "pos": [
+        2686.005,
+        -24.937,
+        -2143.661
+      ],
+      "tangent": [
+        0.856,
+        0.0,
+        -0.517
+      ],
+      "curvature": 7e-05,
+      "recommendedSpeedKmh": 175.0,
+      "brakingRef": false,
+      "accelRef": true,
+      "sectorId": 2
+    },
+    {
+      "p": 0.581,
+      "pos": [
+        2711.73,
+        -25.325,
+        -2159.193
+      ],
+      "tangent": [
+        0.855,
+        0.0,
+        -0.519
+      ],
+      "curvature": 0.00044,
+      "recommendedSpeedKmh": 175.0,
+      "brakingRef": false,
+      "accelRef": true,
+      "sectorId": 2
+    },
+    {
+      "p": 0.586,
+      "pos": [
+        2737.363,
+        -25.758,
+        -2174.876
+      ],
+      "tangent": [
+        0.853,
+        0.0,
+        -0.523
+      ],
+      "curvature": -0.0,
+      "recommendedSpeedKmh": 175.0,
+      "brakingRef": false,
+      "accelRef": true,
+      "sectorId": 2
+    },
+    {
+      "p": 0.591,
+      "pos": [
+        2762.889,
+        -26.247,
+        -2190.732
+      ],
+      "tangent": [
+        0.847,
+        0.0,
+        -0.532
+      ],
+      "curvature": 0.0,
+      "recommendedSpeedKmh": 175.0,
+      "brakingRef": false,
+      "accelRef": true,
+      "sectorId": 2
+    },
+    {
+      "p": 0.596,
+      "pos": [
+        2788.284,
+        -26.799,
+        -2206.796
+      ],
+      "tangent": [
+        0.84,
+        0.0,
+        -0.542
+      ],
+      "curvature": 0.0006,
+      "recommendedSpeedKmh": 175.0,
+      "brakingRef": false,
+      "accelRef": true,
+      "sectorId": 2
+    },
+    {
+      "p": 0.601,
+      "pos": [
+        2813.479,
+        -27.425,
+        -2223.173
+      ],
+      "tangent": [
+        0.835,
+        0.0,
+        -0.55
+      ],
+      "curvature": 0.00119,
+      "recommendedSpeedKmh": 175.0,
+      "brakingRef": false,
+      "accelRef": true,
+      "sectorId": 2
+    },
+    {
+      "p": 0.606,
+      "pos": [
+        2838.384,
+        -28.136,
+        -2239.987
+      ],
+      "tangent": [
+        0.827,
+        0.0,
+        -0.562
+      ],
+      "curvature": 1e-05,
+      "recommendedSpeedKmh": 175.0,
+      "brakingRef": false,
+      "accelRef": true,
+      "sectorId": 2
+    },
+    {
+      "p": 0.611,
+      "pos": [
+        2863.013,
+        -28.947,
+        -2257.199
+      ],
+      "tangent": [
+        0.813,
+        0.0,
+        -0.582
+      ],
+      "curvature": 0.0,
+      "recommendedSpeedKmh": 175.0,
+      "brakingRef": false,
+      "accelRef": true,
+      "sectorId": 2
+    },
+    {
+      "p": 0.616,
+      "pos": [
+        2887.361,
+        -29.869,
+        -2274.81
+      ],
+      "tangent": [
+        0.803,
+        0.0,
+        -0.597
+      ],
+      "curvature": 0.00077,
+      "recommendedSpeedKmh": 175.0,
+      "brakingRef": false,
+      "accelRef": true,
+      "sectorId": 2
+    },
+    {
+      "p": 0.621,
+      "pos": [
+        2911.408,
+        -30.915,
+        -2292.831
+      ],
+      "tangent": [
+        0.797,
+        0.0,
+        -0.604
+      ],
+      "curvature": 0.00099,
+      "recommendedSpeedKmh": 175.0,
+      "brakingRef": false,
+      "accelRef": true,
+      "sectorId": 2
+    },
+    {
+      "p": 0.626,
+      "pos": [
+        2935.224,
+        -32.083,
+        -2311.155
+      ],
+      "tangent": [
+        0.792,
+        0.0,
+        -0.611
+      ],
+      "curvature": 1e-05,
+      "recommendedSpeedKmh": 175.0,
+      "brakingRef": false,
+      "accelRef": true,
+      "sectorId": 2
+    },
+    {
+      "p": 0.6311,
+      "pos": [
+        2958.873,
+        -33.369,
+        -2329.694
+      ],
+      "tangent": [
+        0.784,
+        0.0,
+        -0.621
+      ],
+      "curvature": -1e-05,
+      "recommendedSpeedKmh": 175.0,
+      "brakingRef": false,
+      "accelRef": true,
+      "sectorId": 2
+    },
+    {
+      "p": 0.6361,
+      "pos": [
+        2982.361,
+        -34.758,
+        -2348.437
+      ],
+      "tangent": [
+        0.777,
+        0.0,
+        -0.63
+      ],
+      "curvature": 0.00028,
+      "recommendedSpeedKmh": 175.0,
+      "brakingRef": false,
+      "accelRef": true,
+      "sectorId": 2
+    },
+    {
+      "p": 0.6411,
+      "pos": [
+        3005.678,
+        -36.229,
+        -2367.393
+      ],
+      "tangent": [
+        0.773,
+        0.0,
+        -0.634
+      ],
+      "curvature": 0.00091,
+      "recommendedSpeedKmh": 175.0,
+      "brakingRef": false,
+      "accelRef": true,
+      "sectorId": 2
+    },
+    {
+      "p": 0.6461,
+      "pos": [
+        3028.792,
+        -37.761,
+        -2386.595
+      ],
+      "tangent": [
+        0.769,
+        0.0,
+        -0.64
+      ],
+      "curvature": 0.0,
+      "recommendedSpeedKmh": 175.0,
+      "brakingRef": false,
+      "accelRef": true,
+      "sectorId": 2
+    },
+    {
+      "p": 0.6511,
+      "pos": [
+        3051.768,
+        -39.334,
+        -2405.963
+      ],
+      "tangent": [
+        0.762,
+        0.0,
+        -0.648
+      ],
+      "curvature": -0.0,
+      "recommendedSpeedKmh": 175.0,
+      "brakingRef": false,
+      "accelRef": true,
+      "sectorId": 2
+    },
+    {
+      "p": 0.6561,
+      "pos": [
+        3074.61,
+        -40.924,
+        -2425.489
+      ],
+      "tangent": [
+        0.756,
+        0.0,
+        -0.655
+      ],
+      "curvature": 0.0001,
+      "recommendedSpeedKmh": 175.0,
+      "brakingRef": false,
+      "accelRef": true,
+      "sectorId": 2
+    },
+    {
+      "p": 0.6611,
+      "pos": [
+        3097.318,
+        -42.511,
+        -2445.169
+      ],
+      "tangent": [
+        0.753,
+        0.0,
+        -0.658
+      ],
+      "curvature": 0.00083,
+      "recommendedSpeedKmh": 175.0,
+      "brakingRef": false,
+      "accelRef": true,
+      "sectorId": 2
+    },
+    {
+      "p": 0.6661,
+      "pos": [
+        3119.855,
+        -44.072,
+        -2465.046
+      ],
+      "tangent": [
+        0.75,
+        0.0,
+        -0.662
+      ],
+      "curvature": 0.0,
+      "recommendedSpeedKmh": 175.0,
+      "brakingRef": false,
+      "accelRef": true,
+      "sectorId": 3
+    },
+    {
+      "p": 0.6711,
+      "pos": [
+        3142.281,
+        -45.586,
+        -2485.048
+      ],
+      "tangent": [
+        0.744,
+        0.0,
+        -0.668
+      ],
+      "curvature": 1e-05,
+      "recommendedSpeedKmh": 175.0,
+      "brakingRef": false,
+      "accelRef": true,
+      "sectorId": 3
+    },
+    {
+      "p": 0.6761,
+      "pos": [
+        3164.6,
+        -47.029,
+        -2505.169
+      ],
+      "tangent": [
+        0.74,
+        0.0,
+        -0.673
+      ],
+      "curvature": 0.0,
+      "recommendedSpeedKmh": 175.0,
+      "brakingRef": false,
+      "accelRef": true,
+      "sectorId": 3
+    },
+    {
+      "p": 0.6811,
+      "pos": [
+        3186.817,
+        -48.379,
+        -2525.403
+      ],
+      "tangent": [
+        0.737,
+        0.0,
+        -0.676
+      ],
+      "curvature": 0.00054,
+      "recommendedSpeedKmh": 175.0,
+      "brakingRef": false,
+      "accelRef": true,
+      "sectorId": 3
+    },
+    {
+      "p": 0.6861,
+      "pos": [
+        3208.909,
+        -49.62,
+        -2545.774
+      ],
+      "tangent": [
+        0.735,
+        0.0,
+        -0.678
+      ],
+      "curvature": 0.00017,
+      "recommendedSpeedKmh": 175.0,
+      "brakingRef": false,
+      "accelRef": true,
+      "sectorId": 3
+    },
+    {
+      "p": 0.6912,
+      "pos": [
+        3230.91,
+        -50.743,
+        -2566.242
+      ],
+      "tangent": [
+        0.731,
+        0.0,
+        -0.682
+      ],
+      "curvature": -0.0,
+      "recommendedSpeedKmh": 175.0,
+      "brakingRef": false,
+      "accelRef": true,
+      "sectorId": 3
+    },
+    {
+      "p": 0.6962,
+      "pos": [
+        3252.706,
+        -51.747,
+        -2586.927
+      ],
+      "tangent": [
+        0.719,
+        0.0,
+        -0.695
+      ],
+      "curvature": -1e-05,
+      "recommendedSpeedKmh": 175.0,
+      "brakingRef": false,
+      "accelRef": true,
+      "sectorId": 3
+    },
+    {
+      "p": 0.7012,
+      "pos": [
+        3274.192,
+        -52.64,
+        -2607.933
+      ],
+      "tangent": [
+        0.704,
+        0.0,
+        -0.711
+      ],
+      "curvature": 0.00106,
+      "recommendedSpeedKmh": 175.0,
+      "brakingRef": false,
+      "accelRef": true,
+      "sectorId": 3
+    },
+    {
+      "p": 0.7062,
+      "pos": [
+        3295.222,
+        -53.434,
+        -2629.398
+      ],
+      "tangent": [
+        0.694,
+        0.0,
+        -0.72
+      ],
+      "curvature": 0.00171,
+      "recommendedSpeedKmh": 175.0,
+      "brakingRef": false,
+      "accelRef": true,
+      "sectorId": 3
+    },
+    {
+      "p": 0.7112,
+      "pos": [
+        3315.822,
+        -54.142,
+        -2651.276
+      ],
+      "tangent": [
+        0.684,
+        0.0,
+        -0.729
+      ],
+      "curvature": 7e-05,
+      "recommendedSpeedKmh": 175.0,
+      "brakingRef": false,
+      "accelRef": true,
+      "sectorId": 3
+    },
+    {
+      "p": 0.7162,
+      "pos": [
+        3336.165,
+        -54.775,
+        -2673.391
+      ],
+      "tangent": [
+        0.673,
+        0.0,
+        -0.739
+      ],
+      "curvature": 1e-05,
+      "recommendedSpeedKmh": 175.0,
+      "brakingRef": false,
+      "accelRef": true,
+      "sectorId": 3
+    },
+    {
+      "p": 0.7212,
+      "pos": [
+        3356.317,
+        -55.339,
+        -2695.682
+      ],
+      "tangent": [
+        0.667,
+        0.0,
+        -0.745
+      ],
+      "curvature": -1e-05,
+      "recommendedSpeedKmh": 175.0,
+      "brakingRef": false,
+      "accelRef": true,
+      "sectorId": 3
+    },
+    {
+      "p": 0.7262,
+      "pos": [
+        3376.346,
+        -55.844,
+        -2718.084
+      ],
+      "tangent": [
+        0.665,
+        0.0,
+        -0.747
+      ],
+      "curvature": 0.00011,
+      "recommendedSpeedKmh": 175.0,
+      "brakingRef": false,
+      "accelRef": true,
+      "sectorId": 3
+    },
+    {
+      "p": 0.7312,
+      "pos": [
+        3396.328,
+        -56.295,
+        -2740.528
+      ],
+      "tangent": [
+        0.666,
+        0.0,
+        -0.746
+      ],
+      "curvature": -0.00032,
+      "recommendedSpeedKmh": 175.0,
+      "brakingRef": false,
+      "accelRef": true,
+      "sectorId": 3
+    },
+    {
+      "p": 0.7362,
+      "pos": [
+        3416.39,
+        -56.702,
+        -2762.901
+      ],
+      "tangent": [
+        0.668,
+        0.0,
+        -0.744
+      ],
+      "curvature": -0.00011,
+      "recommendedSpeedKmh": 175.0,
+      "brakingRef": false,
+      "accelRef": true,
+      "sectorId": 3
+    },
+    {
+      "p": 0.7412,
+      "pos": [
+        3436.615,
+        -57.071,
+        -2785.125
+      ],
+      "tangent": [
+        0.675,
+        0.0,
+        -0.738
+      ],
+      "curvature": -0.0,
+      "recommendedSpeedKmh": 175.0,
+      "brakingRef": false,
+      "accelRef": true,
+      "sectorId": 3
+    },
+    {
+      "p": 0.7462,
+      "pos": [
+        3457.072,
+        -57.411,
+        -2807.136
+      ],
+      "tangent": [
+        0.687,
+        0.0,
+        -0.726
+      ],
+      "curvature": 0.0,
+      "recommendedSpeedKmh": 175.0,
+      "brakingRef": false,
+      "accelRef": true,
+      "sectorId": 3
+    },
+    {
+      "p": 0.7513,
+      "pos": [
+        3477.827,
+        -57.731,
+        -2828.865
+      ],
+      "tangent": [
+        0.701,
+        0.0,
+        -0.714
+      ],
+      "curvature": -0.00084,
+      "recommendedSpeedKmh": 175.0,
+      "brakingRef": false,
+      "accelRef": true,
+      "sectorId": 3
+    },
+    {
+      "p": 0.7563,
+      "pos": [
+        3498.967,
+        -58.036,
+        -2850.222
+      ],
+      "tangent": [
+        0.712,
+        0.0,
+        -0.702
+      ],
+      "curvature": -0.00247,
+      "recommendedSpeedKmh": 175.0,
+      "brakingRef": false,
+      "accelRef": true,
+      "sectorId": 3
+    },
+    {
+      "p": 0.7613,
+      "pos": [
+        3520.68,
+        -58.331,
+        -2870.995
+      ],
+      "tangent": [
+        0.724,
+        0.0,
+        -0.689
+      ],
+      "curvature": -0.00026,
+      "recommendedSpeedKmh": 175.0,
+      "brakingRef": false,
+      "accelRef": true,
+      "sectorId": 3
+    },
+    {
+      "p": 0.7663,
+      "pos": [
+        3542.9,
+        -58.615,
+        -2891.22
+      ],
+      "tangent": [
+        0.747,
+        0.0,
+        -0.665
+      ],
+      "curvature": 0.0,
+      "recommendedSpeedKmh": 175.0,
+      "brakingRef": false,
+      "accelRef": true,
+      "sectorId": 3
+    },
+    {
+      "p": 0.7713,
+      "pos": [
+        3565.609,
+        -58.885,
+        -2910.894
+      ],
+      "tangent": [
+        0.768,
+        0.0,
+        -0.64
+      ],
+      "curvature": 0.0,
+      "recommendedSpeedKmh": 175.0,
+      "brakingRef": false,
+      "accelRef": true,
+      "sectorId": 3
+    },
+    {
+      "p": 0.7763,
+      "pos": [
+        3588.767,
+        -59.134,
+        -2930.041
+      ],
+      "tangent": [
+        0.78,
+        0.0,
+        -0.626
+      ],
+      "curvature": -0.00162,
+      "recommendedSpeedKmh": 175.0,
+      "brakingRef": false,
+      "accelRef": true,
+      "sectorId": 3
+    },
+    {
+      "p": 0.7813,
+      "pos": [
+        3612.365,
+        -59.355,
+        -2948.647
+      ],
+      "tangent": [
+        0.789,
+        0.0,
+        -0.615
+      ],
+      "curvature": -0.00112,
+      "recommendedSpeedKmh": 175.0,
+      "brakingRef": false,
+      "accelRef": true,
+      "sectorId": 3
+    },
+    {
+      "p": 0.7863,
+      "pos": [
+        3636.306,
+        -59.546,
+        -2966.806
+      ],
+      "tangent": [
+        0.799,
+        0.0,
+        -0.601
+      ],
+      "curvature": -1e-05,
+      "recommendedSpeedKmh": 175.0,
+      "brakingRef": false,
+      "accelRef": true,
+      "sectorId": 3
+    },
+    {
+      "p": 0.7913,
+      "pos": [
+        3660.49,
+        -59.708,
+        -2984.641
+      ],
+      "tangent": [
+        0.81,
+        0.0,
+        -0.586
+      ],
+      "curvature": -0.0,
+      "recommendedSpeedKmh": 175.0,
+      "brakingRef": false,
+      "accelRef": true,
+      "sectorId": 3
+    },
+    {
+      "p": 0.7963,
+      "pos": [
+        3684.883,
+        -59.844,
+        -3002.189
+      ],
+      "tangent": [
+        0.817,
+        0.0,
+        -0.577
+      ],
+      "curvature": -0.00057,
+      "recommendedSpeedKmh": 175.0,
+      "brakingRef": false,
+      "accelRef": true,
+      "sectorId": 3
+    },
+    {
+      "p": 0.8013,
+      "pos": [
+        3709.48,
+        -59.959,
+        -3019.452
+      ],
+      "tangent": [
+        0.821,
+        0.0,
+        -0.572
+      ],
+      "curvature": -0.00069,
+      "recommendedSpeedKmh": 175.0,
+      "brakingRef": false,
+      "accelRef": true,
+      "sectorId": 3
+    },
+    {
+      "p": 0.8063,
+      "pos": [
+        3734.24,
+        -60.058,
+        -3036.48
+      ],
+      "tangent": [
+        0.825,
+        0.0,
+        -0.566
+      ],
+      "curvature": -0.0,
+      "recommendedSpeedKmh": 175.0,
+      "brakingRef": false,
+      "accelRef": true,
+      "sectorId": 3
+    },
+    {
+      "p": 0.8114,
+      "pos": [
+        3759.089,
+        -60.145,
+        -3053.377
+      ],
+      "tangent": [
+        0.829,
+        0.0,
+        -0.56
+      ],
+      "curvature": 0.0,
+      "recommendedSpeedKmh": 175.0,
+      "brakingRef": false,
+      "accelRef": true,
+      "sectorId": 3
+    },
+    {
+      "p": 0.8164,
+      "pos": [
+        3784.006,
+        -60.224,
+        -3070.175
+      ],
+      "tangent": [
+        0.83,
+        0.0,
+        -0.557
+      ],
+      "curvature": -0.00013,
+      "recommendedSpeedKmh": 175.0,
+      "brakingRef": false,
+      "accelRef": true,
+      "sectorId": 3
+    },
+    {
+      "p": 0.8214,
+      "pos": [
+        3808.97,
+        -60.3,
+        -3086.902
+      ],
+      "tangent": [
+        0.831,
+        0.0,
+        -0.557
+      ],
+      "curvature": 1e-05,
+      "recommendedSpeedKmh": 175.0,
+      "brakingRef": false,
+      "accelRef": true,
+      "sectorId": 3
+    },
+    {
+      "p": 0.8264,
+      "pos": [
+        3833.934,
+        -60.376,
+        -3103.63
+      ],
+      "tangent": [
+        0.831,
+        0.0,
+        -0.557
+      ],
+      "curvature": 1e-05,
+      "recommendedSpeedKmh": 175.0,
+      "brakingRef": false,
+      "accelRef": true,
+      "sectorId": 3
+    },
+    {
+      "p": 0.8314,
+      "pos": [
+        3858.865,
+        -60.458,
+        -3120.405
+      ],
+      "tangent": [
+        0.829,
+        0.0,
+        -0.56
+      ],
+      "curvature": 1e-05,
+      "recommendedSpeedKmh": 175.0,
+      "brakingRef": false,
+      "accelRef": true,
+      "sectorId": 3
+    },
+    {
+      "p": 0.8364,
+      "pos": [
+        3883.744,
+        -60.548,
+        -3137.259
+      ],
+      "tangent": [
+        0.825,
+        0.0,
+        -0.564
+      ],
+      "curvature": 0.00027,
+      "recommendedSpeedKmh": 175.0,
+      "brakingRef": false,
+      "accelRef": true,
+      "sectorId": 3
+    },
+    {
+      "p": 0.8414,
+      "pos": [
+        3908.527,
+        -60.65,
+        -3154.254
+      ],
+      "tangent": [
+        0.823,
+        0.0,
+        -0.568
+      ],
+      "curvature": 0.00067,
+      "recommendedSpeedKmh": 175.0,
+      "brakingRef": false,
+      "accelRef": true,
+      "sectorId": 3
+    },
+    {
+      "p": 0.8464,
+      "pos": [
+        3933.147,
+        -60.765,
+        -3171.483
+      ],
+      "tangent": [
+        0.819,
+        0.0,
+        -0.575
+      ],
+      "curvature": 1e-05,
+      "recommendedSpeedKmh": 175.0,
+      "brakingRef": false,
+      "accelRef": true,
+      "sectorId": 3
+    },
+    {
+      "p": 0.8514,
+      "pos": [
+        3957.667,
+        -60.893,
+        -3188.853
+      ],
+      "tangent": [
+        0.814,
+        0.0,
+        -0.581
+      ],
+      "curvature": 0.0,
+      "recommendedSpeedKmh": 175.0,
+      "brakingRef": false,
+      "accelRef": true,
+      "sectorId": 3
+    },
+    {
+      "p": 0.8564,
+      "pos": [
+        3982.118,
+        -61.032,
+        -3206.323
+      ],
+      "tangent": [
+        0.813,
+        0.0,
+        -0.582
+      ],
+      "curvature": 6e-05,
+      "recommendedSpeedKmh": 175.0,
+      "brakingRef": false,
+      "accelRef": true,
+      "sectorId": 3
+    },
+    {
+      "p": 0.8614,
+      "pos": [
+        4006.54,
+        -61.18,
+        -3223.832
+      ],
+      "tangent": [
+        0.812,
+        0.0,
+        -0.583
+      ],
+      "curvature": 9e-05,
+      "recommendedSpeedKmh": 175.0,
+      "brakingRef": false,
+      "accelRef": true,
+      "sectorId": 3
+    },
+    {
+      "p": 0.8664,
+      "pos": [
+        4030.941,
+        -61.333,
+        -3241.37
+      ],
+      "tangent": [
+        0.812,
+        0.0,
+        -0.584
+      ],
+      "curvature": 0.0,
+      "recommendedSpeedKmh": 175.0,
+      "brakingRef": false,
+      "accelRef": true,
+      "sectorId": 3
+    },
+    {
+      "p": 0.8715,
+      "pos": [
+        4055.333,
+        -61.491,
+        -3258.921
+      ],
+      "tangent": [
+        0.812,
+        0.0,
+        -0.584
+      ],
+      "curvature": -1e-05,
+      "recommendedSpeedKmh": 175.0,
+      "brakingRef": false,
+      "accelRef": true,
+      "sectorId": 3
+    },
+    {
+      "p": 0.8765,
+      "pos": [
+        4079.72,
+        -61.65,
+        -3276.479
+      ],
+      "tangent": [
+        0.812,
+        0.0,
+        -0.584
+      ],
+      "curvature": 0.0,
+      "recommendedSpeedKmh": 175.0,
+      "brakingRef": false,
+      "accelRef": true,
+      "sectorId": 3
+    },
+    {
+      "p": 0.8815,
+      "pos": [
+        4104.107,
+        -61.811,
+        -3294.038
+      ],
+      "tangent": [
+        0.812,
+        0.0,
+        -0.584
+      ],
+      "curvature": -4e-05,
+      "recommendedSpeedKmh": 175.0,
+      "brakingRef": false,
+      "accelRef": true,
+      "sectorId": 3
+    },
+    {
+      "p": 0.8865,
+      "pos": [
+        4128.504,
+        -61.971,
+        -3311.582
+      ],
+      "tangent": [
+        0.812,
+        0.0,
+        -0.584
+      ],
+      "curvature": -1e-05,
+      "recommendedSpeedKmh": 175.0,
+      "brakingRef": false,
+      "accelRef": true,
+      "sectorId": 3
+    },
+    {
+      "p": 0.8915,
+      "pos": [
+        4152.915,
+        -62.13,
+        -3329.106
+      ],
+      "tangent": [
+        0.813,
+        0.0,
+        -0.583
+      ],
+      "curvature": 1e-05,
+      "recommendedSpeedKmh": 175.0,
+      "brakingRef": false,
+      "accelRef": true,
+      "sectorId": 3
+    },
+    {
+      "p": 0.8965,
+      "pos": [
+        4177.344,
+        -62.286,
+        -3346.606
+      ],
+      "tangent": [
+        0.814,
+        0.0,
+        -0.581
+      ],
+      "curvature": -9e-05,
+      "recommendedSpeedKmh": 175.0,
+      "brakingRef": false,
+      "accelRef": true,
+      "sectorId": 3
+    },
+    {
+      "p": 0.9015,
+      "pos": [
+        4201.802,
+        -62.438,
+        -3364.064
+      ],
+      "tangent": [
+        0.814,
+        0.0,
+        -0.58
+      ],
+      "curvature": -0.00015,
+      "recommendedSpeedKmh": 175.0,
+      "brakingRef": false,
+      "accelRef": true,
+      "sectorId": 3
+    },
+    {
+      "p": 0.9065,
+      "pos": [
+        4226.302,
+        -62.584,
+        -3381.464
+      ],
+      "tangent": [
+        0.816,
+        0.0,
+        -0.579
+      ],
+      "curvature": 1e-05,
+      "recommendedSpeedKmh": 175.0,
+      "brakingRef": false,
+      "accelRef": true,
+      "sectorId": 3
+    },
+    {
+      "p": 0.9115,
+      "pos": [
+        4250.842,
+        -62.724,
+        -3398.808
+      ],
+      "tangent": [
+        0.818,
+        0.0,
+        -0.576
+      ],
+      "curvature": -0.0,
+      "recommendedSpeedKmh": 175.0,
+      "brakingRef": false,
+      "accelRef": true,
+      "sectorId": 3
+    },
+    {
+      "p": 0.9165,
+      "pos": [
+        4275.428,
+        -62.854,
+        -3416.086
+      ],
+      "tangent": [
+        0.82,
+        0.0,
+        -0.573
+      ],
+      "curvature": -0.00013,
+      "recommendedSpeedKmh": 175.0,
+      "brakingRef": false,
+      "accelRef": true,
+      "sectorId": 3
+    },
+    {
+      "p": 0.9215,
+      "pos": [
+        4300.071,
+        -62.974,
+        -3433.282
+      ],
+      "tangent": [
+        0.821,
+        0.0,
+        -0.57
+      ],
+      "curvature": -0.00044,
+      "recommendedSpeedKmh": 175.0,
+      "brakingRef": false,
+      "accelRef": true,
+      "sectorId": 3
+    },
+    {
+      "p": 0.9265,
+      "pos": [
+        4324.799,
+        -63.083,
+        -3450.357
+      ],
+      "tangent": [
+        0.823,
+        0.0,
+        -0.568
+      ],
+      "curvature": -4e-05,
+      "recommendedSpeedKmh": 175.0,
+      "brakingRef": false,
+      "accelRef": true,
+      "sectorId": 3
+    },
+    {
+      "p": 0.9316,
+      "pos": [
+        4349.606,
+        -63.18,
+        -3467.316
+      ],
+      "tangent": [
+        0.827,
+        0.0,
+        -0.563
+      ],
+      "curvature": -1e-05,
+      "recommendedSpeedKmh": 175.0,
+      "brakingRef": false,
+      "accelRef": true,
+      "sectorId": 3
+    },
+    {
+      "p": 0.9366,
+      "pos": [
+        4374.487,
+        -63.264,
+        -3484.167
+      ],
+      "tangent": [
+        0.83,
+        0.0,
+        -0.558
+      ],
+      "curvature": 0.0,
+      "recommendedSpeedKmh": 175.0,
+      "brakingRef": false,
+      "accelRef": true,
+      "sectorId": 3
+    },
+    {
+      "p": 0.9416,
+      "pos": [
+        4399.431,
+        -63.338,
+        -3500.923
+      ],
+      "tangent": [
+        0.831,
+        0.0,
+        -0.556
+      ],
+      "curvature": -0.0004,
+      "recommendedSpeedKmh": 175.0,
+      "brakingRef": false,
+      "accelRef": true,
+      "sectorId": 3
+    },
+    {
+      "p": 0.9466,
+      "pos": [
+        4424.45,
+        -63.403,
+        -3517.568
+      ],
+      "tangent": [
+        0.833,
+        0.0,
+        -0.554
+      ],
+      "curvature": 0.0,
+      "recommendedSpeedKmh": 175.0,
+      "brakingRef": false,
+      "accelRef": true,
+      "sectorId": 3
+    },
+    {
+      "p": 0.9516,
+      "pos": [
+        4449.509,
+        -63.459,
+        -3534.153
+      ],
+      "tangent": [
+        0.835,
+        0.0,
+        -0.551
+      ],
+      "curvature": 0.0,
+      "recommendedSpeedKmh": 175.0,
+      "brakingRef": false,
+      "accelRef": true,
+      "sectorId": 3
+    },
+    {
+      "p": 0.9566,
+      "pos": [
+        4474.602,
+        -63.508,
+        -3550.687
+      ],
+      "tangent": [
+        0.836,
+        0.0,
+        -0.549
+      ],
+      "curvature": -7e-05,
+      "recommendedSpeedKmh": 175.0,
+      "brakingRef": false,
+      "accelRef": true,
+      "sectorId": 3
+    },
+    {
+      "p": 0.9616,
+      "pos": [
+        4499.73,
+        -63.552,
+        -3567.167
+      ],
+      "tangent": [
+        0.837,
+        0.0,
+        -0.548
+      ],
+      "curvature": -0.00015,
+      "recommendedSpeedKmh": 175.0,
+      "brakingRef": false,
+      "accelRef": true,
+      "sectorId": 3
+    },
+    {
+      "p": 0.9666,
+      "pos": [
+        4524.891,
+        -63.591,
+        -3583.596
+      ],
+      "tangent": [
+        0.837,
+        0.0,
+        -0.546
+      ],
+      "curvature": 1e-05,
+      "recommendedSpeedKmh": 175.0,
+      "brakingRef": false,
+      "accelRef": true,
+      "sectorId": 3
+    },
+    {
+      "p": 0.9716,
+      "pos": [
+        4550.071,
+        -63.626,
+        -3599.996
+      ],
+      "tangent": [
+        0.838,
+        0.0,
+        -0.545
+      ],
+      "curvature": 0.0,
+      "recommendedSpeedKmh": 175.0,
+      "brakingRef": false,
+      "accelRef": true,
+      "sectorId": 3
+    },
+    {
+      "p": 0.9766,
+      "pos": [
+        4575.269,
+        -63.658,
+        -3616.369
+      ],
+      "tangent": [
+        0.839,
+        0.0,
+        -0.544
+      ],
+      "curvature": -5e-05,
+      "recommendedSpeedKmh": 175.0,
+      "brakingRef": false,
+      "accelRef": true,
+      "sectorId": 3
+    },
+    {
+      "p": 0.9816,
+      "pos": [
+        4600.483,
+        -63.688,
+        -3632.718
+      ],
+      "tangent": [
+        0.839,
+        0.0,
+        -0.544
+      ],
+      "curvature": -5e-05,
+      "recommendedSpeedKmh": 175.0,
+      "brakingRef": false,
+      "accelRef": true,
+      "sectorId": 3
+    },
+    {
+      "p": 0.9866,
+      "pos": [
+        4625.705,
+        -63.715,
+        -3649.053
+      ],
+      "tangent": [
+        0.839,
+        0.0,
+        -0.544
+      ],
+      "curvature": 1e-05,
+      "recommendedSpeedKmh": 175.0,
+      "brakingRef": false,
+      "accelRef": true,
+      "sectorId": 3
+    },
+    {
+      "p": 0.9917,
+      "pos": [
+        4650.925,
+        -63.737,
+        -3665.391
+      ],
+      "tangent": [
+        0.839,
+        0.0,
+        -0.544
+      ],
+      "curvature": 7e-05,
+      "recommendedSpeedKmh": 175.0,
+      "brakingRef": false,
+      "accelRef": true,
+      "sectorId": 3
+    },
+    {
+      "p": 0.9967,
+      "pos": [
+        4676.127,
+        -63.748,
+        -3681.758
+      ],
+      "tangent": [
+        0.838,
+        0.0,
+        -0.546
+      ],
+      "curvature": 0.00028,
+      "recommendedSpeedKmh": 175.0,
+      "brakingRef": false,
+      "accelRef": true,
+      "sectorId": 3
+    }
+  ],
+  "checkpoints": [
+    {
+      "index": 0,
+      "progress": 0.0,
+      "pos": [
+        0.0,
+        0.0,
+        -0.0
+      ]
+    },
+    {
+      "index": 1,
+      "progress": 0.0833,
+      "pos": [
+        386.716,
+        -13.627,
+        -302.246
+      ]
+    },
+    {
+      "index": 2,
+      "progress": 0.1667,
+      "pos": [
+        786.274,
+        -31.475,
+        -603.823
+      ]
+    },
+    {
+      "index": 3,
+      "progress": 0.25,
+      "pos": [
+        1209.675,
+        -37.461,
+        -871.26
+      ]
+    },
+    {
+      "index": 4,
+      "progress": 0.3333,
+      "pos": [
+        1612.677,
+        -35.143,
+        -1165.887
+      ]
+    },
+    {
+      "index": 5,
+      "progress": 0.4167,
+      "pos": [
+        1949.774,
+        -27.764,
+        -1535.86
+      ]
+    },
+    {
+      "index": 6,
+      "progress": 0.5,
+      "pos": [
+        2302.482,
+        -19.543,
+        -1888.706
+      ]
+    },
+    {
+      "index": 7,
+      "progress": 0.5833,
+      "pos": [
+        2720.282,
+        -25.464,
+        -2164.408
+      ]
+    },
+    {
+      "index": 8,
+      "progress": 0.6667,
+      "pos": [
+        3119.855,
+        -44.072,
+        -2465.046
+      ]
+    },
+    {
+      "index": 9,
+      "progress": 0.75,
+      "pos": [
+        3470.841,
+        -57.626,
+        -2821.688
+      ]
+    },
+    {
+      "index": 10,
+      "progress": 0.8333,
+      "pos": [
+        3867.166,
+        -60.487,
+        -3126.011
+      ]
+    },
+    {
+      "index": 11,
+      "progress": 0.9167,
+      "pos": [
+        4275.428,
+        -62.854,
+        -3416.086
+      ]
+    }
+  ],
+  "instanceCount": 306,
+  "chunks": [
+    {
+      "index": 0,
+      "file": "chunk_00.glb",
+      "startM": 0.0,
+      "endM": 1015.0,
+      "center": [
+        402.38,
+        -14.394,
+        -314.735
+      ]
+    },
+    {
+      "index": 1,
+      "file": "chunk_01.glb",
+      "startM": 1000.0,
+      "endM": 2015.0,
+      "center": [
+        1218.298,
+        -37.412,
+        -876.358
+      ]
+    },
+    {
+      "index": 2,
+      "file": "chunk_02.glb",
+      "startM": 2000.0,
+      "endM": 3015.0,
+      "center": [
+        1956.035,
+        -27.397,
+        -1543.679
+      ]
+    },
+    {
+      "index": 3,
+      "file": "chunk_03.glb",
+      "startM": 3000.0,
+      "endM": 4015.0,
+      "center": [
+        2728.823,
+        -25.608,
+        -2169.642
+      ]
+    },
+    {
+      "index": 4,
+      "file": "chunk_04.glb",
+      "startM": 4000.0,
+      "endM": 5015.0,
+      "center": [
+        3477.827,
+        -57.731,
+        -2828.865
+      ]
+    },
+    {
+      "index": 5,
+      "file": "chunk_05.glb",
+      "startM": 5000.0,
+      "endM": 6001.5,
+      "center": [
+        4275.428,
+        -62.854,
+        -3416.086
+      ]
+    }
+  ]
+}

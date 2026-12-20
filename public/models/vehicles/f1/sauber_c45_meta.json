@@ -1,0 +1,75 @@
+{
+  "id": "sauber_c45",
+  "displayName": "C45",
+  "teamLabel": "Hinwil Carbon Works",
+  "number": "27",
+  "category": "f1",
+  "year": 2025,
+  "coordinates": {
+    "forward": "+X",
+    "up": "+Y",
+    "left": "+Z",
+    "groundY": 0.0,
+    "units": "meters"
+  },
+  "dimensionsSpec": {
+    "length": 5.63,
+    "width": 2.0,
+    "height": 0.957,
+    "wheelbase": 3.6,
+    "frontTrack": 1.622,
+    "rearTrack": 1.56,
+    "wheelRadius": 0.36,
+    "frontTireWidth": 0.305,
+    "rearTireWidth": 0.405
+  },
+  "dimensionsMeasured": {
+    "length_m": 5.622,
+    "width_m": 1.984,
+    "height_m": 1.05,
+    "ground_min_y_gltf": 0.0
+  },
+  "aeroConfig": {
+    "noseStyle": "tapered_spoon",
+    "sidepodStyle": "boxy_ramp",
+    "sidepodInletStyle": "triangular",
+    "engineCoverStyle": "stepped_spine",
+    "airboxShape": "pentagonal",
+    "frontSuspension": "pullrod",
+    "rearSuspension": "pushrod",
+    "rearWingStyle": "high_downforce",
+    "frontWingElements": 4,
+    "coolingGills": 9
+  },
+  "performance": {
+    "topSpeedKmh": 337.0,
+    "downforceRating": 8.5,
+    "massKg": 800.0
+  },
+  "assets": {
+    "lod0": "/models/vehicles/f1/sauber_c45_lod0.glb",
+    "lod1": "/models/vehicles/f1/sauber_c45_lod1.glb",
+    "lod2": "/models/vehicles/f1/sauber_c45_lod2.glb",
+    "collision": "/models/vehicles/f1/sauber_c45_collision.glb",
+    "meta": "/models/vehicles/f1/sauber_c45_meta.json",
+    "validation": "/models/vehicles/f1/sauber_c45_validation.json"
+  },
+  "stats": {
+    "lod0": {
+      "tris": 30372,
+      "sizeMb": 0.4012
+    },
+    "lod1": {
+      "tris": 14534,
+      "sizeMb": 0.3625
+    },
+    "lod2": {
+      "tris": 4844,
+      "sizeMb": 0.3022
+    },
+    "collision": {
+      "tris": 84,
+      "sizeMb": 0.0019
+    }
+  }
+}

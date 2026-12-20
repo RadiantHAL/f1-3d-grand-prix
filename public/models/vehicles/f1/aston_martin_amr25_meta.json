@@ -1,0 +1,75 @@
+{
+  "id": "aston_martin_amr25",
+  "displayName": "AMR25",
+  "teamLabel": "Silverstone Green",
+  "number": "14",
+  "category": "f1",
+  "year": 2025,
+  "coordinates": {
+    "forward": "+X",
+    "up": "+Y",
+    "left": "+Z",
+    "groundY": 0.0,
+    "units": "meters"
+  },
+  "dimensionsSpec": {
+    "length": 5.63,
+    "width": 2.0,
+    "height": 0.962,
+    "wheelbase": 3.6,
+    "frontTrack": 1.622,
+    "rearTrack": 1.56,
+    "wheelRadius": 0.36,
+    "frontTireWidth": 0.305,
+    "rearTireWidth": 0.405
+  },
+  "dimensionsMeasured": {
+    "length_m": 5.622,
+    "width_m": 1.984,
+    "height_m": 1.055,
+    "ground_min_y_gltf": 0.0
+  },
+  "aeroConfig": {
+    "noseStyle": "droopy_rounded",
+    "sidepodStyle": "waterside",
+    "sidepodInletStyle": "overbite",
+    "engineCoverStyle": "cannon_roll",
+    "airboxShape": "pentagonal",
+    "frontSuspension": "pushrod",
+    "rearSuspension": "pushrod",
+    "rearWingStyle": "high_downforce",
+    "frontWingElements": 4,
+    "coolingGills": 10
+  },
+  "performance": {
+    "topSpeedKmh": 338.0,
+    "downforceRating": 9.0,
+    "massKg": 800.0
+  },
+  "assets": {
+    "lod0": "/models/vehicles/f1/aston_martin_amr25_lod0.glb",
+    "lod1": "/models/vehicles/f1/aston_martin_amr25_lod1.glb",
+    "lod2": "/models/vehicles/f1/aston_martin_amr25_lod2.glb",
+    "collision": "/models/vehicles/f1/aston_martin_amr25_collision.glb",
+    "meta": "/models/vehicles/f1/aston_martin_amr25_meta.json",
+    "validation": "/models/vehicles/f1/aston_martin_amr25_validation.json"
+  },
+  "stats": {
+    "lod0": {
+      "tris": 30236,
+      "sizeMb": 0.3378
+    },
+    "lod1": {
+      "tris": 14538,
+      "sizeMb": 0.2999
+    },
+    "lod2": {
+      "tris": 4838,
+      "sizeMb": 0.2405
+    },
+    "collision": {
+      "tris": 84,
+      "sizeMb": 0.0019
+    }
+  }
+}

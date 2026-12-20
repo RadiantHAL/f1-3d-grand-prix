@@ -1,0 +1,22 @@
+{
+  "trackId": "monaco",
+  "status": "PASS",
+  "geometry": "PASS",
+  "elevation": "PASS",
+  "pitLane": "PASS",
+  "materials": "PASS",
+  "performance": "PASS",
+  "threeJsCompatibility": "PASS",
+  "metrics": {
+    "lengthM": 3332.0,
+    "lengthErrorPct": 0.15,
+    "elevationDeltaM": 53.8,
+    "maxGradePct": 19.4,
+    "dataSource": "gis_dem",
+    "instanceCount": 77
+  },
+  "warnings": [
+    "Meshes without UVMap (non-ribbon walls/tunnels): 1"
+  ],
+  "errors": []
+}

@@ -1,0 +1,75 @@
+{
+  "id": "alpine_a525",
+  "displayName": "A525",
+  "teamLabel": "Enstone Tricolor",
+  "number": "10",
+  "category": "f1",
+  "year": 2025,
+  "coordinates": {
+    "forward": "+X",
+    "up": "+Y",
+    "left": "+Z",
+    "groundY": 0.0,
+    "units": "meters"
+  },
+  "dimensionsSpec": {
+    "length": 5.62,
+    "width": 2.0,
+    "height": 0.966,
+    "wheelbase": 3.595,
+    "frontTrack": 1.618,
+    "rearTrack": 1.558,
+    "wheelRadius": 0.36,
+    "frontTireWidth": 0.305,
+    "rearTireWidth": 0.405
+  },
+  "dimensionsMeasured": {
+    "length_m": 5.612,
+    "width_m": 1.984,
+    "height_m": 1.059,
+    "ground_min_y_gltf": 0.0
+  },
+  "aeroConfig": {
+    "noseStyle": "flat_wide",
+    "sidepodStyle": "wide_downwash",
+    "sidepodInletStyle": "triangular",
+    "engineCoverStyle": "stepped_spine",
+    "airboxShape": "wide_d",
+    "frontSuspension": "pushrod",
+    "rearSuspension": "pushrod",
+    "rearWingStyle": "swan_single",
+    "frontWingElements": 4,
+    "coolingGills": 7
+  },
+  "performance": {
+    "topSpeedKmh": 340.0,
+    "downforceRating": 8.8,
+    "massKg": 800.0
+  },
+  "assets": {
+    "lod0": "/models/vehicles/f1/alpine_a525_lod0.glb",
+    "lod1": "/models/vehicles/f1/alpine_a525_lod1.glb",
+    "lod2": "/models/vehicles/f1/alpine_a525_lod2.glb",
+    "collision": "/models/vehicles/f1/alpine_a525_collision.glb",
+    "meta": "/models/vehicles/f1/alpine_a525_meta.json",
+    "validation": "/models/vehicles/f1/alpine_a525_validation.json"
+  },
+  "stats": {
+    "lod0": {
+      "tris": 30004,
+      "sizeMb": 0.3146
+    },
+    "lod1": {
+      "tris": 14546,
+      "sizeMb": 0.2788
+    },
+    "lod2": {
+      "tris": 4842,
+      "sizeMb": 0.2204
+    },
+    "collision": {
+      "tris": 84,
+      "sizeMb": 0.002
+    }
+  }
+}

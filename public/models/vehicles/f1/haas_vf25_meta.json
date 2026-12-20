@@ -1,0 +1,75 @@
+{
+  "id": "haas_vf25",
+  "displayName": "VF-25",
+  "teamLabel": "Kannapolis Motorsport",
+  "number": "31",
+  "category": "f1",
+  "year": 2025,
+  "coordinates": {
+    "forward": "+X",
+    "up": "+Y",
+    "left": "+Z",
+    "groundY": 0.0,
+    "units": "meters"
+  },
+  "dimensionsSpec": {
+    "length": 5.61,
+    "width": 2.0,
+    "height": 0.958,
+    "wheelbase": 3.598,
+    "frontTrack": 1.62,
+    "rearTrack": 1.558,
+    "wheelRadius": 0.36,
+    "frontTireWidth": 0.305,
+    "rearTireWidth": 0.405
+  },
+  "dimensionsMeasured": {
+    "length_m": 5.612,
+    "width_m": 1.984,
+    "height_m": 1.051,
+    "ground_min_y_gltf": 0.0
+  },
+  "aeroConfig": {
+    "noseStyle": "sleek_narrow",
+    "sidepodStyle": "sculpted_inwash",
+    "sidepodInletStyle": "horizontal_slot",
+    "engineCoverStyle": "tapered_gull",
+    "airboxShape": "triangular",
+    "frontSuspension": "pushrod",
+    "rearSuspension": "pullrod",
+    "rearWingStyle": "swan_twin",
+    "frontWingElements": 4,
+    "coolingGills": 8
+  },
+  "performance": {
+    "topSpeedKmh": 341.0,
+    "downforceRating": 8.7,
+    "massKg": 800.0
+  },
+  "assets": {
+    "lod0": "/models/vehicles/f1/haas_vf25_lod0.glb",
+    "lod1": "/models/vehicles/f1/haas_vf25_lod1.glb",
+    "lod2": "/models/vehicles/f1/haas_vf25_lod2.glb",
+    "collision": "/models/vehicles/f1/haas_vf25_collision.glb",
+    "meta": "/models/vehicles/f1/haas_vf25_meta.json",
+    "validation": "/models/vehicles/f1/haas_vf25_validation.json"
+  },
+  "stats": {
+    "lod0": {
+      "tris": 30216,
+      "sizeMb": 0.3755
+    },
+    "lod1": {
+      "tris": 14536,
+      "sizeMb": 0.3378
+    },
+    "lod2": {
+      "tris": 4842,
+      "sizeMb": 0.2782
+    },
+    "collision": {
+      "tris": 84,
+      "sizeMb": 0.0019
+    }
+  }
+}

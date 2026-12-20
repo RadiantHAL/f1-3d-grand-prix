@@ -40,9 +40,10 @@ export const MeshBuilder = {
     return mesh;
   },
 
-  createRibbonMesh(quads: readonly RibbonQuad[], roughness = 0.85): THREE.Mesh {
+  createRibbonMesh(quads: readonly RibbonQuad[], roughness = 0.85, uvScale = 0.08): THREE.Mesh {
     const verts: number[] = [];
     const cols: number[] = [];
+    const uvs: number[] = [];
     const tmpColor = new THREE.Color();
 
     for (const q of quads) {
@@ -54,6 +55,14 @@ export const MeshBuilder = {
         ...q.p1Right,
         ...q.p1Left
       );
+      uvs.push(
+        q.p0Left[0] * uvScale, q.p0Left[2] * uvScale,
+        q.p0Right[0] * uvScale, q.p0Right[2] * uvScale,
+        q.p1Right[0] * uvScale, q.p1Right[2] * uvScale,
+        q.p0Left[0] * uvScale, q.p0Left[2] * uvScale,
+        q.p1Right[0] * uvScale, q.p1Right[2] * uvScale,
+        q.p1Left[0] * uvScale, q.p1Left[2] * uvScale
+      );
       tmpColor.setHex(q.color);
       for (let i = 0; i < 6; i++) {
         cols.push(tmpColor.r, tmpColor.g, tmpColor.b);
@@ -63,6 +72,7 @@ export const MeshBuilder = {
     const geo = new THREE.BufferGeometry();
     geo.setAttribute("position", new THREE.Float32BufferAttribute(verts, 3));
     geo.setAttribute("color", new THREE.Float32BufferAttribute(cols, 3));
+    geo.setAttribute("uv", new THREE.Float32BufferAttribute(uvs, 2));
     geo.computeVertexNormals();
 
     const mesh = new THREE.Mesh(

@@ -1,0 +1,75 @@
+{
+  "id": "williams_fw47",
+  "displayName": "FW47",
+  "teamLabel": "Grove Heritage",
+  "number": "23",
+  "category": "f1",
+  "year": 2025,
+  "coordinates": {
+    "forward": "+X",
+    "up": "+Y",
+    "left": "+Z",
+    "groundY": 0.0,
+    "units": "meters"
+  },
+  "dimensionsSpec": {
+    "length": 5.64,
+    "width": 2.0,
+    "height": 0.96,
+    "wheelbase": 3.6,
+    "frontTrack": 1.62,
+    "rearTrack": 1.562,
+    "wheelRadius": 0.36,
+    "frontTireWidth": 0.305,
+    "rearTireWidth": 0.405
+  },
+  "dimensionsMeasured": {
+    "length_m": 5.632,
+    "width_m": 1.984,
+    "height_m": 1.053,
+    "ground_min_y_gltf": 0.0
+  },
+  "aeroConfig": {
+    "noseStyle": "droopy_rounded",
+    "sidepodStyle": "wide_downwash",
+    "sidepodInletStyle": "shark_mouth",
+    "engineCoverStyle": "sleek_blade",
+    "airboxShape": "rounded_arch",
+    "frontSuspension": "pushrod",
+    "rearSuspension": "pushrod",
+    "rearWingStyle": "swan_single",
+    "frontWingElements": 4,
+    "coolingGills": 6
+  },
+  "performance": {
+    "topSpeedKmh": 345.0,
+    "downforceRating": 8.6,
+    "massKg": 800.0
+  },
+  "assets": {
+    "lod0": "/models/vehicles/f1/williams_fw47_lod0.glb",
+    "lod1": "/models/vehicles/f1/williams_fw47_lod1.glb",
+    "lod2": "/models/vehicles/f1/williams_fw47_lod2.glb",
+    "collision": "/models/vehicles/f1/williams_fw47_collision.glb",
+    "meta": "/models/vehicles/f1/williams_fw47_meta.json",
+    "validation": "/models/vehicles/f1/williams_fw47_validation.json"
+  },
+  "stats": {
+    "lod0": {
+      "tris": 30140,
+      "sizeMb": 0.3705
+    },
+    "lod1": {
+      "tris": 14544,
+      "sizeMb": 0.333
+    },
+    "lod2": {
+      "tris": 4838,
+      "sizeMb": 0.2734
+    },
+    "collision": {
+      "tris": 84,
+      "sizeMb": 0.0019
+    }
+  }
+}

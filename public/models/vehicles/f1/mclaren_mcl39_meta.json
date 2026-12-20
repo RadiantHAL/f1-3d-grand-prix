@@ -1,0 +1,75 @@
+{
+  "id": "mclaren_mcl39",
+  "displayName": "MCL39",
+  "teamLabel": "Papaya Works Racing",
+  "number": "4",
+  "category": "f1",
+  "year": 2025,
+  "coordinates": {
+    "forward": "+X",
+    "up": "+Y",
+    "left": "+Z",
+    "groundY": 0.0,
+    "units": "meters"
+  },
+  "dimensionsSpec": {
+    "length": 5.62,
+    "width": 2.0,
+    "height": 0.955,
+    "wheelbase": 3.6,
+    "frontTrack": 1.622,
+    "rearTrack": 1.56,
+    "wheelRadius": 0.36,
+    "frontTireWidth": 0.305,
+    "rearTireWidth": 0.405
+  },
+  "dimensionsMeasured": {
+    "length_m": 5.612,
+    "width_m": 1.984,
+    "height_m": 1.048,
+    "ground_min_y_gltf": 0.0
+  },
+  "aeroConfig": {
+    "noseStyle": "tapered_spoon",
+    "sidepodStyle": "deep_undercut",
+    "sidepodInletStyle": "shark_mouth",
+    "engineCoverStyle": "cannon_roll",
+    "airboxShape": "triangular",
+    "frontSuspension": "pullrod",
+    "rearSuspension": "pushrod",
+    "rearWingStyle": "curved_spoon",
+    "frontWingElements": 4,
+    "coolingGills": 8
+  },
+  "performance": {
+    "topSpeedKmh": 344.0,
+    "downforceRating": 9.6,
+    "massKg": 800.0
+  },
+  "assets": {
+    "lod0": "/models/vehicles/f1/mclaren_mcl39_lod0.glb",
+    "lod1": "/models/vehicles/f1/mclaren_mcl39_lod1.glb",
+    "lod2": "/models/vehicles/f1/mclaren_mcl39_lod2.glb",
+    "collision": "/models/vehicles/f1/mclaren_mcl39_collision.glb",
+    "meta": "/models/vehicles/f1/mclaren_mcl39_meta.json",
+    "validation": "/models/vehicles/f1/mclaren_mcl39_validation.json"
+  },
+  "stats": {
+    "lod0": {
+      "tris": 30348,
+      "sizeMb": 0.3883
+    },
+    "lod1": {
+      "tris": 14532,
+      "sizeMb": 0.3489
+    },
+    "lod2": {
+      "tris": 4844,
+      "sizeMb": 0.2888
+    },
+    "collision": {
+      "tris": 84,
+      "sizeMb": 0.0019
+    }
+  }
+}

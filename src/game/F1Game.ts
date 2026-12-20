@@ -482,6 +482,16 @@ export class F1Game implements Game3D {
   private elGear = document.getElementById("hud-gear")!;
   private elRpmFill = document.getElementById("hud-rpm-fill")!;
   private elErsFill = document.getElementById("hud-ers-fill")!;
+  private elBcastPod = document.getElementById("broadcast-telemetry-pod");
+  private elBcastSpeed = document.getElementById("bcast-speed");
+  private elBcastGear = document.getElementById("bcast-gear");
+  private elBcastErsFill = document.getElementById("bcast-ers-fill");
+  private elBcastErsPct = document.getElementById("bcast-ers-pct");
+  private elBcastErsMode = document.getElementById("bcast-ers-mode");
+  private elBcastDrs = document.getElementById("bcast-drs");
+  private elBcastThr = document.getElementById("bcast-thr-fill");
+  private elBcastBrk = document.getElementById("bcast-brk-fill");
+  private elBcastLeds = Array.from(document.querySelectorAll("#bcast-rpm-leds span"));
   private elErsPct = document.getElementById("hud-ers-pct")!;
   private elErsLevel = document.getElementById("hud-ers-level")!;
   private elDrs = document.getElementById("hud-drs")!;
@@ -5923,6 +5933,41 @@ export class F1Game implements Game3D {
     this.elErsFill.style.background = ersSpec.cssColor;
     this.elErsLevel.textContent = ersSpec.short;
     this.elErsLevel.style.borderColor = ersSpec.cssColor;
+
+    // Broadcast Bottom-Center Telemetry Pod (real live state)
+    if (this.elBcastPod) {
+      const showPod = !this.hudTopEl.classList.contains("hidden") && this.phase.kind !== "title";
+      this.elBcastPod.classList.toggle("hidden", !showPod);
+      if (showPod) {
+        const kmh = p.displayKmh();
+        if (this.elBcastSpeed) this.elBcastSpeed.textContent = String(kmh);
+        if (this.elBcastGear) this.elBcastGear.textContent = kmh <= 1 ? "N" : String(p.gear());
+        const rpmR = p.rpmRatio();
+        const litCount = Math.round(rpmR * this.elBcastLeds.length);
+        for (let li = 0; li < this.elBcastLeds.length; li++) {
+          const led = this.elBcastLeds[li];
+          led.classList.toggle("lit", li < litCount);
+          led.classList.toggle("zone-g", li < 4);
+          led.classList.toggle("zone-r", li >= 4 && li < 8);
+          led.classList.toggle("zone-p", li >= 8);
+        }
+        if (this.elBcastErsFill) {
+          this.elBcastErsFill.style.width = `${Math.round(p.ers)}%`;
+          this.elBcastErsFill.style.background = ersSpec.cssColor;
+        }
+        if (this.elBcastErsPct) this.elBcastErsPct.textContent = `${Math.round(p.ers)}%`;
+        if (this.elBcastErsMode) {
+          this.elBcastErsMode.textContent = ersSpec.short;
+          this.elBcastErsMode.style.color = ersSpec.cssColor;
+        }
+        if (this.elBcastDrs) {
+          this.elBcastDrs.classList.toggle("active", p.drsActive);
+          this.elBcastDrs.textContent = p.drsActive ? "DRS OPEN" : "DRS";
+        }
+        if (this.elBcastThr) this.elBcastThr.style.width = `${Math.round(p.throttlePct)}%`;
+        if (this.elBcastBrk) this.elBcastBrk.style.width = `${Math.round(p.brakePct)}%`;
+      }
+    }
     this.elErsLevel.style.background = ersSpec.bgRgba;
     this.elErsLevel.style.color = "#ffffff";
 
@@ -6046,8 +6091,33 @@ export class F1Game implements Game3D {
               ? `<span class="tt-badge drs">DRS</span>`
               : `<span></span>`;
           const flDot = ci === flCarIdx ? `<span class="tt-fl-dot" title="Fastest Lap"></span>` : "";
-          const cleanName = c.name.replace(/^YOU\s*\((.+)\)$/, "$1");
-          const shortCode = (c.isPlayer ? cleanName : c.name).slice(0, 7).toUpperCase();
+          const cleanName = c.name.replace(/^YOU\s*\((.+)\)$/, "$1").trim();
+          const upper = cleanName.toUpperCase();
+          const tlaMap: Record<string, string> = {
+            VERSTAPPEN: "VER",
+            LECLERC: "LEC",
+            PIASTRI: "PIA",
+            NORRIS: "NOR",
+            RUSSELL: "RUS",
+            LAWSON: "LAW",
+            STROLL: "STR",
+            ALONSO: "ALO",
+            ANTONELLI: "ANT",
+            HAMILTON: "HAM",
+            GASLY: "GAS",
+            DOOHAN: "DOO",
+            ALBON: "ALB",
+            TSUNODA: "TSU",
+            SAINZ: "SAI",
+            HULKENBERG: "HUL",
+            HADJAR: "HAD",
+            OCON: "OCO",
+            PEREZ: "PER",
+            BEARMAN: "BEA",
+            BORTOLETO: "BOR",
+            COLAPINTO: "COL",
+          };
+          const shortCode = tlaMap[upper] ?? upper.replace(/[^A-Z0-9]/g, "").slice(0, 3);
           const wearPct = Math.round(c.tireWear);
           const isKo = knockoutCutoff > 0 && r >= knockoutCutoff;
           html +=

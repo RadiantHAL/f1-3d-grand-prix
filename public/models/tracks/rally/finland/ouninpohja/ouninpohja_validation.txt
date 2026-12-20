@@ -1,0 +1,8 @@
+=== VALIDATION: ouninpohja ===
+[PASS] length_accuracy: 6001.5m vs 6000.0m (0.02% err)
+[PASS] surface_continuity: max sample dZ=0.531m, max grade=5.3%
+[PASS] elevation_sanity: delta=63.8m, source=gis_dem
+[PASS] pit_and_grid: grid=22, pitBoxes=0
+[PASS] perf_budget: 6 chunks, max=0.01MB, inst=306
+[PASS] meta_schema: all required keys present
+RESULT: PASS (ALL 6 QA GATES)

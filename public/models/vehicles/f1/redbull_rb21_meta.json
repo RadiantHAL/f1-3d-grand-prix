@@ -1,0 +1,75 @@
+{
+  "id": "redbull_rb21",
+  "displayName": "RB21",
+  "teamLabel": "Milton Keynes Energy",
+  "number": "1",
+  "category": "f1",
+  "year": 2025,
+  "coordinates": {
+    "forward": "+X",
+    "up": "+Y",
+    "left": "+Z",
+    "groundY": 0.0,
+    "units": "meters"
+  },
+  "dimensionsSpec": {
+    "length": 5.61,
+    "width": 2.0,
+    "height": 0.952,
+    "wheelbase": 3.595,
+    "frontTrack": 1.624,
+    "rearTrack": 1.556,
+    "wheelRadius": 0.36,
+    "frontTireWidth": 0.305,
+    "rearTireWidth": 0.405
+  },
+  "dimensionsMeasured": {
+    "length_m": 5.602,
+    "width_m": 1.984,
+    "height_m": 1.045,
+    "ground_min_y_gltf": 0.0
+  },
+  "aeroConfig": {
+    "noseStyle": "chisel",
+    "sidepodStyle": "high_shoulder",
+    "sidepodInletStyle": "vertical_p",
+    "engineCoverStyle": "wide_shelf",
+    "airboxShape": "oval_tall",
+    "frontSuspension": "pullrod",
+    "rearSuspension": "pushrod",
+    "rearWingStyle": "curved_spoon",
+    "frontWingElements": 4,
+    "coolingGills": 6
+  },
+  "performance": {
+    "topSpeedKmh": 346.0,
+    "downforceRating": 9.5,
+    "massKg": 800.0
+  },
+  "assets": {
+    "lod0": "/models/vehicles/f1/redbull_rb21_lod0.glb",
+    "lod1": "/models/vehicles/f1/redbull_rb21_lod1.glb",
+    "lod2": "/models/vehicles/f1/redbull_rb21_lod2.glb",
+    "collision": "/models/vehicles/f1/redbull_rb21_collision.glb",
+    "meta": "/models/vehicles/f1/redbull_rb21_meta.json",
+    "validation": "/models/vehicles/f1/redbull_rb21_validation.json"
+  },
+  "stats": {
+    "lod0": {
+      "tris": 30140,
+      "sizeMb": 0.4107
+    },
+    "lod1": {
+      "tris": 14544,
+      "sizeMb": 0.3732
+    },
+    "lod2": {
+      "tris": 4838,
+      "sizeMb": 0.3135
+    },
+    "collision": {
+      "tris": 84,
+      "sizeMb": 0.0019
+    }
+  }
+}

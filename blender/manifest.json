@@ -1,0 +1,493 @@
+{
+ "note": "Lengths and flags typed from memory: VERIFY before shipping. pitSide is an unverified default. GT circuits with sameAs reuse the F1 centreline (data/<id>); alternative GT configurations (e.g. Nordschleife 24h loop, Le Mans Bugatti) need their own data.",
+ "circuits": [
+  {
+   "id": "monaco",
+   "name": "Circuit de Monaco",
+   "country": "Monaco",
+   "category": "f1",
+   "lengthMeters": 3337,
+   "osmName": "Monaco|Monte.?Carlo",
+   "nightRacing": false,
+   "pitSide": "right"
+  },
+  {
+   "id": "silverstone",
+   "name": "Silverstone Circuit",
+   "country": "United Kingdom",
+   "category": "f1",
+   "lengthMeters": 5891,
+   "osmName": "Silverstone",
+   "nightRacing": false,
+   "pitSide": "right"
+  },
+  {
+   "id": "spa_francorchamps",
+   "name": "Circuit de Spa-Francorchamps",
+   "country": "Belgium",
+   "category": "f1",
+   "lengthMeters": 7004,
+   "osmName": "Spa.?Francorchamps",
+   "nightRacing": false,
+   "pitSide": "right"
+  },
+  {
+   "id": "monza",
+   "name": "Autodromo Nazionale Monza",
+   "country": "Italy",
+   "category": "f1",
+   "lengthMeters": 5793,
+   "osmName": "Monza",
+   "nightRacing": false,
+   "pitSide": "right"
+  },
+  {
+   "id": "suzuka",
+   "name": "Suzuka International Racing Course",
+   "country": "Japan",
+   "category": "f1",
+   "lengthMeters": 5807,
+   "osmName": "Suzuka",
+   "nightRacing": false,
+   "pitSide": "right"
+  },
+  {
+   "id": "barcelona_catalunya",
+   "name": "Circuit de Barcelona-Catalunya",
+   "country": "Spain",
+   "category": "f1",
+   "lengthMeters": 4657,
+   "osmName": "Catalunya",
+   "nightRacing": false,
+   "pitSide": "right"
+  },
+  {
+   "id": "zandvoort",
+   "name": "Circuit Zandvoort",
+   "country": "Netherlands",
+   "category": "f1",
+   "lengthMeters": 4259,
+   "osmName": "Zandvoort",
+   "nightRacing": false,
+   "pitSide": "right"
+  },
+  {
+   "id": "gilles_villeneuve",
+   "name": "Circuit Gilles-Villeneuve",
+   "country": "Canada",
+   "category": "f1",
+   "lengthMeters": 4361,
+   "osmName": "Gilles.?Villeneuve",
+   "nightRacing": false,
+   "pitSide": "right"
+  },
+  {
+   "id": "miami",
+   "name": "Miami International Autodrome",
+   "country": "USA",
+   "category": "f1",
+   "lengthMeters": 5412,
+   "osmName": "Miami International Autodrome",
+   "nightRacing": false,
+   "pitSide": "right"
+  },
+  {
+   "id": "cota",
+   "name": "Circuit of the Americas",
+   "country": "USA",
+   "category": "f1",
+   "lengthMeters": 5513,
+   "osmName": "Circuit of the Americas",
+   "nightRacing": false,
+   "pitSide": "right"
+  },
+  {
+   "id": "las_vegas",
+   "name": "Las Vegas Strip Circuit",
+   "country": "USA",
+   "category": "f1",
+   "lengthMeters": 6201,
+   "osmName": "Las Vegas",
+   "nightRacing": true,
+   "pitSide": "right"
+  },
+  {
+   "id": "marina_bay",
+   "name": "Marina Bay Street Circuit",
+   "country": "Singapore",
+   "category": "f1",
+   "lengthMeters": 4940,
+   "osmName": "Marina Bay",
+   "nightRacing": true,
+   "pitSide": "right"
+  },
+  {
+   "id": "yas_marina",
+   "name": "Yas Marina Circuit",
+   "country": "UAE",
+   "category": "f1",
+   "lengthMeters": 5281,
+   "osmName": "Yas Marina",
+   "nightRacing": true,
+   "pitSide": "right"
+  },
+  {
+   "id": "bahrain",
+   "name": "Bahrain International Circuit",
+   "country": "Bahrain",
+   "category": "f1",
+   "lengthMeters": 5412,
+   "osmName": "Bahrain International",
+   "nightRacing": true,
+   "pitSide": "right"
+  },
+  {
+   "id": "jeddah",
+   "name": "Jeddah Corniche Circuit",
+   "country": "Saudi Arabia",
+   "category": "f1",
+   "lengthMeters": 6174,
+   "osmName": "Jeddah",
+   "nightRacing": true,
+   "pitSide": "right"
+  },
+  {
+   "id": "lusail",
+   "name": "Lusail International Circuit",
+   "country": "Qatar",
+   "category": "f1",
+   "lengthMeters": 5419,
+   "osmName": "Lusail",
+   "nightRacing": true,
+   "pitSide": "right"
+  },
+  {
+   "id": "albert_park",
+   "name": "Albert Park Grand Prix Circuit",
+   "country": "Australia",
+   "category": "f1",
+   "lengthMeters": 5278,
+   "osmName": "Albert Park",
+   "nightRacing": false,
+   "pitSide": "right"
+  },
+  {
+   "id": "shanghai",
+   "name": "Shanghai International Circuit",
+   "country": "China",
+   "category": "f1",
+   "lengthMeters": 5451,
+   "osmName": "Shanghai International",
+   "nightRacing": false,
+   "pitSide": "right"
+  },
+  {
+   "id": "red_bull_ring",
+   "name": "Red Bull Ring",
+   "country": "Austria",
+   "category": "f1",
+   "lengthMeters": 4318,
+   "osmName": "Red Bull Ring|Spielberg",
+   "nightRacing": false,
+   "pitSide": "right"
+  },
+  {
+   "id": "hungaroring",
+   "name": "Hungaroring",
+   "country": "Hungary",
+   "category": "f1",
+   "lengthMeters": 4381,
+   "osmName": "Hungaroring",
+   "nightRacing": false,
+   "pitSide": "right"
+  },
+  {
+   "id": "imola",
+   "name": "Autodromo Enzo e Dino Ferrari",
+   "country": "Italy",
+   "category": "f1",
+   "lengthMeters": 4909,
+   "osmName": "Imola|Enzo e Dino",
+   "nightRacing": false,
+   "pitSide": "right"
+  },
+  {
+   "id": "interlagos",
+   "name": "Autodromo Jose Carlos Pace",
+   "country": "Brazil",
+   "category": "f1",
+   "lengthMeters": 4309,
+   "osmName": "Interlagos|Jos. Carlos Pace",
+   "nightRacing": false,
+   "pitSide": "right"
+  },
+  {
+   "id": "mexico_city",
+   "name": "Autodromo Hermanos Rodriguez",
+   "country": "Mexico",
+   "category": "f1",
+   "lengthMeters": 4304,
+   "osmName": "Hermanos Rodr",
+   "nightRacing": false,
+   "pitSide": "right"
+  },
+  {
+   "id": "baku",
+   "name": "Baku City Circuit",
+   "country": "Azerbaijan",
+   "category": "f1",
+   "lengthMeters": 6003,
+   "osmName": "Baku",
+   "nightRacing": false,
+   "pitSide": "right"
+  },
+  {
+   "id": "nurburgring_nordschleife",
+   "name": "Nurburgring Nordschleife",
+   "country": "Germany",
+   "category": "gt",
+   "lengthMeters": 20832,
+   "osmName": "Nordschleife",
+   "nightRacing": true,
+   "pitSide": "right"
+  },
+  {
+   "id": "nurburgring_gp",
+   "name": "Nurburgring GP-Strecke",
+   "country": "Germany",
+   "category": "gt",
+   "lengthMeters": 5148,
+   "osmName": "GP.?Strecke|N\u00fcrburgring",
+   "nightRacing": false,
+   "pitSide": "right"
+  },
+  {
+   "id": "le_mans",
+   "name": "Circuit de la Sarthe (Le Mans)",
+   "country": "France",
+   "category": "gt",
+   "lengthMeters": 13626,
+   "osmName": "Sarthe|24 Heures|Le Mans",
+   "nightRacing": true,
+   "pitSide": "right"
+  },
+  {
+   "id": "daytona",
+   "name": "Daytona International Speedway",
+   "country": "USA",
+   "category": "gt",
+   "lengthMeters": 5729,
+   "osmName": "Daytona",
+   "nightRacing": true,
+   "pitSide": "right"
+  },
+  {
+   "id": "sebring",
+   "name": "Sebring International Raceway",
+   "country": "USA",
+   "category": "gt",
+   "lengthMeters": 5954,
+   "osmName": "Sebring",
+   "nightRacing": true,
+   "pitSide": "right"
+  },
+  {
+   "id": "road_atlanta",
+   "name": "Road Atlanta",
+   "country": "USA",
+   "category": "gt",
+   "lengthMeters": 4088,
+   "osmName": "Road Atlanta",
+   "nightRacing": true,
+   "pitSide": "right"
+  },
+  {
+   "id": "watkins_glen",
+   "name": "Watkins Glen International",
+   "country": "USA",
+   "category": "gt",
+   "lengthMeters": 5472,
+   "osmName": "Watkins Glen",
+   "nightRacing": false,
+   "pitSide": "right"
+  },
+  {
+   "id": "laguna_seca",
+   "name": "WeatherTech Raceway Laguna Seca",
+   "country": "USA",
+   "category": "gt",
+   "lengthMeters": 3602,
+   "osmName": "Laguna Seca",
+   "nightRacing": false,
+   "pitSide": "right"
+  },
+  {
+   "id": "bathurst",
+   "name": "Mount Panorama (Bathurst)",
+   "country": "Australia",
+   "category": "gt",
+   "lengthMeters": 6213,
+   "osmName": "Mount Panorama|Bathurst",
+   "nightRacing": true,
+   "pitSide": "right"
+  },
+  {
+   "id": "suzuka",
+   "name": "Suzuka Circuit",
+   "country": "Japan",
+   "category": "gt",
+   "lengthMeters": 5807,
+   "osmName": "Suzuka",
+   "nightRacing": false,
+   "pitSide": "right",
+   "sameAs": "suzuka"
+  },
+  {
+   "id": "fuji",
+   "name": "Fuji Speedway",
+   "country": "Japan",
+   "category": "gt",
+   "lengthMeters": 4563,
+   "osmName": "Fuji",
+   "nightRacing": false,
+   "pitSide": "right"
+  },
+  {
+   "id": "okayama",
+   "name": "Okayama International Circuit",
+   "country": "Japan",
+   "category": "gt",
+   "lengthMeters": 3703,
+   "osmName": "Okayama",
+   "nightRacing": false,
+   "pitSide": "right"
+  },
+  {
+   "id": "spa_francorchamps",
+   "name": "Circuit de Spa-Francorchamps",
+   "country": "Belgium",
+   "category": "gt",
+   "lengthMeters": 7004,
+   "osmName": "Spa",
+   "nightRacing": true,
+   "pitSide": "right",
+   "sameAs": "spa_francorchamps"
+  },
+  {
+   "id": "monza",
+   "name": "Monza",
+   "country": "Italy",
+   "category": "gt",
+   "lengthMeters": 5793,
+   "osmName": "Monza",
+   "nightRacing": false,
+   "pitSide": "right",
+   "sameAs": "monza"
+  },
+  {
+   "id": "paul_ricard",
+   "name": "Circuit Paul Ricard",
+   "country": "France",
+   "category": "gt",
+   "lengthMeters": 5842,
+   "osmName": "Paul Ricard",
+   "nightRacing": false,
+   "pitSide": "right"
+  },
+  {
+   "id": "misano",
+   "name": "Misano World Circuit",
+   "country": "Italy",
+   "category": "gt",
+   "lengthMeters": 4226,
+   "osmName": "Misano",
+   "nightRacing": false,
+   "pitSide": "right"
+  },
+  {
+   "id": "zandvoort",
+   "name": "Circuit Zandvoort",
+   "country": "Netherlands",
+   "category": "gt",
+   "lengthMeters": 4259,
+   "osmName": "Zandvoort",
+   "nightRacing": false,
+   "pitSide": "right",
+   "sameAs": "zandvoort"
+  },
+  {
+   "id": "brands_hatch",
+   "name": "Brands Hatch GP",
+   "country": "United Kingdom",
+   "category": "gt",
+   "lengthMeters": 3908,
+   "osmName": "Brands Hatch",
+   "nightRacing": false,
+   "pitSide": "right"
+  },
+  {
+   "id": "donington_park",
+   "name": "Donington Park GP",
+   "country": "United Kingdom",
+   "category": "gt",
+   "lengthMeters": 4020,
+   "osmName": "Donington",
+   "nightRacing": false,
+   "pitSide": "right"
+  },
+  {
+   "id": "red_bull_ring",
+   "name": "Red Bull Ring",
+   "country": "Austria",
+   "category": "gt",
+   "lengthMeters": 4318,
+   "osmName": "Red Bull Ring",
+   "nightRacing": false,
+   "pitSide": "right",
+   "sameAs": "red_bull_ring"
+  },
+  {
+   "id": "barcelona_catalunya",
+   "name": "Barcelona-Catalunya",
+   "country": "Spain",
+   "category": "gt",
+   "lengthMeters": 4657,
+   "osmName": "Catalunya",
+   "nightRacing": false,
+   "pitSide": "right",
+   "sameAs": "barcelona_catalunya"
+  },
+  {
+   "id": "imola",
+   "name": "Imola",
+   "country": "Italy",
+   "category": "gt",
+   "lengthMeters": 4909,
+   "osmName": "Imola",
+   "nightRacing": false,
+   "pitSide": "right",
+   "sameAs": "imola"
+  },
+  {
+   "id": "silverstone",
+   "name": "Silverstone",
+   "country": "United Kingdom",
+   "category": "gt",
+   "lengthMeters": 5891,
+   "osmName": "Silverstone",
+   "nightRacing": false,
+   "pitSide": "right",
+   "sameAs": "silverstone"
+  },
+  {
+   "id": "kyalami",
+   "name": "Kyalami Grand Prix Circuit",
+   "country": "South Africa",
+   "category": "gt",
+   "lengthMeters": 4529,
+   "osmName": "Kyalami",
+   "nightRacing": false,
+   "pitSide": "right"
+  }
+ ]
+}

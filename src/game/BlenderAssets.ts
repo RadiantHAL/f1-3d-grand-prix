@@ -1,6 +1,7 @@
 import * as THREE from "three";
+import { DRACOLoader } from "three/examples/jsm/loaders/DRACOLoader.js";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
-import { type CarTeamSpec, type VehicleClass } from "./CarCatalog";
+import { type CarModelId, type CarTeamSpec, type VehicleClass } from "./CarCatalog";
 import { type F1CarRig } from "./F1CarModel";
 
 export type BlenderModelKey =
@@ -21,8 +22,28 @@ export type BlenderModelKey =
   | "pit_equipment"
   | "pit_crew_figure";
 
+const TEAM_TO_VEHICLE_ID: Record<CarModelId, string> = {
+  rossa: "ferrari_sf25",
+  apex_rb: "redbull_rb21",
+  silver_arrow: "mercedes_w16",
+  papaya: "mclaren_mcl39",
+  emerald: "aston_martin_amr25",
+  enstone: "alpine_a525",
+  grove: "williams_fw47",
+  faenza: "racing_bulls_vcarb02",
+  kannapolis: "haas_vf25",
+  hinwil: "sauber_c45",
+  detroit: "haas_vf25",
+};
+
+const UNIQUE_VEHICLE_IDS = Array.from(new Set(Object.values(TEAM_TO_VEHICLE_ID)));
+
 const cache = new Map<BlenderModelKey, THREE.Group>();
+const vehicleCache = new Map<string, THREE.Group>(); // key: `${id}_lod0` | `${id}_lod1`
 const loader = new GLTFLoader();
+const dracoLoader = new DRACOLoader();
+dracoLoader.setDecoderPath("/draco/gltf/");
+loader.setDRACOLoader(dracoLoader);
 let started = false;
 
 export function preloadBlenderAssets(onReady?: () => void): void {
@@ -47,7 +68,18 @@ export function preloadBlenderAssets(onReady?: () => void): void {
     "pit_equipment",
     "pit_crew_figure",
   ];
-  let remaining = keys.length;
+
+  const vehicleLoads: Array<{ cacheKey: string; url: string }> = [];
+  for (const vid of UNIQUE_VEHICLE_IDS) {
+    vehicleLoads.push({ cacheKey: `${vid}_lod0`, url: `/models/vehicles/f1/${vid}_lod0.glb` });
+    vehicleLoads.push({ cacheKey: `${vid}_lod1`, url: `/models/vehicles/f1/${vid}_lod1.glb` });
+  }
+
+  let remaining = keys.length + vehicleLoads.length;
+  const doneOne = (): void => {
+    remaining -= 1;
+    if (remaining === 0) onReady?.();
+  };
 
   for (const key of keys) {
     loader.load(
@@ -60,16 +92,137 @@ export function preloadBlenderAssets(onReady?: () => void): void {
           }
         });
         cache.set(key, gltf.scene);
-        remaining -= 1;
-        if (remaining === 0) onReady?.();
+        doneOne();
       },
       undefined,
-      () => {
-        remaining -= 1;
-        if (remaining === 0) onReady?.();
-      }
+      () => doneOne()
     );
   }
+
+  for (const item of vehicleLoads) {
+    loader.load(
+      item.url,
+      (gltf) => {
+        gltf.scene.traverse((obj) => {
+          if (obj instanceof THREE.Mesh) {
+            obj.castShadow = true;
+            obj.receiveShadow = true;
+          }
+        });
+        vehicleCache.set(item.cacheKey, gltf.scene);
+        doneOne();
+      },
+      undefined,
+      () => doneOne()
+    );
+  }
+}
+
+function build2025F1Rig(
+  root: THREE.Group,
+  src: THREE.Group,
+  spec: CarTeamSpec,
+  isPlayer: boolean
+): F1CarRig {
+  const clone = src.clone(true);
+  const tireRingMat = new THREE.MeshStandardMaterial({
+    color: spec.tireRingHex,
+    roughness: 0.42,
+    metalness: 0.15,
+  });
+  const brakeGlowMat = new THREE.MeshStandardMaterial({
+    color: 0x36363a,
+    emissive: 0xff3b00,
+    emissiveIntensity: 0,
+    roughness: 0.42,
+    metalness: 0.72,
+  });
+  let rainLightMat: THREE.MeshStandardMaterial | undefined;
+  const isCustomTint = spec.id === "detroit";
+
+  clone.traverse((obj) => {
+    if (!(obj instanceof THREE.Mesh)) return;
+    obj.visible = true;
+    obj.frustumCulled = false;
+    obj.castShadow = true;
+    obj.receiveShadow = true;
+
+    const applyMat = (m: THREE.Material): THREE.Material => {
+      if (!(m instanceof THREE.MeshStandardMaterial)) return m;
+      const lower = m.name.toLowerCase();
+      if (lower.includes("tirestripe")) {
+        return tireRingMat;
+      }
+      if (lower.includes("brakedisc")) {
+        return brakeGlowMat;
+      }
+      const cloned = m.clone();
+      if (lower.includes("rainlight")) {
+        rainLightMat = cloned;
+      } else if (lower.includes("helmet")) {
+        cloned.color.setHex(isPlayer ? 0xfacc15 : spec.helmetHex);
+        cloned.envMapIntensity = 1.45;
+      } else if (lower.includes("livery") || lower.includes("primary") || lower.includes("drsflap")) {
+        if (isCustomTint) {
+          cloned.color.setHex(spec.primaryHex);
+          cloned.map = null;
+        }
+        cloned.envMapIntensity = 1.45;
+      } else if (lower.includes("carbon")) {
+        cloned.envMapIntensity = 1.15;
+      } else if (lower.includes("rim")) {
+        cloned.envMapIntensity = 1.6;
+      }
+      return cloned;
+    };
+
+    if (Array.isArray(obj.material)) {
+      obj.material = obj.material.map(applyMat);
+    } else if (obj.material) {
+      obj.material = applyMat(obj.material);
+    }
+  });
+
+  root.add(clone);
+
+  const findNode = (name: string): THREE.Object3D | null => clone.getObjectByName(name) ?? null;
+
+  const frontLeftSteer = (findNode("Steer_FL") as THREE.Group | null) ?? new THREE.Group();
+  const frontRightSteer = (findNode("Steer_FR") as THREE.Group | null) ?? new THREE.Group();
+  const wheelFL = findNode("Wheel_FL") as THREE.Group | null;
+  const wheelFR = findNode("Wheel_FR") as THREE.Group | null;
+  const wheelRL = findNode("Wheel_RL") as THREE.Group | null;
+  const wheelRR = findNode("Wheel_RR") as THREE.Group | null;
+  const wheels: THREE.Group[] = [wheelFL, wheelFR, wheelRL, wheelRR].filter(
+    (w): w is THREE.Group => w !== null
+  );
+  const drsFlap = (findNode("DRS_Flap") as THREE.Group | null) ?? new THREE.Group();
+
+  const flame = new THREE.Mesh(
+    new THREE.ConeGeometry(0.14, 0.95, 10),
+    new THREE.MeshBasicMaterial({ color: 0xffaa22 })
+  );
+  flame.rotation.z = Math.PI / 2;
+  const exhaustAnchor = findNode("Exhaust_Anchor");
+  if (exhaustAnchor) {
+    flame.position.set(-0.45, 0, 0);
+    exhaustAnchor.add(flame);
+  } else {
+    flame.position.set(-2.65, 0.38, 0);
+    root.add(flame);
+  }
+  flame.visible = false;
+
+  return {
+    frontLeftSteer,
+    frontRightSteer,
+    wheels,
+    drsFlap,
+    flame,
+    tireRingMat,
+    brakeGlowMat,
+    rainLightMat,
+  };
 }
 
 export function buildBlenderCarRig(
@@ -78,6 +231,16 @@ export function buildBlenderCarRig(
   spec: CarTeamSpec,
   isPlayer: boolean
 ): F1CarRig | null {
+  if (vehicleClass === "f1") {
+    const vid = TEAM_TO_VEHICLE_ID[spec.id];
+    const preferred = isPlayer ? `${vid}_lod0` : `${vid}_lod1`;
+    const fallback = isPlayer ? `${vid}_lod1` : `${vid}_lod0`;
+    const f1Src = vehicleCache.get(preferred) ?? vehicleCache.get(fallback);
+    if (f1Src) {
+      return build2025F1Rig(root, f1Src, spec, isPlayer);
+    }
+  }
+
   const key: BlenderModelKey =
     vehicleClass === "gt" ? "gt_car" : vehicleClass === "rally" ? "rally_car" : "f1_car";
   const src = cache.get(key);

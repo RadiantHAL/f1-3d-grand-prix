@@ -8,3 +8,5 @@ public/.DS_Store
 *.sqlite
 *.db
 *.log
+blender/__pycache__/
+blender/output_models/_vehicle_textures/

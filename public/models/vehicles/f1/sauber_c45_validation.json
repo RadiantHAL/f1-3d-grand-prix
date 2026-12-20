@@ -1,0 +1,58 @@
+{
+  "id": "sauber_c45",
+  "status": "PASS",
+  "gates": {
+    "dimensions": {
+      "status": "PASS",
+      "measured": {
+        "length": 5.622,
+        "width": 1.984,
+        "height": 1.05
+      },
+      "spec": {
+        "length": 5.63,
+        "width": 2.0,
+        "height": 0.957
+      }
+    },
+    "groundContact": {
+      "status": "PASS",
+      "minY_gltf": 0.0,
+      "tolerance_m": 0.01
+    },
+    "rigging": {
+      "status": "PASS",
+      "missingLod0": [],
+      "missingLod1": [],
+      "missingLod2": []
+    },
+    "materials": {
+      "status": "PASS",
+      "count": 22,
+      "brokenImages": []
+    },
+    "performance": {
+      "status": "PASS",
+      "lod0": {
+        "tris": 30372,
+        "sizeMb": 0.4012
+      },
+      "lod1": {
+        "tris": 14531,
+        "sizeMb": 0.3625
+      },
+      "lod2": {
+        "tris": 4770,
+        "sizeMb": 0.3022
+      },
+      "collision": {
+        "tris": 84
+      }
+    },
+    "threeJsCompatibility": {
+      "status": "PASS",
+      "negativeScales": [],
+      "metaExists": true
+    }
+  }
+}

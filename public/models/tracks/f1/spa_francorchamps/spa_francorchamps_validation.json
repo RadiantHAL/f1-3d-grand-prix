@@ -1,0 +1,20 @@
+{
+  "trackId": "spa_francorchamps",
+  "status": "PASS",
+  "geometry": "PASS",
+  "elevation": "PASS",
+  "pitLane": "PASS",
+  "materials": "PASS",
+  "performance": "PASS",
+  "threeJsCompatibility": "PASS",
+  "metrics": {
+    "lengthM": 6954.7,
+    "lengthErrorPct": 0.7,
+    "elevationDeltaM": 98.7,
+    "maxGradePct": 17.5,
+    "dataSource": "gis_dem",
+    "instanceCount": 496
+  },
+  "warnings": [],
+  "errors": []
+}

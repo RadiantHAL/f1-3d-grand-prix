@@ -4106,3 +4106,304 @@ kbd {
   letter-spacing: 0.06em;
   text-transform: uppercase;
 }
+
+/* =====================================================================
+   F1 25 Broadcast HUD Redesign (Timing Tower, Telemetry Pod, Minimal Bar)
+   ===================================================================== */
+
+body.tv-briefing-active #broadcast-telemetry-pod,
+body.pitx-mode #broadcast-telemetry-pod {
+  display: none !important;
+}
+
+/* Compact, broadcast-sharp Timing Tower supporting all 22 drivers cleanly */
+#timing-tower {
+  width: 218px !important;
+  top: 56px !important;
+  right: 12px !important;
+  background: rgba(9, 11, 16, 0.90) !important;
+  border: 1px solid #293241 !important;
+  border-top: 2px solid #ff303b !important;
+  backdrop-filter: blur(8px);
+}
+#timing-tower .tt-rows {
+  max-height: calc(100vh - 220px);
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
+#timing-tower .tt-row {
+  height: 20px !important;
+  min-height: 20px !important;
+  padding: 0 7px !important;
+  gap: 5px !important;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.04);
+  font-size: 11px !important;
+}
+#timing-tower .tt-row.player {
+  background: rgba(255, 48, 59, 0.16) !important;
+  border-left: 2px solid #ff303b;
+}
+#timing-tower .tt-stripe {
+  width: 3px !important;
+  height: 12px !important;
+  border-radius: 1px;
+}
+#timing-tower .tt-name {
+  font-family: "Rajdhani", "Inter", system-ui, sans-serif;
+  font-weight: 700;
+  font-size: 12px;
+  letter-spacing: 0.06em;
+  color: #f8fafc;
+}
+#timing-tower .tt-gap {
+  font-size: 10.5px !important;
+  letter-spacing: 0.02em;
+}
+#timing-tower .tt-ko-bar {
+  background: linear-gradient(90deg, #ff303b, #991b1b) !important;
+  color: #fff !important;
+  font-size: 9px !important;
+  letter-spacing: 0.14em !important;
+  padding: 2px 6px !important;
+  font-weight: 800;
+}
+
+/* Polished bottom-left tabbed MFD & bottom-right minimap */
+#cockpit-hud-box {
+  background: rgba(9, 11, 16, 0.90) !important;
+  border: 1px solid #293241 !important;
+  border-top: 2px solid #ff303b !important;
+  backdrop-filter: blur(8px);
+}
+#cockpit-hud-box .chb-tab {
+  font-family: "Rajdhani", "Inter", system-ui, sans-serif;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+}
+#cockpit-hud-box .chb-tab.active {
+  color: #ffffff !important;
+  border-bottom: 2px solid #ff303b !important;
+}
+#minimap {
+  background: rgba(9, 11, 16, 0.88) !important;
+  border: 1px solid #293241 !important;
+  backdrop-filter: blur(6px);
+}
+
+/* Sleek, distraction-free Bottom Shortcut Strip */
+#hud-bottom {
+  background: rgba(9, 11, 16, 0.78) !important;
+  border: 1px solid rgba(41, 50, 65, 0.85) !important;
+  border-bottom: 0 !important;
+  padding: 4px 10px !important;
+  gap: 8px !important;
+  font-size: 10px !important;
+  color: #929baa !important;
+  backdrop-filter: blur(6px);
+}
+#hud-bottom kbd {
+  background: rgba(25, 31, 41, 0.95) !important;
+  border: 1px solid #303746 !important;
+  color: #e2e8f0 !important;
+  font-size: 9.5px !important;
+  padding: 1px 4px !important;
+}
+
+/* F1 25 Broadcast Bottom-Center Driving Telemetry Pod */
+.bcast-pod {
+  position: fixed;
+  left: 50%;
+  bottom: 34px;
+  transform: translateX(-50%);
+  z-index: 25;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 7px 14px 8px;
+  background: rgba(9, 11, 16, 0.90);
+  border: 1px solid #293241;
+  border-top: 2px solid #ff303b;
+  border-radius: 6px;
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.55);
+  backdrop-filter: blur(10px);
+  pointer-events: none;
+  font-family: "Rajdhani", "Inter", system-ui, sans-serif;
+}
+.bcast-pod.hidden {
+  display: none !important;
+}
+.bcast-core {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-width: 146px;
+}
+.bcast-rpm-leds {
+  display: flex;
+  gap: 3px;
+  margin-bottom: 3px;
+}
+.bcast-rpm-leds span {
+  width: 9px;
+  height: 4px;
+  border-radius: 1px;
+  background: rgba(255, 255, 255, 0.12);
+  transition: background 40ms linear;
+}
+.bcast-rpm-leds span.lit.zone-g {
+  background: #21d58b;
+  box-shadow: 0 0 6px rgba(33, 213, 139, 0.7);
+}
+.bcast-rpm-leds span.lit.zone-r {
+  background: #ff303b;
+  box-shadow: 0 0 6px rgba(255, 48, 59, 0.8);
+}
+.bcast-rpm-leds span.lit.zone-p {
+  background: #00d9ff;
+  box-shadow: 0 0 7px rgba(0, 217, 255, 0.9);
+}
+.bcast-readouts {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+}
+.bcast-speed-wrap {
+  display: flex;
+  align-items: baseline;
+  gap: 4px;
+}
+.bcast-speed-wrap strong {
+  font-size: 32px;
+  line-height: 0.95;
+  font-weight: 700;
+  color: #ffffff;
+  font-variant-numeric: tabular-nums;
+  min-width: 58px;
+  text-align: right;
+}
+.bcast-speed-wrap small {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: #929baa;
+}
+.bcast-gear-box {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  background: #12151d;
+  border: 1px solid #303746;
+  border-radius: 4px;
+  min-width: 34px;
+  height: 36px;
+  padding: 0 6px;
+}
+.bcast-gear-box small {
+  font-size: 8px;
+  line-height: 1;
+  color: #929baa;
+  letter-spacing: 0.08em;
+}
+.bcast-gear-box strong {
+  font-size: 20px;
+  line-height: 1.05;
+  font-weight: 700;
+  color: #00d9ff;
+}
+.bcast-side {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 78px;
+}
+.bcast-bar-row {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: #929baa;
+}
+.bcast-bar-row span {
+  width: 22px;
+}
+.bcast-mini-track {
+  flex: 1;
+  height: 5px;
+  background: rgba(255, 255, 255, 0.08);
+  border-radius: 2px;
+  overflow: hidden;
+}
+.bcast-mini-fill {
+  height: 100%;
+  width: 0%;
+  transition: width 40ms linear;
+}
+.bcast-mini-fill.thr {
+  background: #21d58b;
+}
+.bcast-mini-fill.brk {
+  background: #ff303b;
+}
+.bcast-drs {
+  align-self: flex-start;
+  margin-top: 1px;
+  padding: 1px 6px;
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  border-radius: 3px;
+  border: 1px solid #303746;
+  color: #64748b;
+}
+.bcast-drs.active {
+  background: #21d58b;
+  border-color: #21d58b;
+  color: #05160e;
+  box-shadow: 0 0 10px rgba(33, 213, 139, 0.45);
+}
+.bcast-ers-top {
+  display: flex;
+  justify-content: space-between;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: #929baa;
+}
+.bcast-ers-top strong {
+  color: #f8fafc;
+  font-variant-numeric: tabular-nums;
+}
+.bcast-ers-track {
+  width: 100%;
+  height: 6px;
+  background: rgba(255, 255, 255, 0.08);
+  border-radius: 2px;
+  overflow: hidden;
+}
+.bcast-ers-fill {
+  height: 100%;
+  width: 100%;
+  background: #00d9ff;
+  transition: width 60ms linear;
+}
+.bcast-ers-mode {
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  color: #00d9ff;
+}
+
+@media (max-width: 900px) {
+  .bcast-pod {
+    bottom: 42px;
+    gap: 8px;
+    padding: 5px 10px;
+  }
+  .bcast-speed-wrap strong {
+    font-size: 24px;
+    min-width: 44px;
+  }
+}

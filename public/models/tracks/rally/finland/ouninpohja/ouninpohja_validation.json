@@ -1,0 +1,20 @@
+{
+  "trackId": "ouninpohja",
+  "status": "PASS",
+  "geometry": "PASS",
+  "elevation": "PASS",
+  "pitLane": "PASS",
+  "materials": "PASS",
+  "performance": "PASS",
+  "threeJsCompatibility": "PASS",
+  "metrics": {
+    "lengthM": 6001.5,
+    "lengthErrorPct": 0.02,
+    "elevationDeltaM": 63.8,
+    "maxGradePct": 5.3,
+    "dataSource": "gis_dem",
+    "instanceCount": 306
+  },
+  "warnings": [],
+  "errors": []
+}

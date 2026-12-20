@@ -73,7 +73,7 @@ export class Engine3D {
     const pmrem = new THREE.PMREMGenerator(this.renderer);
     this.envTex = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
     this.scene.environment = this.envTex;
-    this.scene.environmentIntensity = 0.42;
+    this.scene.environmentIntensity = 0.65;
     pmrem.dispose();
 
     this.camera = new THREE.PerspectiveCamera(
@@ -96,6 +96,8 @@ export class Engine3D {
     this.sunLight.shadow.camera.right = shadowArea;
     this.sunLight.shadow.camera.top = shadowArea;
     this.sunLight.shadow.camera.bottom = -shadowArea;
+    this.sunLight.shadow.bias = -0.0004;
+    this.sunLight.shadow.normalBias = 0.04;
     this.scene.add(this.sunLight);
 
     this.composer = new EffectComposer(this.renderer);
