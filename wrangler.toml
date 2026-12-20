@@ -5,5 +5,5 @@ pages_build_output_dir = "dist"
 [[d1_databases]]
 binding = "DB"
 database_name = "f1-grand-prix-db"
-database_id = "REPLACE_AFTER_WRANGLER_D1_CREATE"
+database_id = "97ce31c0-254a-46c2-a257-fada1d4e3103"
 migrations_dir = "migrations"
