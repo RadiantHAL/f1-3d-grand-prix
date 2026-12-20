@@ -1,0 +1,1343 @@
+import * as THREE from "three";
+import { MaterialLibrary, MeshBuilder, type RibbonQuad } from "../engine3d";
+import { cloneBlenderAsset } from "./BlenderAssets";
+import { CAR_CATALOG } from "./CarCatalog";
+import { TRACK_PRESETS, type TrackSpec } from "./TrackPresets";
+import { PitLane, PIT_CFG } from "./PitLane";
+
+const TEAM_PIT_PROGRESS = [0.96, 0.973, 0.986, 0.999, 0.012, 0.025] as const;
+
+export type Surface = "Asphalt" | "Kerb" | "Gravel" | "OffTrack" | "Barrier";
+
+export interface TrackPoint {
+  x: number;
+  z: number;
+  y: number;
+  slope: number;
+  tx: number;
+  tz: number;
+  nx: number;
+  nz: number;
+  arcLen: number;
+  progress: number;
+  curvature: number;
+}
+
+export interface SegmentProjection {
+  dist: number;
+  arcLen: number;
+  progress: number;
+  tx: number;
+  tz: number;
+  nx: number;
+  nz: number;
+  closestX: number;
+  closestZ: number;
+}
+
+export interface TrackQuery {
+  dist: number;
+  progress: number;
+  closestX: number;
+  closestZ: number;
+  nx: number;
+  nz: number;
+  y: number;
+  slope: number;
+  surface: Surface;
+  isDrsZone: boolean;
+  inPitLane: boolean;
+}
+
+function sampleElevation(progress: number, profile?: [number, number][]): number {
+  if (!profile || profile.length < 2) return 0;
+  const p = ((progress % 1) + 1) % 1;
+  // Pin elevation strictly to 0 inside the pit-lane complex so pit stops & garages stay flush
+  if (p >= 0.905 || p <= 0.072) return 0;
+  for (let i = 0; i < profile.length - 1; i++) {
+    const [p0, h0] = profile[i];
+    const [p1, h1] = profile[i + 1];
+    if (p >= p0 && p <= p1) {
+      const span = Math.max(p1 - p0, 1e-6);
+      const t = (p - p0) / span;
+      const smooth = 0.5 - 0.5 * Math.cos(t * Math.PI);
+      return h0 + (h1 - h0) * smooth;
+    }
+  }
+  return 0;
+}
+
+function catmullRom(
+  p0: [number, number],
+  p1: [number, number],
+  p2: [number, number],
+  p3: [number, number],
+  t: number
+): [number, number] {
+  const t2 = t * t;
+  const t3 = t2 * t;
+  const x =
+    0.5 *
+    (2 * p1[0] +
+      (-p0[0] + p2[0]) * t +
+      (2 * p0[0] - 5 * p1[0] + 4 * p2[0] - p3[0]) * t2 +
+      (-p0[0] + 3 * p1[0] - 3 * p2[0] + p3[0]) * t3);
+  const z =
+    0.5 *
+    (2 * p1[1] +
+      (-p0[1] + p2[1]) * t +
+      (2 * p0[1] - 5 * p1[1] + 4 * p2[1] - p3[1]) * t2 +
+      (-p0[1] + 3 * p1[1] - 3 * p2[1] + p3[1]) * t3);
+  return [x, z];
+}
+
+export class Track {
+  public readonly spec: TrackSpec;
+  public readonly points: TrackPoint[] = [];
+  public readonly totalLen: number;
+  public readonly halfWidth: number;
+  public readonly kerbWidth: number;
+  public readonly barrierDist: number;
+  public readonly minX: number;
+  public readonly maxX: number;
+  public readonly minZ: number;
+  public readonly maxZ: number;
+  /** Pit entry road, pit lane, pit wall and exit road (geometry + queries). */
+  public readonly pit: PitLane;
+
+  constructor(spec: TrackSpec = TRACK_PRESETS[0]) {
+    this.spec = spec;
+    this.halfWidth = spec.halfWidth;
+    this.kerbWidth = spec.kerbWidth;
+    this.barrierDist = spec.barrierDist;
+
+    const TRACK_WORLD_SCALE = 1.9;
+    const controlPoints: [number, number][] = spec.controlPoints.map(([x, z]) => [
+      x * TRACK_WORLD_SCALE,
+      z * TRACK_WORLD_SCALE,
+    ]);
+    const subSteps = 64;
+    const nCtrl = controlPoints.length;
+    const raw: [number, number][] = [];
+
+    for (let i = 0; i < nCtrl; i++) {
+      const p0 = controlPoints[(i + nCtrl - 1) % nCtrl];
+      const p1 = controlPoints[i];
+      const p2 = controlPoints[(i + 1) % nCtrl];
+      const p3 = controlPoints[(i + 2) % nCtrl];
+      for (let s = 0; s < subSteps; s++) {
+        raw.push(catmullRom(p0, p1, p2, p3, s / subSteps));
+      }
+    }
+
+    const n = raw.length;
+    const arcLens = new Array<number>(n).fill(0);
+    let totalLen = 0;
+    for (let i = 0; i < n; i++) {
+      const next = (i + 1) % n;
+      const dx = raw[next][0] - raw[i][0];
+      const dz = raw[next][1] - raw[i][1];
+      totalLen += Math.hypot(dx, dz);
+      if (next !== 0) {
+        arcLens[next] = totalLen;
+      }
+    }
+    this.totalLen = totalLen;
+
+    let minX = Infinity;
+    let maxX = -Infinity;
+    let minZ = Infinity;
+    let maxZ = -Infinity;
+
+    for (let i = 0; i < n; i++) {
+      const prev = raw[(i + n - 1) % n];
+      const curr = raw[i];
+      const next = raw[(i + 1) % n];
+
+      const dx = next[0] - prev[0];
+      const dz = next[1] - prev[1];
+      const len = Math.max(Math.hypot(dx, dz), 1e-6);
+      const tx = dx / len;
+      const tz = dz / len;
+      const nx = -tz;
+      const nz = tx;
+
+      const v1x = curr[0] - prev[0];
+      const v1z = curr[1] - prev[1];
+      const v2x = next[0] - curr[0];
+      const v2z = next[1] - curr[1];
+      const l1 = Math.max(Math.hypot(v1x, v1z), 1e-6);
+      const l2 = Math.max(Math.hypot(v2x, v2z), 1e-6);
+      const cross = (v1x * v2z - v1z * v2x) / (l1 * l2);
+
+      minX = Math.min(minX, curr[0]);
+      maxX = Math.max(maxX, curr[0]);
+      minZ = Math.min(minZ, curr[1]);
+      maxZ = Math.max(maxZ, curr[1]);
+
+      this.points.push({
+        x: curr[0],
+        z: curr[1],
+        y: sampleElevation(arcLens[i] / totalLen, spec.elevationProfile),
+        slope: 0,
+        tx,
+        tz,
+        nx,
+        nz,
+        arcLen: arcLens[i],
+        progress: arcLens[i] / totalLen,
+        curvature: cross,
+      });
+    }
+
+    // Compute longitudinal slope (dy / ds) for realistic uphill/downhill car pitch & gravity
+    for (let i = 0; i < this.points.length; i++) {
+      const pPrev = this.points[(i + n - 1) % n];
+      const pNext = this.points[(i + 1) % n];
+      const ds = Math.max(Math.hypot(pNext.x - pPrev.x, pNext.z - pPrev.z), 1e-4);
+      const sl = (pNext.y - pPrev.y) / ds;
+      this.points[i].slope = Math.max(-0.22, Math.min(0.22, sl));
+    }
+
+    this.minX = minX;
+    this.maxX = maxX;
+    this.minZ = minZ;
+    this.maxZ = maxZ;
+    this.pit = new PitLane(this, TEAM_PIT_PROGRESS);
+  }
+
+  public isDrsProgress(progress: number): boolean {
+    return this.spec.drsZones.some(
+      ([start, end]) => progress >= start && progress <= end
+    );
+  }
+
+  public getTeamSlotIndex(teamId: string): number {
+    const idx = CAR_CATALOG.findIndex((c) => c.id === teamId);
+    return idx >= 0 ? idx : 0;
+  }
+
+  public getPitBoxPose(teamIndex = 0): { x: number; z: number; yaw: number; progress: number } {
+    const prog = TEAM_PIT_PROGRESS[((teamIndex % TEAM_PIT_PROGRESS.length) + TEAM_PIT_PROGRESS.length) % TEAM_PIT_PROGRESS.length];
+    const pt = this.pointAtProgress(prog);
+    const pitOffset = -(this.halfWidth + PIT_CFG.boxCenterO);
+    return {
+      x: pt.x + pt.nx * pitOffset,
+      z: pt.z + pt.nz * pitOffset,
+      yaw: Math.atan2(-pt.tz, pt.tx),
+      progress: prog,
+    };
+  }
+
+  public isInPitBox(x: number, z: number, teamIndex?: number): boolean {
+    const q = this.query(x, z);
+    if (!q.inPitLane) return false;
+    if (teamIndex !== undefined) {
+      const pose = this.getPitBoxPose(teamIndex);
+      return Math.hypot(x - pose.x, z - pose.z) < 4.2;
+    }
+    const pitOffset = -(this.halfWidth + PIT_CFG.boxCenterO);
+    for (const p of TEAM_PIT_PROGRESS) {
+      const pt = this.pointAtProgress(p);
+      const bx = pt.x + pt.nx * pitOffset;
+      const bz = pt.z + pt.nz * pitOffset;
+      if (Math.hypot(x - bx, z - bz) < 4.2) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  public getGaragePose(teamIndex = 0): { x: number; z: number; yaw: number } {
+    const prog = TEAM_PIT_PROGRESS[((teamIndex % TEAM_PIT_PROGRESS.length) + TEAM_PIT_PROGRESS.length) % TEAM_PIT_PROGRESS.length];
+    const pt = this.pointAtProgress(prog);
+    const garageOffset = -(this.halfWidth + PIT_CFG.laneOuterO + 1.8);
+    // Face outward toward the pit lane (+nx, +nz)
+    const outYaw = Math.atan2(-pt.nz, pt.nx);
+    return {
+      x: pt.x + pt.nx * garageOffset,
+      z: pt.z + pt.nz * garageOffset,
+      yaw: outYaw,
+    };
+  }
+
+  public pointAtProgress(progress: number): TrackPoint {
+    const p = ((progress % 1) + 1) % 1;
+    const targetArc = p * this.totalLen;
+    const n = this.points.length;
+
+    let lo = 0;
+    let hi = n - 1;
+    while (lo < hi) {
+      const mid = (lo + hi + 1) >> 1;
+      if (this.points[mid].arcLen <= targetArc) {
+        lo = mid;
+      } else {
+        hi = mid - 1;
+      }
+    }
+
+    const a = this.points[lo];
+    const nextIdx = (lo + 1) % n;
+    const b = this.points[nextIdx];
+    const bArc = nextIdx === 0 ? this.totalLen : b.arcLen;
+    const span = Math.max(bArc - a.arcLen, 1e-6);
+    const t = Math.min(Math.max((targetArc - a.arcLen) / span, 0), 1);
+
+    const txRaw = a.tx + (b.tx - a.tx) * t;
+    const tzRaw = a.tz + (b.tz - a.tz) * t;
+    const tLen = Math.max(Math.hypot(txRaw, tzRaw), 1e-6);
+    const tx = txRaw / tLen;
+    const tz = tzRaw / tLen;
+
+    return {
+      x: a.x + (b.x - a.x) * t,
+      z: a.z + (b.z - a.z) * t,
+      y: a.y + (b.y - a.y) * t,
+      slope: a.slope + (b.slope - a.slope) * t,
+      tx,
+      tz,
+      nx: -tz,
+      nz: tx,
+      arcLen: targetArc,
+      progress: p,
+      curvature: a.curvature + (b.curvature - a.curvature) * t,
+    };
+  }
+
+  public projectNear(centerIdx: number, x: number, z: number): SegmentProjection {
+    const n = this.points.length;
+    const offsets = [n - 2, n - 1, 0, 1];
+    let bestD2 = Infinity;
+    let best: SegmentProjection = {
+      dist: 0,
+      arcLen: 0,
+      progress: 0,
+      tx: 1,
+      tz: 0,
+      nx: 0,
+      nz: 1,
+      closestX: 0,
+      closestZ: 0,
+    };
+
+    for (const off of offsets) {
+      const i = (centerIdx + off) % n;
+      const j = (i + 1) % n;
+      const a = this.points[i];
+      const b = this.points[j];
+
+      const abx = b.x - a.x;
+      const abz = b.z - a.z;
+      const ab2 = abx * abx + abz * abz;
+      const t =
+        ab2 > 1e-12
+          ? Math.min(Math.max(((x - a.x) * abx + (z - a.z) * abz) / ab2, 0), 1)
+          : 0;
+
+      const cx = a.x + abx * t;
+      const cz = a.z + abz * t;
+      const dx = x - cx;
+      const dz = z - cz;
+      const d2 = dx * dx + dz * dz;
+
+      if (d2 < bestD2) {
+        bestD2 = d2;
+        const segLen = Math.max(Math.sqrt(ab2), 1e-6);
+        const tx = abx / segLen;
+        const tz = abz / segLen;
+        const nx = -tz;
+        const nz = tx;
+        const arcLen = (((a.arcLen + t * segLen) % this.totalLen) + this.totalLen) % this.totalLen;
+        const progress = arcLen / this.totalLen;
+
+        best = {
+          dist: Math.sqrt(d2),
+          arcLen,
+          progress,
+          tx,
+          tz,
+          nx,
+          nz,
+          closestX: cx,
+          closestZ: cz,
+        };
+      }
+    }
+
+    return best;
+  }
+
+  public query(x: number, z: number): TrackQuery {
+    let bestIdx = 0;
+    let bestD2 = Infinity;
+
+    for (let i = 0; i < this.points.length; i++) {
+      const pt = this.points[i];
+      const dx = x - pt.x;
+      const dz = z - pt.z;
+      const d2 = dx * dx + dz * dz;
+      if (d2 < bestD2) {
+        bestD2 = d2;
+        bestIdx = i;
+      }
+    }
+
+    const proj = this.projectNear(bestIdx, x, z);
+    const signedDist = (x - proj.closestX) * proj.nx + (z - proj.closestZ) * proj.nz;
+    const pitO = signedDist < 0 ? -signedDist - this.halfWidth : -Infinity;
+    const pz = this.pit.classify(proj.progress, pitO);
+    const inPitLane = pz.kind === "lane" && pz.limiter;
+
+    let surface: Surface = "Barrier";
+    const gravelOuter = Math.min(this.halfWidth + this.kerbWidth + 5.8, this.barrierDist - 0.5);
+    if (pz.kind === "wall") {
+      surface = "Barrier";
+    } else if (pz.kind === "lane" || pz.kind === "gore" || pz.kind === "apron" || proj.dist <= this.halfWidth - 0.8) {
+      surface = "Asphalt";
+    } else if (pz.kind === "void") {
+      surface = proj.dist <= this.barrierDist ? "OffTrack" : "Barrier";
+    } else if (proj.dist <= this.halfWidth + this.kerbWidth) {
+      surface = "Kerb";
+    } else if (proj.dist <= gravelOuter) {
+      surface = "Gravel";
+    } else if (proj.dist <= this.barrierDist) {
+      surface = "OffTrack";
+    }
+
+    const ptAt = this.pointAtProgress(proj.progress);
+    return {
+      dist: proj.dist,
+      progress: proj.progress,
+      closestX: proj.closestX,
+      closestZ: proj.closestZ,
+      nx: proj.nx,
+      nz: proj.nz,
+      y: ptAt.y,
+      slope: ptAt.slope,
+      surface,
+      isDrsZone: this.isDrsProgress(proj.progress),
+      inPitLane,
+    };
+  }
+
+  private terrainHeightAt(x: number, z: number): { y: number; dist: number } {
+    let bestD2 = Infinity;
+    let bestY = 0;
+    const pts = this.points;
+    for (let i = 0; i < pts.length; i += 4) {
+      const dx = x - pts[i].x;
+      const dz = z - pts[i].z;
+      const d2 = dx * dx + dz * dz;
+      if (d2 < bestD2) {
+        bestD2 = d2;
+        bestY = pts[i].y;
+      }
+    }
+    const dist = Math.sqrt(bestD2);
+    const pad = this.barrierDist + 7.0;
+    if (dist <= pad) {
+      return { y: bestY - 0.14, dist };
+    }
+    const amp = this.spec.terrainAmplitude ?? 16;
+    const blend = Math.min(1, (dist - pad) / 105);
+    const smooth = blend * blend * (3 - 2 * blend);
+    const ridge =
+      Math.sin(x * 0.0065) * Math.cos(z * 0.0058) * 0.55 +
+      Math.sin((x + z) * 0.011) * 0.28 +
+      Math.cos((x - z) * 0.017) * 0.17;
+    const outerLift = Math.max(0, (dist - 140) * 0.065);
+    return { y: bestY - 0.14 + smooth * (ridge * amp + outerLift), dist };
+  }
+
+  private buildTerrainMesh(): THREE.Mesh {
+    const segs = 96;
+    const margin = 560;
+    const x0 = this.minX - margin;
+    const x1 = this.maxX + margin;
+    const z0 = this.minZ - margin;
+    const z1 = this.maxZ + margin;
+    const w = x1 - x0;
+    const d = z1 - z0;
+    const vertCount = (segs + 1) * (segs + 1);
+    const pos = new Float32Array(vertCount * 3);
+    const col = new Float32Array(vertCount * 3);
+    const baseCol = new THREE.Color(this.spec.groundColor);
+    const highCol = baseCol.clone().offsetHSL(-0.02, -0.06, 0.10);
+    const lowCol = baseCol.clone().offsetHSL(0.01, 0.02, -0.06);
+    const tmp = new THREE.Color();
+
+    let vi = 0;
+    for (let iz = 0; iz <= segs; iz++) {
+      const z = z0 + (iz / segs) * d;
+      for (let ix = 0; ix <= segs; ix++) {
+        const x = x0 + (ix / segs) * w;
+        const h = this.terrainHeightAt(x, z);
+        pos[vi * 3] = x;
+        pos[vi * 3 + 1] = h.y;
+        pos[vi * 3 + 2] = z;
+        const t = Math.max(0, Math.min(1, (h.y + 12) / 48));
+        tmp.copy(lowCol).lerp(highCol, t);
+        const edgeShade = Math.max(0.84, Math.min(1.06, 0.94 + Math.sin(x * 0.015 + z * 0.012) * 0.06));
+        col[vi * 3] = tmp.r * edgeShade;
+        col[vi * 3 + 1] = tmp.g * edgeShade;
+        col[vi * 3 + 2] = tmp.b * edgeShade;
+        vi += 1;
+      }
+    }
+
+    const idx: number[] = [];
+    for (let iz = 0; iz < segs; iz++) {
+      for (let ix = 0; ix < segs; ix++) {
+        const a = iz * (segs + 1) + ix;
+        const b = a + 1;
+        const c = a + segs + 1;
+        const d2 = c + 1;
+        idx.push(a, c, b, b, c, d2);
+      }
+    }
+
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute("position", new THREE.BufferAttribute(pos, 3));
+    geo.setAttribute("color", new THREE.BufferAttribute(col, 3));
+    geo.setIndex(idx);
+    geo.computeVertexNormals();
+    const mat = new THREE.MeshStandardMaterial({
+      vertexColors: true,
+      roughness: 0.94,
+      metalness: 0.02,
+    });
+    const mesh = new THREE.Mesh(geo, mat);
+    mesh.receiveShadow = true;
+    return mesh;
+  }
+
+  public buildSceneObjects(mats: MaterialLibrary): THREE.Group {
+    const group = new THREE.Group();
+    group.add(this.buildTerrainMesh());
+
+    const n = this.points.length;
+    const roadQuads: RibbonQuad[] = [];
+    const kerbQuads: RibbonQuad[] = [];
+    const gravelQuads: RibbonQuad[] = [];
+    const wallQuads: RibbonQuad[] = [];
+    const roadW = this.halfWidth - 0.8;
+    const kerbOuter = this.halfWidth + this.kerbWidth;
+    const gravelOuter = Math.min(kerbOuter + 5.8, this.barrierDist - 0.4);
+    const wallInner = this.barrierDist;
+    const wallOuter = this.barrierDist + 0.85;
+    const wallH = 1.45;
+
+    for (let i = 0; i < n; i++) {
+      const p0 = this.points[i];
+      const p1 = this.points[(i + 1) % n];
+
+      const isStartLine = p0.progress < 0.007 || p0.progress > 0.993;
+      const isDrs = this.isDrsProgress(p0.progress);
+
+      roadQuads.push({
+        p0Left: [p0.x - p0.nx * roadW, p0.y + 0.02, p0.z - p0.nz * roadW],
+        p0Right: [p0.x + p0.nx * roadW, p0.y + 0.02, p0.z + p0.nz * roadW],
+        p1Right: [p1.x + p1.nx * roadW, p1.y + 0.02, p1.z + p1.nz * roadW],
+        p1Left: [p1.x - p1.nx * roadW, p1.y + 0.02, p1.z - p1.nz * roadW],
+        color: isStartLine
+          ? 0xf1f5f9
+          : isDrs
+            ? this.spec.drsAsphaltColor
+            : this.spec.asphaltColor,
+      });
+
+      const inPitZone = this.pit.inZone(p0.progress);
+
+      const kerbCol =
+        Math.floor(p0.arcLen / 4.5) % 2 === 0
+          ? this.spec.kerbColorA
+          : this.spec.kerbColorB;
+      if (!inPitZone) {
+        kerbQuads.push(
+          {
+            p0Left: [p0.x - p0.nx * kerbOuter, p0.y + 0.03, p0.z - p0.nz * kerbOuter],
+            p0Right: [p0.x - p0.nx * roadW, p0.y + 0.03, p0.z - p0.nz * roadW],
+            p1Right: [p1.x - p1.nx * roadW, p1.y + 0.03, p1.z - p1.nz * roadW],
+            p1Left: [p1.x - p1.nx * kerbOuter, p1.y + 0.03, p1.z - p1.nz * kerbOuter],
+            color: kerbCol,
+          },
+          // FIA white track-edge boundary line (pit side)
+          {
+            p0Left: [p0.x - p0.nx * roadW, p0.y + 0.036, p0.z - p0.nz * roadW],
+            p0Right: [p0.x - p0.nx * (roadW - 0.42), p0.y + 0.036, p0.z - p0.nz * (roadW - 0.42)],
+            p1Right: [p1.x - p1.nx * (roadW - 0.42), p1.y + 0.036, p1.z - p1.nz * (roadW - 0.42)],
+            p1Left: [p1.x - p1.nx * roadW, p1.y + 0.036, p1.z - p1.nz * roadW],
+            color: 0xf8fafc,
+          }
+        );
+      }
+      kerbQuads.push(
+        {
+          p0Left: [p0.x + p0.nx * roadW, p0.y + 0.03, p0.z + p0.nz * roadW],
+          p0Right: [p0.x + p0.nx * kerbOuter, p0.y + 0.03, p0.z + p0.nz * kerbOuter],
+          p1Right: [p1.x + p1.nx * kerbOuter, p1.y + 0.03, p1.z + p1.nz * kerbOuter],
+          p1Left: [p1.x + p1.nx * roadW, p1.y + 0.03, p1.z + p1.nz * roadW],
+          color: kerbCol,
+        },
+        // FIA white track-edge boundary line (outer side)
+        {
+          p0Left: [p0.x + p0.nx * (roadW - 0.42), p0.y + 0.036, p0.z + p0.nz * (roadW - 0.42)],
+          p0Right: [p0.x + p0.nx * roadW, p0.y + 0.036, p0.z + p0.nz * roadW],
+          p1Right: [p1.x + p1.nx * roadW, p1.y + 0.036, p1.z + p1.nz * roadW],
+          p1Left: [p1.x + p1.nx * (roadW - 0.42), p1.y + 0.036, p1.z + p1.nz * (roadW - 0.42)],
+          color: 0xf8fafc,
+        }
+      );
+
+      // Sand / Gravel Traps on both sides (skip pit-lane side in pit zone)
+      const gravelCol = Math.floor(p0.arcLen / 3.5) % 2 === 0 ? 0xc2a375 : 0xb39262;
+      if (!inPitZone) {
+        gravelQuads.push({
+          p0Left: [p0.x - p0.nx * gravelOuter, p0.y + 0.015, p0.z - p0.nz * gravelOuter],
+          p0Right: [p0.x - p0.nx * kerbOuter, p0.y + 0.015, p0.z - p0.nz * kerbOuter],
+          p1Right: [p1.x - p1.nx * kerbOuter, p1.y + 0.015, p1.z - p1.nz * kerbOuter],
+          p1Left: [p1.x - p1.nx * gravelOuter, p1.y + 0.015, p1.z - p1.nz * gravelOuter],
+          color: gravelCol,
+        });
+      }
+      gravelQuads.push({
+        p0Left: [p0.x + p0.nx * kerbOuter, p0.y + 0.015, p0.z + p0.nz * kerbOuter],
+        p0Right: [p0.x + p0.nx * gravelOuter, p0.y + 0.015, p0.z + p0.nz * gravelOuter],
+        p1Right: [p1.x + p1.nx * gravelOuter, p1.y + 0.015, p1.z + p1.nz * gravelOuter],
+        p1Left: [p1.x + p1.nx * kerbOuter, p1.y + 0.015, p1.z + p1.nz * kerbOuter],
+        color: gravelCol,
+      });
+
+      // Continuous 3D Wall Barrier (open on pit-lane side in pit zone so all teams can enter/exit)
+      const isCorner = Math.abs(p0.curvature) > 0.012;
+      const wallPhase = Math.floor(p0.arcLen / 4.0) % 2 === 0;
+      const wallCol = isCorner
+        ? wallPhase
+          ? this.spec.kerbColorA
+          : this.spec.kerbColorB
+        : 0x94a3b8;
+      const capCol = isCorner ? wallCol : 0xcbd5e1;
+
+      for (const side of [-1, 1]) {
+        if (side === -1 && inPitZone) continue;
+        const in0x = p0.x + p0.nx * wallInner * side;
+        const in0z = p0.z + p0.nz * wallInner * side;
+        const in1x = p1.x + p1.nx * wallInner * side;
+        const in1z = p1.z + p1.nz * wallInner * side;
+        const out0x = p0.x + p0.nx * wallOuter * side;
+        const out0z = p0.z + p0.nz * wallOuter * side;
+        const out1x = p1.x + p1.nx * wallOuter * side;
+        const out1z = p1.z + p1.nz * wallOuter * side;
+
+        // Inner vertical wall face + top cap (anchored -0.6 m into terrain on slopes)
+        if (side === -1) {
+          wallQuads.push(
+            {
+              p0Left: [in0x, p0.y - 0.6, in0z],
+              p0Right: [in0x, p0.y + wallH, in0z],
+              p1Right: [in1x, p1.y + wallH, in1z],
+              p1Left: [in1x, p1.y - 0.6, in1z],
+              color: wallCol,
+            },
+            {
+              p0Left: [out0x, p0.y + wallH, out0z],
+              p0Right: [in0x, p0.y + wallH, in0z],
+              p1Right: [in1x, p1.y + wallH, in1z],
+              p1Left: [out1x, p1.y + wallH, out1z],
+              color: capCol,
+            }
+          );
+        } else {
+          wallQuads.push(
+            {
+              p0Left: [in0x, p0.y + wallH, in0z],
+              p0Right: [in0x, p0.y - 0.6, in0z],
+              p1Right: [in1x, p1.y - 0.6, in1z],
+              p1Left: [in1x, p1.y + wallH, in1z],
+              color: wallCol,
+            },
+            {
+              p0Left: [in0x, p0.y + wallH, in0z],
+              p0Right: [out0x, p0.y + wallH, out0z],
+              p1Right: [out1x, p1.y + wallH, out1z],
+              p1Left: [in1x, p1.y + wallH, in1z],
+              color: capCol,
+            }
+          );
+        }
+      }
+    }
+
+    group.add(MeshBuilder.createRibbonMesh(gravelQuads, 0.96));
+    group.add(MeshBuilder.createRibbonMesh(roadQuads, 0.85));
+    group.add(MeshBuilder.createRibbonMesh(kerbQuads, 0.75));
+    group.add(MeshBuilder.createRibbonMesh(wallQuads, 0.6));
+
+    // Pit entry road, pit lane, pit wall, exit road, markings and signage
+    group.add(this.pit.build(mats));
+    const pitOffset = -(this.halfWidth + PIT_CFG.boxCenterO);
+
+    // Team-specific pit gantry & garage bay for every team
+    const gFloorMat = mats.standard(0x334155, 0.55, 0.15);
+    const gWallMat = mats.standard(0x1e293b, 0.6, 0.3);
+    const gLightMat = new THREE.MeshBasicMaterial({ color: 0xf8fafc });
+    const tireStackMat = mats.standard(0x111318, 0.85, 0.05);
+
+    const hasPitGantry = cloneBlenderAsset("pit_gantry") !== null;
+    for (let tIdx = 0; tIdx < TEAM_PIT_PROGRESS.length; tIdx++) {
+      const team = CAR_CATALOG[tIdx];
+      const prog = TEAM_PIT_PROGRESS[tIdx];
+      const pitBoxPt = this.pointAtProgress(prog);
+      const teamMat = mats.standard(team.primaryHex, 0.35, 0.2);
+
+      const pitArch = new THREE.Group();
+      pitArch.position.set(
+        pitBoxPt.x + pitBoxPt.nx * pitOffset,
+        0,
+        pitBoxPt.z + pitBoxPt.nz * pitOffset
+      );
+      pitArch.rotation.y = Math.atan2(-pitBoxPt.tz, pitBoxPt.tx);
+      pitArch.add(
+        MeshBuilder.createBox(0.35, 3.8, 0.35, mats.standard(0x94a3b8, 0.4, 0.5), [0, 1.9, -3.2]),
+        MeshBuilder.createBox(0.35, 3.8, 0.35, mats.standard(0x94a3b8, 0.4, 0.5), [0, 1.9, 3.2]),
+        MeshBuilder.createBox(0.65, 0.55, 6.8, teamMat, [0, 3.8, 0])
+      );
+      if (!hasPitGantry) group.add(pitArch); // fallback when pit_gantry.glb is not loaded
+
+      const garage = new THREE.Group();
+      garage.position.set(
+        pitBoxPt.x + pitBoxPt.nx * -(this.halfWidth + PIT_CFG.garageCenterO),
+        0,
+        pitBoxPt.z + pitBoxPt.nz * -(this.halfWidth + PIT_CFG.garageCenterO)
+      );
+      garage.rotation.y = Math.atan2(-pitBoxPt.tz, pitBoxPt.tx);
+      const blenderGarage = cloneBlenderAsset("pit_garage", team.primaryHex);
+      if (blenderGarage) {
+        garage.add(blenderGarage);
+      } else {
+        garage.add(
+          MeshBuilder.createBox(9.6, 0.12, 8.6, gFloorMat, [0, 0.06, 0]),
+          MeshBuilder.createBox(9.6, 4.0, 0.35, gWallMat, [0, 2.0, -4.1]),
+          MeshBuilder.createBox(0.35, 4.0, 8.6, gWallMat, [-4.6, 2.0, 0]),
+          MeshBuilder.createBox(0.35, 4.0, 8.6, gWallMat, [4.6, 2.0, 0]),
+          MeshBuilder.createBox(10.0, 0.35, 9.0, gWallMat, [0, 4.15, 0]),
+          MeshBuilder.createBox(10.0, 0.45, 0.45, teamMat, [0, 3.85, 4.3]),
+          MeshBuilder.createBox(6.4, 0.1, 0.4, gLightMat, [0, 3.9, 0], false),
+          MeshBuilder.createCylinder(0.36, 0.36, 1.2, 12, tireStackMat, [-3.8, 0.6, 1.6]),
+          MeshBuilder.createCylinder(0.36, 0.36, 1.2, 12, tireStackMat, [3.8, 0.6, 1.6])
+        );
+      }
+      group.add(garage);
+
+      // Upgraded Blender Pit-Stop Suite: overhead gantry, strategist pit-wall pod & pit equipment
+      const peq = cloneBlenderAsset("pit_equipment", team.primaryHex);
+      if (peq) {
+        const ept = this.pointAtProgress((prog + 0.004) % 1);
+        const eqOff = -(this.halfWidth + 9.2);
+        peq.position.set(ept.x + ept.nx * eqOff, 0, ept.z + ept.nz * eqOff);
+        peq.rotation.y = Math.atan2(-ept.tz, ept.tx);
+        group.add(peq);
+      }
+    }
+
+    // Blender Track Environment Props: DRS activation boards, covered grandstands & floodlight towers
+    for (const [start] of this.spec.drsZones) {
+      const drsGlb = cloneBlenderAsset("drs_board", 0x22c55e);
+      if (drsGlb) {
+        const dpt = this.pointAtProgress(start);
+        drsGlb.position.set(
+          dpt.x + dpt.nx * (this.barrierDist + 1.8),
+          dpt.y,
+          dpt.z + dpt.nz * (this.barrierDist + 1.8)
+        );
+        drsGlb.rotation.y = Math.atan2(-dpt.tz, dpt.tx);
+        group.add(drsGlb);
+      }
+    }
+
+    for (const gsProg of [0.02, 0.19, 0.34, 0.52, 0.68, 0.84]) {
+      const gsGlb = cloneBlenderAsset("grandstand", this.spec.kerbColorA);
+      if (gsGlb) {
+        const gpt = this.pointAtProgress(gsProg);
+        const offset = this.barrierDist + 14.5;
+        gsGlb.position.set(gpt.x + gpt.nx * offset, gpt.y, gpt.z + gpt.nz * offset);
+        gsGlb.rotation.y = Math.atan2(-gpt.tz, gpt.tx) + Math.PI;
+        group.add(gsGlb);
+      }
+    }
+
+    for (const flProg of [0.0, 0.10, 0.20, 0.30, 0.42, 0.54, 0.64, 0.74, 0.84, 0.92]) {
+      const flGlb = cloneBlenderAsset("floodlight_tower");
+      if (flGlb) {
+        const fpt = this.pointAtProgress(flProg);
+        const side = flProg === 0.0 ? 1 : -1;
+        const offset = this.barrierDist + 9.0;
+        flGlb.position.set(
+          fpt.x + fpt.nx * offset * side,
+          fpt.y,
+          fpt.z + fpt.nz * offset * side
+        );
+        flGlb.rotation.y = Math.atan2(-fpt.tz, fpt.tx);
+        group.add(flGlb);
+      }
+    }
+
+    // Modular tyre walls around the sharpest corners
+    for (let i = 10; i < n; i += 24) {
+      const pt = this.points[i];
+      if (Math.abs(pt.curvature) > 0.017 && pt.progress > 0.08 && pt.progress < 0.9) {
+        const tw = cloneBlenderAsset("tyre_wall", this.spec.kerbColorA);
+        if (tw) {
+          const side = pt.curvature > 0 ? -1 : 1; // outside of the turn
+          const off = this.barrierDist + 0.6;
+          tw.position.set(pt.x + pt.nx * off * side, pt.y, pt.z + pt.nz * off * side);
+          tw.rotation.y = Math.atan2(pt.tx, pt.tz);
+          group.add(tw);
+        }
+      }
+    }
+
+    // Debris catch fences along the start/finish main straight (outer side)
+    for (let fp = 0.01; fp <= 0.09; fp += 0.016) {
+      const cf = cloneBlenderAsset("catch_fence");
+      if (cf) {
+        const fpt = this.pointAtProgress(fp);
+        cf.position.set(
+          fpt.x + fpt.nx * (this.barrierDist + 1.2),
+          fpt.y,
+          fpt.z + fpt.nz * (this.barrierDist + 1.2)
+        );
+        cf.rotation.y = Math.atan2(fpt.tx, fpt.tz);
+        group.add(cf);
+      }
+    }
+
+    // Braking boards (50/100/150m GLB) before heavy braking zones
+    let lastGlbBoard = -1e9;
+    for (let i = 12; i < n; i += 6) {
+      const pt = this.points[i];
+      const prev = this.points[i - 10];
+      if (Math.abs(pt.curvature) > 0.018 && Math.abs(prev.curvature) < 0.007 && pt.arcLen - lastGlbBoard > 95) {
+        const bb = cloneBlenderAsset("braking_board", this.spec.kerbColorA);
+        if (bb) {
+          lastGlbBoard = pt.arcLen;
+          const bpt = this.points[Math.max(0, i - 6)];
+          const side = pt.curvature > 0 ? -1 : 1;
+          bb.position.set(
+            bpt.x + bpt.nx * (this.halfWidth + 4.8) * side,
+            bpt.y,
+            bpt.z + bpt.nz * (this.halfWidth + 4.8) * side
+          );
+          bb.rotation.y = Math.atan2(-bpt.tx, -bpt.tz);
+          group.add(bb);
+        }
+      }
+    }
+
+    // Dense forested trackside trees framing the entire circuit on the sculpted terrain
+    for (let tp = 0.075; tp < 0.93; tp += 0.022) {
+      const tr = cloneBlenderAsset("track_trees");
+      if (tr) {
+        const tpt = this.pointAtProgress(tp);
+        const side = Math.round(tp * 200) % 2 === 0 ? 1 : -1;
+        const off = this.barrierDist + 20 + (Math.round(tp * 1000) % 26);
+        const tx = tpt.x + tpt.nx * off * side;
+        const tz = tpt.z + tpt.nz * off * side;
+        const ty = this.terrainHeightAt(tx, tz).y;
+        tr.position.set(tx, ty, tz);
+        tr.rotation.y = tp * Math.PI * 6;
+        group.add(tr);
+      }
+    }
+
+    // 3D Start/Finish Gantry Arch
+    const startPt = this.pointAtProgress(0);
+    const gantry = new THREE.Group();
+    gantry.position.set(startPt.x, startPt.y, startPt.z);
+    gantry.rotation.y = Math.atan2(-startPt.tz, startPt.tx);
+
+    const pillarMat = mats.standard(0xe2e8f0, 0.4, 0.4);
+    const bannerMat = mats.standard(this.spec.gantryBannerColor, 0.4, 0.1);
+    const blenderGantry = cloneBlenderAsset("track_gantry", this.spec.gantryBannerColor);
+    if (blenderGantry) {
+      gantry.add(blenderGantry);
+    } else {
+      gantry.add(
+        MeshBuilder.createBox(1.0, 7.5, 1.0, pillarMat, [0, 3.75, -(this.halfWidth + 1.2)]),
+        MeshBuilder.createBox(1.0, 7.5, 1.0, pillarMat, [0, 3.75, this.halfWidth + 1.2]),
+        MeshBuilder.createBox(1.4, 1.8, (this.halfWidth + 1.4) * 2, bannerMat, [0, 6.8, 0])
+      );
+    }
+    group.add(gantry);
+
+    // Trackside catch-fence posts along the wall barrier (skip pit-lane opening)
+    const postMat = mats.standard(0x64748b, 0.5, 0.5);
+    for (let i = 0; i < n; i += 16) {
+      const pt = this.points[i];
+      const inPitZone = this.pit.inZone(pt.progress);
+      for (const side of [-1, 1]) {
+        if (side === -1 && inPitZone) continue;
+        group.add(
+          MeshBuilder.createBox(0.22, 2.2, 0.22, postMat, [
+            pt.x + pt.nx * (this.barrierDist + 0.45) * side,
+            pt.y + 1.1,
+            pt.z + pt.nz * (this.barrierDist + 0.45) * side,
+          ])
+        );
+      }
+    }
+
+    // Main-straight 3D Grandstands (opposite pit lane side)
+    this.addGrandstand(group, 0.04, 1, mats);
+    this.addGrandstand(group, 0.94, 1, mats);
+
+    this.addTrackFurniture(group);
+
+    // Biome-specific 3D Scenery
+    switch (this.spec.scenery) {
+      case "parkland":
+        this.buildParklandScenery(group, mats);
+        break;
+      case "desert_twilight":
+        this.buildDesertTwilightScenery(group, mats);
+        break;
+      case "coastal_harbor":
+        this.buildCoastalHarborScenery(group, mats);
+        break;
+      case "sakura_highlands":
+        this.buildSakuraHighlandsScenery(group, mats);
+        break;
+    }
+
+    return group;
+  }
+
+  /**
+   * Racing-circuit furniture: start grid boxes, checkered start line, sector & DRS lines,
+   * braking-distance boards, tyre barriers in tight corners and team advertising hoardings.
+   */
+  private addTrackFurniture(group: THREE.Group): void {
+    const n = this.points.length;
+    const roadW = this.halfWidth - 0.5;
+    const quads: RibbonQuad[] = [];
+
+    const strip = (
+      progress: number,
+      lenM: number,
+      latA: number,
+      latB: number,
+      color: number,
+      y = 0.042
+    ): void => {
+      const pt = this.pointAtProgress(progress);
+      const h = lenM * 0.5;
+      const P = (lat: number, along: number): [number, number, number] => [
+        pt.x + pt.nx * lat + pt.tx * along,
+        y,
+        pt.z + pt.nz * lat + pt.tz * along,
+      ];
+      quads.push({
+        p0Left: P(latA, -h),
+        p0Right: P(latB, -h),
+        p1Right: P(latB, h),
+        p1Left: P(latA, h),
+        color,
+      });
+    };
+
+    // Checkered start/finish line (2 rows of alternating squares)
+    const squares = 14;
+    const sqW = (roadW * 2) / squares;
+    for (let row = 0; row < 2; row++) {
+      for (let s = 0; s < squares; s++) {
+        const col = (s + row) % 2 === 0 ? 0xf8fafc : 0x0b0e14;
+        strip(0, 0.9, -roadW + s * sqW, -roadW + (s + 1) * sqW, col, 0.044);
+        // shift second row ahead by re-adding at offset progress
+      }
+    }
+    const rowShift = 0.9 / this.totalLen;
+    for (let s = 0; s < squares; s++) {
+      const col = (s + 1) % 2 === 0 ? 0xf8fafc : 0x0b0e14;
+      strip(rowShift, 0.9, -roadW + s * sqW, -roadW + (s + 1) * sqW, col, 0.044);
+    }
+
+    // Starting grid boxes (matches Car grid placement: 2 columns, staggered rows)
+    for (let slot = 0; slot < 12; slot++) {
+      const row = Math.floor(slot / 2);
+      const col = slot % 2;
+      const lat = col === 0 ? -4.2 : 4.2;
+      const p = (((1.0 - 0.014 - row * 0.015) % 1) + 1) % 1;
+      const front = p + 2.6 / this.totalLen;
+      strip(front, 0.28, lat - 1.25, lat + 1.25, 0xf8fafc);
+      strip(p + 0.4 / this.totalLen, 4.2, lat - 1.3, lat - 1.18, 0xf8fafc);
+      strip(p + 0.4 / this.totalLen, 4.2, lat + 1.18, lat + 1.3, 0xf8fafc);
+    }
+
+    // Sector lines (yellow S1/S2, blue S2/S3) and DRS activation lines (green)
+    strip(0.333, 0.6, -roadW, roadW, 0xfacc15);
+    strip(0.667, 0.6, -roadW, roadW, 0x38bdf8);
+    for (const [start] of this.spec.drsZones) {
+      strip(start, 0.55, -roadW, roadW, 0x22c55e);
+    }
+
+    if (quads.length > 0) {
+      group.add(MeshBuilder.createRibbonMesh(quads, 0.7));
+    }
+
+    const dummy = new THREE.Object3D();
+
+    // Braking boards (100m / 50m) before the heaviest corners
+    const boardSpots: Array<{ x: number; z: number; yaw: number; red: boolean }> = [];
+    let lastBoardArc = -1e9;
+    for (let i = 8; i < n; i++) {
+      const pt = this.points[i];
+      const prev = this.points[i - 8];
+      if (Math.abs(pt.curvature) > 0.016 && Math.abs(prev.curvature) < 0.006) {
+        if (pt.arcLen - lastBoardArc < 160) continue;
+        lastBoardArc = pt.arcLen;
+        for (const dist of [100, 50]) {
+          const bp = this.pointAtProgress((pt.arcLen - dist) / this.totalLen);
+          const lat = this.halfWidth + this.kerbWidth + 1.4;
+          for (const side of [-1, 1]) {
+            if (side === -1 && this.pit.inZone(bp.progress)) continue;
+            boardSpots.push({
+              x: bp.x + bp.nx * lat * side,
+              z: bp.z + bp.nz * lat * side,
+              yaw: Math.atan2(-bp.tz, bp.tx),
+              red: dist === 50,
+            });
+          }
+        }
+      }
+    }
+    if (boardSpots.length > 0) {
+      const boardMesh = new THREE.InstancedMesh(
+        new THREE.BoxGeometry(0.18, 1.5, 2.0),
+        new THREE.MeshStandardMaterial({ roughness: 0.5, metalness: 0.1 }),
+        boardSpots.length
+      );
+      boardSpots.forEach((b, idx) => {
+        dummy.position.set(b.x, 1.0, b.z);
+        dummy.rotation.set(0, b.yaw, 0);
+        dummy.updateMatrix();
+        boardMesh.setMatrixAt(idx, dummy.matrix);
+        boardMesh.setColorAt(idx, new THREE.Color(b.red ? 0xdc2626 : 0xf8fafc));
+      });
+      boardMesh.instanceMatrix.needsUpdate = true;
+      if (boardMesh.instanceColor) boardMesh.instanceColor.needsUpdate = true;
+      group.add(boardMesh);
+    }
+
+    // Tyre barriers in front of the wall in tight corners + advertising hoardings on straights
+    const tyreSpots: Array<{ x: number; z: number; y: number }> = [];
+    const adSpots: Array<{ x: number; z: number; yaw: number; colorIdx: number }> = [];
+    for (let i = 0; i < n; i += 6) {
+      const pt = this.points[i];
+      const inPit = this.pit.inZone(pt.progress);
+      const tight = Math.abs(pt.curvature) > 0.018;
+      const straight = Math.abs(pt.curvature) < 0.004;
+      for (const side of [-1, 1]) {
+        if (side === -1 && inPit) continue;
+        if (tight) {
+          const lat = (this.barrierDist - 1.1) * side;
+          for (let h = 0; h < 3; h++) {
+            tyreSpots.push({ x: pt.x + pt.nx * lat, z: pt.z + pt.nz * lat, y: 0.3 + h * 0.58 });
+          }
+        } else if (straight && i % 18 === 0) {
+          const lat = (this.barrierDist - 0.5) * side;
+          adSpots.push({
+            x: pt.x + pt.nx * lat,
+            z: pt.z + pt.nz * lat,
+            yaw: Math.atan2(-pt.tz, pt.tx),
+            colorIdx: (i / 18 + (side === 1 ? 1 : 0)) | 0,
+          });
+        }
+      }
+    }
+    if (tyreSpots.length > 0) {
+      const tyreMesh = new THREE.InstancedMesh(
+        new THREE.CylinderGeometry(0.62, 0.62, 0.56, 10),
+        new THREE.MeshStandardMaterial({ roughness: 0.9, metalness: 0.05 }),
+        tyreSpots.length
+      );
+      tyreSpots.forEach((t, idx) => {
+        dummy.position.set(t.x, t.y, t.z);
+        dummy.rotation.set(0, 0, 0);
+        dummy.updateMatrix();
+        tyreMesh.setMatrixAt(idx, dummy.matrix);
+        const band = Math.floor(idx / 9) % 3;
+        tyreMesh.setColorAt(
+          idx,
+          new THREE.Color(band === 0 ? 0x0f1115 : band === 1 ? 0xf8fafc : 0x1d4ed8)
+        );
+      });
+      tyreMesh.instanceMatrix.needsUpdate = true;
+      if (tyreMesh.instanceColor) tyreMesh.instanceColor.needsUpdate = true;
+      group.add(tyreMesh);
+    }
+    if (adSpots.length > 0) {
+      const adMesh = new THREE.InstancedMesh(
+        new THREE.BoxGeometry(0.14, 1.6, 8.0),
+        new THREE.MeshStandardMaterial({ roughness: 0.45, metalness: 0.1 }),
+        adSpots.length
+      );
+      adSpots.forEach((a, idx) => {
+        dummy.position.set(a.x, 1.0, a.z);
+        dummy.rotation.set(0, a.yaw, 0);
+        dummy.updateMatrix();
+        adMesh.setMatrixAt(idx, dummy.matrix);
+        adMesh.setColorAt(idx, new THREE.Color(CAR_CATALOG[a.colorIdx % CAR_CATALOG.length].primaryHex));
+      });
+      adMesh.instanceMatrix.needsUpdate = true;
+      if (adMesh.instanceColor) adMesh.instanceColor.needsUpdate = true;
+      group.add(adMesh);
+    }
+  }
+
+  public buildRacingLine(): THREE.Mesh {
+    const n = this.points.length;
+    const quads: RibbonQuad[] = [];
+    const lineHalfW = 0.48;
+
+    for (let i = 0; i < n; i++) {
+      const p0 = this.points[i];
+      const p1 = this.points[(i + 1) % n];
+      const look = this.points[(i + 10) % n];
+      const sev = Math.min(Math.max(Math.abs(look.curvature) * 16, 0), 1);
+
+      const color =
+        sev > 0.45 ? 0xef4444 : sev > 0.2 ? 0xfacc15 : 0x22c55e;
+
+      quads.push({
+        p0Left: [p0.x - p0.nx * lineHalfW, p0.y + 0.045, p0.z - p0.nz * lineHalfW],
+        p0Right: [p0.x + p0.nx * lineHalfW, p0.y + 0.045, p0.z + p0.nz * lineHalfW],
+        p1Right: [p1.x + p1.nx * lineHalfW, p1.y + 0.045, p1.z + p1.nz * lineHalfW],
+        p1Left: [p1.x - p1.nx * lineHalfW, p1.y + 0.045, p1.z - p1.nz * lineHalfW],
+        color,
+      });
+    }
+
+    return MeshBuilder.createRibbonMesh(quads, 0.5);
+  }
+
+  private addGrandstand(
+    group: THREE.Group,
+    progress: number,
+    side: -1 | 1,
+    mats: MaterialLibrary
+  ): void {
+    const pt = this.pointAtProgress(progress);
+    const offset = this.barrierDist + 11;
+    const gx = pt.x + pt.nx * offset * side;
+    const gz = pt.z + pt.nz * offset * side;
+    if (this.query(gx, gz).dist < this.barrierDist + 7) return;
+
+    const stand = new THREE.Group();
+    stand.position.set(gx, 0, gz);
+    stand.rotation.y = Math.atan2(-pt.tz, pt.tx);
+
+    const concreteMat = mats.standard(0x64748b, 0.85, 0.1);
+    const seatMat = mats.standard(this.spec.gantryBannerColor, 0.6, 0.1);
+    const roofMat = mats.standard(0xe2e8f0, 0.4, 0.3);
+
+    stand.add(
+      MeshBuilder.createBox(28, 3.0, 9, concreteMat, [0, 1.5, 0]),
+      MeshBuilder.createBox(27, 2.2, 5.5, seatMat, [0, 3.8, side * 1.4]),
+      MeshBuilder.createBox(29, 0.5, 10.5, roofMat, [0, 7.6, side * 0.4])
+    );
+    group.add(stand);
+  }
+
+  private buildParklandScenery(group: THREE.Group, mats: MaterialLibrary): void {
+    const trunkMat = mats.standard(0x5c4033, 0.9, 0.0);
+    const pineMat = mats.standard(0x1e5631, 0.9, 0.0);
+    const cypressMat = mats.standard(0x14532d, 0.88, 0.0);
+
+    for (let i = 0; i < this.points.length; i += 14) {
+      const pt = this.points[i];
+      for (const side of [-1, 1]) {
+        const dist = this.barrierDist + 10 + ((i * 7) % 16);
+        const tx = pt.x + pt.nx * dist * side;
+        const tz = pt.z + pt.nz * dist * side;
+        if (this.query(tx, tz).dist > this.barrierDist + 6) {
+          const isCypress = (i + side) % 3 === 0;
+          group.add(
+            MeshBuilder.createCylinder(0.4, 0.6, 2.4, 6, trunkMat, [tx, 1.2, tz]),
+            MeshBuilder.createCone(
+              isCypress ? 1.5 : 2.7,
+              isCypress ? 9.2 : 6.6,
+              7,
+              isCypress ? cypressMat : pineMat,
+              [tx, isCypress ? 6.2 : 5.2, tz]
+            )
+          );
+        }
+      }
+    }
+  }
+
+  private buildDesertTwilightScenery(group: THREE.Group, mats: MaterialLibrary): void {
+    const poleMat = mats.standard(0x475569, 0.4, 0.6);
+    const lampMat = new THREE.MeshBasicMaterial({ color: 0xfef3c7 });
+    const trunkMat = mats.standard(0x78350f, 0.9, 0.0);
+    const palmMat = mats.standard(0x3f6212, 0.85, 0.0);
+
+    for (let i = 0; i < this.points.length; i += 24) {
+      const pt = this.points[i];
+      const side = (i / 24) % 2 === 0 ? 1 : -1;
+      const lx = pt.x + pt.nx * (this.barrierDist + 5) * side;
+      const lz = pt.z + pt.nz * (this.barrierDist + 5) * side;
+      if (this.query(lx, lz).dist > this.barrierDist + 3) {
+        group.add(
+          MeshBuilder.createCylinder(0.35, 0.5, 13, 8, poleMat, [lx, 6.5, lz]),
+          MeshBuilder.createBox(3.4, 0.8, 1.0, lampMat, [lx, 13.2, lz], false)
+        );
+      }
+
+      const px = pt.x - pt.nx * (this.barrierDist + 14) * side;
+      const pz = pt.z - pt.nz * (this.barrierDist + 14) * side;
+      if (this.query(px, pz).dist > this.barrierDist + 8) {
+        group.add(
+          MeshBuilder.createCylinder(0.28, 0.45, 6.0, 6, trunkMat, [px, 3.0, pz]),
+          MeshBuilder.createCone(2.6, 2.2, 6, palmMat, [px, 6.5, pz])
+        );
+      }
+    }
+
+    // Illuminated Yas-style futuristic bridge arch at progress 0.85
+    const archPt = this.pointAtProgress(0.85);
+    const arch = new THREE.Group();
+    arch.position.set(archPt.x, 0, archPt.z);
+    arch.rotation.y = Math.atan2(-archPt.tz, archPt.tx);
+    const span = this.barrierDist * 2 + 8;
+    const archMat = mats.standard(0x1e293b, 0.3, 0.7);
+    const neonMat = new THREE.MeshBasicMaterial({ color: 0x22d3ee });
+    arch.add(
+      MeshBuilder.createBox(2.4, 10.5, 2.4, archMat, [0, 5.25, -span * 0.5]),
+      MeshBuilder.createBox(2.4, 10.5, 2.4, archMat, [0, 5.25, span * 0.5]),
+      MeshBuilder.createBox(4.0, 2.0, span + 2.4, archMat, [0, 10.0, 0]),
+      MeshBuilder.createBox(4.2, 0.45, span + 2.5, neonMat, [0, 9.2, 0], false)
+    );
+    group.add(arch);
+  }
+
+  private buildCoastalHarborScenery(group: THREE.Group, mats: MaterialLibrary): void {
+    // Shimmering Mediterranean ocean beyond z = 145
+    const waterGeo = new THREE.PlaneGeometry(1200, 460);
+    const waterMat = new THREE.MeshStandardMaterial({
+      color: 0x0369a1,
+      roughness: 0.18,
+      metalness: 0.55,
+    });
+    const water = new THREE.Mesh(waterGeo, waterMat);
+    water.rotation.x = -Math.PI / 2;
+    water.position.set(0, -0.02, 375);
+    water.receiveShadow = true;
+    group.add(water);
+
+    // Harbor seawall promenade
+    group.add(
+      MeshBuilder.createBox(900, 1.4, 4, mats.standard(0xcbd5e1, 0.7, 0.1), [0, 0.65, 146])
+    );
+
+    // 5 Luxury 3D Yachts anchored in the bay
+    const hullMat = mats.standard(0xf8fafc, 0.25, 0.2);
+    const deckMat = mats.standard(0x92400e, 0.7, 0.05);
+    const cabinMat = mats.standard(0x0f172a, 0.15, 0.7);
+    for (let yIdx = 0; yIdx < 5; yIdx++) {
+      const yx = -160 + yIdx * 82;
+      const yz = 175 + (yIdx % 2) * 28;
+      if (this.query(yx, yz).dist < this.barrierDist + 10) continue;
+      const yacht = new THREE.Group();
+      yacht.position.set(yx, 0, yz);
+      yacht.rotation.y = (yIdx % 2 === 0 ? 1 : -1) * 0.35;
+      yacht.add(
+        MeshBuilder.createBox(18, 2.2, 5.2, hullMat, [0, 1.0, 0]),
+        MeshBuilder.createBox(14, 0.4, 4.4, deckMat, [-0.5, 2.2, 0]),
+        MeshBuilder.createBox(8.5, 2.2, 3.6, hullMat, [-1.0, 3.3, 0]),
+        MeshBuilder.createBox(4.0, 1.1, 3.7, cabinMat, [1.5, 3.4, 0])
+      );
+      group.add(yacht);
+    }
+
+    // Pastel Mediterranean hillside buildings on the inland side
+    const buildingColors = [0xfde68a, 0xfecaca, 0xe2e8f0, 0xfdba74];
+    for (let i = 0; i < this.points.length; i += 20) {
+      const pt = this.points[i];
+      for (const side of [-1, 1]) {
+        const bx = pt.x + pt.nx * (this.barrierDist + 18) * side;
+        const bz = pt.z + pt.nz * (this.barrierDist + 18) * side;
+        if (bz < 138 && this.query(bx, bz).dist > this.barrierDist + 11) {
+          const h = 10 + ((i * 3) % 14);
+          const col = buildingColors[(i / 20) % buildingColors.length];
+          group.add(
+            MeshBuilder.createBox(11, h, 11, mats.standard(col, 0.75, 0.05), [bx, h * 0.5, bz])
+          );
+        }
+      }
+    }
+  }
+
+  private buildSakuraHighlandsScenery(group: THREE.Group, mats: MaterialLibrary): void {
+    const trunkMat = mats.standard(0x4a3525, 0.9, 0.0);
+    const sakuraMat = mats.standard(0xf9a8d4, 0.85, 0.0);
+    const pineMat = mats.standard(0x14532d, 0.9, 0.0);
+
+    for (let i = 0; i < this.points.length; i += 14) {
+      const pt = this.points[i];
+      for (const side of [-1, 1]) {
+        const dist = this.barrierDist + 10 + ((i * 5) % 15);
+        const tx = pt.x + pt.nx * dist * side;
+        const tz = pt.z + pt.nz * dist * side;
+        if (this.query(tx, tz).dist > this.barrierDist + 6) {
+          const isSakura = (i / 14 + (side > 0 ? 1 : 0)) % 2 === 0;
+          group.add(
+            MeshBuilder.createCylinder(0.35, 0.55, 2.5, 6, trunkMat, [tx, 1.25, tz]),
+            isSakura
+              ? MeshBuilder.createSphere(2.4, sakuraMat, [tx, 3.8, tz])
+              : MeshBuilder.createCone(2.4, 6.4, 7, pineMat, [tx, 5.0, tz])
+          );
+        }
+      }
+    }
+
+    // Distant 3D mountain ring
+    const mtnMat = mats.standard(0x475569, 0.95, 0.0);
+    const snowMat = mats.standard(0xf8fafc, 0.8, 0.0);
+    for (let k = 0; k < 18; k++) {
+      const angle = (k / 18) * Math.PI * 2;
+      const rad = 415 + (k % 3) * 28;
+      const mx = Math.cos(angle) * rad;
+      const mz = Math.sin(angle) * rad;
+      const h = 65 + (k % 4) * 22;
+      group.add(
+        MeshBuilder.createCone(52, h, 6, mtnMat, [mx, h * 0.5, mz], 0, false),
+        MeshBuilder.createCone(18, h * 0.34, 6, snowMat, [mx, h * 0.84, mz], 0, false)
+      );
+    }
+
+    // 3D Ferris Wheel landmark outside back straight
+    const fwPt = this.pointAtProgress(0.6);
+    const fx = fwPt.x - fwPt.nx * (this.barrierDist + 32);
+    const fz = fwPt.z - fwPt.nz * (this.barrierDist + 32);
+    if (this.query(fx, fz).dist > this.barrierDist + 20) {
+      const wheelMat = mats.standard(0xe2e8f0, 0.35, 0.6);
+      const podMat = mats.standard(0xe11d48, 0.4, 0.2);
+      const wheel = new THREE.Group();
+      wheel.position.set(fx, 0, fz);
+      wheel.add(
+        MeshBuilder.createBox(1.5, 22, 1.5, wheelMat, [0, 11, -2]),
+        MeshBuilder.createBox(1.5, 22, 1.5, wheelMat, [0, 11, 2]),
+        MeshBuilder.createTorus(18, 0.55, 8, 28, Math.PI * 2, wheelMat, [0, 22, 0], [0, 0, 0])
+      );
+      for (let g = 0; g < 10; g++) {
+        const a = (g / 10) * Math.PI * 2;
+        wheel.add(
+          MeshBuilder.createBox(2.2, 2.2, 2.2, podMat, [Math.cos(a) * 18, 22 + Math.sin(a) * 18, 0])
+        );
+      }
+      group.add(wheel);
+    }
+  }
+}

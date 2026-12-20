@@ -1,0 +1,1411 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>F1 3D Grand Prix — Three.js</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Rajdhani:wght@600;700&display=swap" rel="stylesheet" />
+  </head>
+  <body>
+    <div id="app">
+      <canvas id="game-canvas"></canvas>
+
+      <header id="hud-top" aria-live="polite">
+        <div class="hud-group">
+          <span class="brand">F1 3D GRAND PRIX</span>
+          <span id="hud-session" class="pill session">RACE</span>
+          <span id="hud-career-badge" class="pill career hidden">RND 1/6 &bull; $10M</span>
+          <span id="hud-weather-badge" class="pill muted">DRY</span>
+          <span id="hud-flag" class="pill flag-green">GREEN</span>
+          <span class="metric">CIRCUIT <strong id="hud-track-name">Autodromo Park</strong></span>
+          <span class="metric">CAR <strong id="hud-car-name">SF-26 #16</strong></span>
+          <span class="metric">POS <strong id="hud-pos">P6/6</strong></span>
+          <span class="metric"><span id="hud-lap-label">LAP</span> <strong id="hud-lap">1/3</strong></span>
+          <span class="metric">LAP TIME <strong id="hud-lap-time">00:00.00</strong></span>
+          <span class="metric">BEST <strong id="hud-best-lap">--:--.--</strong></span>
+          <span class="sectors">
+            <span id="hud-s1" class="sec-pill">S1</span>
+            <span id="hud-s2" class="sec-pill">S2</span>
+            <span id="hud-s3" class="sec-pill">S3</span>
+          </span>
+          <span id="hud-penalty" class="pill penalty hidden">+0s</span>
+          <span class="metric"><span id="hud-clock-label">RACE</span> <strong id="hud-race-time">00:00.00</strong></span>
+          <button id="hud-time-speed" type="button" class="mini-btn hidden" title="Cycle Practice / Qualifying Time Speed ([ / ])">SPEED 1×</button>
+        </div>
+        <div class="hud-group">
+          <span class="metric speed"><strong id="hud-speed">0</strong> KM/H</span>
+          <span class="metric">GEAR <strong id="hud-gear">1</strong></span>
+          <div class="bar-wrap">
+            <span>RPM</span>
+            <div class="bar-track"><div id="hud-rpm-fill" class="bar-fill rpm"></div></div>
+          </div>
+          <div class="bar-wrap">
+            <span>ERS</span>
+            <div class="bar-track"><div id="hud-ers-fill" class="bar-fill ers"></div></div>
+            <strong id="hud-ers-pct">100%</strong>
+            <button id="hud-ers-level" type="button" class="mini-btn ers-lv-btn">MODE 2</button>
+          </div>
+          <span class="metric">TIRE <span id="hud-tire-badge" class="tire-dot">S</span> <strong id="hud-tire-wear">100%</strong> <small id="hud-tire-push">(NORMAL)</small> <small id="hud-next-tire">(NEXT: H)</small></span>
+          <span id="hud-pit-req" class="pill pit-req hidden">PIT 0/1</span>
+          <span id="hud-box-pill" class="pill boost hidden">BOX THIS LAP</span>
+          <span id="hud-drs" class="pill muted">DRS</span>
+          <button id="hud-mk-item" type="button" class="mini-btn hidden" title="Activate Power-Up (F)">SLOT 1: --</button>
+          <button id="hud-mk-slot2" type="button" class="mini-btn secondary hidden" title="Swap Power-Up Slots (Q)">SLOT 2: --</button>
+          <span id="hud-mk-active" class="pill career hidden">ACTIVE</span>
+          <span id="hud-mk-warn" class="pill penalty hidden">⚠ INCOMING MISSILE!</span>
+          <span id="hud-slipstream" class="pill slipstream hidden">SLIPSTREAM</span>
+          <span id="hud-boost" class="pill boost hidden">BOOST</span>
+          <span id="hud-camera-badge" class="pill muted">CAM: CHASE</span>
+          <span id="hud-damage-badge" class="pill muted hidden">DMG 0%</span>
+          <span id="hud-temp-badge" class="pill muted">BRK 260°C</span>
+          <span id="hud-autosave" class="pill muted">SAVED</span>
+          <button id="btn-engineer" type="button" class="mini-btn engineer-btn">📻 Engineer (E)</button>
+        </div>
+      </header>
+
+      <div id="hud-sc-banner" class="sc-banner hidden" role="alert" aria-live="assertive">
+        <span class="sc-badge">SC</span>
+        <span id="hud-sc-text">SAFETY CAR DEPLOYED — NO OVERTAKING</span>
+        <span id="hud-sc-timer" class="sc-timer">26s</span>
+      </div>
+
+      <div id="moment-toast" class="moment-toast hidden" role="status" aria-live="polite">
+        <span id="moment-tag" class="moment-tag">OVERTAKE</span>
+        <span id="moment-text">Clean overtake! +40 XP</span>
+      </div>
+
+      <aside id="timing-tower" class="timing-tower hidden" aria-label="Live Timing Tower">
+        <button id="timing-tower-toggle" type="button" class="tt-head">
+          <span class="tt-head-left">
+            <span>TIMING</span>
+            <span id="tt-meta" class="tt-meta">LAP 1/20</span>
+          </span>
+          <small id="tt-toggle-icon">▾</small>
+        </button>
+        <div id="timing-tower-rows" class="tt-rows"></div>
+        <div id="tt-fastest" class="tt-footer hidden"></div>
+      </aside>
+
+      <div id="engineer-radio" class="engineer-radio hidden" role="status" aria-live="polite">
+        <div class="eng-head-row">
+          <span id="engineer-callsign" class="radio-tag">GP // RACE ENGINEER</span>
+          <div class="eng-persona-row">
+            <button type="button" class="mini-btn active" data-eng-persona="gianpiero">1. Gianpiero</button>
+            <button type="button" class="mini-btn secondary" data-eng-persona="bonnington">2. Peter Bonnington</button>
+          </div>
+        </div>
+        <p id="engineer-msg">Press E to speak — say &ldquo;Box Box&rdquo; to pit immediately.</p>
+        <div class="eng-voice-row">
+          <button id="engineer-mic-btn" type="button" class="mini-btn eng-mic-btn" title="Voice Radio (Press E)">&#127908; Listen (E)</button>
+          <button id="engineer-test-voice-btn" type="button" class="mini-btn secondary" title="Test Engineer Voice">&#128266; Test Voice</button>
+          <button id="engineer-cache-btn" type="button" class="mini-btn secondary" title="Download &amp; cache offline Whisper model in browser">&#11015; Cache Voice</button>
+          <span id="engineer-heard" class="eng-heard">Voice-only • Say &ldquo;Box Box&rdquo;, &ldquo;Softs&rdquo;, &ldquo;Hammer Time&rdquo;</span>
+        </div>
+        <div class="engineer-quick-row eng-quick-grid">
+          <button type="button" class="mini-btn danger-chip" data-eng-quick="box box">Box Box</button>
+          <button type="button" class="mini-btn" data-eng-quick="stay out">Stay Out</button>
+          <button type="button" class="mini-btn" data-eng-quick="softs">Softs</button>
+          <button type="button" class="mini-btn" data-eng-quick="mediums">Mediums</button>
+          <button type="button" class="mini-btn" data-eng-quick="hards">Hards</button>
+          <button type="button" class="mini-btn" data-eng-quick="inters">Inters</button>
+          <button type="button" class="mini-btn" data-eng-quick="wets">Wets</button>
+          <button type="button" class="mini-btn" data-eng-quick="hammer time">Hammer Time</button>
+          <button type="button" class="mini-btn" data-eng-quick="balanced">Std Mode</button>
+          <button type="button" class="mini-btn" data-eng-quick="save tyres">Save Tyres</button>
+          <button type="button" class="mini-btn" data-eng-quick="repair wing">Repair Wing</button>
+          <button type="button" class="mini-btn" data-eng-quick="more wing">+Wing</button>
+          <button type="button" class="mini-btn" data-eng-quick="less wing">-Wing</button>
+          <button type="button" class="mini-btn" data-eng-quick="brake forward">Brake +F</button>
+          <button type="button" class="mini-btn" data-eng-quick="brake rear">Brake -R</button>
+          <button type="button" class="mini-btn" data-eng-quick="tires">Tyres?</button>
+          <button type="button" class="mini-btn" data-eng-quick="temps">Temps?</button>
+          <button type="button" class="mini-btn" data-eng-quick="fuel">Fuel?</button>
+          <button type="button" class="mini-btn" data-eng-quick="weather">Weather?</button>
+          <button type="button" class="mini-btn" data-eng-quick="gap">Gap?</button>
+          <button type="button" class="mini-btn" data-eng-quick="gap behind">Gap Behind</button>
+          <button type="button" class="mini-btn" data-eng-quick="laps left">Laps Left</button>
+          <button type="button" class="mini-btn" data-eng-quick="safety car">Flags / SC?</button>
+          <button type="button" class="mini-btn" data-eng-quick="best lap">Best Lap</button>
+          <button type="button" class="mini-btn" data-eng-quick="tow">Teammate Tow</button>
+          <button type="button" class="mini-btn" data-eng-quick="change camera">Camera</button>
+          <button type="button" class="mini-btn" data-eng-quick="leave me alone">Quiet</button>
+        </div>
+      </div>
+
+      <div id="mud-splash-overlay" class="mud-splash hidden" aria-hidden="true"></div>
+      <div id="speed-vignette" class="speed-vignette" aria-hidden="true"></div>
+
+      <aside id="cockpit-hud-box" class="cockpit-hud-box hidden" aria-label="Cockpit MFD">
+        <div class="chb-tabs" role="tablist">
+          <button type="button" class="chb-tab active" data-chb-tab="tyres" role="tab">TYRES</button>
+          <button type="button" class="chb-tab" data-chb-tab="weather" role="tab">WEATHER</button>
+          <button type="button" class="chb-tab" data-chb-tab="pit" role="tab">PIT</button>
+          <button type="button" class="chb-tab" data-chb-tab="car" role="tab">CAR</button>
+          <button id="chb-collapse-btn" type="button" class="chb-collapse" title="Collapse / Expand">▾</button>
+        </div>
+        <div class="chb-body">
+          <div id="tire-deg-pod" class="tire-deg-pod chb-pane" aria-label="Per-Tire Degradation">
+            <div class="td-head">
+              <span class="td-title">TYRE WEAR &amp; TEMPS</span>
+              <span id="td-compound-tag" class="td-compound">S</span>
+            </div>
+            <div class="td-grid">
+              <div id="td-fl" class="td-wheel">
+                <span class="td-corner">FL</span>
+                <strong id="td-fl-val">100%</strong>
+                <small id="td-fl-temp" class="td-temp">78°C</small>
+                <div class="td-bar"><div id="td-fl-fill" class="td-fill"></div></div>
+              </div>
+              <div class="td-chassis" aria-hidden="true">
+                <div class="td-nose"></div>
+              </div>
+              <div id="td-fr" class="td-wheel">
+                <span class="td-corner">FR</span>
+                <strong id="td-fr-val">100%</strong>
+                <small id="td-fr-temp" class="td-temp">78°C</small>
+                <div class="td-bar"><div id="td-fr-fill" class="td-fill"></div></div>
+              </div>
+              <div id="td-rl" class="td-wheel">
+                <span class="td-corner">RL</span>
+                <strong id="td-rl-val">100%</strong>
+                <small id="td-rl-temp" class="td-temp">78°C</small>
+                <div class="td-bar"><div id="td-rl-fill" class="td-fill"></div></div>
+              </div>
+              <div class="td-chassis-rear" aria-hidden="true"></div>
+              <div id="td-rr" class="td-wheel">
+                <span class="td-corner">RR</span>
+                <strong id="td-rr-val">100%</strong>
+                <small id="td-rr-temp" class="td-temp">78°C</small>
+                <div class="td-bar"><div id="td-rr-fill" class="td-fill"></div></div>
+              </div>
+            </div>
+            <div class="td-telem-strip">
+              <div class="td-tb-row"><span>THR</span><div class="td-tb-bar"><div id="td-thr-fill" class="td-thr-fill"></div></div></div>
+              <div class="td-tb-row"><span>BRK</span><div class="td-tb-bar"><div id="td-brk-fill" class="td-brk-fill"></div></div></div>
+              <div id="td-gforce" class="td-gforce">G 0.0 / 0.0</div>
+            </div>
+          </div>
+
+          <div id="strategy-weather-pod" class="strategy-weather-pod chb-pane hidden" aria-label="Weather Report and Tire Recommendation">
+            <div class="sw-section">
+              <div class="sw-head">
+                <span class="td-title">WEATHER REPORT</span>
+                <span id="sw-weather-pill" class="sw-pill dry">DRY</span>
+              </div>
+              <div id="sw-surface-note" class="sw-sub">Track: Dry &bull; Optimal Grip</div>
+              <div id="sw-forecast" class="sw-forecast">Forecast: Stable</div>
+            </div>
+            <div class="sw-divider"></div>
+            <div class="sw-section">
+              <div class="td-title" style="margin-bottom:5px;">TIRE STRATEGY</div>
+              <div class="sw-row">
+                <span class="sw-label">LONGEST</span>
+                <span class="sw-pick">
+                  <span id="sw-long-dot" class="sw-dot" style="background:#f8fafc;color:#111;">H</span>
+                  <strong id="sw-long-val">Hard (~24L)</strong>
+                </span>
+              </div>
+              <div class="sw-row">
+                <span class="sw-label">FASTEST</span>
+                <span class="sw-pick">
+                  <span id="sw-fast-dot" class="sw-dot" style="background:#ef4444;color:#fff;">S</span>
+                  <strong id="sw-fast-val">Soft (Peak)</strong>
+                </span>
+              </div>
+              <div class="sw-row rec">
+                <span class="sw-label">BEST NOW</span>
+                <strong id="sw-best-now">Medium (Balance)</strong>
+              </div>
+              <div class="sw-row" style="margin-top:5px;">
+                <span class="sw-label">TRACK / AIR</span>
+                <strong id="sw-track-temp">34° / 26°C</strong>
+              </div>
+              <div class="sw-row" style="margin-top:3px;">
+                <span class="sw-label">PRESSURE</span>
+                <strong id="sw-tyre-psi">23.0 PSI</strong>
+              </div>
+              <div class="sw-row" style="margin-top:3px;">
+                <span class="sw-label">FUEL</span>
+                <strong id="sw-fuel-pct">100%</strong>
+              </div>
+            </div>
+          </div>
+
+          <div id="pit-window-box" class="pit-window-box chb-pane hidden" aria-label="Pit Window Strategy">
+            <div class="pw-head">Pit Window</div>
+            <div id="pw-status" class="pw-status">OPEN</div>
+            <div class="pw-rejoin">Pit Now Rejoin Position <strong id="pw-rejoin-pos">P6</strong></div>
+            <div class="pw-sub">🛠 Changes to apply:</div>
+            <div class="pw-row">
+              <span>⬇ Downforce</span>
+              <span class="pw-ctrl">
+                <button id="pw-df-prev" type="button" class="pw-arrow">&lsaquo;</button>
+                <strong id="pw-df-val">5</strong>
+                <button id="pw-df-next" type="button" class="pw-arrow">&rsaquo;</button>
+              </span>
+            </div>
+            <div class="pw-row">
+              <span>⚠ Repair Wing Damage</span>
+              <span class="pw-ctrl">
+                <button id="pw-rep-prev" type="button" class="pw-arrow">&lsaquo;</button>
+                <strong id="pw-rep-val">Auto</strong>
+                <button id="pw-rep-next" type="button" class="pw-arrow">&rsaquo;</button>
+              </span>
+            </div>
+            <div class="pw-row">
+              <span>◎ Next Tyres</span>
+              <span class="pw-ctrl">
+                <button id="pw-tire-prev" type="button" class="pw-arrow">&lsaquo;</button>
+                <strong id="pw-tire-val">H New</strong>
+                <button id="pw-tire-next" type="button" class="pw-arrow">&rsaquo;</button>
+              </span>
+            </div>
+          </div>
+
+          <div id="mfd-panel" class="mfd-panel chb-pane hidden">
+            <div class="mfd-head">
+              <span>CAR CONTROLS</span>
+              <small><kbd>Tab</kbd> next</small>
+            </div>
+            <div class="mfd-row">
+              <span>Fuel Mix</span>
+              <div class="mfd-btns">
+                <button type="button" class="mini-btn" data-mfd-fuel="lean">Lean</button>
+                <button type="button" class="mini-btn" data-mfd-fuel="standard">Std</button>
+                <button type="button" class="mini-btn" data-mfd-fuel="rich">Rich</button>
+              </div>
+            </div>
+            <div class="mfd-row">
+              <span>ERS Mode</span>
+              <div class="mfd-btns">
+                <button type="button" class="mini-btn" data-mfd-ers="1">1</button>
+                <button type="button" class="mini-btn" data-mfd-ers="2">2</button>
+                <button type="button" class="mini-btn" data-mfd-ers="3">3</button>
+              </div>
+            </div>
+            <div class="mfd-row">
+              <span>Traction</span>
+              <div class="mfd-btns">
+                <button type="button" class="mini-btn" data-mfd-tc="off">Off</button>
+                <button type="button" class="mini-btn" data-mfd-tc="medium">Med</button>
+                <button type="button" class="mini-btn" data-mfd-tc="full">Full</button>
+              </div>
+            </div>
+            <div class="mfd-row">
+              <span>AI Level</span>
+              <div class="mfd-btns">
+                <button type="button" class="mini-btn" data-ai-diff="easy">E</button>
+                <button type="button" class="mini-btn" data-ai-diff="medium">M</button>
+                <button type="button" class="mini-btn" data-ai-diff="hard">H</button>
+                <button type="button" class="mini-btn" data-ai-diff="expert">EX</button>
+                <button type="button" class="mini-btn" data-ai-diff="legend">LG</button>
+              </div>
+            </div>
+            <div class="mfd-row">
+              <span>AI Mode</span>
+              <div class="mfd-btns">
+                <button type="button" class="mini-btn" data-ai-aggr="standard">Std</button>
+                <button type="button" class="mini-btn" data-ai-aggr="aggressive">Aggro + Tow</button>
+              </div>
+            </div>
+            <div class="mfd-row">
+              <span>Track Warnings</span>
+              <strong id="mfd-warnings">0 / 2</strong>
+            </div>
+          </div>
+        </div>
+      </aside>
+
+      <canvas id="minimap" width="180" height="120" aria-label="Track minimap"></canvas>
+
+      <footer id="hud-bottom">
+        <span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> Drive</span>
+        <span><kbd>Space</kbd> ERS Boost</span>
+        <span><kbd>1</kbd>-<kbd>3</kbd> ERS Mode</span>
+        <span><kbd>T</kbd> Next Tire</span>
+        <span><kbd>P</kbd> Box / Garage</span>
+        <span><kbd>E</kbd> Engineer</span>
+        <span><kbd>C</kbd> Camera</span>
+        <span><kbd>Tab</kbd> MFD</span>
+        <span><kbd>L</kbd> Line</span>
+        <span><kbd>V</kbd> Audio</span>
+        <span><kbd>Esc</kbd> Pause</span>
+        <span><kbd>R</kbd> Restart</span>
+        <span id="hud-skip-hint" class="hidden"><kbd>N</kbd> Next</span>
+        <span><kbd>M</kbd> Menu</span>
+        <span>Surface: <strong id="hud-surface">ASPHALT</strong></span>
+      </footer>
+
+      <div id="overlay-title" class="overlay main-menu-overlay">
+        <div class="mm-deck">
+          <div class="mm-header">
+            <div class="mm-brand">
+              <span class="mm-kicker">2026 CHAMPIONSHIP &bull; 11 TEAMS &bull; 22 DRIVERS</span>
+              <h1>F1 3D GRAND PRIX</h1>
+            </div>
+            <div class="mm-util-row">
+              <button id="btn-open-leaderboards" type="button" class="mm-util-btn">Records</button>
+              <button id="btn-open-multiplayer" type="button" class="mm-util-btn">Multiplayer</button>
+              <button id="btn-open-profiles" type="button" class="mm-util-btn">Profiles</button>
+            </div>
+          </div>
+
+          <div id="mm-resume-banner" class="mm-resume-banner hidden" role="region" aria-label="Resume Saved Game">
+            <div class="mm-resume-info">
+              <span class="mm-resume-tag">SAVED GAME FOUND</span>
+              <strong id="mm-resume-summary">Resume your previous session?</strong>
+            </div>
+            <div class="mm-resume-actions">
+              <button id="btn-resume-yes" type="button" class="mini-btn mm-yes-btn">Yes, Resume</button>
+              <button id="btn-resume-no" type="button" class="mini-btn mm-no-btn">No, New Game</button>
+            </div>
+          </div>
+
+          <div class="mm-tabs" role="tablist" aria-label="Main Menu Sections">
+            <button type="button" class="mm-tab active" data-mm-tab="mode" role="tab">RACE MODE</button>
+            <button type="button" class="mm-tab" data-mm-tab="teams" role="tab">TEAMS (11)</button>
+            <button type="button" class="mm-tab" data-mm-tab="circuits" role="tab">CIRCUITS (10)</button>
+            <button type="button" class="mm-tab" data-mm-tab="settings" role="tab">WEEKEND &amp; AI</button>
+          </div>
+
+          <div class="mm-body">
+            <div class="mm-pane" data-mm-pane="mode">
+              <section class="selector-section">
+                <div class="section-head">
+                  <h2>Vehicle Class</h2>
+                </div>
+                <div id="class-grid" class="mode-grid three-cols">
+                  <button type="button" class="mode-option selected" data-class="f1">
+                    <strong>Formula 1</strong>
+                    <small>Open-Wheel &bull; Max Downforce</small>
+                  </button>
+                  <button type="button" class="mode-option" data-class="gt">
+                    <strong>GT3 Supercar</strong>
+                    <small>Closed-Cockpit &bull; Balanced Drift</small>
+                  </button>
+                  <button type="button" class="mode-option" data-class="rally">
+                    <strong>Rally WRC</strong>
+                    <small>High Torque &bull; Gravel Specialist</small>
+                  </button>
+                </div>
+              </section>
+
+              <section class="selector-section">
+                <div class="section-head">
+                  <h2>Game Mode</h2>
+                </div>
+                <div id="mode-grid" class="mode-grid two-cols">
+                  <button type="button" class="mode-option selected" data-mode="simple_race">
+                    <strong>Simple Race</strong>
+                    <small>Q1–Q3 + Race &bull; Earn Racing Coins</small>
+                  </button>
+                  <button type="button" class="mode-option" data-mode="team_career">
+                    <strong>Team + Driver Career</strong>
+                    <small>Seat 1 or 2 &bull; R&amp;D, Upgrades &amp; Budget</small>
+                  </button>
+                  <button type="button" class="mode-option" data-mode="driver_only">
+                    <strong>Driver Only</strong>
+                    <small>Equal Machinery &bull; Pure Skill</small>
+                  </button>
+                  <button type="button" class="mode-option" data-mode="creator">
+                    <strong>Creator Studio</strong>
+                    <small>Custom Cars, Teams, Tracks &amp; Physics</small>
+                  </button>
+                  <button type="button" class="mode-option" data-mode="time_trial">
+                    <strong>Time Trial</strong>
+                    <small>Solo Hotlap &bull; Personal Best Records</small>
+                  </button>
+                  <button type="button" class="mode-option" data-mode="free_roam">
+                    <strong>Free Roam / Practice</strong>
+                    <small>Open Shakedown &bull; No Lap Limits</small>
+                  </button>
+                  <button type="button" class="mode-option" data-mode="challenge">
+                    <strong>Wet Challenge</strong>
+                    <small>Rain Charge &bull; P6 to Podium in 3 Laps</small>
+                  </button>
+                  <button type="button" class="mode-option" data-mode="mario_kart">
+                    <strong>Mario Kart Mode</strong>
+                    <small>Power-Ups, Shells, Boost Pads &amp; Star!</small>
+                  </button>
+                </div>
+              </section>
+
+              <section id="simple-coins-panel" class="selector-section">
+                <div class="section-head">
+                  <h2>Simple Race Garage &amp; Coins</h2>
+                  <span id="simple-coins-pill" class="pill career">COINS: 🪙 0</span>
+                </div>
+                <label class="setup-row" style="margin-bottom:8px;">
+                  <span>Simple Race Laps (No Mandatory Pit) <strong id="simple-laps-val">3 Laps</strong></span>
+                  <input id="simple-laps-slider" type="range" min="3" max="50" step="1" value="3" />
+                </label>
+                <div id="simple-upgrades" class="upgrade-grid"></div>
+              </section>
+            </div>
+
+            <div class="mm-pane hidden" data-mm-pane="teams">
+              <section class="selector-section">
+                <div class="section-head">
+                  <h2>Select Constructor (11 Teams)</h2>
+                  <span class="hint"><kbd>←</kbd><kbd>→</kbd> cycle</span>
+                </div>
+                <div id="car-grid" class="car-grid"></div>
+                <div id="racer-slot-row" class="racer-slot-row hidden">
+                  <span>Choose Team Driver:</span>
+                  <div class="chip-row">
+                    <button id="btn-racer-1" type="button" class="mini-btn">Racer 1</button>
+                    <button id="btn-racer-2" type="button" class="mini-btn">Racer 2</button>
+                  </div>
+                </div>
+              </section>
+            </div>
+
+            <div class="mm-pane hidden" data-mm-pane="circuits">
+              <section id="track-selector-section" class="selector-section">
+                <div class="section-head">
+                  <h2>Select Racing Circuit</h2>
+                  <span class="hint"><kbd>↑</kbd><kbd>↓</kbd> cycle</span>
+                </div>
+                <div id="track-grid" class="track-grid"></div>
+              </section>
+              <section id="mm-calendar-section" class="selector-section" style="margin-top:10px;">
+                <div class="section-head">
+                  <h2>Season Calendar (Team, Driver &amp; Racing)</h2>
+                  <span id="mm-cal-badge" class="pill career">10 / 10 TRACKS</span>
+                </div>
+                <div class="chip-row" style="flex-wrap:wrap;gap:6px;margin-bottom:8px;">
+                  <button type="button" class="mini-btn" data-cal-preset="4">4 Tracks</button>
+                  <button type="button" class="mini-btn" data-cal-preset="6">6 Tracks</button>
+                  <button type="button" class="mini-btn" data-cal-preset="8">8 Tracks</button>
+                  <button type="button" class="mini-btn active" data-cal-preset="10">All 10</button>
+                  <button type="button" class="mini-btn secondary" data-cal-series="toggle">Pure Racing: Single Race</button>
+                </div>
+                <div id="mm-calendar-grid" class="cal-grid"></div>
+              </section>
+              <div id="career-season-note" class="career-note hidden">
+                <strong>World Championship:</strong> Race across your custom calendar and earn prize money to upgrade Aero, Powertrain &amp; Pit Crew!
+              </div>
+            </div>
+
+            <div class="mm-pane hidden" data-mm-pane="settings">
+              <section id="weekend-sessions-section" class="selector-section">
+                <div class="section-head">
+                  <h2>Weekend Sessions</h2>
+                  <div class="preset-btns">
+                    <button type="button" class="mini-btn" data-preset="full">Full Sprint</button>
+                    <button type="button" class="mini-btn" data-preset="standard">Standard</button>
+                    <button type="button" class="mini-btn" data-preset="race">Race Only</button>
+                  </div>
+                </div>
+                <div id="session-toggles" class="session-toggles"></div>
+              </section>
+
+              <section class="selector-section">
+                <div class="section-head">
+                  <h2>Weather, AI &amp; Race Distance</h2>
+                </div>
+                <div class="setup-row" style="margin-bottom:8px;">
+                  <span>Weather Forecast</span>
+                  <div id="weather-grid" class="chip-row"></div>
+                </div>
+                <div class="setup-row" style="margin-top:8px;">
+                  <span>AI Difficulty Level</span>
+                  <div id="ai-difficulty-grid" class="chip-row">
+                    <button type="button" class="mini-btn" data-ai-diff="easy">Easy (78%)</button>
+                    <button type="button" class="mini-btn selected" data-ai-diff="medium">Medium (90%)</button>
+                    <button type="button" class="mini-btn" data-ai-diff="hard">Hard (100%)</button>
+                    <button type="button" class="mini-btn" data-ai-diff="expert">Expert (108%)</button>
+                    <button type="button" class="mini-btn" data-ai-diff="legend">Legend (116%)</button>
+                  </div>
+                </div>
+                <div class="setup-row" style="margin-top:6px;">
+                  <span>AI Driving Mode</span>
+                  <div id="ai-aggression-grid" class="chip-row">
+                    <button type="button" class="mini-btn selected" data-ai-aggr="standard">Standard</button>
+                    <button type="button" class="mini-btn" data-ai-aggr="aggressive">Aggressive (Heavy Attack + Teammate Tow)</button>
+                  </div>
+                </div>
+                <label id="gp-laps-row" class="setup-row" style="margin-top:10px;">
+                  <span>Grand Prix Laps (Default) <strong id="gp-laps-val">20 Laps • 1.0x Prize</strong></span>
+                  <input id="gp-laps-slider" type="range" min="20" max="50" step="1" value="20" />
+                </label>
+              </section>
+
+              <section class="selector-section">
+                <div class="section-head">
+                  <h2>Universal Race Customization</h2>
+                  <button id="btn-custom-laps-auto" type="button" class="mini-btn">Reset Laps Auto</button>
+                </div>
+                <label class="setup-row" style="margin-bottom:8px;">
+                  <span>Custom Laps (Every Race / Mode) <strong id="custom-laps-val">Mode Default</strong></span>
+                  <input id="custom-laps-slider" type="range" min="1" max="50" step="1" value="5" />
+                </label>
+                <div class="chip-row rule-chips">
+                  <button type="button" class="mini-btn active" data-rule="mandatoryPit">Mandatory Pit: ON</button>
+                  <button type="button" class="mini-btn active" data-rule="safetyCar">Safety Car / Red Flag: ON</button>
+                  <button type="button" class="mini-btn active" data-rule="flagsEnabled">FIA Flags &amp; Penalties: ON</button>
+                  <button type="button" class="mini-btn" data-rule="marioMode">Mario Mode (No Flags): OFF</button>
+                </div>
+              </section>
+
+              <div id="strategy-banner" class="strategy-banner">
+                <strong>Team Strategy:</strong> <span id="strategy-text">Choose your starting tyre inside the TV Grid Briefing or Garage.</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="mm-footer">
+            <div class="mm-footer-tools">
+              <button id="btn-reset-save" type="button" class="mini-btn">Reset Save</button>
+              <span class="cheat-box">
+                <input id="cheat-code-input" type="text" placeholder="Cheat code (UNLIMITEDMONEY)" />
+                <button id="btn-apply-cheat" type="button" class="mini-btn">Apply</button>
+                <small id="cheat-status"></small>
+              </span>
+            </div>
+            <button id="btn-start" type="button" class="mm-start-btn">Start Grand Prix (Enter)</button>
+          </div>
+        </div>
+      </div>
+
+      <div id="overlay-lights" class="overlay hidden">
+        <div class="lights-box">
+          <div class="lights-row">
+            <span class="light" id="light-1"></span>
+            <span class="light" id="light-2"></span>
+            <span class="light" id="light-3"></span>
+            <span class="light" id="light-4"></span>
+            <span class="light" id="light-5"></span>
+          </div>
+          <p>GET READY TO RACE...</p>
+        </div>
+      </div>
+
+      <div id="overlay-garage" class="overlay garage-overlay hidden">
+        <div class="cockpit" id="cockpit">
+          <!-- halo + roll hoop with live session position strip -->
+          <div class="ck-halo">
+            <div class="ck-halo-text">
+              <h2 id="garage-title">TEAM GARAGE &amp; CAR SETUP</h2>
+              <p id="garage-subtitle" class="subtitle">Customize aero, drivetrain &amp; tires before rolling out</p>
+              <div class="ck-pos-strip">
+                <span id="ck-pos-badge" class="ck-pos-badge">P— / 22</span>
+                <span id="ck-best-lap" class="ck-stat-pill">BEST --:--.--</span>
+                <span id="ck-gap-pill" class="ck-stat-pill">GAP TO P1: —</span>
+                <span id="ck-clock-pill" class="ck-stat-pill">LEFT 18:00</span>
+                <span class="ck-speed-group" role="group" aria-label="Time Speed">
+                  <button type="button" class="ck-spd-btn active" data-time-speed="1">1×</button>
+                  <button type="button" class="ck-spd-btn" data-time-speed="2">2×</button>
+                  <button type="button" class="ck-spd-btn" data-time-speed="5">5×</button>
+                  <button type="button" class="ck-spd-btn" data-time-speed="10">10×</button>
+                  <button type="button" class="ck-spd-btn" data-time-speed="30">30×</button>
+                </span>
+              </div>
+            </div>
+          </div>
+          <div class="ck-pillar"></div>
+
+          <!-- left garage monitor: regional weather + live standing -->
+          <div class="ck-monitor ck-mon-l">
+            <div class="ck-mon-head">WEATHER REPORT <span id="ck-w-pill" class="ck-pill">DRY</span></div>
+            <div class="ck-w-main">
+              <span id="ck-w-icon" class="ck-w-icon">☀</span>
+              <div>
+                <div id="ck-w-note" class="ck-w-note">Track: Dry</div>
+                <div id="ck-w-fc" class="ck-w-fc">Forecast: Stable</div>
+              </div>
+            </div>
+            <div class="ck-mon-grid ck-w-grid">
+              <span>TRACK</span><b id="ck-w-track">34°C</b>
+              <span>AIR</span><b id="ck-w-air">26°C</b>
+              <span>BEST TYRE</span><b id="ck-w-tyre">Medium</b>
+              <span>RAIN</span><b id="ck-w-rain">0%</b>
+            </div>
+            <div id="ck-standing-note" class="ck-standing-note">Q1 &bull; SET A BANKER LAP</div>
+            <div class="ck-mon-sub" id="ck-team">—</div>
+          </div>
+
+          <!-- right garage monitor: engineer debrief & what to improve -->
+          <div class="ck-monitor ck-mon-r">
+            <div class="ck-mon-head">ENGINEER DEBRIEF <span id="ck-debrief-pill" class="ck-pill">LIVE</span></div>
+            <p id="garage-strategy" class="strategy-inline"></p>
+            <div class="ck-improve-title">WHAT TO IMPROVE</div>
+            <ul id="ck-improve-list" class="ck-improve-list"></ul>
+            <div class="ck-mon-grid ck-setup-strip">
+              <span>WING</span><b id="ck-m-df">5/10</b>
+              <span>BIAS</span><b id="ck-m-bb">56%</b>
+              <span>GEAR</span><b id="ck-m-gear">BAL</b>
+              <span>ERS</span><b id="ck-m-ers">2</b>
+              <span>TYRE</span><b id="ck-m-tyre">S</b>
+            </div>
+          </div>
+
+          <!-- steering wheel -->
+          <div class="ck-wheel">
+            <div class="ck-leds" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+            <div class="ck-wheel-body">
+              <div class="ck-btncol ck-btncol-l">
+                <button type="button" class="ck-key" id="ck-bb-minus" title="Brake bias -">BB-</button>
+                <button type="button" class="ck-key" id="ck-wing-minus" title="Wing -">W-</button>
+              </div>
+
+              <div class="ck-lcd">
+                <div class="ck-lcd-top">
+                  <span class="ck-gear">N</span>
+                  <span class="ck-lcd-team" id="ck-lcd-team"></span>
+                  <span class="ck-lcd-ers">ERS 100%</span>
+                </div>
+
+                <label class="setup-row ck-row">
+                  <span>Downforce (Wing) <strong id="setup-df-val">5 / 10</strong></span>
+                  <input id="setup-df" type="range" min="1" max="10" step="1" value="5" />
+                </label>
+                <label class="setup-row ck-row">
+                  <span>Brake Bias (Front) <strong id="setup-bb-val">56%</strong></span>
+                  <input id="setup-bb" type="range" min="52" max="62" step="1" value="56" />
+                </label>
+
+                <div class="ck-cols">
+                  <div class="setup-row ck-row">
+                    <span>Gear Ratio</span>
+                    <div id="setup-gear-btns" class="chip-row">
+                      <button type="button" class="mini-btn" data-gear="short">Short</button>
+                      <button type="button" class="mini-btn" data-gear="balanced">Bal</button>
+                      <button type="button" class="mini-btn" data-gear="tall">Tall</button>
+                    </div>
+                  </div>
+                  <div class="setup-row ck-row">
+                    <span>ERS Mode</span>
+                    <div id="setup-ers-btns" class="chip-row">
+                      <button type="button" class="mini-btn" data-ers="1">1</button>
+                      <button type="button" class="mini-btn" data-ers="2">2</button>
+                      <button type="button" class="mini-btn" data-ers="3">3</button>
+                    </div>
+                  </div>
+                </div>
+                <div class="setup-row ck-row">
+                  <span>Tire Compound</span>
+                  <div id="garage-tire-btns" class="chip-row"></div>
+                </div>
+              </div>
+
+              <div class="ck-btncol ck-btncol-r">
+                <button type="button" class="ck-key" id="ck-bb-plus" title="Brake bias +">BB+</button>
+                <button type="button" class="ck-key" id="ck-wing-plus" title="Wing +">W+</button>
+              </div>
+            </div>
+            <button id="btn-drive-out" type="button" class="ck-go">Drive Out of Garage (Enter)</button>
+          </div>
+        </div>
+      </div>
+
+      <div id="overlay-pit" class="pitx hidden"></div>
+
+      <div id="overlay-redflag" class="overlay hidden" role="dialog" aria-label="Red Flag Suspension">
+        <div class="card redflag-card">
+          <div class="rf-badge">RED FLAG — RACE SUSPENDED</div>
+          <p id="rf-status-text" class="subtitle" style="margin:6px 0 10px;">
+            All cars returned to pit lane. Overtaking prohibited.
+          </p>
+          <ol class="rf-steps">
+            <li id="rf-step-1" class="done">1. Drivers slowed down &amp; stopped racing</li>
+            <li id="rf-step-2" class="done">2. Overtaking prohibited</li>
+            <li id="rf-step-3" class="done">3. Cars stopped in designated pit-lane area</li>
+            <li id="rf-step-4" class="active">4. FIA work allowed — repairs &amp; tire change</li>
+            <li id="rf-step-5">5. Race Control assessing track safety</li>
+            <li id="rf-step-6">6. Standing restart or abandon race</li>
+          </ol>
+          <div class="setup-row" style="margin:10px 0;">
+            <span>Select Restart Tires (Free FIA Change)</span>
+            <div id="rf-tire-btns" class="chip-row">
+              <button type="button" class="mini-btn" data-rf-tire="soft">Soft</button>
+              <button type="button" class="mini-btn" data-rf-tire="medium">Med</button>
+              <button type="button" class="mini-btn" data-rf-tire="hard">Hard</button>
+              <button type="button" class="mini-btn" data-rf-tire="inter">Inter</button>
+              <button type="button" class="mini-btn" data-rf-tire="wet">Wet</button>
+            </div>
+          </div>
+          <div id="rf-repair-note" class="rf-repair-note">
+            ✓ Front wing, rear wing &amp; suspension repaired under FIA Red Flag rules.
+          </div>
+          <div style="display:flex;gap:10px;justify-content:center;margin-top:12px;">
+            <button id="btn-rf-restart" type="button" class="btn primary">Restart Race</button>
+            <button id="btn-rf-abandon" type="button" class="btn secondary">Abandon Race</button>
+          </div>
+        </div>
+      </div>
+
+      <div id="overlay-grid-briefing" class="overlay tv-broadcast-overlay hidden" role="dialog" aria-label="Pre-Race Grid Strategy Briefing">
+        <div class="tv-top-bar">
+          <div class="tv-bug">
+            <div class="tv-bug-meta">
+              <span class="tv-live-pill"><span class="tv-live-dot"></span>F1 LIVE</span>
+              <span class="tv-session-tag">PIT / GRID QUALI</span>
+            </div>
+            <div class="tv-bug-main">
+              <h2 id="gb-circuit-title">Autodromo Park — Lombardy, Italy</h2>
+              <div class="gb-timer-wrap">
+                <span class="gb-timer-label">START IN</span>
+                <strong id="gb-timer" class="gb-timer">10:00</strong>
+              </div>
+            </div>
+          </div>
+
+          <div class="tv-top-right">
+            <div id="gb-cam-btns" class="tv-cam-bar" role="group" aria-label="Broadcast Camera">
+              <button type="button" class="tv-cam-btn active" data-gb-cam="orbit">GRID CAM</button>
+              <button type="button" class="tv-cam-btn" data-gb-cam="pitwall">PIT WALL</button>
+              <button type="button" class="tv-cam-btn" data-gb-cam="heli">HELI CAM</button>
+            </div>
+            <div id="gb-tv-env" class="tv-env-pill">TRACK 36°C &bull; AIR 28°C &bull; DRY</div>
+          </div>
+        </div>
+
+        <div class="tv-middle-row">
+          <aside class="tv-grid-tower" aria-label="Starting Grid">
+            <div class="tv-tower-head">STARTING GRID</div>
+            <div id="gb-grid-rows" class="tv-grid-rows"></div>
+          </aside>
+        </div>
+
+        <div class="tv-lower-third">
+          <div class="tv-intel-strip">
+            <div class="gb-info-card">
+              <div class="gb-card-title">TRACK INFO</div>
+              <div id="gb-track-info" class="gb-card-body">5.793 km &bull; 20 Laps</div>
+            </div>
+            <div class="gb-info-card">
+              <div class="gb-card-title">REGIONAL WEATHER</div>
+              <div id="gb-weather-info" class="gb-card-body">Mediterranean Warm &bull; DRY</div>
+            </div>
+            <div class="gb-info-card">
+              <div class="gb-card-title">PIT STRATEGY</div>
+              <div id="gb-pit-strategy" class="gb-card-body">Dry 1-Stop recommended.</div>
+            </div>
+          </div>
+
+          <div class="tv-control-strip">
+            <div class="gb-select-group">
+              <span class="gb-select-label">STARTING TYRE</span>
+              <div id="gb-tire-btns" class="chip-row">
+                <button type="button" class="mini-btn gb-tire-btn" data-gb-tire="soft"><span class="gb-dot soft"></span>Soft</button>
+                <button type="button" class="mini-btn gb-tire-btn" data-gb-tire="medium"><span class="gb-dot medium"></span>Med</button>
+                <button type="button" class="mini-btn gb-tire-btn" data-gb-tire="hard"><span class="gb-dot hard"></span>Hard</button>
+                <button type="button" class="mini-btn gb-tire-btn" data-gb-tire="inter"><span class="gb-dot inter"></span>Inter</button>
+                <button type="button" class="mini-btn gb-tire-btn" data-gb-tire="wet"><span class="gb-dot wet"></span>Wet</button>
+              </div>
+            </div>
+
+            <div class="gb-select-group">
+              <span class="gb-select-label">DRIVING STYLE</span>
+              <div id="gb-style-btns" class="chip-row">
+                <button type="button" class="mini-btn" data-gb-style="conserve">Conserve</button>
+                <button type="button" class="mini-btn" data-gb-style="balanced">Balanced</button>
+                <button type="button" class="mini-btn" data-gb-style="attack">Attack</button>
+              </div>
+            </div>
+
+            <div class="tv-cta-group">
+              <button id="btn-gb-formation" type="button" class="btn primary">Start Formation Lap (Enter)</button>
+              <button id="btn-gb-skip" type="button" class="btn secondary">Skip to Lights</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div id="overlay-career" class="overlay hidden">
+        <div class="card lobby-card">
+          <div class="section-head">
+            <h2 id="career-hq-title">CAREER HQ — ROUND 1 / 4</h2>
+            <span id="career-budget-pill" class="pill career">BUDGET: $10.0M</span>
+          </div>
+          <p id="career-next-track" class="subtitle">Next Circuit: Autodromo Park (Italy)</p>
+          <div id="career-driver-stats" class="career-stats-strip"></div>
+
+          <section id="career-custom-section" class="selector-section">
+            <div class="section-head">
+              <h2>Career Format &amp; Round Customization</h2>
+            </div>
+            <div class="chip-row" style="margin-bottom:8px;">
+              <button type="button" class="mini-btn" data-career-type="team_career">Team + Driver Career</button>
+              <button type="button" class="mini-btn" data-career-type="driver_only">Pure Driver Career</button>
+              <button type="button" class="mini-btn" data-career-type="mario_kart">Mario Career (No Flags)</button>
+            </div>
+            <div class="setup-row" style="margin-bottom:6px;">
+              <span>Round Weather</span>
+              <div class="chip-row">
+                <button type="button" class="mini-btn" data-career-weather="random">Random</button>
+                <button type="button" class="mini-btn" data-career-weather="dry">Dry</button>
+                <button type="button" class="mini-btn" data-career-weather="damp">Damp</button>
+                <button type="button" class="mini-btn" data-career-weather="wet">Wet</button>
+              </div>
+            </div>
+            <label class="setup-row" style="margin-bottom:6px;">
+              <span>Round Laps <strong id="career-laps-val">Mode Default</strong></span>
+              <input id="career-laps-slider" type="range" min="1" max="50" step="1" value="5" />
+            </label>
+            <div class="chip-row rule-chips">
+              <button type="button" class="mini-btn active" data-rule="mandatoryPit">Mandatory Pit: ON</button>
+              <button type="button" class="mini-btn active" data-rule="safetyCar">Safety Car / Red Flag: ON</button>
+              <button type="button" class="mini-btn active" data-rule="flagsEnabled">FIA Flags &amp; Penalties: ON</button>
+              <button type="button" class="mini-btn" data-rule="marioMode">Mario Mode (No Flags): OFF</button>
+            </div>
+            <div class="cal-hq-wrap">
+              <div class="section-head" style="margin-top:10px;">
+                <span class="rd-subhead" style="margin:0;">SEASON CALENDAR &amp; TRACK SELECTION</span>
+                <span id="career-cal-badge" class="pill career">10 / 10 TRACKS</span>
+              </div>
+              <div class="chip-row" style="flex-wrap:wrap;gap:6px;margin:6px 0 8px;">
+                <button type="button" class="mini-btn" data-cal-preset="4">4 Tracks</button>
+                <button type="button" class="mini-btn" data-cal-preset="6">6 Tracks</button>
+                <button type="button" class="mini-btn" data-cal-preset="8">8 Tracks</button>
+                <button type="button" class="mini-btn active" data-cal-preset="10">All 10</button>
+                <button type="button" class="mini-btn secondary" data-cal-series="toggle">Pure Racing: Single Race</button>
+              </div>
+              <div id="career-calendar-grid" class="cal-grid"></div>
+            </div>
+          </section>
+
+          <section id="career-rd-section" class="selector-section">
+            <div class="section-head">
+              <h2>Team R&amp;D Department &amp; Power Unit Supplier</h2>
+              <span class="pill career">STANDARD: SAFE (+2 RACES) &bull; RUSH: RISKY (NEXT RACE)</span>
+            </div>
+            <div id="career-rd-blueprint" class="rd-blueprint"></div>
+            <div class="rd-subhead">POWER UNIT SUPPLIER</div>
+            <div id="career-engine-list" class="rd-engine-grid"></div>
+            <div class="rd-subhead">FACTORY DELIVERY TIMELINE</div>
+            <div id="career-rd-pipeline" class="rd-pipeline"></div>
+            <div id="career-rd-log" class="rd-log"></div>
+            <div class="rd-subhead">CAR &amp; FACILITY DEPARTMENTS</div>
+            <div id="career-upgrades" class="upgrade-grid rd-upgrade-grid"></div>
+          </section>
+
+          <section class="selector-section">
+            <div class="section-head">
+              <h2>Driver Championship Standings</h2>
+            </div>
+            <table class="standings-table">
+              <thead>
+                <tr>
+                  <th>POS</th>
+                  <th>DRIVER</th>
+                  <th>TEAM</th>
+                  <th>PTS</th>
+                </tr>
+              </thead>
+              <tbody id="career-standings-rows"></tbody>
+            </table>
+          </section>
+
+          <div class="finish-actions">
+            <button id="btn-career-start" type="button">Start Round 1 Weekend (Enter)</button>
+            <button id="btn-career-menu" class="secondary" type="button">Main Menu (M)</button>
+          </div>
+        </div>
+      </div>
+
+      <div id="overlay-creator" class="overlay hidden">
+        <div class="card lobby-card creator-card">
+          <div class="section-head">
+            <h2>F1 CREATOR STUDIO</h2>
+            <span class="pill career">SANDBOX UNIVERSE</span>
+          </div>
+          <p class="subtitle">Design your own Car, Team, Circuit, Driver, Weather, Physics &amp; Championship</p>
+
+          <div id="creator-tabs" class="creator-tabs">
+            <button type="button" class="mini-btn selected" data-ctab="car">Car &amp; Team</button>
+            <button type="button" class="mini-btn" data-ctab="track">Track Builder</button>
+            <button type="button" class="mini-btn" data-ctab="driver">Driver &amp; AI</button>
+            <button type="button" class="mini-btn" data-ctab="race">Race &amp; Weather</button>
+            <button type="button" class="mini-btn" data-ctab="physics">Physics &amp; Share</button>
+          </div>
+
+          <!-- Tab 1: Car & Team -->
+          <div class="creator-panel" data-cpanel="car">
+            <div class="creator-grid">
+              <label class="setup-row">
+                <span>Team Name</span>
+                <input id="cr-team-name" type="text" maxlength="28" value="Apex Works Racing" />
+              </label>
+              <label class="setup-row">
+                <span>Nationality</span>
+                <input id="cr-team-nat" type="text" maxlength="24" value="United Kingdom" />
+              </label>
+              <label class="setup-row">
+                <span>Primary Sponsor</span>
+                <input id="cr-team-sponsor" type="text" maxlength="24" value="APEX QUANTUM" />
+              </label>
+              <label class="setup-row">
+                <span>Car Body Model</span>
+                <select id="cr-car-model">
+                  <option value="rossa">Scuderia Rossa</option>
+                  <option value="apex_rb">Apex RB</option>
+                  <option value="silver_arrow">Silver Arrow</option>
+                  <option value="papaya">Papaya GP</option>
+                  <option value="emerald">Emerald Works</option>
+                  <option value="enstone">Enstone Alpine</option>
+                </select>
+              </label>
+              <label class="setup-row">
+                <span>Car Number</span>
+                <input id="cr-car-num" type="number" min="1" max="99" value="77" />
+              </label>
+              <label class="setup-row">
+                <span>Starting Tire</span>
+                <select id="cr-car-tire">
+                  <option value="soft">Soft</option>
+                  <option value="medium">Medium</option>
+                  <option value="hard">Hard</option>
+                  <option value="inter">Inter</option>
+                  <option value="wet">Wet</option>
+                </select>
+              </label>
+              <label class="setup-row">
+                <span>Primary Livery Color</span>
+                <input id="cr-color-primary" type="color" value="#e10600" />
+              </label>
+              <label class="setup-row">
+                <span>Secondary Livery Color</span>
+                <input id="cr-color-secondary" type="color" value="#15151e" />
+              </label>
+              <label class="setup-row">
+                <span>Accent / Wing Color</span>
+                <input id="cr-color-accent" type="color" value="#ffd200" />
+              </label>
+              <label class="setup-row">
+                <span>Helmet Color</span>
+                <input id="cr-color-helmet" type="color" value="#00d2be" />
+              </label>
+              <label class="setup-row">
+                <span>Wing Downforce <strong id="cr-df-val">6 / 10</strong></span>
+                <input id="cr-df" type="range" min="1" max="10" step="1" value="6" />
+              </label>
+              <label class="setup-row">
+                <span>Engine Power <strong id="cr-power-val">1.05x</strong></span>
+                <input id="cr-power" type="range" min="0.80" max="1.30" step="0.05" value="1.05" />
+              </label>
+            </div>
+          </div>
+
+          <!-- Tab 2: Track Builder -->
+          <div class="creator-panel hidden" data-cpanel="track">
+            <div class="creator-track-layout">
+              <div>
+                <canvas id="creator-track-canvas" class="creator-canvas" width="380" height="260"></canvas>
+                <div class="chip-row" style="margin-top:6px;">
+                  <button id="cr-track-preset-gp" type="button" class="mini-btn">GP Loop</button>
+                  <button id="cr-track-preset-oval" type="button" class="mini-btn">High-Speed</button>
+                  <button id="cr-track-preset-tech" type="button" class="mini-btn">Technical</button>
+                  <button id="cr-track-undo" type="button" class="mini-btn">Undo Point</button>
+                  <button id="cr-track-clear" type="button" class="mini-btn">Reset</button>
+                  <label class="mini-btn" style="cursor:pointer;">Upload Track Image<input id="cr-track-image" type="file" accept="image/*" hidden /></label>
+                </div>
+                <small class="hint">Click canvas to add/drag control points (min 4 points). Loop closes automatically.</small>
+              </div>
+              <div class="creator-grid" style="grid-template-columns:1fr;">
+                <label class="setup-row">
+                  <span>Circuit Name</span>
+                  <input id="cr-track-name" type="text" maxlength="28" value="Apex Custom Circuit" />
+                </label>
+                <label class="setup-row">
+                  <span>Country / Location</span>
+                  <input id="cr-track-country" type="text" maxlength="24" value="Custom GP" />
+                </label>
+                <label class="setup-row">
+                  <span>Track Width <strong id="cr-track-width-val">10.5m</strong></span>
+                  <input id="cr-track-width" type="range" min="7" max="15" step="0.5" value="10.5" />
+                </label>
+                <label class="setup-row inline-check">
+                  <input id="cr-track-drs" type="checkbox" checked />
+                  <span>Enable DRS Zones</span>
+                </label>
+                <label class="setup-row inline-check">
+                  <input id="cr-track-pits" type="checkbox" checked />
+                  <span>Include Pit Lane &amp; Grandstands</span>
+                </label>
+              </div>
+            </div>
+          </div>
+
+          <!-- Tab 3: Driver & AI -->
+          <div class="creator-panel hidden" data-cpanel="driver">
+            <div class="creator-grid">
+              <label class="setup-row">
+                <span>Driver Name</span>
+                <input id="cr-driver-name" type="text" maxlength="24" value="Custom Driver" />
+              </label>
+              <label class="setup-row">
+                <span>AI Difficulty <strong id="cr-ai-diff-val">1.00x</strong></span>
+                <input id="cr-ai-diff" type="range" min="0.70" max="1.25" step="0.05" value="1.00" />
+              </label>
+              <label class="setup-row">
+                <span>AI Aggression <strong id="cr-ai-agg-val">0.65</strong></span>
+                <input id="cr-ai-agg" type="range" min="0.20" max="1.00" step="0.05" value="0.65" />
+              </label>
+              <label class="setup-row">
+                <span>Team Budget ($M)</span>
+                <input id="cr-team-budget" type="number" min="1" max="500" value="45" />
+              </label>
+            </div>
+          </div>
+
+          <!-- Tab 4: Race & Weather -->
+          <div class="creator-panel hidden" data-cpanel="race">
+            <div class="creator-grid">
+              <label class="setup-row">
+                <span>Circuit Source</span>
+                <select id="cr-race-track">
+                  <option value="custom_creator">My Custom Track</option>
+                  <option value="monza_park">Autodromo Park (Italy)</option>
+                  <option value="yas_twilight">Yas Twilight (Abu Dhabi)</option>
+                  <option value="monte_azur">Monte-Azur Harbor (Monaco)</option>
+                  <option value="sakura_alps">Sakura Alps (Japan)</option>
+                  <option value="silver_moor">Silver Moor (UK)</option>
+                  <option value="inter_hills">Inter Hills (Brazil)</option>
+                </select>
+              </label>
+              <label class="setup-row">
+                <span>Race Laps <strong id="cr-race-laps-val">5 Laps</strong></span>
+                <input id="cr-race-laps" type="range" min="1" max="50" step="1" value="5" />
+              </label>
+              <label class="setup-row">
+                <span>Weather Condition</span>
+                <select id="cr-weather-preset">
+                  <option value="sunny">Sunny</option>
+                  <option value="cloudy">Cloudy</option>
+                  <option value="light_rain">Light Rain</option>
+                  <option value="heavy_rain">Heavy Rain</option>
+                  <option value="dynamic">Dynamic Weather</option>
+                </select>
+              </label>
+              <label class="setup-row">
+                <span>Time of Day</span>
+                <select id="cr-time-of-day">
+                  <option value="day">Daylight</option>
+                  <option value="dawn">Dawn</option>
+                  <option value="sunset">Sunset</option>
+                  <option value="night">Night (Floodlit)</option>
+                </select>
+              </label>
+              <label class="setup-row inline-check">
+                <input id="cr-race-quali" type="checkbox" checked />
+                <span>Include Qualifying</span>
+              </label>
+              <label class="setup-row inline-check">
+                <input id="cr-race-sprint" type="checkbox" />
+                <span>Include Sprint Race</span>
+              </label>
+              <label class="setup-row inline-check">
+                <input id="cr-race-sc" type="checkbox" checked />
+                <span>Safety Car / VSC</span>
+              </label>
+              <label class="setup-row inline-check">
+                <input id="cr-race-pit" type="checkbox" />
+                <span>Mandatory Pit Stop</span>
+              </label>
+            </div>
+          </div>
+
+          <!-- Tab 5: Physics & Share -->
+          <div class="creator-panel hidden" data-cpanel="physics">
+            <div class="creator-grid">
+              <label class="setup-row">
+                <span>Tire Grip Multiplier <strong id="cr-phys-grip-val">1.00x</strong></span>
+                <input id="cr-phys-grip" type="range" min="0.65" max="1.40" step="0.05" value="1.00" />
+              </label>
+              <label class="setup-row">
+                <span>Engine Output Multiplier <strong id="cr-phys-eng-val">1.00x</strong></span>
+                <input id="cr-phys-eng" type="range" min="0.70" max="1.35" step="0.05" value="1.00" />
+              </label>
+              <label class="setup-row">
+                <span>Aero Downforce Multiplier <strong id="cr-phys-df-val">1.00x</strong></span>
+                <input id="cr-phys-df" type="range" min="0.65" max="1.40" step="0.05" value="1.00" />
+              </label>
+              <label class="setup-row">
+                <span>Tire Degradation Rate <strong id="cr-phys-wear-val">1.00x</strong></span>
+                <input id="cr-phys-wear" type="range" min="0.00" max="2.50" step="0.10" value="1.00" />
+              </label>
+              <label class="setup-row">
+                <span>Steering Response <strong id="cr-phys-steer-val">1.00x</strong></span>
+                <input id="cr-phys-steer" type="range" min="0.70" max="1.35" step="0.05" value="1.00" />
+              </label>
+              <label class="setup-row inline-check">
+                <input id="cr-phys-penalties" type="checkbox" checked />
+                <span>Track Penalties &amp; Pit Rules</span>
+              </label>
+            </div>
+            <div class="creator-share-box">
+              <textarea id="cr-json-box" rows="3" placeholder="Exported JSON appears here — paste shared JSON to import..."></textarea>
+              <div class="chip-row" style="margin-top:6px;">
+                <button id="cr-btn-export" type="button" class="mini-btn">Export / Copy JSON</button>
+                <button id="cr-btn-import" type="button" class="mini-btn">Import JSON</button>
+                <button id="cr-btn-save" type="button" class="mini-btn">Save Project</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="finish-actions" style="margin-top:14px;">
+            <button id="cr-btn-test" type="button" class="secondary">Test Drive (Practice)</button>
+            <button id="cr-btn-launch" type="button">Launch Custom Race</button>
+            <button id="cr-btn-menu" type="button" class="secondary">Main Menu (M)</button>
+          </div>
+        </div>
+      </div>
+
+      <div id="overlay-pause" class="overlay hidden">
+        <div class="card lobby-card" style="width:min(480px, 92vw);">
+          <div class="section-head">
+            <h2>RACE PAUSED &amp; SETTINGS</h2>
+            <span class="pill session">ESC</span>
+          </div>
+          <div class="setup-grid">
+            <div class="setup-row">
+              <span>Camera View (<kbd>C</kbd>)</span>
+              <div id="pause-cam-btns" class="chip-row">
+                <button type="button" class="mini-btn" data-cam="chase">Chase</button>
+                <button type="button" class="mini-btn" data-cam="cockpit">Cockpit</button>
+                <button type="button" class="mini-btn" data-cam="tv">TV Pod</button>
+                <button type="button" class="mini-btn" data-cam="nose">Nose</button>
+                <button type="button" class="mini-btn" data-cam="rear">Rear</button>
+                <button type="button" class="mini-btn" data-cam="cinematic">Cinematic</button>
+              </div>
+            </div>
+            <label class="setup-row">
+              <span>Field of View (FOV) <strong id="pause-fov-val">62°</strong></span>
+              <input id="pause-fov" type="range" min="48" max="88" step="1" value="62" />
+            </label>
+            <label class="setup-row">
+              <span>Camera Sensitivity <strong id="pause-sens-val">1.00x</strong></span>
+              <input id="pause-sens" type="range" min="0.4" max="2.0" step="0.1" value="1.0" />
+            </label>
+            <div class="setup-row">
+              <span>Display &amp; Audio</span>
+              <div class="chip-row">
+                <button id="pause-btn-hud" type="button" class="mini-btn">HUD: ON</button>
+                <button id="pause-btn-audio" type="button" class="mini-btn">Audio: ON</button>
+                <button id="pause-btn-line" type="button" class="mini-btn">Racing Line: ON</button>
+                <button id="pause-btn-voice" type="button" class="mini-btn">Radio Voice: ON</button>
+              </div>
+            </div>
+            <div class="setup-row">
+              <span>Radio Engineer Voice</span>
+              <select id="pause-voice-select" style="width:100%;padding:5px 8px;border-radius:6px;border:1px solid rgba(255,255,255,0.2);background:#0d1018;color:#fff;font-size:0.8rem;">
+                <option value="">System Default Voice</option>
+              </select>
+            </div>
+            <label class="setup-row">
+              <span>Radio Pitch <strong id="pause-voice-pitch-val">1.00</strong></span>
+              <input id="pause-voice-pitch" type="range" min="0.6" max="1.4" step="0.05" value="1.0" />
+            </label>
+            <label class="setup-row">
+              <span>Radio Speed <strong id="pause-voice-rate-val">1.05x</strong></span>
+              <input id="pause-voice-rate" type="range" min="0.7" max="1.4" step="0.05" value="1.05" />
+            </label>
+          </div>
+          <div class="finish-actions" style="margin-top:16px;">
+            <button id="pause-btn-resume" type="button">Resume (Esc)</button>
+            <button id="pause-btn-restart" type="button" class="secondary">Restart (R)</button>
+            <button id="pause-btn-menu" type="button" class="secondary">Main Menu (M)</button>
+          </div>
+        </div>
+      </div>
+
+      <div id="overlay-leaderboards" class="overlay hidden">
+        <div class="card lobby-card" style="width:min(560px, 94vw);">
+          <div class="section-head">
+            <h2>CIRCUIT LAP RECORDS</h2>
+            <span class="pill career">PERSONAL BESTS</span>
+          </div>
+          <p class="subtitle">Fastest laps recorded on each circuit (Time Trial &amp; Grand Prix)</p>
+          <table class="standings-table">
+            <thead>
+              <tr>
+                <th>CIRCUIT</th>
+                <th>BEST LAP</th>
+                <th>MODE</th>
+                <th>CAR</th>
+              </tr>
+            </thead>
+            <tbody id="leaderboards-rows"></tbody>
+          </table>
+          <div class="finish-actions">
+            <button id="btn-lb-close" type="button">Back to Menu</button>
+          </div>
+        </div>
+      </div>
+
+      <div id="overlay-multiplayer" class="overlay hidden">
+        <div class="card lobby-card mp-wide-card">
+          <div class="section-head">
+            <h2>MULTIPLAYER PADDOCK &amp; SERVER BROWSER</h2>
+            <span id="mp-auth-badge" class="pill muted">LOGGED OUT</span>
+          </div>
+          <p class="subtitle">Customizable Public &amp; Private Servers &bull; WebRTC DataChannel (UDP P2P) + Supabase Postgres/Realtime DB &bull; AI Backfill (2&ndash;22 Drivers)</p>
+
+          <div id="mp-auth-panel" class="creator-panel">
+            <div class="creator-grid" style="grid-template-columns:1fr 1fr;">
+              <label class="setup-row">
+                <span>Username</span>
+                <input id="mp-username" type="text" maxlength="20" placeholder="e.g. MaxV_33" />
+              </label>
+              <label class="setup-row">
+                <span>Password</span>
+                <input id="mp-password" type="password" maxlength="32" placeholder="Enter password" />
+              </label>
+            </div>
+            <div class="chip-row" style="margin-top:10px;">
+              <button id="mp-btn-login" type="button" class="mini-btn">Login</button>
+              <button id="mp-btn-register" type="button" class="mini-btn secondary">Create Account</button>
+            </div>
+            <p id="mp-auth-msg" class="hint" style="margin-top:8px;"></p>
+          </div>
+
+          <div id="mp-lobby-panel" class="creator-panel hidden" style="margin-top:10px;">
+            <div class="section-head">
+              <strong id="mp-welcome-text">Driver: --</strong>
+              <button id="mp-btn-logout" type="button" class="mini-btn secondary">Logout</button>
+            </div>
+
+            <div class="mp-config-grid">
+              <div class="mp-block">
+                <span class="mp-label">GAME MODE</span>
+                <div class="chip-row" style="flex-wrap:wrap;gap:6px;">
+                  <button type="button" class="mini-btn active" data-mp-mode="gp_race">Grand Prix</button>
+                  <button type="button" class="mini-btn secondary" data-mp-mode="team_career">Team + Driver Career</button>
+                  <button type="button" class="mini-btn secondary" data-mp-mode="driver_only">Pure Driver Career</button>
+                  <button type="button" class="mini-btn secondary" data-mp-mode="mario_kart">Mario Kart (No Flags)</button>
+                </div>
+                <p id="mp-partner-note" class="hint" style="margin-top:6px;">Co-op partner joins your team automatically in Career &amp; Pure Driver modes. Remaining slots backfill with AI.</p>
+              </div>
+
+              <div class="mp-block">
+                <label class="setup-row">
+                  <span>Grid Size (2&ndash;22 Drivers): <strong id="mp-grid-size-val">22 Drivers (11 Teams)</strong></span>
+                  <input id="mp-grid-size" type="range" min="2" max="22" step="1" value="22" />
+                </label>
+                <label class="setup-row" style="margin-top:6px;">
+                  <span>Co-op Partner / Teammate Name (Same Team)</span>
+                  <input id="mp-partner-name" type="text" maxlength="20" placeholder="e.g. Friend_2 (Optional — AI if empty)" />
+                </label>
+              </div>
+
+              <div class="mp-block">
+                <span class="mp-label">SERVER VISIBILITY &amp; ROOM</span>
+                <div class="chip-row" style="margin-bottom:6px;">
+                  <button id="mp-vis-public" type="button" class="mini-btn active">Public Server</button>
+                  <button id="mp-vis-private" type="button" class="mini-btn secondary">Private Server</button>
+                </div>
+                <div class="creator-grid" style="grid-template-columns:1.2fr 0.8fr 0.8fr;">
+                  <label class="setup-row">
+                    <span>Server Name</span>
+                    <input id="mp-room-name" type="text" maxlength="32" value="Sunday Grand Prix" />
+                  </label>
+                  <label class="setup-row">
+                    <span>Room Code</span>
+                    <input id="mp-room-code" type="text" maxlength="12" value="F1-GP-2026" />
+                  </label>
+                  <label class="setup-row">
+                    <span>Password (Priv)</span>
+                    <input id="mp-room-pass" type="password" maxlength="20" placeholder="Optional" />
+                  </label>
+                </div>
+              </div>
+
+              <div class="mp-block">
+                <span class="mp-label">TRANSPORT (NO RAW WEBSOCKET) &amp; DATABASE</span>
+                <div class="creator-grid" style="grid-template-columns:1fr 1fr;">
+                  <label class="setup-row">
+                    <span>Transport Protocol</span>
+                    <select id="mp-transport" class="mp-select">
+                      <option value="webrtc_p2p">WebRTC DataChannel (UDP P2P)</option>
+                      <option value="supabase_realtime">Supabase Realtime Broadcast</option>
+                      <option value="local_db">Local DB + BroadcastChannel</option>
+                    </select>
+                  </label>
+                  <label class="setup-row">
+                    <span>Supabase URL (optional free cloud DB)</span>
+                    <input id="mp-db-url" type="text" placeholder="https://xyz.supabase.co" />
+                  </label>
+                </div>
+                <label class="setup-row" style="margin-top:6px;">
+                  <span>Supabase Anon Key (optional)</span>
+                  <input id="mp-db-key" type="password" placeholder="eyJhbGciOi..." />
+                </label>
+              </div>
+            </div>
+
+            <div class="chip-row" style="margin-top:10px;flex-wrap:wrap;">
+              <button id="mp-btn-create" type="button" class="mini-btn">Create &amp; Host Server</button>
+              <button id="mp-btn-connect" type="button" class="mini-btn secondary">Join by Room Code</button>
+              <button id="mp-btn-refresh" type="button" class="mini-btn secondary">Refresh Public List</button>
+              <span id="mp-ws-status" class="hint">WebRTC DataChannel + Local DB Ready</span>
+            </div>
+
+            <div class="mp-public-wrap">
+              <div class="mp-label" style="margin-bottom:4px;">PUBLIC SERVER BROWSER</div>
+              <div id="mp-public-list" class="mp-public-list"></div>
+            </div>
+
+            <div class="mp-deploy-tip">
+              <strong>Free Deploy Stack:</strong> Frontend on <strong>Vercel / Cloudflare Pages</strong> (free) + Database &amp; Realtime on <strong>Supabase Free Tier</strong> (Postgres + Auth + Broadcast). Transport uses <strong>WebRTC DataChannels (UDP-like P2P)</strong> instead of raw WebSockets.
+            </div>
+          </div>
+
+          <div class="finish-actions" style="margin-top:14px;">
+            <button id="mp-btn-start-race" type="button" class="hidden">Launch Multiplayer Session</button>
+            <button id="mp-btn-close" type="button" class="secondary">Back to Menu</button>
+          </div>
+        </div>
+      </div>
+
+      <div id="overlay-profiles" class="overlay hidden">
+        <div class="card lobby-card" style="width:min(580px, 94vw);">
+          <div class="section-head">
+            <h2>RACING UNIVERSE — CAREER PROFILES</h2>
+            <span class="pill career">3 SAVE SLOTS</span>
+          </div>
+          <p class="subtitle">Select a Career Profile Slot to continue, start new, load, or delete</p>
+
+          <div id="profile-slots-list" class="profile-slots-list"></div>
+
+          <div class="finish-actions" style="margin-top:16px;flex-wrap:wrap;">
+            <button id="prof-btn-continue" type="button">CONTINUE CAREER</button>
+            <button id="prof-btn-new" type="button" class="secondary">NEW CAREER</button>
+            <button id="prof-btn-load" type="button" class="secondary">LOAD GAME</button>
+            <button id="prof-btn-delete" type="button" class="secondary">DELETE SAVE</button>
+            <button id="prof-btn-back" type="button" class="secondary">BACK</button>
+          </div>
+        </div>
+      </div>
+
+      <div id="overlay-finish" class="overlay hidden">
+        <div class="card finish-card">
+          <h2 id="finish-title">CHECKERED FLAG!</h2>
+          <p id="finish-subtitle" class="subtitle"></p>
+          <table class="standings-table">
+            <thead>
+              <tr>
+                <th>POS</th>
+                <th>DRIVER</th>
+                <th>TEAM</th>
+                <th id="finish-col-time">TIME</th>
+                <th>BEST LAP</th>
+                <th>PTS</th>
+              </tr>
+            </thead>
+            <tbody id="finish-rows"></tbody>
+          </table>
+          <div class="finish-actions">
+            <button id="btn-next-session" type="button">Next Session (Enter)</button>
+            <button id="btn-restart" class="secondary" type="button">Restart Session (R)</button>
+            <button id="btn-menu" class="secondary" type="button">Weekend Setup (M)</button>
+          </div>
+        </div>
+      </div>
+    </div>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

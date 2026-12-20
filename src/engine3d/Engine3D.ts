@@ -1,0 +1,184 @@
+import * as THREE from "three";
+import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
+import { EffectComposer } from "three/examples/jsm/postprocessing/EffectComposer.js";
+import { RenderPass } from "three/examples/jsm/postprocessing/RenderPass.js";
+import { UnrealBloomPass } from "three/examples/jsm/postprocessing/UnrealBloomPass.js";
+import { OutputPass } from "three/examples/jsm/postprocessing/OutputPass.js";
+import { InputManager } from "./InputManager";
+
+export interface EngineConfig {
+  skyColor?: number;
+  fogNear?: number;
+  fogFar?: number;
+  fov?: number;
+  shadowArea?: number;
+}
+
+export interface EnvironmentPreset {
+  skyColor: number;
+  fogNear: number;
+  fogFar: number;
+  hemiSkyColor: number;
+  hemiGroundColor: number;
+  hemiIntensity: number;
+  sunColor: number;
+  sunIntensity: number;
+  sunPos?: [number, number, number];
+  exposure?: number;
+}
+
+export interface Game3D {
+  init(engine: Engine3D): void;
+  update(dt: number, input: InputManager, engine: Engine3D): void;
+}
+
+export class Engine3D {
+  public readonly renderer: THREE.WebGLRenderer;
+  public readonly scene: THREE.Scene;
+  public readonly camera: THREE.PerspectiveCamera;
+  public readonly input: InputManager;
+  public postProcessingEnabled = true;
+  private readonly composer: EffectComposer;
+  private readonly bloomPass: UnrealBloomPass;
+  private readonly envTex: THREE.Texture;
+  private readonly hemiLight: THREE.HemisphereLight;
+  private readonly sunLight: THREE.DirectionalLight;
+
+  private lastTime = 0;
+  private rafId = 0;
+  private game: Game3D | null = null;
+
+  constructor(canvas: HTMLCanvasElement, config: EngineConfig = {}) {
+    const skyColor = config.skyColor ?? 0x8bb6e6;
+    const fogNear = config.fogNear ?? 90;
+    const fogFar = config.fogFar ?? 320;
+    const fov = config.fov ?? 62;
+    const shadowArea = config.shadowArea ?? 230;
+
+    this.renderer = new THREE.WebGLRenderer({
+      canvas,
+      antialias: true,
+      powerPreference: "high-performance",
+    });
+    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    this.renderer.setSize(window.innerWidth, window.innerHeight);
+    this.renderer.shadowMap.enabled = true;
+    this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    this.renderer.toneMappingExposure = 0.86;
+
+    this.scene = new THREE.Scene();
+    this.scene.background = new THREE.Color(skyColor);
+    this.scene.fog = new THREE.Fog(skyColor, fogNear, fogFar);
+    const pmrem = new THREE.PMREMGenerator(this.renderer);
+    this.envTex = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+    this.scene.environment = this.envTex;
+    this.scene.environmentIntensity = 0.42;
+    pmrem.dispose();
+
+    this.camera = new THREE.PerspectiveCamera(
+      fov,
+      window.innerWidth / window.innerHeight,
+      0.3,
+      1000
+    );
+
+    this.hemiLight = new THREE.HemisphereLight(0xdbeafe, 0x2d5a27, 0.58);
+    this.scene.add(this.hemiLight);
+
+    this.sunLight = new THREE.DirectionalLight(0xfffbeb, 1.25);
+    this.sunLight.position.set(120, 160, 90);
+    this.sunLight.castShadow = true;
+    this.sunLight.shadow.mapSize.set(2048, 2048);
+    this.sunLight.shadow.camera.near = 10;
+    this.sunLight.shadow.camera.far = 550;
+    this.sunLight.shadow.camera.left = -shadowArea;
+    this.sunLight.shadow.camera.right = shadowArea;
+    this.sunLight.shadow.camera.top = shadowArea;
+    this.sunLight.shadow.camera.bottom = -shadowArea;
+    this.scene.add(this.sunLight);
+
+    this.composer = new EffectComposer(this.renderer);
+    this.composer.addPass(new RenderPass(this.scene, this.camera));
+    this.bloomPass = new UnrealBloomPass(
+      new THREE.Vector2(window.innerWidth, window.innerHeight),
+      0.18,
+      0.35,
+      0.94
+    );
+    this.composer.addPass(this.bloomPass);
+    this.composer.addPass(new OutputPass());
+
+    this.input = new InputManager();
+    window.addEventListener("resize", this.onResize);
+  }
+
+  public setEnvironment(env: EnvironmentPreset): void {
+    this.scene.background = new THREE.Color(env.skyColor);
+    this.scene.fog = new THREE.Fog(env.skyColor, env.fogNear, env.fogFar);
+    this.hemiLight.color.setHex(env.hemiSkyColor);
+    this.hemiLight.groundColor.setHex(env.hemiGroundColor);
+    this.hemiLight.intensity = env.hemiIntensity * 0.76;
+    this.sunLight.color.setHex(env.sunColor);
+    this.sunLight.intensity = env.sunIntensity * 0.76;
+    if (env.sunPos) {
+      this.sunLight.position.set(env.sunPos[0], env.sunPos[1], env.sunPos[2]);
+    }
+    this.renderer.toneMappingExposure = (env.exposure ?? 1.0) * 0.82;
+  }
+
+  private onResize = (): void => {
+    const w = window.innerWidth;
+    const h = window.innerHeight;
+    this.camera.aspect = w / h;
+    this.camera.updateProjectionMatrix();
+    this.renderer.setSize(w, h);
+    this.composer.setSize(w, h);
+    this.bloomPass.setSize(w, h);
+  };
+
+  public run(game: Game3D): void {
+    this.game = game;
+    this.game.init(this);
+    this.lastTime = performance.now();
+    this.rafId = requestAnimationFrame(this.loop);
+  }
+
+  private errorCount = 0;
+
+  private loop = (now: number): void => {
+    // Schedule first so a thrown error in one frame can never freeze the game for good.
+    this.rafId = requestAnimationFrame(this.loop);
+    const dt = Math.min(Math.max((now - this.lastTime) / 1000, 0.001), 0.05);
+    this.lastTime = now;
+
+    try {
+      if (this.game) {
+        this.game.update(dt, this.input, this);
+      }
+    } catch (err) {
+      // Log a bounded number of times to avoid flooding the console at 60 fps.
+      if (this.errorCount++ < 5) console.error("[Engine3D] update error (frame skipped):", err);
+    }
+
+    this.input.endFrame();
+    try {
+      if (this.postProcessingEnabled) {
+        this.composer.render();
+      } else {
+        this.renderer.render(this.scene, this.camera);
+      }
+    } catch (err) {
+      if (this.errorCount++ < 5) console.error("[Engine3D] render error (frame skipped):", err);
+    }
+  };
+
+  public dispose(): void {
+    cancelAnimationFrame(this.rafId);
+    window.removeEventListener("resize", this.onResize);
+    this.input.dispose();
+    this.envTex.dispose();
+    this.composer.dispose();
+    this.renderer.dispose();
+  }
+}

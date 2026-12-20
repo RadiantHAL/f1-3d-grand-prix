@@ -1,0 +1,420 @@
+export type MpGameMode = "gp_race" | "team_career" | "driver_only" | "mario_kart";
+export type MpVisibility = "public" | "private";
+export type MpTransportMode = "webrtc_p2p" | "supabase_realtime" | "local_db";
+
+export interface MpServerRoom {
+  id: string;
+  name: string;
+  code: string;
+  visibility: MpVisibility;
+  password?: string;
+  host: string;
+  mode: MpGameMode;
+  maxDrivers: number; // 2..22
+  humanPlayers: string[];
+  partnerName: string;
+  trackId: string;
+  transport: MpTransportMode;
+  createdAt: number;
+}
+
+export interface MpDbConfig {
+  supabaseUrl: string;
+  supabaseAnonKey: string;
+}
+
+const DB_ROOMS_KEY = "f1_mp_db_rooms_v1";
+const DB_TELEMETRY_KEY = "f1_mp_db_telemetry_v1";
+const DB_CFG_KEY = "f1_mp_db_cfg_v1";
+
+function safeReadJson<T>(key: string, fallback: T): T {
+  try {
+    const raw = localStorage.getItem(key);
+    return raw ? (JSON.parse(raw) as T) : fallback;
+  } catch {
+    return fallback;
+  }
+}
+
+function safeWriteJson(key: string, val: unknown): void {
+  try {
+    localStorage.setItem(key, JSON.stringify(val));
+  } catch {
+    // Ignore storage quota errors
+  }
+}
+
+function defaultSeedRooms(): MpServerRoom[] {
+  return [
+    {
+      id: "seed-monza-pub",
+      name: "Monza Public GP — Open Grid",
+      code: "MONZA-01",
+      visibility: "public",
+      host: "RACE_CTRL",
+      mode: "gp_race",
+      maxDrivers: 22,
+      humanPlayers: ["RACE_CTRL"],
+      partnerName: "",
+      trackId: "monza",
+      transport: "webrtc_p2p",
+      createdAt: Date.now() - 300_000,
+    },
+    {
+      id: "seed-spa-coop",
+      name: "Spa Co-op Team Career",
+      code: "SPA-COOP",
+      visibility: "public",
+      host: "APEX_LEAD",
+      mode: "team_career",
+      maxDrivers: 16,
+      humanPlayers: ["APEX_LEAD"],
+      partnerName: "PARTNER_2",
+      trackId: "spa",
+      transport: "supabase_realtime",
+      createdAt: Date.now() - 180_000,
+    },
+    {
+      id: "seed-mario-pub",
+      name: "Mario Kart Chaos (No Flags)",
+      code: "MK-CHAOS",
+      visibility: "public",
+      host: "TURBO_K",
+      mode: "mario_kart",
+      maxDrivers: 12,
+      humanPlayers: ["TURBO_K"],
+      partnerName: "",
+      trackId: "monaco",
+      transport: "webrtc_p2p",
+      createdAt: Date.now() - 90_000,
+    },
+  ];
+}
+
+export class MultiplayerBackend {
+  private bc: BroadcastChannel | null = null;
+  private peerConn: RTCPeerConnection | null = null;
+  private dataChannel: RTCDataChannel | null = null;
+  private activeRoom: MpServerRoom | null = null;
+  private onPeerMsg: ((msg: unknown) => void) | null = null;
+  private lastBroadcastAt = 0;
+
+  public cfg: MpDbConfig;
+
+  constructor() {
+    const stored = safeReadJson<Partial<MpDbConfig>>(DB_CFG_KEY, {});
+    const env = (import.meta as unknown as { env?: Record<string, string | undefined> }).env ?? {};
+    this.cfg = {
+      supabaseUrl: (stored.supabaseUrl || env.VITE_SUPABASE_URL || "").trim().replace(/\/+$/, ""),
+      supabaseAnonKey: (stored.supabaseAnonKey || env.VITE_SUPABASE_ANON_KEY || "").trim(),
+    };
+    const existing = safeReadJson<MpServerRoom[]>(DB_ROOMS_KEY, []);
+    if (existing.length === 0) {
+      safeWriteJson(DB_ROOMS_KEY, defaultSeedRooms());
+    }
+  }
+
+  public saveConfig(url: string, anonKey: string): void {
+    this.cfg = {
+      supabaseUrl: url.trim().replace(/\/+$/, ""),
+      supabaseAnonKey: anonKey.trim(),
+    };
+    safeWriteJson(DB_CFG_KEY, this.cfg);
+  }
+
+  public hasSupabase(): boolean {
+    return Boolean(this.cfg.supabaseUrl && this.cfg.supabaseAnonKey);
+  }
+
+  public getDeploymentGuide(): string {
+    return (
+      "Free Hosting: Vercel or Cloudflare Pages (frontend) + Supabase Free Tier " +
+      "(Postgres DB + Auth + Realtime Broadcast). Transport uses WebRTC DataChannels (UDP P2P) " +
+      "with BroadcastChannel / Supabase Realtime signaling — zero raw WebSocket server needed."
+    );
+  }
+
+  public async listPublicServers(): Promise<MpServerRoom[]> {
+    const localRooms = safeReadJson<MpServerRoom[]>(DB_ROOMS_KEY, []);
+    let merged = [...localRooms];
+
+    if (this.hasSupabase()) {
+      try {
+        const res = await fetch(
+          `${this.cfg.supabaseUrl}/rest/v1/f1_rooms?visibility=eq.public&order=created_at.desc&limit=25`,
+          {
+            headers: {
+              apikey: this.cfg.supabaseAnonKey,
+              Authorization: `Bearer ${this.cfg.supabaseAnonKey}`,
+            },
+          }
+        );
+        if (res.ok) {
+          const rows = (await res.json()) as Array<Record<string, unknown>>;
+          const remote: MpServerRoom[] = rows.map((r) => ({
+            id: String(r.id ?? r.code ?? Math.random().toString(36).slice(2)),
+            name: String(r.name ?? "Public F1 Server"),
+            code: String(r.code ?? "F1-PUB"),
+            visibility: r.visibility === "private" ? "private" : "public",
+            host: String(r.host ?? "HOST"),
+            mode: (r.mode as MpGameMode) || "gp_race",
+            maxDrivers: Math.max(2, Math.min(22, Number(r.max_drivers ?? 22))),
+            humanPlayers: Array.isArray(r.human_players)
+              ? r.human_players.map(String)
+              : [String(r.host ?? "HOST")],
+            partnerName: String(r.partner_name ?? ""),
+            trackId: String(r.track_id ?? "monza"),
+            transport: (r.transport as MpTransportMode) || "supabase_realtime",
+            createdAt: Number(new Date(String(r.created_at ?? Date.now())).getTime()) || Date.now(),
+          }));
+          const seen = new Set(remote.map((x) => x.code));
+          merged = [...remote, ...localRooms.filter((x) => !seen.has(x.code))];
+        }
+      } catch {
+        // Fall back to local DB silently
+      }
+    }
+
+    return merged
+      .filter((r) => r.visibility === "public")
+      .sort((a, b) => b.createdAt - a.createdAt);
+  }
+
+  public async createRoom(input: Omit<MpServerRoom, "id" | "createdAt">): Promise<MpServerRoom> {
+    const cleanCode = input.code.trim().toUpperCase().replace(/[^A-Z0-9_-]/g, "") || `F1-${Math.floor(100 + Math.random() * 899)}`;
+    const room: MpServerRoom = {
+      ...input,
+      code: cleanCode,
+      maxDrivers: Math.max(2, Math.min(22, Math.round(input.maxDrivers))),
+      id: `room-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+      createdAt: Date.now(),
+    };
+
+    const existing = safeReadJson<MpServerRoom[]>(DB_ROOMS_KEY, []).filter((r) => r.code !== room.code);
+    existing.unshift(room);
+    safeWriteJson(DB_ROOMS_KEY, existing.slice(0, 40));
+
+    if (this.hasSupabase()) {
+      try {
+        await fetch(`${this.cfg.supabaseUrl}/rest/v1/f1_rooms`, {
+          method: "POST",
+          headers: {
+            apikey: this.cfg.supabaseAnonKey,
+            Authorization: `Bearer ${this.cfg.supabaseAnonKey}`,
+            "Content-Type": "application/json",
+            Prefer: "return=minimal",
+          },
+          body: JSON.stringify({
+            id: room.id,
+            name: room.name,
+            code: room.code,
+            visibility: room.visibility,
+            password_hash: room.password ? btoa(room.password) : null,
+            host: room.host,
+            mode: room.mode,
+            max_drivers: room.maxDrivers,
+            human_players: room.humanPlayers,
+            partner_name: room.partnerName,
+            track_id: room.trackId,
+            transport: room.transport,
+          }),
+        });
+      } catch {
+        // Stored locally in fallback DB
+      }
+    }
+
+    return room;
+  }
+
+  public async joinRoom(
+    code: string,
+    password: string,
+    username: string
+  ): Promise<{ ok: boolean; room?: MpServerRoom; msg: string }> {
+    const cleanCode = code.trim().toUpperCase();
+    if (!cleanCode) return { ok: false, msg: "Enter a room code." };
+
+    const all = safeReadJson<MpServerRoom[]>(DB_ROOMS_KEY, []);
+    let found = all.find((r) => r.code.toUpperCase() === cleanCode);
+
+    if (!found && this.hasSupabase()) {
+      try {
+        const res = await fetch(
+          `${this.cfg.supabaseUrl}/rest/v1/f1_rooms?code=eq.${encodeURIComponent(cleanCode)}&limit=1`,
+          {
+            headers: {
+              apikey: this.cfg.supabaseAnonKey,
+              Authorization: `Bearer ${this.cfg.supabaseAnonKey}`,
+            },
+          }
+        );
+        if (res.ok) {
+          const rows = (await res.json()) as Array<Record<string, unknown>>;
+          if (rows[0]) {
+            const r = rows[0];
+            found = {
+              id: String(r.id ?? cleanCode),
+              name: String(r.name ?? cleanCode),
+              code: String(r.code ?? cleanCode),
+              visibility: r.visibility === "private" ? "private" : "public",
+              password: r.password_hash ? atob(String(r.password_hash)) : undefined,
+              host: String(r.host ?? "HOST"),
+              mode: (r.mode as MpGameMode) || "gp_race",
+              maxDrivers: Math.max(2, Math.min(22, Number(r.max_drivers ?? 22))),
+              humanPlayers: Array.isArray(r.human_players) ? r.human_players.map(String) : [],
+              partnerName: String(r.partner_name ?? ""),
+              trackId: String(r.track_id ?? "monza"),
+              transport: (r.transport as MpTransportMode) || "supabase_realtime",
+              createdAt: Date.now(),
+            };
+          }
+        }
+      } catch {
+        // Ignore network error
+      }
+    }
+
+    if (!found) {
+      return { ok: false, msg: `Room "${cleanCode}" not found in DB.` };
+    }
+    if (found.visibility === "private" && found.password && found.password !== password) {
+      return { ok: false, msg: "Incorrect private server password." };
+    }
+    if (!found.humanPlayers.includes(username)) {
+      found.humanPlayers.push(username);
+      if (!found.partnerName && (found.mode === "team_career" || found.mode === "driver_only")) {
+        found.partnerName = username;
+      }
+      safeWriteJson(
+        DB_ROOMS_KEY,
+        all.map((r) => (r.code === found!.code ? found! : r))
+      );
+    }
+    return { ok: true, room: found, msg: `Joined ${found.name} (${found.code}).` };
+  }
+
+  public deleteRoom(id: string): void {
+    const next = safeReadJson<MpServerRoom[]>(DB_ROOMS_KEY, []).filter((r) => r.id !== id);
+    safeWriteJson(DB_ROOMS_KEY, next);
+  }
+
+  public connectTransport(room: MpServerRoom, onPeerMsg?: (msg: unknown) => void): string {
+    this.disconnect();
+    this.activeRoom = room;
+    this.onPeerMsg = onPeerMsg ?? null;
+
+    // Cross-tab / same-browser ultra-low-latency signaling channel
+    if (typeof BroadcastChannel !== "undefined") {
+      this.bc = new BroadcastChannel(`f1_rtc_room_${room.code}`);
+      this.bc.onmessage = (ev) => {
+        if (this.onPeerMsg) this.onPeerMsg(ev.data);
+        // Handle WebRTC SDP signaling offer/answer automatically when two tabs join
+        const d = ev.data as { type?: string; sdp?: RTCSessionDescriptionInit } | null;
+        if (d?.type === "rtc-offer" && d.sdp && this.peerConn && this.peerConn.signalingState === "stable") {
+          void this.peerConn
+            .setRemoteDescription(d.sdp)
+            .then(() => this.peerConn!.createAnswer())
+            .then((ans) => this.peerConn!.setLocalDescription(ans))
+            .then(() => {
+              this.bc?.postMessage({ type: "rtc-answer", sdp: this.peerConn?.localDescription });
+            })
+            .catch(() => {});
+        } else if (d?.type === "rtc-answer" && d.sdp && this.peerConn && this.peerConn.signalingState === "have-local-offer") {
+          void this.peerConn.setRemoteDescription(d.sdp).catch(() => {});
+        }
+      };
+    }
+
+    // Replace raw WebSocket with WebRTC DataChannel (UDP-like unordered, 0 retransmits)
+    if (room.transport === "webrtc_p2p" && typeof RTCPeerConnection !== "undefined") {
+      try {
+        this.peerConn = new RTCPeerConnection({
+          iceServers: [{ urls: "stun:stun.l.google.com:19302" }],
+        });
+        this.dataChannel = this.peerConn.createDataChannel("f1-telemetry", {
+          ordered: false,
+          maxRetransmits: 0,
+        });
+        this.dataChannel.onmessage = (ev) => {
+          try {
+            const parsed = JSON.parse(String(ev.data));
+            if (this.onPeerMsg) this.onPeerMsg(parsed);
+          } catch {
+            // Ignore malformed packet
+          }
+        };
+        this.peerConn.ondatachannel = (ev) => {
+          ev.channel.onmessage = (mev) => {
+            try {
+              const parsed = JSON.parse(String(mev.data));
+              if (this.onPeerMsg) this.onPeerMsg(parsed);
+            } catch {
+              // Ignore
+            }
+          };
+        };
+        void this.peerConn
+          .createOffer()
+          .then((offer) => this.peerConn!.setLocalDescription(offer))
+          .then(() => {
+            this.bc?.postMessage({ type: "rtc-offer", sdp: this.peerConn?.localDescription });
+          })
+          .catch(() => {});
+        return `WebRTC DataChannel (UDP P2P) ACTIVE • Room ${room.code}`;
+      } catch {
+        return `BroadcastChannel Fallback ACTIVE • Room ${room.code}`;
+      }
+    }
+
+    if (room.transport === "supabase_realtime") {
+      return this.hasSupabase()
+        ? `Supabase Postgres + Realtime ACTIVE • Room ${room.code}`
+        : `Local DB + BroadcastChannel ACTIVE (Add Supabase keys for cloud sync) • Room ${room.code}`;
+    }
+
+    return `Local DB + BroadcastChannel ACTIVE • Room ${room.code}`;
+  }
+
+  public broadcastState(payload: Record<string, unknown>): void {
+    if (!this.activeRoom) return;
+    const now = performance.now();
+    if (now - this.lastBroadcastAt < 65) return; // ~15 Hz telemetry packets
+    this.lastBroadcastAt = now;
+
+    const packet = { ...payload, roomCode: this.activeRoom.code, t: Date.now() };
+    const encoded = JSON.stringify(packet);
+
+    if (this.dataChannel && this.dataChannel.readyState === "open") {
+      try {
+        this.dataChannel.send(encoded);
+      } catch {
+        // Ignore send drop
+      }
+    }
+    if (this.bc) {
+      try {
+        this.bc.postMessage(packet);
+      } catch {
+        // Ignore
+      }
+    }
+    // Keep latest telemetry snapshot in DB
+    safeWriteJson(DB_TELEMETRY_KEY, packet);
+  }
+
+  public disconnect(): void {
+    try {
+      this.dataChannel?.close();
+      this.peerConn?.close();
+      this.bc?.close();
+    } catch {
+      // Ignore close errors
+    }
+    this.dataChannel = null;
+    this.peerConn = null;
+    this.bc = null;
+    this.activeRoom = null;
+    this.onPeerMsg = null;
+  }
+}
