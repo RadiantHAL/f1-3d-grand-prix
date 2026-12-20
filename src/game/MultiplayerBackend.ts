@@ -128,15 +128,28 @@ export class MultiplayerBackend {
 
   public getDeploymentGuide(): string {
     return (
-      "Free Hosting: Vercel or Cloudflare Pages (frontend) + Supabase Free Tier " +
-      "(Postgres DB + Auth + Realtime Broadcast). Transport uses WebRTC DataChannels (UDP P2P) " +
-      "with BroadcastChannel / Supabase Realtime signaling — zero raw WebSocket server needed."
+      "Best Deployment: Cloudflare Pages + Cloudflare D1 (SQLite) for up to 22-player lobbies " +
+      "(zero raw WebSocket server needed — WebRTC DataChannels handle P2P sync, optional Durable Objects for 22-player relay)."
     );
   }
 
   public async listPublicServers(): Promise<MpServerRoom[]> {
     const localRooms = safeReadJson<MpServerRoom[]>(DB_ROOMS_KEY, []);
     let merged = [...localRooms];
+
+    // 1) Try Cloudflare D1 (SQLite) Pages Function first when deployed
+    try {
+      const d1Res = await fetch("/api/rooms", { headers: { Accept: "application/json" } });
+      if (d1Res.ok) {
+        const payload = (await d1Res.json()) as { rooms?: MpServerRoom[] };
+        if (Array.isArray(payload.rooms) && payload.rooms.length > 0) {
+          const seen = new Set(payload.rooms.map((x) => x.code));
+          merged = [...payload.rooms, ...localRooms.filter((x) => !seen.has(x.code))];
+        }
+      }
+    } catch {
+      // Running locally without Pages Functions — fall back silently
+    }
 
     if (this.hasSupabase()) {
       try {
@@ -168,7 +181,7 @@ export class MultiplayerBackend {
             createdAt: Number(new Date(String(r.created_at ?? Date.now())).getTime()) || Date.now(),
           }));
           const seen = new Set(remote.map((x) => x.code));
-          merged = [...remote, ...localRooms.filter((x) => !seen.has(x.code))];
+          merged = [...remote, ...merged.filter((x) => !seen.has(x.code))];
         }
       } catch {
         // Fall back to local DB silently
@@ -193,6 +206,17 @@ export class MultiplayerBackend {
     const existing = safeReadJson<MpServerRoom[]>(DB_ROOMS_KEY, []).filter((r) => r.code !== room.code);
     existing.unshift(room);
     safeWriteJson(DB_ROOMS_KEY, existing.slice(0, 40));
+
+    // Sync to Cloudflare D1 (SQLite) when deployed
+    try {
+      await fetch("/api/rooms", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(room),
+      });
+    } catch {
+      // Stored locally in fallback DB
+    }
 
     if (this.hasSupabase()) {
       try {
@@ -234,6 +258,26 @@ export class MultiplayerBackend {
   ): Promise<{ ok: boolean; room?: MpServerRoom; msg: string }> {
     const cleanCode = code.trim().toUpperCase();
     if (!cleanCode) return { ok: false, msg: "Enter a room code." };
+
+    // 1) Try Cloudflare D1 (SQLite) Pages Function first
+    try {
+      const d1Res = await fetch("/api/rooms", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ code: cleanCode, password, username }),
+      });
+      if (d1Res.ok) {
+        const payload = (await d1Res.json()) as { room?: MpServerRoom };
+        if (payload.room) {
+          return { ok: true, room: payload.room, msg: `Joined ${payload.room.name} (${payload.room.code}) [SQLite D1].` };
+        }
+      } else if (d1Res.status === 403 || d1Res.status === 409) {
+        const err = (await d1Res.json().catch(() => ({}))) as { error?: string };
+        return { ok: false, msg: err.error || "Cannot join room." };
+      }
+    } catch {
+      // Running locally without Pages Functions — fall back silently
+    }
 
     const all = safeReadJson<MpServerRoom[]>(DB_ROOMS_KEY, []);
     let found = all.find((r) => r.code.toUpperCase() === cleanCode);

@@ -1,9 +1,10 @@
 node_modules/
 dist/
-.vite/
+.DS_Store
+public/.DS_Store
+.wrangler/
 .env
 .env.local
-.env.*.local
-.DS_Store
+*.sqlite
+*.db
 *.log
-npm-debug.log*
