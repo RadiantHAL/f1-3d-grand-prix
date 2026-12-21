@@ -3392,6 +3392,100 @@ button:active:not(:disabled) { transform: translateY(1px) scale(0.98); }
   align-items: flex-start;
 }
 
+.mp-gathering-box {
+  margin-top: 10px;
+  padding: 12px 14px;
+  background: rgba(25, 27, 33, 0.92);
+  border: 1px solid rgba(225, 6, 0, 0.35);
+  border-radius: 10px;
+}
+.mp-gathering-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.mp-gathering-counts {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 3px;
+  flex-wrap: wrap;
+}
+.mp-gather-players {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 8px;
+  padding: 8px;
+  border-radius: 7px;
+  background: rgba(17, 18, 22, 0.75);
+}
+.mp-player-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 9px;
+  border-radius: 999px;
+  background: #22252c;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  font-size: 12px;
+  font-weight: 600;
+}
+.mp-player-chip.is-admin {
+  border-color: rgba(240, 196, 77, 0.65);
+  color: #f0c44d;
+}
+.mp-player-chip.is-ai {
+  opacity: 0.72;
+  border-style: dashed;
+}
+.mp-gather-settings {
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+}
+.mp-gather-set-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 6px;
+  flex-wrap: wrap;
+}
+.mp-gather-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+.mp-gather-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 6px 8px;
+  border-radius: 6px;
+  background: rgba(34, 37, 44, 0.65);
+  flex-wrap: wrap;
+}
+.mp-glabel {
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: #a0a4ae;
+}
+.mp-adm-ctrl:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+@media (max-width: 720px) {
+  .mp-gather-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
 .mp-share-box {
   display: flex;
   align-items: center;

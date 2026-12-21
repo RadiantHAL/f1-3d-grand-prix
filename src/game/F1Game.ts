@@ -3814,6 +3814,121 @@ export class F1Game implements Game3D {
       for (let i = 0; i < 6; i++) out += chars[Math.floor(Math.random() * chars.length)];
       return out;
     };
+    if (mpRoomCodeIn && !mpRoomCodeIn.value.trim()) {
+      mpRoomCodeIn.value = genRoomCode();
+    }
+    const syncGatheringRoom = (): void => {
+      const box = document.getElementById("mp-gathering-room");
+      const titleEl = document.getElementById("mp-gather-title");
+      const pillEl = document.getElementById("mp-gather-count-pill");
+      const roleEl = document.getElementById("mp-gather-role-badge");
+      const playersEl = document.getElementById("mp-gather-players");
+      const lockHint = document.getElementById("mp-gather-lock-hint");
+      const room = this.mpActiveRoom;
+      if (!box || !room) {
+        box?.classList.add("hidden");
+        return;
+      }
+      box.classList.remove("hidden");
+      const me = (this.mpUser ?? "Driver").trim();
+      const isAdmin = room.host.toLowerCase() === me.toLowerCase();
+      const humans = Array.from(new Set(room.humanPlayers.length ? room.humanPlayers : [room.host]));
+      const aiCount = Math.max(0, room.maxDrivers - humans.length);
+      if (titleEl) titleEl.textContent = `${room.name} (${room.code})`;
+      if (pillEl) pillEl.textContent = `${humans.length} Human${humans.length === 1 ? "" : "s"} + ${aiCount} AI = ${room.maxDrivers} Grid`;
+      if (roleEl) {
+        roleEl.textContent = isAdmin ? "HOST / ADMIN" : "PLAYER (VIEW ONLY)";
+        roleEl.className = isAdmin ? "pill career" : "pill muted";
+      }
+      if (lockHint) {
+        lockHint.textContent = isAdmin
+          ? "You are the Admin — changes apply to this weekend."
+          : `Only Admin (${room.host}) can change these settings.`;
+      }
+      if (playersEl) {
+        const humanChips = humans
+          .map((name) => {
+            const adminMark = name.toLowerCase() === room.host.toLowerCase();
+            return `<span class="mp-player-chip${adminMark ? " is-admin" : ""}">${adminMark ? "★ " : ""}${name}${adminMark ? " (ADMIN)" : ""}</span>`;
+          })
+          .join("");
+        const aiChip =
+          aiCount > 0 ? `<span class="mp-player-chip is-ai">+${aiCount} AI Backfill</span>` : "";
+        playersEl.innerHTML = humanChips + aiChip;
+      }
+      document.querySelectorAll<HTMLButtonElement>(".mp-adm-ctrl").forEach((btn) => {
+        btn.disabled = !isAdmin;
+      });
+      document.querySelectorAll<HTMLElement>("[data-mp-fp]").forEach((b) => {
+        b.classList.toggle("active", Number(b.dataset.mpFp) === this.practiceCount);
+      });
+      document.querySelectorAll<HTMLElement>("[data-mp-q]").forEach((b) => {
+        b.classList.toggle("active", Number(b.dataset.mpQ) === this.qualiCount);
+      });
+      document.querySelectorAll<HTMLElement>("[data-mp-diff]").forEach((b) => {
+        b.classList.toggle("active", b.dataset.mpDiff === this.aiDifficulty);
+      });
+      const sprintOn = !!(this.enabledSessions.sprint_quali && this.enabledSessions.sprint_race);
+      const spBtn = document.getElementById("mp-adm-sprint");
+      if (spBtn) {
+        spBtn.textContent = sprintOn ? "Sprint: ON" : "Sprint: OFF";
+        spBtn.classList.toggle("active", sprintOn);
+      }
+      const fmBtn = document.getElementById("mp-adm-form");
+      if (fmBtn) {
+        fmBtn.textContent = this.formationLapEnabled ? "SC Form: ON" : "SC Form: OFF";
+        fmBtn.classList.toggle("active", this.formationLapEnabled);
+      }
+    };
+    const isCurrentUserRoomAdmin = (): boolean => {
+      if (!this.mpActiveRoom) return false;
+      const me = (this.mpUser ?? "Driver").trim().toLowerCase();
+      return this.mpActiveRoom.host.toLowerCase() === me;
+    };
+    document.querySelectorAll<HTMLElement>("[data-mp-fp]").forEach((b) => {
+      b.addEventListener("click", () => {
+        if (!isCurrentUserRoomAdmin()) return;
+        const n = Number(b.dataset.mpFp);
+        if (n === 0 || n === 1 || n === 2 || n === 3) {
+          this.practiceCount = n;
+          this.enabledSessions.practice = n > 0;
+          syncGatheringRoom();
+        }
+      });
+    });
+    document.querySelectorAll<HTMLElement>("[data-mp-q]").forEach((b) => {
+      b.addEventListener("click", () => {
+        if (!isCurrentUserRoomAdmin()) return;
+        const n = Number(b.dataset.mpQ);
+        if (n === 0 || n === 1 || n === 2 || n === 3) {
+          this.qualiCount = n;
+          this.enabledSessions.quali = n > 0;
+          syncGatheringRoom();
+        }
+      });
+    });
+    document.querySelectorAll<HTMLElement>("[data-mp-diff]").forEach((b) => {
+      b.addEventListener("click", () => {
+        if (!isCurrentUserRoomAdmin()) return;
+        const d = b.dataset.mpDiff as AiDifficulty;
+        if (d in AI_DIFFICULTY_MULT) {
+          this.aiDifficulty = d;
+          syncGatheringRoom();
+        }
+      });
+    });
+    document.getElementById("mp-adm-sprint")?.addEventListener("click", () => {
+      if (!isCurrentUserRoomAdmin()) return;
+      const next = !(this.enabledSessions.sprint_quali && this.enabledSessions.sprint_race);
+      this.enabledSessions.sprint_quali = next;
+      this.enabledSessions.sprint_race = next;
+      syncGatheringRoom();
+    });
+    document.getElementById("mp-adm-form")?.addEventListener("click", () => {
+      if (!isCurrentUserRoomAdmin()) return;
+      this.formationLapEnabled = !this.formationLapEnabled;
+      syncGatheringRoom();
+    });
     const mpShareBox = document.getElementById("mp-host-share-box");
     const mpShareCodeEl = document.getElementById("mp-share-code-text");
     const mpSharePassEl = document.getElementById("mp-share-pass-text");
@@ -3929,6 +4044,7 @@ export class F1Game implements Game3D {
       const okMsg = `✓ Entered ${res.room.name} (${res.room.code}) • ${status}`;
       if (mpJoinStatus) mpJoinStatus.textContent = okMsg;
       if (mpWsStatus) mpWsStatus.textContent = okMsg;
+      syncGatheringRoom();
       refreshMpConfigUI();
       void refreshPublicServers();
       return true;
@@ -3994,6 +4110,7 @@ export class F1Game implements Game3D {
           : "No password set — share this code with your friend to join.";
       }
       if (mpWsStatus) mpWsStatus.textContent = `Hosted ${room.visibility.toUpperCase()} server (${room.code}) • ${status}`;
+      syncGatheringRoom();
       void refreshPublicServers();
     });
     document.getElementById("mp-btn-connect")?.addEventListener("click", async () => {

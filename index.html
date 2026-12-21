@@ -1508,7 +1508,7 @@
             <h2>MULTIPLAYER PADDOCK &amp; SERVER BROWSER</h2>
             <span id="mp-auth-badge" class="pill muted">LOGGED OUT</span>
           </div>
-          <p class="subtitle">Customizable Public &amp; Private Servers &bull; WebRTC DataChannel (UDP P2P) + Supabase Postgres/Realtime DB &bull; AI Backfill (2&ndash;22 Drivers)</p>
+          <p class="subtitle">Customizable Public &amp; Private Servers &bull; WebRTC DataChannel (UDP P2P) + Cloudflare D1 (SQLite) &bull; AI Backfill (2&ndash;22 Drivers)</p>
 
           <div id="mp-auth-panel" class="creator-panel">
             <div class="creator-grid" style="grid-template-columns:1fr 1fr;">
@@ -1603,7 +1603,7 @@
                   <label class="setup-row">
                     <span>Room Code</span>
                     <div style="display:flex;gap:6px;align-items:center;">
-                      <input id="mp-room-code" type="text" maxlength="12" value="F1-GP-2026" style="flex:1;min-width:96px;" />
+                      <input id="mp-room-code" type="text" maxlength="12" value="" placeholder="Auto-generated" style="flex:1;min-width:96px;" />
                       <button id="mp-btn-gen-code" type="button" class="mini-btn secondary" title="Generate random private room code">New</button>
                     </div>
                   </label>
@@ -1647,10 +1647,67 @@
             <div id="mp-host-share-box" class="mp-share-box hidden">
               <div class="mp-share-info">
                 <span class="mp-label">SHARE PRIVATE ROOM INVITE</span>
-                <strong id="mp-share-code-text" class="mp-share-code">F1-GP-2026</strong>
+                <strong id="mp-share-code-text" class="mp-share-code">F1-RANDOM</strong>
                 <span id="mp-share-pass-text" class="hint"></span>
               </div>
               <button id="mp-btn-copy-code" type="button" class="mini-btn">Copy Code</button>
+            </div>
+
+            <div id="mp-gathering-room" class="mp-gathering-box hidden">
+              <div class="mp-gathering-head">
+                <div>
+                  <span class="mp-label">LIVE PADDOCK WAITING ROOM</span>
+                  <div class="mp-gathering-counts">
+                    <strong id="mp-gather-title">Room --</strong>
+                    <span id="mp-gather-count-pill" class="pill flag-green">1 Human + 21 AI = 22 Grid</span>
+                  </div>
+                </div>
+                <span id="mp-gather-role-badge" class="pill career">HOST / ADMIN</span>
+              </div>
+              <div id="mp-gather-players" class="mp-gather-players"></div>
+              <div class="mp-gather-settings">
+                <div class="mp-gather-set-head">
+                  <span class="mp-label">WEEKEND &amp; RACE SETTINGS</span>
+                  <span id="mp-gather-lock-hint" class="hint">Only Admin can change these settings.</span>
+                </div>
+                <div class="mp-gather-grid">
+                  <div class="mp-gather-row">
+                    <span class="mp-glabel">Practice</span>
+                    <div class="chip-row">
+                      <button type="button" class="mini-btn mp-adm-ctrl" data-mp-fp="0">Off</button>
+                      <button type="button" class="mini-btn mp-adm-ctrl" data-mp-fp="1">FP1</button>
+                      <button type="button" class="mini-btn mp-adm-ctrl" data-mp-fp="2">FP1–2</button>
+                      <button type="button" class="mini-btn mp-adm-ctrl" data-mp-fp="3">FP1–3</button>
+                    </div>
+                  </div>
+                  <div class="mp-gather-row">
+                    <span class="mp-glabel">Qualifying</span>
+                    <div class="chip-row">
+                      <button type="button" class="mini-btn mp-adm-ctrl" data-mp-q="0">Off</button>
+                      <button type="button" class="mini-btn mp-adm-ctrl" data-mp-q="1">1× Q</button>
+                      <button type="button" class="mini-btn mp-adm-ctrl" data-mp-q="2">2× Q1–2</button>
+                      <button type="button" class="mini-btn mp-adm-ctrl" data-mp-q="3">3× Q1–3</button>
+                    </div>
+                  </div>
+                  <div class="mp-gather-row">
+                    <span class="mp-glabel">AI Level</span>
+                    <div class="chip-row">
+                      <button type="button" class="mini-btn mp-adm-ctrl" data-mp-diff="easy">Easy</button>
+                      <button type="button" class="mini-btn mp-adm-ctrl" data-mp-diff="medium">Med</button>
+                      <button type="button" class="mini-btn mp-adm-ctrl" data-mp-diff="hard">Hard</button>
+                      <button type="button" class="mini-btn mp-adm-ctrl" data-mp-diff="expert">Exp</button>
+                      <button type="button" class="mini-btn mp-adm-ctrl" data-mp-diff="legend">Leg</button>
+                    </div>
+                  </div>
+                  <div class="mp-gather-row">
+                    <span class="mp-glabel">Format</span>
+                    <div class="chip-row">
+                      <button id="mp-adm-sprint" type="button" class="mini-btn mp-adm-ctrl">Sprint: ON</button>
+                      <button id="mp-adm-form" type="button" class="mini-btn mp-adm-ctrl">SC Form: ON</button>
+                    </div>
+                  </div>
+                </div>
+              </div>
             </div>
 
             <div class="mp-join-box">
@@ -1669,7 +1726,7 @@
             </div>
 
             <div class="mp-deploy-tip">
-              <strong>Free Deploy Stack:</strong> Frontend on <strong>Vercel / Cloudflare Pages</strong> (free) + Database &amp; Realtime on <strong>Supabase Free Tier</strong> (Postgres + Auth + Broadcast). Transport uses <strong>WebRTC DataChannels (UDP-like P2P)</strong> instead of raw WebSockets.
+              <strong>Free Deploy Stack:</strong> Frontend on <strong>Cloudflare Pages</strong> (free) + Database on <strong>Cloudflare D1 (SQLite)</strong> for cross-network public &amp; private rooms (up to 22 drivers with AI backfill). Transport uses <strong>WebRTC DataChannels (UDP-like P2P)</strong> instead of raw WebSockets.
             </div>
           </div>
 
