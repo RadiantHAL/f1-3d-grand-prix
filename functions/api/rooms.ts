@@ -63,6 +63,7 @@ async function ensurePlayerStateTable(db: D1Database): Promise<void> {
 
 interface PlayerChoiceState {
   teamId: string;
+  seat: 1 | 2;
   vehicleId: string;
   ready: boolean;
 }
@@ -84,7 +85,8 @@ async function loadPlayerStates(
   for (const row of results) {
     out[String(row.username).toLowerCase()] = {
       teamId: String(row.team_id || "rossa"),
-      vehicleId: String(row.vehicle_id || "auto"),
+      seat: row.vehicle_id === "seat_2" ? 2 : 1,
+      vehicleId: "f1",
       ready: Boolean(row.ready),
     };
   }
@@ -371,20 +373,38 @@ export async function onRequestPatch(ctx: PagesContext): Promise<Response> {
     .first<{ id: string; host: string; track_id: string; max_drivers: number }>();
   if (!room) return json({ error: `Room "${code}" not found` }, 404);
 
-  // Any joined player may update their own character pick & OK/ready lock-in state
+  // Any joined player may update their own exclusive 2026 F1 driver pick & OK/ready lock-in state
   if (body.playerState && typeof body.playerState === "object") {
     const ps = body.playerState as Record<string, unknown>;
     const username = String(ps.username ?? "").trim().slice(0, 24);
     if (!username) return json({ error: "username required in playerState" }, 400);
     const teamId = String(ps.teamId ?? "rossa").slice(0, 32);
-    const vehicleId = String(ps.vehicleId ?? "auto").slice(0, 64);
+    const seat: 1 | 2 = Number(ps.seat) === 2 ? 2 : 1;
+    const seatTag = `seat_${seat}`;
     const ready = ps.ready ? 1 : 0;
+
+    // Enforce exclusive driver selection: no two players may pick the same team + seat
+    const taken = await db
+      .prepare(
+        `SELECT username FROM room_player_state
+         WHERE code = ? AND team_id = ? AND vehicle_id = ? AND LOWER(username) != LOWER(?)
+         LIMIT 1`
+      )
+      .bind(code, teamId, seatTag, username)
+      .first<{ username: string }>();
+    if (taken) {
+      return json(
+        { error: `Driver already taken by ${taken.username}`, takenBy: taken.username },
+        409
+      );
+    }
+
     await db
       .prepare(
         `INSERT OR REPLACE INTO room_player_state (code, username, team_id, vehicle_id, ready, updated_at)
          VALUES (?, ?, ?, ?, ?, ?)`
       )
-      .bind(code, username.toLowerCase(), teamId, vehicleId, ready, Date.now())
+      .bind(code, username.toLowerCase(), teamId, seatTag, ready, Date.now())
       .run();
     const playerStates = await loadPlayerStates(db, code);
     return json({ ok: true, playerStates });

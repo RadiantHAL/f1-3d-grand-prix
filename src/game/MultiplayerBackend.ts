@@ -29,6 +29,7 @@ export interface MpPeerTelemetry {
 
 export interface MpPlayerChoiceState {
   teamId: string;
+  seat?: 1 | 2;
   vehicleId: string;
   ready: boolean;
 }
@@ -328,25 +329,12 @@ export class MultiplayerBackend {
     code: string,
     username: string,
     state: MpPlayerChoiceState
-  ): Promise<Record<string, MpPlayerChoiceState> | null> {
+  ): Promise<{ ok: boolean; playerStates?: Record<string, MpPlayerChoiceState>; error?: string }> {
     const cleanCode = code.trim().toUpperCase();
     const userKey = username.trim().toLowerCase();
-    if (!cleanCode || !userKey) return null;
+    if (!cleanCode || !userKey) return { ok: false, error: "Missing room or driver name" };
 
-    // Update local fallback DB immediately
-    const all = safeReadJson<MpServerRoom[]>(DB_ROOMS_KEY, []);
-    let localStates: Record<string, MpPlayerChoiceState> | null = null;
-    const next = all.map((r) => {
-      if (r.code.toUpperCase() !== cleanCode) return r;
-      const merged: Record<string, MpPlayerChoiceState> = {
-        ...(r.playerStates ?? {}),
-        [userKey]: state,
-      };
-      localStates = merged;
-      return { ...r, playerStates: merged };
-    });
-    safeWriteJson(DB_ROOMS_KEY, next);
-
+    // Try Cloudflare D1 first so exclusive 409 lock is authoritative cross-network
     try {
       const res = await fetch("/api/rooms", {
         method: "PATCH",
@@ -358,12 +346,43 @@ export class MultiplayerBackend {
       });
       if (res.ok) {
         const payload = (await res.json()) as { playerStates?: Record<string, MpPlayerChoiceState> };
-        if (payload.playerStates) return payload.playerStates;
+        return { ok: true, playerStates: payload.playerStates };
+      }
+      if (res.status === 409 || res.status === 400 || res.status === 404) {
+        const err = (await res.json().catch(() => ({}))) as { error?: string };
+        return { ok: false, error: err.error || "Driver already taken" };
       }
     } catch {
-      // Offline / local fallback already updated above
+      // Offline / local fallback below
     }
-    return localStates;
+
+    // Local fallback DB (checks exclusivity locally too)
+    const all = safeReadJson<MpServerRoom[]>(DB_ROOMS_KEY, []);
+    let conflict: string | null = null;
+    let localStates: Record<string, MpPlayerChoiceState> = {};
+    const targetSeat = state.seat === 2 ? 2 : 1;
+    const next = all.map((r) => {
+      if (r.code.toUpperCase() !== cleanCode) return r;
+      const curStates = r.playerStates ?? {};
+      for (const [otherUser, otherState] of Object.entries(curStates)) {
+        if (otherUser.toLowerCase() === userKey) continue;
+        const otherSeat = otherState.seat === 2 ? 2 : 1;
+        if (otherState.teamId === state.teamId && otherSeat === targetSeat) {
+          conflict = otherUser;
+          return r;
+        }
+      }
+      localStates = {
+        ...curStates,
+        [userKey]: { ...state, seat: targetSeat },
+      };
+      return { ...r, playerStates: localStates };
+    });
+    if (conflict) {
+      return { ok: false, error: `Driver already taken by ${conflict}` };
+    }
+    safeWriteJson(DB_ROOMS_KEY, next);
+    return { ok: true, playerStates: localStates };
   }
 
   public async updateRoomMeta(

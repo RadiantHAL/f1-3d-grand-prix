@@ -1432,6 +1432,14 @@
               </div>
             </div>
             <div class="setup-row">
+              <span>Graphics Quality</span>
+              <div class="chip-row">
+                <button type="button" class="mini-btn secondary" data-gfx-quality="low">Low</button>
+                <button type="button" class="mini-btn secondary" data-gfx-quality="medium">Medium</button>
+                <button type="button" class="mini-btn active" data-gfx-quality="high">High</button>
+              </div>
+            </div>
+            <div class="setup-row">
               <span>Radio Engineer Voice</span>
               <select id="pause-voice-select" style="width:100%;padding:5px 8px;border-radius:6px;border:1px solid rgba(255,255,255,0.2);background:#0d1018;color:#fff;font-size:0.8rem;">
                 <option value="">System Default Voice</option>
@@ -1545,12 +1553,11 @@
                   <input id="mp-room-pass" type="password" maxlength="20" placeholder="Optional — share with friends" />
                 </label>
                 <div style="margin-top:8px;">
-                  <span class="mp-label">GAME MODE</span>
+                  <span class="mp-label">GAME MODE (F1 2026 ONLY)</span>
                   <div class="chip-row" style="flex-wrap:wrap;gap:6px;margin-top:4px;">
-                    <button type="button" class="mini-btn active" data-mp-mode="gp_race">Simple Racing</button>
-                    <button type="button" class="mini-btn secondary" data-mp-mode="team_career">Team Career</button>
-                    <button type="button" class="mini-btn secondary" data-mp-mode="driver_only">Driver Career</button>
-                    <button type="button" class="mini-btn secondary" data-mp-mode="mario_kart">Mario Kart</button>
+                    <button type="button" class="mini-btn active" data-mp-mode="gp_race">F1 Simple Racing</button>
+                    <button type="button" class="mini-btn secondary" data-mp-mode="team_career">F1 Team Career</button>
+                    <button type="button" class="mini-btn secondary" data-mp-mode="driver_only">F1 Driver Career</button>
                   </div>
                 </div>
                 <label class="setup-row" style="margin-top:8px;">
@@ -1596,7 +1603,7 @@
             </div>
 
             <details class="mp-advanced-details">
-              <summary>Advanced Network Settings (Transport, Optional Supabase &amp; Vehicle)</summary>
+              <summary>Advanced Network Settings (Transport &amp; Optional Supabase)</summary>
               <div class="creator-grid" style="grid-template-columns:1fr 1fr;gap:8px;margin-top:8px;">
                 <label class="setup-row">
                   <span>Transport Protocol</span>
@@ -1614,37 +1621,8 @@
                   <span>Supabase Anon Key (optional)</span>
                   <input id="mp-db-key" type="password" placeholder="eyJhbGciOi..." />
                 </label>
-                <div id="mp-vehicle-block">
-                  <div class="creator-grid" style="grid-template-columns:0.8fr 1.2fr;gap:6px;">
-                    <label class="setup-row">
-                      <span>Class</span>
-                      <select id="mp-vehicle-class" class="mp-select">
-                        <option value="All">All (89)</option>
-                        <option value="F1">F1</option>
-                        <option value="GT3">GT3</option>
-                        <option value="GT4">GT4</option>
-                        <option value="GT2">GT2</option>
-                        <option value="GTE">GTE</option>
-                        <option value="CUP">CUP</option>
-                        <option value="Endurance">Endurance</option>
-                        <option value="Rally1">Rally1</option>
-                        <option value="Rally2">Rally2</option>
-                        <option value="Rally3">Rally3</option>
-                        <option value="Rally4">Rally4</option>
-                        <option value="Historic">Classic Rally</option>
-                      </select>
-                    </label>
-                    <label class="setup-row">
-                      <span>Car Model</span>
-                      <select id="mp-vehicle-select" class="mp-select">
-                        <option value="auto">Current / Showroom Selection</option>
-                      </select>
-                    </label>
-                  </div>
-                  <button id="mp-btn-open-showroom" type="button" class="mini-btn secondary" style="margin-top:6px;">3D Showroom (89)</button>
-                </div>
               </div>
-              <p id="mp-partner-note" class="hint" style="margin-top:6px;">Co-op partner joins your team automatically in Career &amp; Pure Driver modes. Remaining slots backfill with AI.</p>
+              <p id="mp-partner-note" class="hint" style="margin-top:6px;">Multiplayer is F1 2026 only (22 drivers). Each player gets an exclusive driver seat.</p>
             </details>
           </div>
 
@@ -1685,21 +1663,13 @@
           </div>
 
           <div class="mp-room-section">
-            <span class="mp-label">STEP 1: PICK TEAM &amp; VEHICLE &rarr; STEP 2: CLICK OK TO LOCK IN</span>
-            <div class="creator-grid" style="grid-template-columns:1fr 1.2fr;gap:8px;margin-top:6px;">
-              <label class="setup-row">
-                <span>Team / Constructor</span>
-                <select id="mp-room-team-select" class="mp-select"></select>
-              </label>
-              <label class="setup-row">
-                <span>Vehicle (All 89 Cars)</span>
-                <select id="mp-room-vehicle-select" class="mp-select">
-                  <option value="auto">Team Default Car</option>
-                </select>
-              </label>
-            </div>
+            <span class="mp-label">STEP 1: PICK YOUR 2026 F1 DRIVER (22 DRIVERS &mdash; EXCLUSIVE) &rarr; STEP 2: CLICK OK</span>
+            <label class="setup-row" style="margin-top:6px;">
+              <span>2026 F1 Driver &amp; Team (No duplicates allowed)</span>
+              <select id="mp-room-team-select" class="mp-select"></select>
+            </label>
             <div class="mp-ready-bar">
-              <span id="mp-page-ready-status" class="hint">Choose your team &amp; car, then click OK to lock it in.</span>
+              <span id="mp-page-ready-status" class="hint">Choose one of the 22 F1 drivers, then click OK to lock it in.</span>
               <button id="mp-page-ready-btn" type="button" class="mini-btn">OK — Lock In Pick</button>
             </div>
           </div>

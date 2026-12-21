@@ -6,6 +6,8 @@ import { UnrealBloomPass } from "three/examples/jsm/postprocessing/UnrealBloomPa
 import { OutputPass } from "three/examples/jsm/postprocessing/OutputPass.js";
 import { InputManager } from "./InputManager";
 
+export type GraphicsQuality = "low" | "medium" | "high";
+
 export interface EngineConfig {
   skyColor?: number;
   fogNear?: number;
@@ -38,6 +40,7 @@ export class Engine3D {
   public readonly camera: THREE.PerspectiveCamera;
   public readonly input: InputManager;
   public postProcessingEnabled = true;
+  public graphicsQuality: GraphicsQuality = "high";
   private readonly composer: EffectComposer;
   private readonly bloomPass: UnrealBloomPass;
   private readonly envTex: THREE.Texture;
@@ -66,6 +69,15 @@ export class Engine3D {
     this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
     this.renderer.toneMappingExposure = 0.86;
+    try {
+      const savedQ = localStorage.getItem("f1_graphics_quality");
+      if (savedQ === "low" || savedQ === "medium" || savedQ === "high") {
+        this.graphicsQuality = savedQ;
+      }
+    } catch {
+      // ignore storage errors
+    }
+    this.setGraphicsQuality(this.graphicsQuality);
 
     this.scene = new THREE.Scene();
     this.scene.background = new THREE.Color(skyColor);
@@ -138,6 +150,34 @@ export class Engine3D {
     this.composer.setSize(w, h);
     this.bloomPass.setSize(w, h);
   };
+
+  public setGraphicsQuality(quality: GraphicsQuality): void {
+    this.graphicsQuality = quality;
+    const dpr = typeof window !== "undefined" ? window.devicePixelRatio || 1 : 1;
+    if (quality === "low") {
+      this.renderer.setPixelRatio(1);
+      this.renderer.shadowMap.enabled = false;
+      this.postProcessingEnabled = false;
+    } else if (quality === "medium") {
+      this.renderer.setPixelRatio(Math.min(dpr, 1.5));
+      this.renderer.shadowMap.enabled = true;
+      this.renderer.shadowMap.type = THREE.PCFShadowMap;
+      this.postProcessingEnabled = true;
+    } else {
+      this.renderer.setPixelRatio(Math.min(dpr, 2));
+      this.renderer.shadowMap.enabled = true;
+      this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+      this.postProcessingEnabled = true;
+    }
+    this.renderer.shadowMap.needsUpdate = true;
+    try {
+      if (typeof localStorage !== "undefined") {
+        localStorage.setItem("f1_graphics_quality", quality);
+      }
+    } catch {
+      // ignore storage errors
+    }
+  }
 
   public run(game: Game3D): void {
     this.game = game;

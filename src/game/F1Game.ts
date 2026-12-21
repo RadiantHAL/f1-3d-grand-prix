@@ -872,6 +872,25 @@ export class F1Game implements Game3D {
       });
     });
 
+    // Graphics Quality Toggle (Low / Medium / High) inside Settings
+    const syncGfxQualBtns = () => {
+      const q = this.engine?.graphicsQuality ?? (localStorage.getItem("f1_graphics_quality") || "high");
+      document.querySelectorAll<HTMLElement>("[data-gfx-quality]").forEach((btn) => {
+        const active = btn.dataset.gfxQuality === q;
+        btn.classList.toggle("active", active);
+        btn.classList.toggle("secondary", !active);
+      });
+    };
+    syncGfxQualBtns();
+    document.querySelectorAll<HTMLElement>("[data-gfx-quality]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const next = btn.dataset.gfxQuality as "low" | "medium" | "high";
+        if (next !== "low" && next !== "medium" && next !== "high") return;
+        this.engine?.setGraphicsQuality(next);
+        syncGfxQualBtns();
+      });
+    });
+
     // Populate custom radio voices for Web Speech API
     const voiceSelect = document.getElementById("pause-voice-select") as HTMLSelectElement | null;
     const populateVoices = () => {
@@ -1986,9 +2005,8 @@ export class F1Game implements Game3D {
         ? this.buildCustomCarSpec()
         : getCarSpec(this.selectedCarId);
     const playerSeat: 1 | 2 =
-      (this.mpActiveRoom && !this.mpIsHost) ||
-      (this.gameMode === "team_career" && this.selectedRacerSlot === 2)
-        ? 2
+      this.mpActiveRoom || this.gameMode === "team_career"
+        ? this.selectedRacerSlot
         : 1;
     const playerDriverLabel =
       this.gameMode === "creator"
@@ -3970,21 +3988,13 @@ export class F1Game implements Game3D {
       } else {
         if (isCurrentUserRoomAdmin()) {
           this.mpIsHost = true;
-          this.selectedRacerSlot = 1;
           void this.mpBackend.updateRoomMeta(this.mpActiveRoom.code, this.mpActiveRoom.host, {
             status: "started",
             settings: currentMpRoomSettings(),
             trackId: this.selectedTrackId,
           });
         } else {
-          // Same-team rule: Host gets Driver #1 (Seat 1); 2nd player joins Host's team as Driver #2 (Seat 2)
           this.mpIsHost = false;
-          this.selectedRacerSlot = 2;
-          const hostKey = this.mpActiveRoom.host.toLowerCase();
-          const hostTeam = this.mpActiveRoom.playerStates?.[hostKey]?.teamId as CarModelId | undefined;
-          if (hostTeam && CAR_CATALOG.some((c) => c.id === hostTeam)) {
-            this.selectCar(hostTeam);
-          }
           if (this.mpActiveRoom.settings) {
             applyMpRoomSettings(this.mpActiveRoom.settings);
           }
@@ -3998,38 +4008,16 @@ export class F1Game implements Game3D {
         }
       }
 
-      if (this.mpMode === "gp_race") {
-        const pickedId =
-          (mpRoomVehSel && mpRoomVehSel.value !== "auto" ? mpRoomVehSel.value : mpVehicleSel?.value) ??
-          "auto";
-        if (pickedId !== "auto") {
-          const v = mpManifestVehicles.find((item) => item.id === pickedId);
-          if (v) {
-            const ok = await setPlayerSelectedVehicle(v.id, v.category);
-            if (ok) {
-              const snd = getSoundProfileForVehicleId(v.id, v.specClass);
-              this.sound.setEngineProfile(snd);
-              if (v.category === "rally") this.vehicleClass = "rally";
-              else if (v.category === "gt" || v.category === "endurance") this.vehicleClass = "gt";
-              else this.vehicleClass = "f1";
-            }
-          }
-        }
-      } else if (this.mpMode === "mario_kart") {
-        this.vehicleClass = "rally";
-      } else {
-        this.vehicleClass = "f1";
-      }
-      this.raceRules.marioMode = this.mpMode === "mario_kart";
-      this.raceRules.flagsEnabled = this.mpMode !== "mario_kart";
+      // Multiplayer is strictly 2026 Formula 1 (22-driver grid)
+      clearPlayerSelectedVehicle();
+      this.vehicleClass = "f1";
+      this.raceRules.marioMode = false;
+      this.raceRules.flagsEnabled = true;
       this.rollWeatherIfRandom();
-      // Always start the multiplayer weekend directly — never pop up solo Career HQ or Weekend Setup menus
       this.gameMode =
-        this.mpMode === "mario_kart"
-          ? "mario_kart"
-          : this.mpMode === "team_career" || this.mpMode === "driver_only"
-            ? this.mpMode
-            : "simple_race";
+        this.mpMode === "team_career" || this.mpMode === "driver_only"
+          ? this.mpMode
+          : "simple_race";
       this.startWeekend();
       this.updateOverlays();
     };
@@ -4043,12 +4031,20 @@ export class F1Game implements Game3D {
       mpRoomPage?.classList.remove("hidden");
       void ensureMpVehiclesLoaded().then(() => populateMpRoomPickers());
       syncGatheringRoom();
-      // Register local initial un-ready pick in D1 so all players see Picking...
-      void this.mpBackend.updatePlayerState(this.mpActiveRoom.code, ensureMpUser(), {
-        teamId: this.selectedCarId,
-        vehicleId: mpRoomVehSel?.value ?? "auto",
-        ready: false,
-      });
+      // Register initial un-ready pick in D1 (if taken, auto-switch to first free seat)
+      void this.mpBackend
+        .updatePlayerState(this.mpActiveRoom.code, ensureMpUser(), {
+          teamId: this.selectedCarId,
+          seat: this.selectedRacerSlot,
+          vehicleId: "f1",
+          ready: false,
+        })
+        .then((res) => {
+          if (res.playerStates && this.mpActiveRoom) {
+            this.mpActiveRoom = { ...this.mpActiveRoom, playerStates: res.playerStates };
+            syncGatheringRoom();
+          }
+        });
       this.updateOverlays();
       stopMpRoomPoll();
       mpRoomPollTimer = window.setInterval(() => {
@@ -4110,38 +4106,89 @@ export class F1Game implements Game3D {
     });
 
     const mpRoomTeamSel = document.getElementById("mp-room-team-select") as HTMLSelectElement | null;
-    const mpRoomVehSel = document.getElementById("mp-room-vehicle-select") as HTMLSelectElement | null;
+    const parseDriverKey = (raw: string): { teamId: CarModelId; seat: 1 | 2 } => {
+      const [tid, seatStr] = raw.split(":");
+      const teamId = (CAR_CATALOG.some((c) => c.id === tid) ? tid : CAR_CATALOG[0].id) as CarModelId;
+      return { teamId, seat: seatStr === "2" ? 2 : 1 };
+    };
+    const driverLabelFor = (teamId: string, seat: 1 | 2): string => {
+      const c = CAR_CATALOG.find((x) => x.id === teamId);
+      if (!c) return teamId;
+      return seat === 2
+        ? `${c.teamName} — ${c.driver2Name} (#${c.car2Number})`
+        : `${c.teamName} — ${c.driverName} (#${c.carNumber})`;
+    };
     const populateMpRoomPickers = (): void => {
-      if (mpRoomTeamSel && mpRoomTeamSel.options.length === 0) {
-        mpRoomTeamSel.innerHTML = CAR_CATALOG.map(
-          (c) => `<option value="${c.id}">${c.teamName} (${c.driverName})</option>`
-        ).join("");
-      }
-      if (mpRoomTeamSel) mpRoomTeamSel.value = this.selectedCarId;
-      if (mpRoomVehSel && mpManifestVehicles.length > 0 && mpRoomVehSel.options.length <= 1) {
-        const opts = ['<option value="auto">Team Default Car</option>'];
-        for (const v of mpManifestVehicles) {
-          opts.push(`<option value="${v.id}">[${v.specClass || v.category.toUpperCase()}] ${v.displayName}</option>`);
+      if (!mpRoomTeamSel) return;
+      if (mpRoomTeamSel.options.length !== CAR_CATALOG.length * 2) {
+        const opts: string[] = [];
+        for (const c of CAR_CATALOG) {
+          opts.push(`<option value="${c.id}:1">${c.teamName} — ${c.driverName} (#${c.carNumber})</option>`);
+          opts.push(`<option value="${c.id}:2">${c.teamName} — ${c.driver2Name} (#${c.car2Number})</option>`);
         }
-        mpRoomVehSel.innerHTML = opts.join("");
+        mpRoomTeamSel.innerHTML = opts.join("");
+      }
+      const room = this.mpActiveRoom;
+      const meKey = (this.mpUser ?? "Driver").trim().toLowerCase();
+      const statesMap = room?.playerStates ?? {};
+      const takenByKey = new Map<string, string>();
+      for (const [uname, st] of Object.entries(statesMap)) {
+        if (uname.toLowerCase() === meKey) continue;
+        const k = `${st.teamId}:${st.seat === 2 ? 2 : 1}`;
+        takenByKey.set(k, uname);
+      }
+      let firstFreeKey: string | null = null;
+      for (const opt of Array.from(mpRoomTeamSel.options)) {
+        const { teamId, seat } = parseDriverKey(opt.value);
+        const taker = takenByKey.get(opt.value);
+        if (taker) {
+          opt.disabled = true;
+          opt.textContent = `${driverLabelFor(teamId, seat)} — TAKEN (${taker})`;
+        } else {
+          opt.disabled = false;
+          opt.textContent = driverLabelFor(teamId, seat);
+          if (!firstFreeKey) firstFreeKey = opt.value;
+        }
+      }
+      const curKey = `${this.selectedCarId}:${this.selectedRacerSlot}`;
+      if (takenByKey.has(curKey) && !this.mpLocalReady && firstFreeKey) {
+        const free = parseDriverKey(firstFreeKey);
+        this.selectedRacerSlot = free.seat;
+        this.selectCar(free.teamId);
+        mpRoomTeamSel.value = firstFreeKey;
+      } else {
+        mpRoomTeamSel.value = curKey;
       }
     };
     mpRoomTeamSel?.addEventListener("change", () => {
-      const nextId = mpRoomTeamSel.value as CarModelId;
-      if (CAR_CATALOG.some((c) => c.id === nextId)) {
-        this.selectCar(nextId);
-        this.autoSave();
-      }
-    });
-    mpRoomVehSel?.addEventListener("change", () => {
-      const pickedId = mpRoomVehSel.value;
-      if (pickedId === "auto") {
-        clearPlayerSelectedVehicle();
-      } else {
-        const v = mpManifestVehicles.find((item) => item.id === pickedId);
-        if (v) {
-          void setPlayerSelectedVehicle(v.id, v.category);
-        }
+      if (!mpRoomTeamSel) return;
+      const { teamId, seat } = parseDriverKey(mpRoomTeamSel.value);
+      const prevTeam = this.selectedCarId;
+      const prevSeat = this.selectedRacerSlot;
+      this.selectedRacerSlot = seat;
+      this.selectCar(teamId);
+      this.autoSave();
+      if (this.mpActiveRoom) {
+        void this.mpBackend
+          .updatePlayerState(this.mpActiveRoom.code, ensureMpUser(), {
+            teamId,
+            seat,
+            vehicleId: "f1",
+            ready: false,
+          })
+          .then((res) => {
+            if (!res.ok) {
+              this.selectedRacerSlot = prevSeat;
+              this.selectCar(prevTeam);
+              if (mpReadyStatus) mpReadyStatus.textContent = res.error || "Driver already taken!";
+              syncGatheringRoom();
+              return;
+            }
+            if (res.playerStates && this.mpActiveRoom) {
+              this.mpActiveRoom = { ...this.mpActiveRoom, playerStates: res.playerStates };
+              syncGatheringRoom();
+            }
+          });
       }
     });
 
@@ -4178,23 +4225,30 @@ export class F1Game implements Game3D {
     });
     mpReadyBtn?.addEventListener("click", () => {
       if (!this.mpActiveRoom) return;
-      this.mpLocalReady = !this.mpLocalReady;
+      const nextReady = !this.mpLocalReady;
       const user = ensureMpUser();
       const teamId = this.selectedCarId;
-      const vehicleId = mpRoomVehSel?.value ?? "auto";
+      const seat = this.selectedRacerSlot;
       void this.mpBackend
         .updatePlayerState(this.mpActiveRoom.code, user, {
           teamId,
-          vehicleId,
-          ready: this.mpLocalReady,
+          seat,
+          vehicleId: "f1",
+          ready: nextReady,
         })
-        .then((states) => {
-          if (states && this.mpActiveRoom) {
-            this.mpActiveRoom = { ...this.mpActiveRoom, playerStates: states };
+        .then((res) => {
+          if (!res.ok) {
+            this.mpLocalReady = false;
+            if (mpReadyStatus) mpReadyStatus.textContent = res.error || "Driver already taken — pick another!";
             syncGatheringRoom();
+            return;
           }
+          this.mpLocalReady = nextReady;
+          if (res.playerStates && this.mpActiveRoom) {
+            this.mpActiveRoom = { ...this.mpActiveRoom, playerStates: res.playerStates };
+          }
+          syncGatheringRoom();
         });
-      syncGatheringRoom();
     });
 
     const syncGatheringRoom = (): void => {
@@ -4216,9 +4270,8 @@ export class F1Game implements Game3D {
       const aiCount = Math.max(0, room.maxDrivers - humans.length);
       const statesMap = room.playerStates ?? {};
 
-      // Lock pickers once player clicks OK
+      // Lock picker once player clicks OK
       if (mpRoomTeamSel) mpRoomTeamSel.disabled = this.mpLocalReady;
-      if (mpRoomVehSel) mpRoomVehSel.disabled = this.mpLocalReady;
       if (mpReadyBtn) {
         mpReadyBtn.textContent = this.mpLocalReady
           ? "✓ Locked In (Click to Change)"
@@ -4234,14 +4287,20 @@ export class F1Game implements Game3D {
         const st = isMe
           ? {
               teamId: this.selectedCarId,
-              vehicleId: mpRoomVehSel?.value ?? "auto",
+              seat: this.selectedRacerSlot,
+              vehicleId: "f1",
               ready: this.mpLocalReady,
             }
           : statesMap[key];
         const isReady = Boolean(st?.ready);
         if (isReady) readyCount += 1;
         const teamEntry = st?.teamId ? CAR_CATALOG.find((c) => c.id === st.teamId) : undefined;
-        const teamTag = teamEntry ? ` • ${teamEntry.teamName.split(" ")[0]}` : "";
+        const dName = teamEntry
+          ? st?.seat === 2
+            ? teamEntry.driver2Name
+            : teamEntry.driverName
+          : "";
+        const teamTag = dName ? ` • ${dName}` : "";
         const adminMark = key === room.host.toLowerCase();
         const statusTag = isReady ? " ✓ OK" : " Picking...";
         return `<span class="mp-player-chip${adminMark ? " is-admin" : ""}${isReady ? " is-ready" : " is-picking"}">${adminMark ? "★ " : ""}${name}${teamTag}${statusTag}</span>`;
