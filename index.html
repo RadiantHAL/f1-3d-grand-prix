@@ -1437,6 +1437,29 @@
                 <option value="">System Default Voice</option>
               </select>
             </div>
+            <div id="pause-mp-room-box" class="pause-mp-box">
+              <div class="pause-mp-head">
+                <span class="mp-label">MULTIPLAYER ROOM (CROSS-NETWORK)</span>
+                <span id="pause-mp-net" class="pill muted">SOLO</span>
+              </div>
+              <div id="pause-mp-active-info" class="pause-mp-info hidden">
+                <div class="pause-mp-cred">
+                  <span class="hint">Code:</span>
+                  <strong id="pause-mp-code" class="pause-mp-code">—</strong>
+                  <span class="hint" style="margin-left:8px;">Password:</span>
+                  <strong id="pause-mp-pass" class="pause-mp-pass">None</strong>
+                  <button id="pause-mp-toggle-pass" type="button" class="mini-btn secondary" style="padding:2px 6px;font-size:10px;">Show</button>
+                </div>
+                <div class="chip-row" style="margin-top:6px;">
+                  <button id="pause-mp-copy" type="button" class="mini-btn">Copy Invite (Link + Code + Pass)</button>
+                  <button id="pause-mp-open" type="button" class="mini-btn secondary">Multiplayer Lobby</button>
+                </div>
+              </div>
+              <div id="pause-mp-empty-info" class="pause-mp-empty">
+                <span class="hint">Not in a room yet. Host or join a friend from any network using a Room Code &amp; Password.</span>
+                <button id="pause-mp-open-empty" type="button" class="mini-btn secondary" style="margin-top:6px;">Open Multiplayer / Join by Code</button>
+              </div>
+            </div>
             <label class="setup-row">
               <span>Radio Pitch <strong id="pause-voice-pitch-val">1.00</strong></span>
               <input id="pause-voice-pitch" type="range" min="0.6" max="1.4" step="0.05" value="1.0" />

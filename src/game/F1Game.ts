@@ -3821,6 +3821,74 @@ export class F1Game implements Game3D {
     const mpJoinPassIn = document.getElementById("mp-join-pass") as HTMLInputElement | null;
     const mpJoinStatus = document.getElementById("mp-join-status");
 
+    let pausePassVisible = false;
+    const syncPauseMpBox = (): void => {
+      const netEl = document.getElementById("pause-mp-net");
+      const activeEl = document.getElementById("pause-mp-active-info");
+      const emptyEl = document.getElementById("pause-mp-empty-info");
+      const codeEl = document.getElementById("pause-mp-code");
+      const passEl = document.getElementById("pause-mp-pass");
+      const toggleBtn = document.getElementById("pause-mp-toggle-pass");
+      const room = this.mpActiveRoom;
+      if (!room) {
+        if (netEl) {
+          netEl.textContent = "SOLO";
+          netEl.className = "pill muted";
+        }
+        activeEl?.classList.add("hidden");
+        emptyEl?.classList.remove("hidden");
+        return;
+      }
+      if (netEl) {
+        netEl.textContent = room.visibility === "private" ? "PRIVATE • GLOBAL" : "PUBLIC • GLOBAL";
+        netEl.className = room.visibility === "private" ? "pill career" : "pill flag-green";
+      }
+      activeEl?.classList.remove("hidden");
+      emptyEl?.classList.add("hidden");
+      if (codeEl) codeEl.textContent = room.code;
+      if (passEl) {
+        if (!room.password) {
+          passEl.textContent = "None";
+          toggleBtn?.classList.add("hidden");
+        } else {
+          toggleBtn?.classList.remove("hidden");
+          passEl.textContent = pausePassVisible ? room.password : "••••••••";
+          if (toggleBtn) toggleBtn.textContent = pausePassVisible ? "Hide" : "Show";
+        }
+      }
+    };
+    (this as unknown as { _syncPauseMpBox?: () => void })._syncPauseMpBox = syncPauseMpBox;
+    document.getElementById("pause-mp-toggle-pass")?.addEventListener("click", () => {
+      pausePassVisible = !pausePassVisible;
+      syncPauseMpBox();
+    });
+    document.getElementById("pause-mp-copy")?.addEventListener("click", async () => {
+      const room = this.mpActiveRoom;
+      if (!room) return;
+      const url = typeof window !== "undefined" ? window.location.origin : "https://f1-3d-grand-prix.pages.dev";
+      const invite = room.password
+        ? `Join my F1 3D room!\nURL: ${url}\nCode: ${room.code}\nPassword: ${room.password}`
+        : `Join my F1 3D room!\nURL: ${url}\nCode: ${room.code}`;
+      try {
+        await navigator.clipboard.writeText(invite);
+        const btn = document.getElementById("pause-mp-copy");
+        if (btn) btn.textContent = "Copied Invite ✓";
+        window.setTimeout(() => {
+          if (btn) btn.textContent = "Copy Invite (Link + Code + Pass)";
+        }, 1800);
+      } catch {
+        // Ignore clipboard errors
+      }
+    });
+    const openMpFromPause = (): void => {
+      this.paused = false;
+      this.multiplayerOpen = true;
+      this.syncMultiplayerUI();
+      this.updateOverlays();
+    };
+    document.getElementById("pause-mp-open")?.addEventListener("click", openMpFromPause);
+    document.getElementById("pause-mp-open-empty")?.addEventListener("click", openMpFromPause);
+
     document.getElementById("mp-btn-gen-code")?.addEventListener("click", () => {
       if (mpRoomCodeIn) mpRoomCodeIn.value = genRoomCode();
     });
@@ -6822,6 +6890,9 @@ export class F1Game implements Game3D {
     this.overlayMultiplayer.classList.toggle("hidden", !this.multiplayerOpen);
     this.overlayProfiles.classList.toggle("hidden", !this.profilesOpen);
     this.overlayPause.classList.toggle("hidden", !this.paused);
+    if (this.paused) {
+      (this as unknown as { _syncPauseMpBox?: () => void })._syncPauseMpBox?.();
+    }
     this.overlayCareer.classList.toggle("hidden", this.phase.kind !== "career_hq");
     this.overlayCreator.classList.toggle("hidden", this.phase.kind !== "creator");
     this.overlayGarage.classList.toggle("hidden", this.phase.kind !== "garage");
