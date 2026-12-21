@@ -258,10 +258,10 @@ export class LocalSpeechRecognizer {
       let heardSpeech = false;
       let silenceMs = 0;
       let elapsedMs = 0;
-      const tickMs = 80;
-      const minMs = 800;
-      const maxMs = 4000;
-      const speechThreshold = 0.032;
+      const tickMs = 60;
+      const minMs = 480;
+      const maxMs = 2400;
+      const speechThreshold = 0.028;
 
       const timer = setInterval(() => {
         elapsedMs += tickMs;
@@ -282,7 +282,7 @@ export class LocalSpeechRecognizer {
         if (
           this.stopRequested ||
           elapsedMs >= maxMs ||
-          (heardSpeech && elapsedMs >= minMs && silenceMs >= 700)
+          (heardSpeech && elapsedMs >= minMs && silenceMs >= 360)
         ) {
           clearInterval(timer);
           if (recorder.state === "recording") {

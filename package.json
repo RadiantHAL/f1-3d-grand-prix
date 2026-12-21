@@ -11,7 +11,8 @@
     "test:voice": "esbuild scripts/test-voice.ts --bundle --platform=node --format=esm --outfile=/tmp/test-voice.mjs --log-level=error && node /tmp/test-voice.mjs",
     "test:tracks": "esbuild scripts/test-tracks.ts --bundle --platform=node --format=esm --outfile=/tmp/test-tracks.mjs --log-level=error --banner:js=\"import{createRequire}from'module';const require=createRequire(import.meta.url);\" && node /tmp/test-tracks.mjs",
     "test:vehicles": "esbuild scripts/test-vehicles.ts --bundle --platform=node --format=esm --outfile=/tmp/test-vehicles.mjs --log-level=error --banner:js=\"import{createRequire}from'module';const require=createRequire(import.meta.url);\" && node /tmp/test-vehicles.mjs",
-    "test:nascar": "esbuild scripts/test-nascar.ts --bundle --platform=node --format=esm --outfile=/tmp/test-nascar.mjs --log-level=error --banner:js=\"import{createRequire}from'module';const require=createRequire(import.meta.url);\" && node /tmp/test-nascar.mjs"
+    "test:nascar": "esbuild scripts/test-nascar.ts --bundle --platform=node --format=esm --outfile=/tmp/test-nascar.mjs --log-level=error --banner:js=\"import{createRequire}from'module';const require=createRequire(import.meta.url);\" && node /tmp/test-nascar.mjs",
+    "test:racecontrol": "esbuild scripts/test-racecontrol.ts --bundle --platform=node --format=esm --outfile=/tmp/test-racecontrol.mjs --log-level=error && node /tmp/test-racecontrol.mjs"
   },
   "dependencies": {
     "gsap": "^3.15.1",

@@ -4,9 +4,24 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>F1 3D Grand Prix — Three.js</title>
+    <style>
+      html, body {
+        margin: 0;
+        padding: 0;
+        width: 100%;
+        height: 100%;
+        overflow: hidden;
+        background: #111216;
+        color: #ffffff;
+        font-family: Inter, system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+      }
+      .hidden { display: none !important; }
+    </style>
+    <link rel="stylesheet" href="/src/style.css" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Rajdhani:wght@600;700&display=swap" rel="stylesheet" />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Rajdhani:wght@600;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'" />
+    <noscript><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Rajdhani:wght@600;700&display=swap" rel="stylesheet" /></noscript>
   </head>
   <body>
     <div id="app">
@@ -896,10 +911,140 @@
               </div>
             </div>
 
+            <div class="gb-select-group">
+              <span class="gb-select-label">AI LEVEL</span>
+              <div id="gb-diff-btns" class="chip-row">
+                <button type="button" class="mini-btn" data-gb-diff="easy">Easy</button>
+                <button type="button" class="mini-btn" data-gb-diff="medium">Med</button>
+                <button type="button" class="mini-btn" data-gb-diff="hard">Hard</button>
+                <button type="button" class="mini-btn" data-gb-diff="expert">Exp</button>
+                <button type="button" class="mini-btn" data-gb-diff="legend">Leg</button>
+              </div>
+            </div>
+
+            <div class="gb-select-group">
+              <span class="gb-select-label">WEATHER</span>
+              <div id="gb-weather-btns" class="chip-row">
+                <button type="button" class="mini-btn" data-gb-weather="random">Random</button>
+                <button type="button" class="mini-btn" data-gb-weather="dry">Dry</button>
+                <button type="button" class="mini-btn" data-gb-weather="damp">Damp</button>
+                <button type="button" class="mini-btn" data-gb-weather="wet">Wet</button>
+              </div>
+            </div>
+
+            <div class="gb-select-group">
+              <span class="gb-select-label">EXTRAS &amp; SPRINT</span>
+              <div class="chip-row">
+                <button id="btn-gb-sprint" type="button" class="mini-btn">Sprint: ON</button>
+                <button id="btn-gb-line" type="button" class="mini-btn">Line: ON</button>
+                <button id="btn-gb-pit" type="button" class="mini-btn">Mand. Pit: ON</button>
+              </div>
+            </div>
+
             <div class="tv-cta-group">
               <button id="btn-gb-formation" type="button" class="btn primary">Start Formation Lap (Enter)</button>
               <button id="btn-gb-skip" type="button" class="btn secondary">Skip to Lights</button>
             </div>
+          </div>
+        </div>
+      </div>
+
+      <div id="overlay-weekend-setup" class="overlay hidden" role="dialog" aria-label="Race Weekend Setup">
+        <div class="card lobby-card ws-card">
+          <div class="section-head">
+            <h2>WEEKEND SETUP</h2>
+            <span id="ws-track-pill" class="pill career">AUTODROMO PARK</span>
+          </div>
+          <p class="subtitle">Configure AI difficulty, Free Practice (FP1–FP3), Qualifying format, durations, Sprint &amp; Formation Lap before the weekend starts.</p>
+
+          <div class="ws-grid">
+            <div class="ws-row">
+              <span class="ws-label">AI Difficulty</span>
+              <div id="ws-diff-btns" class="chip-row">
+                <button type="button" class="mini-btn" data-ws-diff="easy">Easy</button>
+                <button type="button" class="mini-btn" data-ws-diff="medium">Medium</button>
+                <button type="button" class="mini-btn" data-ws-diff="hard">Hard</button>
+                <button type="button" class="mini-btn" data-ws-diff="expert">Expert</button>
+                <button type="button" class="mini-btn" data-ws-diff="legend">Legend</button>
+              </div>
+            </div>
+
+            <div class="ws-row">
+              <span class="ws-label">Free Practice</span>
+              <div id="ws-fp-count-btns" class="chip-row">
+                <button type="button" class="mini-btn" data-ws-fp-count="0">Off</button>
+                <button type="button" class="mini-btn" data-ws-fp-count="1">FP1</button>
+                <button type="button" class="mini-btn" data-ws-fp-count="2">FP1–FP2</button>
+                <button type="button" class="mini-btn" data-ws-fp-count="3">FP1–FP3</button>
+              </div>
+            </div>
+
+            <div class="ws-row">
+              <span class="ws-label">Practice Length</span>
+              <div id="ws-fp-len-btns" class="chip-row">
+                <button type="button" class="mini-btn" data-ws-fp-len="1">1 min</button>
+                <button type="button" class="mini-btn" data-ws-fp-len="3">3 min</button>
+                <button type="button" class="mini-btn" data-ws-fp-len="5">5 min</button>
+                <button type="button" class="mini-btn" data-ws-fp-len="10">10 min</button>
+                <button type="button" class="mini-btn" data-ws-fp-len="15">15 min</button>
+                <button type="button" class="mini-btn" data-ws-fp-len="30">30 min</button>
+              </div>
+            </div>
+
+            <div class="ws-row">
+              <span class="ws-label">Qualifying</span>
+              <div id="ws-q-count-btns" class="chip-row">
+                <button type="button" class="mini-btn" data-ws-q-count="0">Off</button>
+                <button type="button" class="mini-btn" data-ws-q-count="1">1× Q</button>
+                <button type="button" class="mini-btn" data-ws-q-count="2">2× (Q1–Q2)</button>
+                <button type="button" class="mini-btn" data-ws-q-count="3">3× (Q1–Q3)</button>
+              </div>
+            </div>
+
+            <div class="ws-row">
+              <span class="ws-label">Qualifying Length</span>
+              <div id="ws-q-len-btns" class="chip-row">
+                <button type="button" class="mini-btn" data-ws-q-len="1">1 min</button>
+                <button type="button" class="mini-btn" data-ws-q-len="3">3 min</button>
+                <button type="button" class="mini-btn" data-ws-q-len="5">5 min</button>
+                <button type="button" class="mini-btn" data-ws-q-len="10">10 min</button>
+                <button type="button" class="mini-btn" data-ws-q-len="15">15 min</button>
+                <button type="button" class="mini-btn" data-ws-q-len="18">18 min</button>
+              </div>
+            </div>
+
+            <div class="ws-row">
+              <span class="ws-label">Weather</span>
+              <div id="ws-weather-btns" class="chip-row">
+                <button type="button" class="mini-btn" data-ws-weather="random">Random</button>
+                <button type="button" class="mini-btn" data-ws-weather="dry">Dry</button>
+                <button type="button" class="mini-btn" data-ws-weather="damp">Damp</button>
+                <button type="button" class="mini-btn" data-ws-weather="wet">Wet</button>
+              </div>
+            </div>
+
+            <div class="ws-row">
+              <span class="ws-label">Options</span>
+              <div class="chip-row">
+                <button id="btn-ws-sprint" type="button" class="mini-btn">Sprint Weekend: ON</button>
+                <button id="btn-ws-formation" type="button" class="mini-btn">Formation Lap (SC): ON</button>
+                <button id="btn-ws-line" type="button" class="mini-btn">Racing Line: ON</button>
+                <button id="btn-ws-pit" type="button" class="mini-btn">Mandatory Pit: ON</button>
+              </div>
+            </div>
+
+            <div class="ws-row">
+              <span class="ws-label">Race Laps</span>
+              <div class="ws-laps-wrap">
+                <input id="ws-laps-slider" type="range" min="1" max="53" value="5" />
+                <strong id="ws-laps-val">5 Laps</strong>
+              </div>
+            </div>
+          </div>
+
+          <div class="btn-row" style="margin-top:16px; justify-content:flex-end;">
+            <button id="btn-ws-cancel" type="button" class="btn secondary">Cancel</button>
+            <button id="btn-ws-confirm" type="button" class="btn primary">Start Weekend →</button>
           </div>
         </div>
       </div>

@@ -628,6 +628,47 @@ body.tv-briefing-active #minimap {
   line-height: 1.32;
 }
 
+.ws-card {
+  max-width: 720px;
+  width: min(720px, 94vw);
+}
+.ws-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 12px;
+}
+.ws-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 12px;
+  background: rgba(34, 37, 44, 0.72);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 8px;
+  flex-wrap: wrap;
+}
+.ws-label {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #a0a4ae;
+  min-width: 128px;
+}
+.ws-laps-wrap {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex: 1;
+  min-width: 200px;
+}
+.ws-laps-wrap input[type="range"] {
+  flex: 1;
+  accent-color: #e10600;
+}
+
 .tv-control-strip {
   display: flex;
   flex-wrap: wrap;
@@ -5272,37 +5313,50 @@ body[data-hud-mode="immersive"] #hud-top .pm-top-row1 > :not(.pm-mode-switch) {
   display: grid;
   grid-template-columns: repeat(5, 1fr);
   gap: 6px;
+  justify-items: center;
+  align-items: center;
 }
 .pw-tire-chip {
-  height: 30px;
-  border-radius: 50%;
-  border: 2px solid var(--tc);
-  background: rgba(17, 18, 22, 0.9);
-  color: var(--tc);
+  width: 34px !important;
+  height: 34px !important;
+  min-width: 34px !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  border-radius: 50% !important;
+  border: 2.5px solid var(--tc) !important;
+  background: rgba(17, 18, 22, 0.92) !important;
+  color: var(--tc) !important;
   font-family: "Rajdhani", "Inter", system-ui, sans-serif;
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 800;
+  line-height: 1 !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  aspect-ratio: 1 / 1;
   cursor: pointer;
   transition: transform 120ms ease, background 120ms ease, box-shadow 120ms ease;
 }
 .pw-tire-chip:hover {
-  transform: scale(1.06);
+  transform: scale(1.08);
 }
 .pw-tire-chip.active {
-  background: var(--tc);
-  color: var(--tcf);
-  box-shadow: 0 0 12px color-mix(in srgb, var(--tc) 65%, transparent);
+  background: var(--tc) !important;
+  color: var(--tcf) !important;
+  box-shadow: 0 0 12px color-mix(in srgb, var(--tc) 70%, transparent);
 }
 .pw-controls-list {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 5px;
 }
 #pit-window-box .pw-row {
-  background: rgba(34, 37, 44, 0.6);
-  border-radius: 4px;
-  padding: 5px 8px;
-  font-size: 0.7rem;
+  background: rgba(34, 37, 44, 0.72) !important;
+  border: 1px solid rgba(255, 255, 255, 0.06) !important;
+  border-left: 1px solid rgba(255, 255, 255, 0.06) !important;
+  border-radius: 5px !important;
+  padding: 6px 10px !important;
+  font-size: 0.72rem;
   color: var(--pm-text-dim);
 }
 #pit-window-box .pw-row strong {

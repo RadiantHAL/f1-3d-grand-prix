@@ -436,6 +436,7 @@ function buildNormalizedF1Rig(
     metalness: 0.15,
   });
   let rainLightMat: THREE.MeshStandardMaterial | undefined;
+  let boundCompoundRing = false;
 
   clone.traverse((obj) => {
     if (!(obj instanceof THREE.Mesh)) return;
@@ -447,6 +448,7 @@ function buildNormalizedF1Rig(
       if (!(m instanceof THREE.MeshStandardMaterial)) return m;
       const lower = m.name.toLowerCase();
       if (lower.includes("compoundring") || lower.includes("tirestripe")) {
+        boundCompoundRing = true;
         return tireRingMat;
       }
       const cloned = m.clone();
@@ -466,11 +468,124 @@ function buildNormalizedF1Rig(
 
   root.add(clone);
   const findNode = (name: string): THREE.Object3D | null => clone.getObjectByName(name) ?? null;
-  const frontLeftSteer = (findNode("Steer_FL") as THREE.Group | null) ?? new THREE.Group();
-  const frontRightSteer = (findNode("Steer_FR") as THREE.Group | null) ?? new THREE.Group();
-  const wheels = ["Wheel_FL", "Wheel_FR", "Wheel_RL", "Wheel_RR"]
+  let frontLeftSteer = (findNode("Steer_FL") as THREE.Group | null) ?? new THREE.Group();
+  let frontRightSteer = (findNode("Steer_FR") as THREE.Group | null) ?? new THREE.Group();
+  let wheels = ["Wheel_FL", "Wheel_FR", "Wheel_RL", "Wheel_RR"]
     .map((n) => findNode(n) as THREE.Group | null)
     .filter((w): w is THREE.Group => w !== null);
+
+  // Normalized GLBs exported without named child nodes (only material names) get wheels
+  // grouped geometrically into 4 properly centered pivot groups so spin, steering,
+  // and compound sidewall rings work seamlessly across F1, GT, and Rally cars.
+  if (wheels.length < 4) {
+    clone.updateMatrixWorld(true);
+    const invCloneMat = new THREE.Matrix4().copy(clone.matrixWorld).invert();
+    const isWheelMaterial = (mat: THREE.Material): boolean => {
+      const n = mat.name.toLowerCase();
+      return (
+        n.includes("tyre_rubber") ||
+        n.includes("tire_rubber") ||
+        n.includes("wheel_rim") ||
+        n.includes("wheel_hub") ||
+        n.includes("wheel_nut") ||
+        n.includes("compoundring") ||
+        n.includes("tirestripe")
+      );
+    };
+    const isWheelMesh = (m: THREE.Mesh): boolean => {
+      const mats = Array.isArray(m.material) ? m.material : [m.material];
+      return mats.some(isWheelMaterial);
+    };
+    const buckets: Record<"FL" | "FR" | "RL" | "RR", THREE.Mesh[]> = {
+      FL: [],
+      FR: [],
+      RL: [],
+      RR: [],
+    };
+    const tempBox = new THREE.Box3();
+    const tempCenter = new THREE.Vector3();
+    const relMat = new THREE.Matrix4();
+    clone.traverse((obj) => {
+      if (!(obj instanceof THREE.Mesh) || !isWheelMesh(obj)) return;
+      obj.geometry.computeBoundingBox();
+      if (!obj.geometry.boundingBox) return;
+      relMat.multiplyMatrices(invCloneMat, obj.matrixWorld);
+      tempBox.copy(obj.geometry.boundingBox).applyMatrix4(relMat);
+      tempBox.getCenter(tempCenter);
+      if (tempCenter.x >= 0) {
+        if (tempCenter.z < 0) buckets.FL.push(obj);
+        else buckets.FR.push(obj);
+      } else {
+        if (tempCenter.z < 0) buckets.RL.push(obj);
+        else buckets.RR.push(obj);
+      }
+    });
+
+    const builtWheels: THREE.Group[] = [];
+    const corners: Array<"FL" | "FR" | "RL" | "RR"> = ["FL", "FR", "RL", "RR"];
+    for (const corner of corners) {
+      const meshes = buckets[corner];
+      if (meshes.length === 0) continue;
+      const cornerBox = new THREE.Box3();
+      const meshBox = new THREE.Box3();
+      for (const m of meshes) {
+        m.geometry.computeBoundingBox();
+        if (!m.geometry.boundingBox) continue;
+        relMat.multiplyMatrices(invCloneMat, m.matrixWorld);
+        meshBox.copy(m.geometry.boundingBox).applyMatrix4(relMat);
+        cornerBox.union(meshBox);
+      }
+      const center = new THREE.Vector3();
+      const size = new THREE.Vector3();
+      cornerBox.getCenter(center);
+      cornerBox.getSize(size);
+
+      const spinPivot = new THREE.Group();
+      spinPivot.name = `Wheel_${corner}`;
+      if (corner === "FL" || corner === "FR") {
+        const steerPivot = new THREE.Group();
+        steerPivot.name = `Steer_${corner}`;
+        steerPivot.position.copy(center);
+        clone.add(steerPivot);
+        steerPivot.add(spinPivot);
+        if (corner === "FL") frontLeftSteer = steerPivot;
+        else frontRightSteer = steerPivot;
+      } else {
+        spinPivot.position.copy(center);
+        clone.add(spinPivot);
+      }
+      clone.updateMatrixWorld(true);
+      for (const m of meshes) {
+        spinPivot.attach(m);
+      }
+      if (!boundCompoundRing) {
+        const r = Math.max(0.2, Math.min(size.x, size.y) * 0.36);
+        const ringGeo = new THREE.TorusGeometry(r, 0.018, 8, 28);
+        const isLeft = corner === "FL" || corner === "RL";
+        const ring = new THREE.Mesh(ringGeo, tireRingMat);
+        ring.position.set(0, 0, (isLeft ? -1 : 1) * (size.z * 0.5 + 0.008));
+        spinPivot.add(ring);
+      }
+      builtWheels.push(spinPivot);
+    }
+    if (builtWheels.length > 0) {
+      wheels = builtWheels;
+    }
+  } else if (!boundCompoundRing) {
+    // Named wheel nodes exist, but no Tyre_CompoundRing material — attach outer rings directly
+    clone.updateMatrixWorld(true);
+    for (const w of wheels) {
+      const box = new THREE.Box3().setFromObject(w);
+      const size = new THREE.Vector3();
+      box.getSize(size);
+      const r = Math.max(0.2, Math.min(size.x, size.y) * 0.36);
+      const ringGeo = new THREE.TorusGeometry(r, 0.018, 8, 28);
+      const isLeft = w.name.endsWith("_FL") || w.name.endsWith("_RL");
+      const ring = new THREE.Mesh(ringGeo, tireRingMat);
+      ring.position.set(0, 0, (isLeft ? -1 : 1) * (size.z * 0.5 + 0.008));
+      w.add(ring);
+    }
+  }
   const drsFlap = (findNode("DRS_Flap") as THREE.Group | null) ?? new THREE.Group();
   const flame = new THREE.Mesh(
     new THREE.ConeGeometry(0.14, 0.95, 10),

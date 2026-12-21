@@ -1,4 +1,3 @@
-import "./style.css";
 import { Engine3D } from "./engine3d";
 import { F1Game } from "./game/F1Game";
 
