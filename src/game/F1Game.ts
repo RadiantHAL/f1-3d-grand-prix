@@ -3910,7 +3910,7 @@ export class F1Game implements Game3D {
       } else {
         const v = mpManifestVehicles.find((item) => item.id === pickedId);
         if (v) {
-          setPlayerSelectedVehicle(v.category, v.id);
+          void setPlayerSelectedVehicle(v.id, v.category);
         }
       }
     });
@@ -4100,8 +4100,12 @@ export class F1Game implements Game3D {
     });
     const openMpFromPause = (): void => {
       this.paused = false;
-      this.multiplayerOpen = true;
-      this.syncMultiplayerUI();
+      if (this.mpActiveRoom) {
+        openMpRoomPage();
+      } else {
+        this.multiplayerOpen = true;
+        this.syncMultiplayerUI();
+      }
       this.updateOverlays();
     };
     document.getElementById("pause-mp-open")?.addEventListener("click", openMpFromPause);
@@ -4224,19 +4228,22 @@ export class F1Game implements Game3D {
       await attemptJoinByCode(code, pass, false);
     });
     document.getElementById("mp-btn-start-race")?.addEventListener("click", async () => {
-      if (!this.mpUser) return;
+      const user = (this.mpUser ?? "").trim() || "Driver";
+      this.mpUser = user;
       this.multiplayerOpen = false;
+      this.overlayMultiplayer.classList.add("hidden");
+      document.getElementById("overlay-mp-room")?.classList.add("hidden");
       this.activeGridCount = Math.max(2, Math.min(22, this.mpGridSize));
       if (!this.mpActiveRoom) {
         this.mpActiveRoom = {
           id: `quick-${Date.now()}`,
-          name: `${this.mpUser}'s Lobby`,
-          code: (mpRoomCodeIn?.value ?? "F1-LOCAL").trim().toUpperCase(),
+          name: `${user}'s Lobby`,
+          code: (mpRoomCodeIn?.value || genRoomCode()).trim().toUpperCase(),
           visibility: this.mpVisibility,
-          host: this.mpUser,
+          host: user,
           mode: this.mpMode,
           maxDrivers: this.activeGridCount,
-          humanPlayers: this.mpPartnerName ? [this.mpUser, this.mpPartnerName] : [this.mpUser],
+          humanPlayers: this.mpPartnerName ? [user, this.mpPartnerName] : [user],
           partnerName: this.mpPartnerName,
           trackId: this.selectedTrackId,
           transport: this.mpTransport,
@@ -4245,7 +4252,9 @@ export class F1Game implements Game3D {
         this.mpBackend.connectTransport(this.mpActiveRoom);
       }
       if (this.mpMode === "gp_race") {
-        const pickedId = mpVehicleSel?.value ?? "auto";
+        const pickedId =
+          (mpRoomVehSel && mpRoomVehSel.value !== "auto" ? mpRoomVehSel.value : mpVehicleSel?.value) ??
+          "auto";
         if (pickedId !== "auto") {
           const v = mpManifestVehicles.find((item) => item.id === pickedId);
           if (v) {
@@ -4278,6 +4287,7 @@ export class F1Game implements Game3D {
         this.gameMode = "simple_race";
         this.startWeekend();
       }
+      this.updateOverlays();
     });
     refreshMpConfigUI();
     this.syncMultiplayerUI();
