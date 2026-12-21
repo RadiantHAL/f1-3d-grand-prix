@@ -327,6 +327,7 @@ export class F1Game implements Game3D {
   private mpTelemetryInFlight = false;
   private readonly mpRemotePeers = new Map<string, MpPeerTelemetry>();
   private readonly mpHostAiSnapshot = new Map<string, MpAiCarSnapshot>();
+  private lastPlayerDamageSum = 0;
   private readonly voiceChat = new TeammateVoiceChat();
   private mpActiveRoom: MpServerRoom | null = null;
   private activeGridCount = 22;
@@ -977,14 +978,17 @@ export class F1Game implements Game3D {
       }
     });
     this.btnNextSession.addEventListener("click", () => {
+      if (this.mpActiveRoom && !this.mpIsHost) return;
       if (this.phase.kind === "finished") {
         this.advanceToNextSession();
       }
     });
     document.getElementById("btn-restart")?.addEventListener("click", () => {
+      if (this.mpActiveRoom && !this.mpIsHost) return;
       this.restartCurrentSession();
     });
     document.getElementById("btn-menu")?.addEventListener("click", () => {
+      if (this.mpActiveRoom && !this.mpIsHost) return;
       this.returnToMenu();
     });
   }
@@ -4941,8 +4945,9 @@ export class F1Game implements Game3D {
     document.getElementById("btn-rf-abandon")?.addEventListener("click", () => {
       this.abandonFromRedFlag();
     });
-    document.getElementById("btn-gb-formation")?.addEventListener("click", () => {
+    document.getElementById("btn-gb-start")?.addEventListener("click", () => {
       if (this.phase.kind !== "grid_briefing") return;
+      if (this.mpActiveRoom && !this.mpIsHost) return;
       if (this.formationLapEnabled) this.startFormationLap();
       else this.skipToCountdownFromBriefing();
     });
@@ -5048,11 +5053,9 @@ export class F1Game implements Game3D {
         this.syncSelectorHighlights();
       }
     });
-    document.getElementById("btn-gb-skip")?.addEventListener("click", () => {
-      if (this.phase.kind === "grid_briefing") this.skipToCountdownFromBriefing();
-    });
     document.querySelectorAll<HTMLElement>("[data-gb-tire]").forEach((btn) => {
       btn.addEventListener("click", () => {
+        if (this.mpActiveRoom && !this.mpIsHost) return;
         const comp = btn.dataset.gbTire as TireCompound;
         const pCar = this.cars[this.playerIdx];
         if (pCar) pCar.setTireCompound(comp);
@@ -5091,6 +5094,7 @@ export class F1Game implements Game3D {
     });
     document.querySelectorAll<HTMLElement>("[data-gb-weather]").forEach((btn) => {
       btn.addEventListener("click", () => {
+        if (this.mpActiveRoom && !this.mpIsHost) return;
         const w = btn.dataset.gbWeather as "random" | TrackWeather;
         if (w !== "random" && w !== "dry" && w !== "damp" && w !== "wet") return;
         this.weatherMode = w;
@@ -5115,6 +5119,7 @@ export class F1Game implements Game3D {
       });
     });
     document.getElementById("btn-gb-sprint")?.addEventListener("click", () => {
+      if (this.mpActiveRoom && !this.mpIsHost) return;
       const next = !(this.enabledSessions.sprint_quali && this.enabledSessions.sprint_race);
       this.enabledSessions.sprint_quali = next;
       this.enabledSessions.sprint_race = next;
@@ -5124,12 +5129,14 @@ export class F1Game implements Game3D {
       this.autoSave();
     });
     document.getElementById("btn-gb-line")?.addEventListener("click", () => {
+      if (this.mpActiveRoom && !this.mpIsHost) return;
       this.racingLineVisible = !this.racingLineVisible;
       if (this.racingLineMesh) this.racingLineMesh.visible = this.racingLineVisible;
       this.syncGridBriefingChoices();
       this.autoSave();
     });
     document.getElementById("btn-gb-pit")?.addEventListener("click", () => {
+      if (this.mpActiveRoom && !this.mpIsHost) return;
       this.raceRules.mandatoryPit = !this.raceRules.mandatoryPit;
       this.syncGridBriefingChoices();
       this.autoSave();
@@ -5432,6 +5439,7 @@ export class F1Game implements Game3D {
     this.nearMissCooldown = 0;
     this.finalLapAnnounced = false;
     this.lastCollisionTimer = 0;
+    this.lastPlayerDamageSum = 0;
     this.elMomentToast.classList.add("hidden");
     this.lastPlayerPos = this.cars.length || 6;
     this.lastLightLit = 0;
@@ -5491,10 +5499,10 @@ export class F1Game implements Game3D {
       this.phase = { kind: "garage" };
     } else {
       this.totalLaps =
-        this.raceRules.customLaps !== null
-          ? this.raceRules.customLaps
-          : session === "sprint_race"
-            ? 2
+        session === "sprint_race"
+          ? this.getSprintLaps()
+          : this.raceRules.customLaps !== null
+            ? this.raceRules.customLaps
             : this.gameMode === "simple_race"
               ? this.simpleLaps
               : this.gameMode === "challenge" || this.isMarioModeActive()
@@ -5653,7 +5661,7 @@ export class F1Game implements Game3D {
     this.totalLaps = meta.isTimed
       ? 999
       : this.currentSession() === "sprint_race"
-        ? 2
+        ? this.getSprintLaps()
         : this.gameMode === "simple_race"
           ? this.simpleLaps
           : this.gameMode === "creator"
@@ -6250,7 +6258,7 @@ export class F1Game implements Game3D {
         );
         engine.camera.lookAt(p.x, 0.72, p.z);
       }
-    if (input.wasPressed("Enter") || this.phase.remaining <= 0) {
+    if ((!this.mpActiveRoom || this.mpIsHost) && (input.wasPressed("Enter") || this.phase.remaining <= 0)) {
         if (this.formationLapEnabled) this.startFormationLap();
         else this.skipToCountdownFromBriefing();
       }
@@ -6368,36 +6376,16 @@ export class F1Game implements Game3D {
       const p = this.cars[this.playerIdx];
       this.cameraRig.follow(engine.camera, p.x, p.z, p.yaw, false, false, dt, p.trackY);
       const lapComplete = this.formationLapProgress >= 0.96 || this.phase.remaining <= 0;
-      if (lapComplete || input.wasPressed("Enter")) {
-        this.safetyCar.recall();
-        // Preserve warmed tyre temperatures while snapping cleanly to the standing grid
-        const savedTemps = this.cars.map((c) => ({ ...c.tireTemps }));
-        const savedComps = this.cars.map((c) => c.tireCompound);
-        this.spawnGrid(this.lastGridOrderForFormation, false);
-        this.cars.forEach((c, idx) => {
-          if (savedComps[idx]) c.setTireCompound(savedComps[idx]);
-          if (savedTemps[idx]) {
-            c.tireTemps = { ...savedTemps[idx] };
-            c.tireTemp = (c.tireTemps.fl + c.tireTemps.fr + c.tireTemps.rl + c.tireTemps.rr) / 4;
-          }
-        });
-        if (this.engine) {
-          const pNow = this.cars[this.playerIdx];
-          this.cameraRig.snap(this.engine.camera, pNow.x, pNow.z, pNow.yaw);
-        }
-        this.elScBanner.classList.add("hidden");
-        this.phase = { kind: "countdown", remaining: 3.0 };
-        this.updateOverlays();
-        this.announceRadio(
-          this.engineerPersona === "bonnington"
-            ? "Safety Car is in, tyres warmed nicely. Watch the red lights!"
-            : "Formation lap complete. Cars lined up on grid — stand by for lights out."
-        );
+      const canAdvanceFormation = !this.mpActiveRoom || this.mpIsHost;
+      if (canAdvanceFormation && (lapComplete || input.wasPressed("Enter"))) {
+        this.completeFormationToCountdown();
       } else {
         const pct = Math.min(99, Math.round(this.formationLapProgress * 100));
         this.elScBanner.classList.remove("hidden", "red-flag", "in-lap");
         this.elScBanner.querySelector(".sc-badge")!.textContent = "SC FORM";
-        this.elScText.textContent = "STAY BEHIND SAFETY CAR • WEAVE TO WARM TYRES • ENTER TO GRID UP";
+        this.elScText.textContent = canAdvanceFormation
+          ? "STAY BEHIND SAFETY CAR • WEAVE TO WARM TYRES • ENTER TO GRID UP"
+          : "STAY BEHIND SAFETY CAR • WEAVE TO WARM TYRES • WAITING FOR HOST";
         this.elScTimer.textContent = `${pct}%`;
       }
     } else if (this.phase.kind === "countdown") {
@@ -6642,6 +6630,7 @@ export class F1Game implements Game3D {
           this.lastCollisionTimer = 2.5;
           this.cameraRig.addShake(0.45 + ev.intensity * 0.55);
           this.sound.playImpact(ev.intensity);
+          this.focusTyresTabForDamage();
         }
         const scAllowed =
           flagsOn &&
@@ -6666,6 +6655,18 @@ export class F1Game implements Game3D {
           this.announceRadio("Safety Car deployed! Heavy incident ahead — hold position, no overtaking.");
         } else if (scAllowed && ev.intensity > 0.55 && this.vscTimer <= 0 && !this.safetyCar.active) {
           this.vscTimer = 5.5;
+        }
+      }
+
+      const dmgCheckPlayer = this.cars[this.playerIdx];
+      if (dmgCheckPlayer) {
+        const dmgSum =
+          dmgCheckPlayer.frontWingDamage +
+          dmgCheckPlayer.rearWingDamage +
+          dmgCheckPlayer.suspensionDamage;
+        if (dmgSum > this.lastPlayerDamageSum + 0.001) {
+          this.lastPlayerDamageSum = dmgSum;
+          this.focusTyresTabForDamage();
         }
       }
 
@@ -6817,7 +6818,7 @@ export class F1Game implements Game3D {
         );
       }
     } else if (this.phase.kind === "finished") {
-      if (input.wasPressed("Enter")) {
+      if (input.wasPressed("Enter") && (!this.mpActiveRoom || this.mpIsHost)) {
         this.advanceToNextSession();
         return;
       }
@@ -6943,13 +6944,15 @@ export class F1Game implements Game3D {
       }
     }
 
-    // Full-phase cross-network telemetry, weather & clock sync (garage, formation, countdown, active)
+    // Full-phase cross-network telemetry, weather, phase & clock sync
     if (
       this.mpActiveRoom &&
       (this.phase.kind === "active" ||
         this.phase.kind === "garage" ||
+        this.phase.kind === "grid_briefing" ||
         this.phase.kind === "formation" ||
-        this.phase.kind === "countdown")
+        this.phase.kind === "countdown" ||
+        this.phase.kind === "finished")
     ) {
       const pNet = this.cars[this.playerIdx];
       if (pNet) {
@@ -7014,6 +7017,7 @@ export class F1Game implements Game3D {
               sessionTimeLeft: this.sessionTimeLeft,
               raceTime: this.raceTime,
               sessionIdx: this.sessionIdx,
+              phaseKind: this.phase.kind,
               aiSnapshot,
             })
             .then(({ peers, hostSync }) => {
@@ -7088,6 +7092,33 @@ export class F1Game implements Game3D {
                 }
                 if (Math.abs(this.raceTime - hostSync.raceTime) > 0.35) {
                   this.raceTime = hostSync.raceTime;
+                }
+                if (
+                  hostSync.sessionIdx !== undefined &&
+                  hostSync.sessionIdx !== this.sessionIdx &&
+                  hostSync.sessionIdx >= 0 &&
+                  hostSync.sessionIdx < this.weekendQueue.length
+                ) {
+                  this.sessionIdx = hostSync.sessionIdx;
+                  this.beginCurrentSession();
+                  return;
+                }
+                if (this.phase.kind === "grid_briefing") {
+                  if (hostSync.phaseKind === "formation") {
+                    this.startFormationLap();
+                  } else if (
+                    hostSync.phaseKind === "countdown" ||
+                    hostSync.phaseKind === "active"
+                  ) {
+                    this.skipToCountdownFromBriefing();
+                  }
+                } else if (this.phase.kind === "formation") {
+                  if (
+                    hostSync.phaseKind === "countdown" ||
+                    hostSync.phaseKind === "active"
+                  ) {
+                    this.completeFormationToCountdown();
+                  }
                 }
               }
             })
@@ -7832,7 +7863,7 @@ export class F1Game implements Game3D {
     const penaltyNote = this.missedMandatoryPit ? " • NO MANDATORY PIT (+20s PENALTY)" : "";
     this.finishSubtitle.textContent =
       session === "sprint_quali"
-        ? "Sets the starting grid for Sprint Race"
+        ? `Sprint Qualifying (${this.qualiDurationMins}m) — Sets the starting grid for Sprint Race`
         : session === "quali_q1"
           ? "Q1 (18m) • Top 16 advance to Q2 • 6 slowest eliminated"
           : session === "quali_q2"
@@ -7855,21 +7886,29 @@ export class F1Game implements Game3D {
 
     this.finishColTime.textContent = meta.isTimed ? "STATUS" : "TIME";
     const calLen = this.getActiveCalendar().length;
-    this.btnNextSession.textContent = nextMeta
-      ? `Next: ${nextMeta.label} (Enter)`
-      : this.gameMode === "team_career"
-        ? this.careerRound + 1 < calLen
-          ? `Career HQ: Round ${this.careerRound + 2} (Enter)`
-          : "New Season (Enter)"
-        : this.gameMode === "driver_only"
+    const isMpGuestFinish = Boolean(this.mpActiveRoom && !this.mpIsHost);
+    (this.btnNextSession as HTMLButtonElement).disabled = isMpGuestFinish;
+    const btnRestart = document.getElementById("btn-restart") as HTMLButtonElement | null;
+    if (btnRestart) btnRestart.disabled = isMpGuestFinish;
+    const btnMenu = document.getElementById("btn-menu") as HTMLButtonElement | null;
+    if (btnMenu) btnMenu.disabled = isMpGuestFinish;
+    this.btnNextSession.textContent = isMpGuestFinish
+      ? "Waiting for Host..."
+      : nextMeta
+        ? `Next: ${nextMeta.label} (Enter)`
+        : this.gameMode === "team_career"
           ? this.careerRound + 1 < calLen
-            ? `Next Round ${this.careerRound + 2} (Enter)`
-            : "New Driver Season (Enter)"
-          : this.gameMode === "simple_race" && this.racingSeriesEnabled && calLen > 1
+            ? `Career HQ: Round ${this.careerRound + 2} (Enter)`
+            : "New Season (Enter)"
+          : this.gameMode === "driver_only"
             ? this.careerRound + 1 < calLen
-              ? `Next Series Track ${this.careerRound + 2}/${calLen} (Enter)`
-              : "Restart Series (Enter)"
-            : "New Weekend (Enter)";
+              ? `Next Round ${this.careerRound + 2} (Enter)`
+              : "New Driver Season (Enter)"
+            : this.gameMode === "simple_race" && this.racingSeriesEnabled && calLen > 1
+              ? this.careerRound + 1 < calLen
+                ? `Next Series Track ${this.careerRound + 2}/${calLen} (Enter)`
+                : "Restart Series (Enter)"
+              : "New Weekend (Enter)";
 
     const order = meta.isTimed
       ? sortQualifyingStandings(this.cars)
@@ -9076,7 +9115,7 @@ export class F1Game implements Game3D {
     this.cars.forEach((c, idx) => {
       const hex = `#${c.colorHex.toString(16).padStart(6, "0")}`;
       const tSpec = TIRE_SPECS[c.tireCompound];
-      const name = c.isPlayer ? `${c.team.driverName} (YOU)` : c.team.driverName;
+      const name = c.isPlayer ? `${c.name} (YOU)` : c.name;
       html +=
         `<div class="tv-grid-row${c.isPlayer ? " is-player" : ""}">` +
         `<span class="tv-grid-pos">${idx + 1}</span>` +
@@ -9117,7 +9156,62 @@ export class F1Game implements Game3D {
       btnPit.textContent = this.raceRules.mandatoryPit ? "Mand. Pit: ON" : "Mand. Pit: OFF";
       btnPit.classList.toggle("active", this.raceRules.mandatoryPit);
     }
+    const isMpGuestGrid = Boolean(this.mpActiveRoom && !this.mpIsHost);
+    document
+      .querySelectorAll<HTMLButtonElement>("#overlay-grid-briefing .tv-control-strip button")
+      .forEach((b) => {
+        b.disabled = isMpGuestGrid;
+      });
+    const btnStart = document.getElementById("btn-gb-start") as HTMLButtonElement | null;
+    if (btnStart) {
+      btnStart.textContent = isMpGuestGrid ? "Waiting for Host..." : "Start (Enter)";
+      btnStart.disabled = isMpGuestGrid;
+    }
     this.renderGridBriefingTower();
+  }
+
+  private getSprintLaps(): number {
+    const baseLaps =
+      this.raceRules.customLaps ??
+      (this.gameMode === "simple_race"
+        ? this.simpleLaps
+        : this.gameMode === "creator"
+          ? this.creatorProject.race.laps
+          : this.gpLaps);
+    return Math.max(1, Math.round(baseLaps / 2));
+  }
+
+  private focusTyresTabForDamage(): void {
+    this.cockpitCollapsed = false;
+    this.cockpitTab = "tyres";
+    this.syncCockpitTabs();
+  }
+
+  private completeFormationToCountdown(): void {
+    this.safetyCar.recall();
+    // Preserve warmed tyre temperatures while snapping cleanly to the standing grid
+    const savedTemps = this.cars.map((c) => ({ ...c.tireTemps }));
+    const savedComps = this.cars.map((c) => c.tireCompound);
+    this.spawnGrid(this.lastGridOrderForFormation, false);
+    this.cars.forEach((c, idx) => {
+      if (savedComps[idx]) c.setTireCompound(savedComps[idx]);
+      if (savedTemps[idx]) {
+        c.tireTemps = { ...savedTemps[idx] };
+        c.tireTemp = (c.tireTemps.fl + c.tireTemps.fr + c.tireTemps.rl + c.tireTemps.rr) / 4;
+      }
+    });
+    if (this.engine) {
+      const pNow = this.cars[this.playerIdx];
+      this.cameraRig.snap(this.engine.camera, pNow.x, pNow.z, pNow.yaw);
+    }
+    this.elScBanner.classList.add("hidden");
+    this.phase = { kind: "countdown", remaining: 3.0 };
+    this.updateOverlays();
+    this.announceRadio(
+      this.engineerPersona === "bonnington"
+        ? "Safety Car is in, tyres warmed nicely. Watch the red lights!"
+        : "Formation lap complete. Cars lined up on grid — stand by for lights out."
+    );
   }
 
   private startFormationLap(): void {

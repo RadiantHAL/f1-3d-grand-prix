@@ -35,7 +35,7 @@ function json(data: unknown, status = 200): Response {
 async function ensureTelemetryTable(db: D1Database): Promise<void> {
   await db
     .prepare(
-      `CREATE TABLE IF NOT EXISTS room_telemetry_v3 (
+      `CREATE TABLE IF NOT EXISTS room_telemetry_v4 (
         code TEXT NOT NULL,
         username TEXT NOT NULL,
         seat INTEGER NOT NULL DEFAULT 1,
@@ -55,6 +55,7 @@ async function ensureTelemetryTable(db: D1Database): Promise<void> {
         session_time_left REAL NOT NULL DEFAULT 0,
         race_time REAL NOT NULL DEFAULT 0,
         session_idx INTEGER NOT NULL DEFAULT 0,
+        phase_kind TEXT NOT NULL DEFAULT '',
         ai_snapshot TEXT,
         updated_at INTEGER NOT NULL,
         PRIMARY KEY (code, username)
@@ -106,6 +107,9 @@ export async function onRequestPost(ctx: PagesContext): Promise<Response> {
   const sessionIdx = Number.isFinite(Number(body.sessionIdx))
     ? Math.max(0, Math.round(Number(body.sessionIdx)))
     : 0;
+  const phaseKind = String(body.phaseKind ?? "")
+    .replace(/[^a-z0-9_]/gi, "")
+    .slice(0, 24);
 
   let aiSnapshotText: string | null = null;
   if (isHost && body.aiSnapshot !== undefined && body.aiSnapshot !== null) {
@@ -122,9 +126,9 @@ export async function onRequestPost(ctx: PagesContext): Promise<Response> {
 
   await db
     .prepare(
-      `INSERT OR REPLACE INTO room_telemetry_v3
-       (code, username, seat, team_id, is_host, x, y, z, yaw, speed, lap, lap_time, best_lap, total_progress, tire, weather, session_time_left, race_time, session_idx, ai_snapshot, updated_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+      `INSERT OR REPLACE INTO room_telemetry_v4
+       (code, username, seat, team_id, is_host, x, y, z, yaw, speed, lap, lap_time, best_lap, total_progress, tire, weather, session_time_left, race_time, session_idx, phase_kind, ai_snapshot, updated_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
     )
     .bind(
       code,
@@ -146,6 +150,7 @@ export async function onRequestPost(ctx: PagesContext): Promise<Response> {
       sessionTimeLeft,
       raceTime,
       sessionIdx,
+      phaseKind,
       aiSnapshotText,
       now
     )
@@ -154,8 +159,8 @@ export async function onRequestPost(ctx: PagesContext): Promise<Response> {
   const cutoff = now - 15_000;
   const { results } = await db
     .prepare(
-      `SELECT username, seat, team_id, is_host, x, y, z, yaw, speed, lap, lap_time, best_lap, total_progress, tire, weather, session_time_left, race_time, session_idx, updated_at
-       FROM room_telemetry_v3
+      `SELECT username, seat, team_id, is_host, x, y, z, yaw, speed, lap, lap_time, best_lap, total_progress, tire, weather, session_time_left, race_time, session_idx, phase_kind, updated_at
+       FROM room_telemetry_v4
        WHERE code = ? AND LOWER(username) != LOWER(?) AND updated_at > ?`
     )
     .bind(code, username, cutoff)
@@ -180,13 +185,14 @@ export async function onRequestPost(ctx: PagesContext): Promise<Response> {
     sessionTimeLeft: Number(r.session_time_left ?? 0),
     raceTime: Number(r.race_time ?? 0),
     sessionIdx: Number(r.session_idx ?? 0),
+    phaseKind: String(r.phase_kind ?? ""),
     updatedAt: Number(r.updated_at),
   }));
 
   const hostRow = await db
     .prepare(
-      `SELECT weather, session_time_left, race_time, session_idx, ai_snapshot, updated_at
-       FROM room_telemetry_v3
+      `SELECT weather, session_time_left, race_time, session_idx, phase_kind, ai_snapshot, updated_at
+       FROM room_telemetry_v4
        WHERE code = ? AND is_host = 1 AND updated_at > ?
        ORDER BY updated_at DESC
        LIMIT 1`
@@ -213,6 +219,7 @@ export async function onRequestPost(ctx: PagesContext): Promise<Response> {
         sessionTimeLeft: Number(hostRow.session_time_left ?? 0),
         raceTime: Number(hostRow.race_time ?? 0),
         sessionIdx: Number(hostRow.session_idx ?? 0),
+        phaseKind: String(hostRow.phase_kind ?? ""),
         aiSnapshot: parsedAiSnapshot,
         updatedAt: Number(hostRow.updated_at),
       }

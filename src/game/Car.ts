@@ -2434,13 +2434,17 @@ export function resolveCarCollisions(cars: Car[]): CollisionEvent[] {
         }
 
         const impact = Math.abs(sepVel);
-        if (impact > 4.0) {
+        const involvesPlayer = ci.isPlayer || cj.isPlayer;
+        const threshold = involvesPlayer ? 1.2 : 4.0;
+        if (impact > threshold) {
           const cross = Math.sign(bestNx * Math.cos(ci.yaw) - bestNz * Math.sin(ci.yaw));
           const nudge = Math.min(impact * 0.004, 0.08) * cross;
           if (!iRemote) ci.yaw += nudge;
           if (!jRemote) cj.yaw -= nudge;
 
-          const dmg = Math.min((impact - 4.0) * 0.012, 0.25);
+          const dmg = involvesPlayer
+            ? Math.min(Math.max(0.02, (impact - 1.2) * 0.014), 0.25)
+            : Math.min((impact - 4.0) * 0.012, 0.25);
           if (dmg > 0) {
             if (!iRemote) {
               ci.frontWingDamage = Math.min(1, ci.frontWingDamage + dmg * 0.8);
@@ -2456,7 +2460,7 @@ export function resolveCarCollisions(cars: Car[]): CollisionEvent[] {
             x: bestMidX,
             z: bestMidZ,
             intensity: Math.min(impact / 30, 1),
-            involvesPlayer: ci.isPlayer || cj.isPlayer,
+            involvesPlayer,
           });
         }
       }

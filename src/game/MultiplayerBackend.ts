@@ -37,6 +37,7 @@ export interface MpHostSync {
   sessionTimeLeft: number;
   raceTime: number;
   sessionIdx?: number;
+  phaseKind?: string;
   aiSnapshot?: MpAiCarSnapshot[] | null;
   updatedAt: number;
 }
@@ -345,6 +346,7 @@ export class MultiplayerBackend {
     payload: Omit<MpPeerTelemetry, "updatedAt"> & {
       code: string;
       sessionIdx?: number;
+      phaseKind?: string;
       aiSnapshot?: MpAiCarSnapshot[];
     }
   ): Promise<{ peers: MpPeerTelemetry[]; hostSync: MpHostSync | null }> {
