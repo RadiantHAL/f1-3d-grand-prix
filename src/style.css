@@ -4720,3 +4720,36 @@ body.no-ers-class #hud-boost {
 .nascar-card .sr-item[data-ns-cat="dirt_ovals"] {
   --swatch: #a16207;
 }
+
+/* =====================================================================
+   Broadcast HUD Declutter & Timing Tower Fix (single sleek top strip)
+   ===================================================================== */
+#hud-top {
+  padding: 5px 12px !important;
+  min-height: 36px !important;
+}
+#hud-top .hud-clutter-hide,
+#hud-top .hud-redundant-row {
+  display: none !important;
+}
+#hud-top .hud-group {
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 8px;
+}
+#timing-tower {
+  width: 248px !important;
+  top: 46px !important;
+}
+#timing-tower .tt-row {
+  grid-template-columns: 18px 10px 3px 40px 26px 46px 1fr !important;
+}
+#timing-tower .tt-name {
+  overflow: visible !important;
+  text-overflow: clip !important;
+  white-space: nowrap !important;
+}
+#hud-bottom {
+  gap: 12px !important;
+  white-space: nowrap !important;
+}

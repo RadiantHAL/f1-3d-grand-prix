@@ -6674,6 +6674,7 @@ export class F1Game implements Game3D {
             BEARMAN: "BEA",
             BORTOLETO: "BOR",
             COLAPINTO: "COL",
+            BOTTAS: "BOT",
           };
           const shortCode = tlaMap[upper] ?? upper.replace(/[^A-Z0-9]/g, "").slice(0, 3);
           const wearPct = Math.round(c.tireWear);

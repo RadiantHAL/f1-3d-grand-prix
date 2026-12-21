@@ -219,95 +219,22 @@ export function preloadBlenderAssets(onReady?: () => void): void {
   }
 }
 
-const liveryTexCache = new Map<string, THREE.CanvasTexture>();
-
-function hexCss(hex: number): string {
-  return `#${hex.toString(16).padStart(6, "0")}`;
-}
-
-function getTeamLiveryTexture(spec: CarTeamSpec): THREE.CanvasTexture | null {
-  if (typeof document === "undefined") return null;
-  const key = `${spec.id}_${spec.primaryHex}_${spec.secondaryHex}_${spec.accentHex}`;
-  const cached = liveryTexCache.get(key);
-  if (cached) return cached;
-
-  const size = 512;
-  const canvas = document.createElement("canvas");
-  canvas.width = size;
-  canvas.height = size;
-  const ctx = canvas.getContext("2d");
-  if (!ctx) return null;
-
-  const pri = hexCss(spec.primaryHex);
-  const sec = hexCss(spec.secondaryHex);
-  const acc = hexCss(spec.accentHex);
-
-  // Base primary coat
-  ctx.fillStyle = pri;
-  ctx.fillRect(0, 0, size, size);
-
-  // Subtle vertical sheen gradient for depth across curved aero panels
-  const grad = ctx.createLinearGradient(0, 0, 0, size);
-  grad.addColorStop(0, "rgba(255,255,255,0.12)");
-  grad.addColorStop(0.5, "rgba(0,0,0,0)");
-  grad.addColorStop(1, "rgba(0,0,0,0.20)");
-  ctx.fillStyle = grad;
-  ctx.fillRect(0, 0, size, size);
-
-  // Secondary lower / rear diagonal color-block sweep
-  ctx.fillStyle = sec;
-  ctx.beginPath();
-  ctx.moveTo(0, size * 0.66);
-  ctx.lineTo(size * 0.56, size * 0.54);
-  ctx.lineTo(size, size * 0.42);
-  ctx.lineTo(size, size);
-  ctx.lineTo(0, size);
-  ctx.closePath();
-  ctx.fill();
-
-  // Sharp accent racing stripe separating primary and secondary zones
-  ctx.strokeStyle = acc;
-  ctx.lineWidth = 14;
-  ctx.beginPath();
-  ctx.moveTo(0, size * 0.65);
-  ctx.lineTo(size * 0.56, size * 0.53);
-  ctx.lineTo(size, size * 0.41);
-  ctx.stroke();
-
-  // Secondary fine parallel pinstripe
-  ctx.strokeStyle = acc;
-  ctx.globalAlpha = 0.7;
-  ctx.lineWidth = 5;
-  ctx.beginPath();
-  ctx.moveTo(0, size * 0.59);
-  ctx.lineTo(size * 0.54, size * 0.47);
-  ctx.lineTo(size, size * 0.35);
-  ctx.stroke();
-  ctx.globalAlpha = 1;
-
-  // Forward chevron accents (front/top UV region)
-  ctx.fillStyle = acc;
-  ctx.beginPath();
-  ctx.moveTo(size * 0.14, size * 0.16);
-  ctx.lineTo(size * 0.42, size * 0.20);
-  ctx.lineTo(size * 0.36, size * 0.25);
-  ctx.lineTo(size * 0.08, size * 0.20);
-  ctx.closePath();
-  ctx.fill();
-
-  // Secondary nose/tail contrast band
-  ctx.fillStyle = sec;
-  ctx.fillRect(0, 0, size, size * 0.08);
-  ctx.fillStyle = acc;
-  ctx.fillRect(0, size * 0.08, size, size * 0.025);
-
-  const tex = new THREE.CanvasTexture(canvas);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  tex.anisotropy = 4;
-  tex.needsUpdate = true;
-  liveryTexCache.set(key, tex);
-  return tex;
-}
+const F1_PAINT_FINISH: Record<
+  CarModelId,
+  { color: number; roughness: number; metalness: number; envMapIntensity: number }
+> = {
+  rossa: { color: 0xd40000, roughness: 0.16, metalness: 0.22, envMapIntensity: 1.35 },
+  apex_rb: { color: 0x0c173d, roughness: 0.56, metalness: 0.14, envMapIntensity: 0.95 },
+  silver_arrow: { color: 0xc8d2dc, roughness: 0.18, metalness: 0.78, envMapIntensity: 1.55 },
+  papaya: { color: 0xff7b00, roughness: 0.22, metalness: 0.20, envMapIntensity: 1.30 },
+  emerald: { color: 0x00685b, roughness: 0.20, metalness: 0.55, envMapIntensity: 1.40 },
+  enstone: { color: 0x0088f0, roughness: 0.20, metalness: 0.45, envMapIntensity: 1.40 },
+  grove: { color: 0x0052e8, roughness: 0.20, metalness: 0.40, envMapIntensity: 1.35 },
+  faenza: { color: 0xeef2f7, roughness: 0.18, metalness: 0.18, envMapIntensity: 1.25 },
+  kannapolis: { color: 0xeceff4, roughness: 0.22, metalness: 0.14, envMapIntensity: 1.20 },
+  hinwil: { color: 0x00e018, roughness: 0.22, metalness: 0.25, envMapIntensity: 1.30 },
+  detroit: { color: 0xcfa01e, roughness: 0.22, metalness: 0.62, envMapIntensity: 1.45 },
+};
 
 function build2025F1Rig(
   root: THREE.Group,
@@ -331,6 +258,12 @@ function build2025F1Rig(
     metalness: 0.72,
   });
   let rainLightMat: THREE.MeshStandardMaterial | undefined;
+  const finish = F1_PAINT_FINISH[spec.id] ?? {
+    color: spec.primaryHex,
+    roughness: 0.20,
+    metalness: 0.35,
+    envMapIntensity: 1.35,
+  };
   const darkSecondaryTeams = new Set<CarModelId>(["apex_rb", "emerald", "enstone", "hinwil"]);
   const drsHex =
     customPaintHex !== undefined
@@ -371,23 +304,24 @@ function build2025F1Rig(
         if (customPaintHex !== undefined) {
           cloned.color.setHex(customPaintHex);
           cloned.map = null;
+          cloned.roughness = 0.20;
+          cloned.metalness = 0.35;
         } else if (!cloned.map) {
-          const liveryTex = getTeamLiveryTexture(spec);
-          if (liveryTex) {
-            cloned.color.setHex(0xffffff);
-            cloned.map = liveryTex;
-          } else {
-            cloned.color.setHex(spec.primaryHex);
-          }
+          // 100% symmetric physically calibrated solid automotive paint (no UV seam split)
+          cloned.color.setHex(finish.color);
+          cloned.map = null;
+          cloned.roughness = finish.roughness;
+          cloned.metalness = finish.metalness;
         }
-        cloned.roughness = 0.22;
-        cloned.metalness = 0.38;
-        cloned.envMapIntensity = 1.45;
+        cloned.envMapIntensity = finish.envMapIntensity;
       } else if (lower.includes("caliper") || lower.includes("wheelnut")) {
         cloned.color.setHex(spec.accentHex);
         cloned.envMapIntensity = 1.3;
       } else if (lower.includes("carbon")) {
-        cloned.envMapIntensity = 1.15;
+        cloned.color.setHex(0x16191f);
+        cloned.roughness = 0.44;
+        cloned.metalness = 0.22;
+        cloned.envMapIntensity = 1.0;
       } else if (lower.includes("rim")) {
         if (customWheelHex !== undefined) {
           cloned.color.setHex(customWheelHex);
