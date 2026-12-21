@@ -5853,3 +5853,228 @@ body[data-hud-mode="immersive"] #hud-top .pm-top-row1 > :not(.pm-mode-switch) {
 .rad-persona-row .rad-util-btn:first-of-type {
   margin-left: auto;
 }
+
+/* =========================================================================
+   MOBILE & TOUCH SUPPORT
+   ========================================================================= */
+.mobile-controls {
+  display: none;
+  position: fixed;
+  inset: 0;
+  z-index: 45;
+  pointer-events: none;
+  touch-action: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+.mobile-controls button {
+  pointer-events: auto;
+  touch-action: none;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+  font-family: inherit;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  color: #fff;
+  background: rgba(25, 27, 33, 0.72);
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  border-radius: 14px;
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  transition: transform 0.06s ease, background 0.08s ease;
+}
+
+.mobile-controls button.mc-active,
+.mobile-controls button:active {
+  transform: scale(0.94);
+  background: rgba(225, 6, 0, 0.72);
+  border-color: rgba(255, 255, 255, 0.6);
+}
+
+.mc-top-actions {
+  position: fixed;
+  top: calc(76px + env(safe-area-inset-top));
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  gap: 8px;
+}
+
+.mc-chip {
+  padding: 8px 12px;
+  font-size: 11px;
+  min-width: 44px;
+  min-height: 36px;
+  border-radius: 10px !important;
+}
+
+.mc-chip.mc-pause {
+  background: rgba(17, 18, 22, 0.85);
+}
+
+.mc-left {
+  position: fixed;
+  left: calc(14px + env(safe-area-inset-left));
+  bottom: calc(14px + env(safe-area-inset-bottom));
+  display: flex;
+  gap: 12px;
+}
+
+.mc-steer {
+  width: 74px;
+  height: 74px;
+  font-size: 26px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 18px !important;
+}
+
+.mc-right {
+  position: fixed;
+  right: calc(14px + env(safe-area-inset-right));
+  bottom: calc(14px + env(safe-area-inset-bottom));
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 10px;
+}
+
+.mc-ers {
+  padding: 8px 20px;
+  font-size: 12px;
+  background: rgba(67, 136, 237, 0.55) !important;
+  border-color: rgba(140, 190, 255, 0.6) !important;
+  border-radius: 12px !important;
+  min-height: 38px;
+}
+
+.mc-ers.mc-active,
+.mc-ers:active {
+  background: rgba(67, 136, 237, 0.92) !important;
+}
+
+.mc-pedals {
+  display: flex;
+  gap: 12px;
+  align-items: flex-end;
+}
+
+.mc-brake {
+  width: 68px;
+  height: 76px;
+  font-size: 13px;
+  background: rgba(200, 32, 32, 0.5) !important;
+  border-color: rgba(255, 110, 110, 0.55) !important;
+}
+
+.mc-gas {
+  width: 74px;
+  height: 104px;
+  font-size: 14px;
+  background: rgba(50, 200, 120, 0.5) !important;
+  border-color: rgba(120, 240, 175, 0.6) !important;
+}
+
+@media (hover: none) and (pointer: coarse), (max-width: 900px) {
+  html,
+  body {
+    overscroll-behavior: none;
+    -webkit-user-select: none;
+    user-select: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  body.racing-mobile-active #mobile-controls {
+    display: block;
+  }
+
+  #hud-bottom {
+    display: none !important;
+  }
+
+  #hud-top {
+    padding: calc(4px + env(safe-area-inset-top)) calc(8px + env(safe-area-inset-right)) 4px calc(8px + env(safe-area-inset-left)) !important;
+    gap: 4px !important;
+  }
+
+  #hud-top .pm-top-row1 {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+    gap: 6px;
+    font-size: 10px;
+  }
+
+  #hud-top .pm-top-row1::-webkit-scrollbar {
+    display: none;
+  }
+
+  #hud-top .pm-top-row2 {
+    font-size: 9.5px;
+    gap: 6px;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+  }
+
+  #timing-tower {
+    top: calc(64px + env(safe-area-inset-top)) !important;
+    right: calc(6px + env(safe-area-inset-right)) !important;
+    transform: scale(0.82);
+    transform-origin: top right;
+    max-height: 44dvh;
+  }
+
+  #minimap {
+    display: none !important;
+  }
+
+  .cockpit-hud-box {
+    bottom: calc(104px + env(safe-area-inset-bottom)) !important;
+    left: calc(6px + env(safe-area-inset-left)) !important;
+    transform: scale(0.78);
+    transform-origin: bottom left;
+  }
+
+  #broadcast-telemetry-pod {
+    bottom: calc(10px + env(safe-area-inset-bottom)) !important;
+    transform: translateX(-50%) scale(0.76) !important;
+    transform-origin: bottom center;
+  }
+
+  .overlay .card,
+  .mm-deck,
+  .mp-room-card,
+  .ws-card {
+    max-width: 96vw !important;
+    max-height: 92dvh !important;
+    overflow-y: auto !important;
+    -webkit-overflow-scrolling: touch;
+  }
+}
+
+@media (max-width: 600px) and (orientation: portrait) {
+  .mc-steer {
+    width: 64px;
+    height: 64px;
+    font-size: 22px;
+  }
+  .mc-brake {
+    width: 58px;
+    height: 68px;
+  }
+  .mc-gas {
+    width: 64px;
+    height: 90px;
+  }
+  #broadcast-telemetry-pod {
+    bottom: calc(114px + env(safe-area-inset-bottom)) !important;
+    transform: translateX(-50%) scale(0.7) !important;
+  }
+  .cockpit-hud-box {
+    display: none !important;
+  }
+}

@@ -1,5 +1,6 @@
 export class InputManager {
   private held = new Set<string>();
+  private virtualHeld = new Set<string>();
   private justPressed = new Set<string>();
 
   constructor() {
@@ -26,15 +27,31 @@ export class InputManager {
 
   private onBlur = (): void => {
     this.held.clear();
+    this.virtualHeld.clear();
     this.justPressed.clear();
   };
 
+  public setVirtualHeld(code: string, down: boolean): void {
+    if (down) {
+      if (!this.virtualHeld.has(code)) {
+        this.justPressed.add(code);
+      }
+      this.virtualHeld.add(code);
+    } else {
+      this.virtualHeld.delete(code);
+    }
+  }
+
+  public triggerVirtualPress(code: string): void {
+    this.justPressed.add(code);
+  }
+
   public isHeld(code: string): boolean {
-    return this.held.has(code);
+    return this.held.has(code) || this.virtualHeld.has(code);
   }
 
   public isAnyHeld(codes: readonly string[]): boolean {
-    return codes.some((c) => this.held.has(c));
+    return codes.some((c) => this.held.has(c) || this.virtualHeld.has(c));
   }
 
   public wasPressed(code: string): boolean {

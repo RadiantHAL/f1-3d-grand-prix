@@ -2,7 +2,10 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="theme-color" content="#111216" />
     <title>F1 3D Grand Prix — Three.js</title>
     <style>
       html, body {
@@ -429,6 +432,26 @@
         <span id="hud-skip-hint" class="hidden"><kbd>N</kbd> Next</span>
         <span class="hidden">Surface: <strong id="hud-surface">ASPHALT</strong></span>
       </footer>
+
+      <div id="mobile-controls" class="mobile-controls" aria-label="Touch driving controls">
+        <div class="mc-top-actions">
+          <button type="button" class="mc-chip" data-touch-tap="KeyP">BOX</button>
+          <button type="button" class="mc-chip" data-touch-tap="KeyC">CAM</button>
+          <button type="button" class="mc-chip" data-touch-tap="KeyE">ENG</button>
+          <button type="button" class="mc-chip mc-pause" data-touch-tap="Escape" aria-label="Pause">&#10074;&#10074;</button>
+        </div>
+        <div class="mc-left">
+          <button type="button" class="mc-steer" data-touch-key="KeyA" aria-label="Steer Left">&#9664;</button>
+          <button type="button" class="mc-steer" data-touch-key="KeyD" aria-label="Steer Right">&#9654;</button>
+        </div>
+        <div class="mc-right">
+          <button type="button" class="mc-ers f1-only" data-touch-key="Space">ERS</button>
+          <div class="mc-pedals">
+            <button type="button" class="mc-brake" data-touch-key="KeyS">BRK</button>
+            <button type="button" class="mc-gas" data-touch-key="KeyW">GAS</button>
+          </div>
+        </div>
+      </div>
 
       <div id="overlay-title" class="overlay main-menu-overlay">
         <div class="mm-deck">

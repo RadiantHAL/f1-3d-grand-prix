@@ -996,6 +996,7 @@ export class F1Game implements Game3D {
   public init(engine: Engine3D): void {
     this.engine = engine;
     this.initRainSystem(engine);
+    this.bindMobileControls(engine.input);
     preloadBlenderAssets(() => {
       // Rebuild cars & track with real Blender .glb models regardless of restored phase
       const pCar = this.cars[this.playerIdx];
@@ -7841,6 +7842,12 @@ export class F1Game implements Game3D {
     const isMp = Boolean(this.mpActiveRoom);
     this.elTimeSpeed?.classList.toggle("hidden", !meta.isTimed || isMp);
     document.querySelector<HTMLElement>(".ck-speed-group")?.classList.toggle("hidden", isMp);
+    const showMobileControls =
+      !this.paused &&
+      (this.phase.kind === "active" ||
+        this.phase.kind === "formation" ||
+        this.phase.kind === "countdown");
+    document.body.classList.toggle("racing-mobile-active", showMobileControls);
     this.elSkipHint.classList.toggle(
       "hidden",
       !(this.phase.kind === "active" && meta.isTimed)
@@ -9189,6 +9196,49 @@ export class F1Game implements Game3D {
     this.cockpitCollapsed = false;
     this.cockpitTab = "tyres";
     this.syncCockpitTabs();
+  }
+
+  private bindMobileControls(input: InputManager): void {
+    document.querySelectorAll<HTMLButtonElement>("[data-touch-key]").forEach((btn) => {
+      const code = btn.dataset.touchKey;
+      if (!code) return;
+      const activePointers = new Set<number>();
+      const setState = (down: boolean): void => {
+        btn.classList.toggle("mc-active", down);
+        input.setVirtualHeld(code, down);
+      };
+      btn.addEventListener("pointerdown", (e) => {
+        e.preventDefault();
+        activePointers.add(e.pointerId);
+        try {
+          btn.setPointerCapture(e.pointerId);
+        } catch {
+          // Ignore browsers rejecting capture
+        }
+        setState(true);
+      });
+      const release = (e: PointerEvent): void => {
+        activePointers.delete(e.pointerId);
+        if (activePointers.size === 0) setState(false);
+      };
+      btn.addEventListener("pointerup", release);
+      btn.addEventListener("pointercancel", release);
+      btn.addEventListener("lostpointercapture", () => {
+        activePointers.clear();
+        setState(false);
+      });
+      btn.addEventListener("contextmenu", (e) => e.preventDefault());
+    });
+
+    document.querySelectorAll<HTMLButtonElement>("[data-touch-tap]").forEach((btn) => {
+      const code = btn.dataset.touchTap;
+      if (!code) return;
+      btn.addEventListener("pointerdown", (e) => {
+        e.preventDefault();
+        input.triggerVirtualPress(code);
+      });
+      btn.addEventListener("contextmenu", (e) => e.preventDefault());
+    });
   }
 
   private completeFormationToCountdown(): void {
