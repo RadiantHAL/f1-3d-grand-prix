@@ -3356,6 +3356,59 @@ button:active:not(:disabled) { transform: translateY(1px) scale(0.98); }
   color: #f8fafc;
   font-size: 0.76rem;
 }
+.mp-share-box {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 10px;
+  padding: 10px 14px;
+  background: rgba(50, 200, 120, 0.12);
+  border: 1px solid rgba(50, 200, 120, 0.45);
+  border-radius: 8px;
+}
+.mp-share-info {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.mp-share-code {
+  font-family: "Rajdhani", monospace;
+  font-size: 20px;
+  letter-spacing: 0.12em;
+  color: #32c878;
+}
+.mp-join-box {
+  margin-top: 10px;
+  padding: 10px 12px;
+  background: rgba(67, 136, 237, 0.08);
+  border: 1px solid rgba(67, 136, 237, 0.35);
+  border-radius: 8px;
+}
+.mp-join-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr auto;
+  gap: 8px;
+  margin-top: 6px;
+}
+.mp-join-row input {
+  background: #111216;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 6px;
+  color: #ffffff;
+  padding: 7px 10px;
+  font-size: 13px;
+}
+.mp-join-row input:focus {
+  outline: none;
+  border-color: #4388ed;
+}
+@media (max-width: 680px) {
+  .mp-join-row {
+    grid-template-columns: 1fr;
+  }
+}
+
 .mp-public-wrap {
   margin-top: 10px;
   padding-top: 8px;

@@ -1579,7 +1579,10 @@
                   </label>
                   <label class="setup-row">
                     <span>Room Code</span>
-                    <input id="mp-room-code" type="text" maxlength="12" value="F1-GP-2026" />
+                    <div style="display:flex;gap:6px;align-items:center;">
+                      <input id="mp-room-code" type="text" maxlength="12" value="F1-GP-2026" style="flex:1;min-width:96px;" />
+                      <button id="mp-btn-gen-code" type="button" class="mini-btn secondary" title="Generate random private room code">New</button>
+                    </div>
                   </label>
                   <label class="setup-row">
                     <span>Password (Priv)</span>
@@ -1616,6 +1619,25 @@
               <button id="mp-btn-connect" type="button" class="mini-btn secondary">Join by Room Code</button>
               <button id="mp-btn-refresh" type="button" class="mini-btn secondary">Refresh Public List</button>
               <span id="mp-ws-status" class="hint">WebRTC DataChannel + Local DB Ready</span>
+            </div>
+
+            <div id="mp-host-share-box" class="mp-share-box hidden">
+              <div class="mp-share-info">
+                <span class="mp-label">SHARE PRIVATE ROOM INVITE</span>
+                <strong id="mp-share-code-text" class="mp-share-code">F1-GP-2026</strong>
+                <span id="mp-share-pass-text" class="hint"></span>
+              </div>
+              <button id="mp-btn-copy-code" type="button" class="mini-btn">Copy Code</button>
+            </div>
+
+            <div class="mp-join-box">
+              <span class="mp-label">JOIN PRIVATE ROOM BY CODE &amp; PASSWORD</span>
+              <div class="mp-join-row">
+                <input id="mp-join-code" type="text" maxlength="16" placeholder="ROOM CODE (e.g. F1-84K29X)" autocomplete="off" />
+                <input id="mp-join-pass" type="password" maxlength="32" placeholder="Room Password (auto-joins when valid)" autocomplete="off" />
+                <button id="mp-btn-join-private" type="button" class="mini-btn">Join Room</button>
+              </div>
+              <div id="mp-join-status" class="hint" style="margin-top:4px;">Enter the host's room code and password to automatically enter.</div>
             </div>
 
             <div class="mp-public-wrap">

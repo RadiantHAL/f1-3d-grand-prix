@@ -3808,14 +3808,109 @@ export class F1Game implements Game3D {
     document.getElementById("mp-btn-refresh")?.addEventListener("click", () => {
       void refreshPublicServers();
     });
+    const genRoomCode = (): string => {
+      const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+      let out = "F1-";
+      for (let i = 0; i < 6; i++) out += chars[Math.floor(Math.random() * chars.length)];
+      return out;
+    };
+    const mpShareBox = document.getElementById("mp-host-share-box");
+    const mpShareCodeEl = document.getElementById("mp-share-code-text");
+    const mpSharePassEl = document.getElementById("mp-share-pass-text");
+    const mpJoinCodeIn = document.getElementById("mp-join-code") as HTMLInputElement | null;
+    const mpJoinPassIn = document.getElementById("mp-join-pass") as HTMLInputElement | null;
+    const mpJoinStatus = document.getElementById("mp-join-status");
+
+    document.getElementById("mp-btn-gen-code")?.addEventListener("click", () => {
+      if (mpRoomCodeIn) mpRoomCodeIn.value = genRoomCode();
+    });
+    document.getElementById("mp-btn-copy-code")?.addEventListener("click", async () => {
+      const code = (mpShareCodeEl?.textContent ?? "").trim();
+      if (!code) return;
+      try {
+        await navigator.clipboard.writeText(code);
+        if (mpWsStatus) mpWsStatus.textContent = `Copied room code: ${code}`;
+      } catch {
+        if (mpWsStatus) mpWsStatus.textContent = `Share code: ${code}`;
+      }
+    });
+
+    const attemptJoinByCode = async (rawCode: string, rawPass: string, silent = false): Promise<boolean> => {
+      const code = rawCode.trim().toUpperCase();
+      const pass = rawPass.trim();
+      if (!code) {
+        if (!silent && mpJoinStatus) mpJoinStatus.textContent = "Enter a room code first.";
+        return false;
+      }
+      this.mpBackend.saveConfig(mpDbUrlIn?.value ?? "", mpDbKeyIn?.value ?? "");
+      const res = await this.mpBackend.joinRoom(code, pass, this.mpUser ?? "Guest");
+      if (!res.ok || !res.room) {
+        if (!silent) {
+          if (mpJoinStatus) mpJoinStatus.textContent = res.msg;
+          if (mpWsStatus) mpWsStatus.textContent = res.msg;
+        }
+        return false;
+      }
+      this.mpActiveRoom = res.room;
+      this.mpMode = res.room.mode;
+      this.mpGridSize = res.room.maxDrivers;
+      this.mpPartnerName = res.room.partnerName;
+      this.mpVisibility = res.room.visibility;
+      if (mpRoomCodeIn) mpRoomCodeIn.value = res.room.code;
+      const status = this.mpBackend.connectTransport(res.room);
+      const okMsg = `✓ Entered ${res.room.name} (${res.room.code}) • ${status}`;
+      if (mpJoinStatus) mpJoinStatus.textContent = okMsg;
+      if (mpWsStatus) mpWsStatus.textContent = okMsg;
+      refreshMpConfigUI();
+      void refreshPublicServers();
+      return true;
+    };
+
+    let autoJoinTimer: number | null = null;
+    mpJoinCodeIn?.addEventListener("input", () => {
+      if (mpJoinCodeIn) mpJoinCodeIn.value = mpJoinCodeIn.value.toUpperCase();
+    });
+    mpJoinPassIn?.addEventListener("input", () => {
+      if (autoJoinTimer !== null) window.clearTimeout(autoJoinTimer);
+      const c = (mpJoinCodeIn?.value ?? "").trim();
+      const p = (mpJoinPassIn?.value ?? "").trim();
+      if (c.length >= 3 && p.length >= 1) {
+        autoJoinTimer = window.setTimeout(() => {
+          void attemptJoinByCode(c, p, true);
+        }, 280);
+      }
+    });
+    mpJoinPassIn?.addEventListener("keydown", (ev) => {
+      if (ev.key === "Enter") {
+        ev.preventDefault();
+        void attemptJoinByCode(mpJoinCodeIn?.value ?? "", mpJoinPassIn?.value ?? "", false);
+      }
+    });
+    mpJoinCodeIn?.addEventListener("keydown", (ev) => {
+      if (ev.key === "Enter") {
+        ev.preventDefault();
+        void attemptJoinByCode(mpJoinCodeIn?.value ?? "", mpJoinPassIn?.value ?? "", false);
+      }
+    });
+    document.getElementById("mp-btn-join-private")?.addEventListener("click", () => {
+      void attemptJoinByCode(mpJoinCodeIn?.value ?? "", mpJoinPassIn?.value ?? "", false);
+    });
+
     document.getElementById("mp-btn-create")?.addEventListener("click", async () => {
       this.mpBackend.saveConfig(mpDbUrlIn?.value ?? "", mpDbKeyIn?.value ?? "");
       const host = this.mpUser ?? "Host";
+      const codeInput = (mpRoomCodeIn?.value ?? "").trim();
+      const passInput = (mpRoomPassIn?.value ?? "").trim();
+      const roomCode =
+        codeInput && (this.mpVisibility !== "private" || codeInput !== "F1-GP-2026")
+          ? codeInput
+          : genRoomCode();
+      if (mpRoomCodeIn) mpRoomCodeIn.value = roomCode;
       const room = await this.mpBackend.createRoom({
         name: (mpRoomNameIn?.value ?? "").trim() || `${host}'s Server`,
-        code: (mpRoomCodeIn?.value ?? "").trim() || "F1-GP-2026",
+        code: roomCode,
         visibility: this.mpVisibility,
-        password: (mpRoomPassIn?.value ?? "").trim() || undefined,
+        password: passInput || undefined,
         host,
         mode: this.mpMode,
         maxDrivers: this.mpGridSize,
@@ -3826,27 +3921,20 @@ export class F1Game implements Game3D {
       });
       this.mpActiveRoom = room;
       const status = this.mpBackend.connectTransport(room);
-      if (mpWsStatus) mpWsStatus.textContent = `Hosted ${room.visibility.toUpperCase()} server • ${status}`;
+      if (mpShareBox && mpShareCodeEl && mpSharePassEl) {
+        mpShareBox.classList.remove("hidden");
+        mpShareCodeEl.textContent = room.code;
+        mpSharePassEl.textContent = room.password
+          ? "Password protected — share code + password with your friend."
+          : "No password set — share this code with your friend to join.";
+      }
+      if (mpWsStatus) mpWsStatus.textContent = `Hosted ${room.visibility.toUpperCase()} server (${room.code}) • ${status}`;
       void refreshPublicServers();
     });
     document.getElementById("mp-btn-connect")?.addEventListener("click", async () => {
-      this.mpBackend.saveConfig(mpDbUrlIn?.value ?? "", mpDbKeyIn?.value ?? "");
-      const code = (mpRoomCodeIn?.value ?? "").trim();
-      const pass = (mpRoomPassIn?.value ?? "").trim();
-      const res = await this.mpBackend.joinRoom(code, pass, this.mpUser ?? "Guest");
-      if (!res.ok || !res.room) {
-        if (mpWsStatus) mpWsStatus.textContent = res.msg;
-        return;
-      }
-      this.mpActiveRoom = res.room;
-      this.mpMode = res.room.mode;
-      this.mpGridSize = res.room.maxDrivers;
-      this.mpPartnerName = res.room.partnerName;
-      this.mpVisibility = res.room.visibility;
-      const status = this.mpBackend.connectTransport(res.room);
-      if (mpWsStatus) mpWsStatus.textContent = `${res.msg} • ${status}`;
-      refreshMpConfigUI();
-      void refreshPublicServers();
+      const code = (mpJoinCodeIn?.value || mpRoomCodeIn?.value || "").trim();
+      const pass = (mpJoinPassIn?.value || mpRoomPassIn?.value || "").trim();
+      await attemptJoinByCode(code, pass, false);
     });
     document.getElementById("mp-btn-start-race")?.addEventListener("click", async () => {
       if (!this.mpUser) return;
