@@ -320,7 +320,10 @@ export class MultiplayerBackend {
     }
 
     if (!found) {
-      return { ok: false, msg: `Room "${cleanCode}" not found in DB.` };
+      return {
+        ok: false,
+        msg: `Room "${cleanCode}" not found yet. Ask the host to click "Create & Host Server" first and share the exact code.`,
+      };
     }
     if (found.visibility === "private" && found.password && found.password !== password) {
       return { ok: false, msg: "Incorrect private server password." };

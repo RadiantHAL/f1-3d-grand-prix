@@ -3967,12 +3967,9 @@ export class F1Game implements Game3D {
     document.getElementById("mp-btn-create")?.addEventListener("click", async () => {
       this.mpBackend.saveConfig(mpDbUrlIn?.value ?? "", mpDbKeyIn?.value ?? "");
       const host = this.mpUser ?? "Host";
-      const codeInput = (mpRoomCodeIn?.value ?? "").trim();
+      const codeInput = (mpRoomCodeIn?.value ?? "").trim().toUpperCase();
       const passInput = (mpRoomPassIn?.value ?? "").trim();
-      const roomCode =
-        codeInput && (this.mpVisibility !== "private" || codeInput !== "F1-GP-2026")
-          ? codeInput
-          : genRoomCode();
+      const roomCode = codeInput || genRoomCode();
       if (mpRoomCodeIn) mpRoomCodeIn.value = roomCode;
       const room = await this.mpBackend.createRoom({
         name: (mpRoomNameIn?.value ?? "").trim() || `${host}'s Server`,
