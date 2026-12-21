@@ -82,6 +82,7 @@ import {
   renderPartIconSvg,
   renderTierPips,
 } from "./CareerRdVisuals";
+import { TeammateVoiceChat } from "./TeammateVoiceChat";
 import {
   MultiplayerBackend,
   type MpGameMode,
@@ -318,6 +319,8 @@ export class F1Game implements Game3D {
   private mpPartnerName = "";
   private mpIsHost = false;
   private mpRoomPageOpen = false;
+  private mpLocalReady = false;
+  private readonly voiceChat = new TeammateVoiceChat();
   private mpActiveRoom: MpServerRoom | null = null;
   private activeGridCount = 22;
   private engineerPersona: EngineerPersona = "gianpiero";
@@ -4001,11 +4004,18 @@ export class F1Game implements Game3D {
       if (!this.mpActiveRoom) return;
       this.multiplayerOpen = false;
       this.mpRoomPageOpen = true;
+      this.mpLocalReady = false;
       mpAutoLaunchedRoomId = null;
       this.overlayMultiplayer.classList.add("hidden");
       mpRoomPage?.classList.remove("hidden");
       void ensureMpVehiclesLoaded().then(() => populateMpRoomPickers());
       syncGatheringRoom();
+      // Register local initial un-ready pick in D1 so all players see Picking...
+      void this.mpBackend.updatePlayerState(this.mpActiveRoom.code, ensureMpUser(), {
+        teamId: this.selectedCarId,
+        vehicleId: mpRoomVehSel?.value ?? "auto",
+        ready: false,
+      });
       this.updateOverlays();
       stopMpRoomPoll();
       mpRoomPollTimer = window.setInterval(() => {
@@ -4035,6 +4045,9 @@ export class F1Game implements Game3D {
     };
     document.getElementById("mp-page-leave-btn")?.addEventListener("click", () => {
       stopMpRoomPoll();
+      this.voiceChat.disable();
+      syncVoiceChatUI();
+      this.mpLocalReady = false;
       this.mpRoomPageOpen = false;
       this.multiplayerOpen = true;
       this.syncMultiplayerUI();
@@ -4098,8 +4111,61 @@ export class F1Game implements Game3D {
       }
     });
 
+    const mpReadyBtn = document.getElementById("mp-page-ready-btn") as HTMLButtonElement | null;
+    const mpReadyStatus = document.getElementById("mp-page-ready-status");
+    const syncVoiceChatUI = (): void => {
+      const btnRoom = document.getElementById("mp-voice-chat-toggle");
+      const btnPause = document.getElementById("pause-btn-mp-voice");
+      const statusEl = document.getElementById("mp-voice-status");
+      const on = this.voiceChat.enabled;
+      if (btnRoom) {
+        btnRoom.textContent = on ? "🎤 Teammate Voice: ON" : "🎤 Teammate Voice: OFF";
+        btnRoom.classList.toggle("active", on);
+        btnRoom.classList.toggle("secondary", !on);
+      }
+      if (btnPause) {
+        btnPause.textContent = on ? "🎤 Voice Chat: ON" : "🎤 Voice Chat: OFF";
+        btnPause.classList.toggle("active", on);
+        btnPause.classList.toggle("secondary", !on);
+      }
+      if (statusEl) statusEl.textContent = this.voiceChat.statusText;
+    };
+    const handleVoiceToggle = async (): Promise<void> => {
+      const code = this.mpActiveRoom?.code ?? "LOBBY";
+      const user = ensureMpUser();
+      await this.voiceChat.toggle(code, user);
+      syncVoiceChatUI();
+    };
+    document.getElementById("mp-voice-chat-toggle")?.addEventListener("click", () => {
+      void handleVoiceToggle();
+    });
+    document.getElementById("pause-btn-mp-voice")?.addEventListener("click", () => {
+      void handleVoiceToggle();
+    });
+    mpReadyBtn?.addEventListener("click", () => {
+      if (!this.mpActiveRoom) return;
+      this.mpLocalReady = !this.mpLocalReady;
+      const user = ensureMpUser();
+      const teamId = this.selectedCarId;
+      const vehicleId = mpRoomVehSel?.value ?? "auto";
+      void this.mpBackend
+        .updatePlayerState(this.mpActiveRoom.code, user, {
+          teamId,
+          vehicleId,
+          ready: this.mpLocalReady,
+        })
+        .then((states) => {
+          if (states && this.mpActiveRoom) {
+            this.mpActiveRoom = { ...this.mpActiveRoom, playerStates: states };
+            syncGatheringRoom();
+          }
+        });
+      syncGatheringRoom();
+    });
+
     const syncGatheringRoom = (): void => {
       populateMpRoomPickers();
+      syncVoiceChatUI();
       const titleEl = document.getElementById("mp-gather-title");
       const pageCodeEl = document.getElementById("mp-page-code");
       const pillEl = document.getElementById("mp-gather-count-pill");
@@ -4110,9 +4176,49 @@ export class F1Game implements Game3D {
       const room = this.mpActiveRoom;
       if (!room) return;
       const me = (this.mpUser ?? "Driver").trim();
-      const isAdmin = this.mpIsHost || room.host.toLowerCase() === me.toLowerCase();
+      const meKey = me.toLowerCase();
+      const isAdmin = this.mpIsHost || room.host.toLowerCase() === meKey;
       const humans = Array.from(new Set(room.humanPlayers.length ? room.humanPlayers : [room.host]));
       const aiCount = Math.max(0, room.maxDrivers - humans.length);
+      const statesMap = room.playerStates ?? {};
+
+      // Lock pickers once player clicks OK
+      if (mpRoomTeamSel) mpRoomTeamSel.disabled = this.mpLocalReady;
+      if (mpRoomVehSel) mpRoomVehSel.disabled = this.mpLocalReady;
+      if (mpReadyBtn) {
+        mpReadyBtn.textContent = this.mpLocalReady
+          ? "✓ Locked In (Click to Change)"
+          : "OK — Lock In Pick";
+        mpReadyBtn.classList.toggle("active", this.mpLocalReady);
+        mpReadyBtn.classList.toggle("secondary", this.mpLocalReady);
+      }
+
+      let readyCount = 0;
+      const chipHtmls = humans.map((name) => {
+        const key = name.toLowerCase();
+        const isMe = key === meKey;
+        const st = isMe
+          ? {
+              teamId: this.selectedCarId,
+              vehicleId: mpRoomVehSel?.value ?? "auto",
+              ready: this.mpLocalReady,
+            }
+          : statesMap[key];
+        const isReady = Boolean(st?.ready);
+        if (isReady) readyCount += 1;
+        const teamEntry = st?.teamId ? CAR_CATALOG.find((c) => c.id === st.teamId) : undefined;
+        const teamTag = teamEntry ? ` • ${teamEntry.teamName.split(" ")[0]}` : "";
+        const adminMark = key === room.host.toLowerCase();
+        const statusTag = isReady ? " ✓ OK" : " Picking...";
+        return `<span class="mp-player-chip${adminMark ? " is-admin" : ""}${isReady ? " is-ready" : " is-picking"}">${adminMark ? "★ " : ""}${name}${teamTag}${statusTag}</span>`;
+      });
+      const allReady = humans.length > 0 && readyCount === humans.length;
+
+      if (mpReadyStatus) {
+        mpReadyStatus.textContent = this.mpLocalReady
+          ? `Locked in (${readyCount}/${humans.length} players OK).`
+          : `Step 1: Pick Team & Car → Step 2: Click OK (${readyCount}/${humans.length} OK).`;
+      }
       if (titleEl) titleEl.textContent = room.name;
       if (pageCodeEl) pageCodeEl.textContent = room.code;
       if (pillEl) pillEl.textContent = `${humans.length} Human${humans.length === 1 ? "" : "s"} + ${aiCount} AI = ${room.maxDrivers} Grid`;
@@ -4123,13 +4229,24 @@ export class F1Game implements Game3D {
       const waitNote = document.getElementById("mp-page-wait-note");
       if (waitNote) {
         waitNote.classList.toggle("hidden", isAdmin);
-        if (!isAdmin) waitNote.textContent = `Waiting for Host (${room.host}) to launch (auto-starts)...`;
+        if (!isAdmin) {
+          waitNote.textContent = allReady
+            ? `All OK — waiting for Host (${room.host}) to launch (auto-starts)...`
+            : `Waiting for all players to click OK (${readyCount}/${humans.length})...`;
+        }
       }
       if (launchBtn) {
-        launchBtn.disabled = false;
-        launchBtn.textContent = isAdmin
-          ? "Launch Multiplayer Session →"
-          : "Enter Track Now →";
+        if (isAdmin) {
+          launchBtn.disabled = !allReady;
+          launchBtn.textContent = allReady
+            ? "All OK — Launch Multiplayer Session →"
+            : `Waiting for OK (${readyCount}/${humans.length})...`;
+        } else {
+          launchBtn.disabled = !this.mpLocalReady;
+          launchBtn.textContent = this.mpLocalReady
+            ? "Enter Track Now →"
+            : "Click OK to Lock Character";
+        }
       }
       if (lockHint) {
         lockHint.textContent = isAdmin
@@ -4137,15 +4254,9 @@ export class F1Game implements Game3D {
           : `Only Admin (${room.host}) can change these settings.`;
       }
       if (playersEl) {
-        const humanChips = humans
-          .map((name) => {
-            const adminMark = name.toLowerCase() === room.host.toLowerCase();
-            return `<span class="mp-player-chip${adminMark ? " is-admin" : ""}">${adminMark ? "★ " : ""}${name}${adminMark ? " (ADMIN)" : ""}</span>`;
-          })
-          .join("");
         const aiChip =
           aiCount > 0 ? `<span class="mp-player-chip is-ai">+${aiCount} AI Backfill</span>` : "";
-        playersEl.innerHTML = humanChips + aiChip;
+        playersEl.innerHTML = chipHtmls.join("") + aiChip;
       }
       document.querySelectorAll<HTMLButtonElement>(".mp-adm-ctrl").forEach((btn) => {
         btn.disabled = !isAdmin;

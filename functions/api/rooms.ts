@@ -45,6 +45,52 @@ async function ensureRoomMetaTable(db: D1Database): Promise<void> {
     .run();
 }
 
+async function ensurePlayerStateTable(db: D1Database): Promise<void> {
+  await db
+    .prepare(
+      `CREATE TABLE IF NOT EXISTS room_player_state (
+        code TEXT NOT NULL,
+        username TEXT NOT NULL,
+        team_id TEXT NOT NULL DEFAULT 'rossa',
+        vehicle_id TEXT NOT NULL DEFAULT 'auto',
+        ready INTEGER NOT NULL DEFAULT 0,
+        updated_at INTEGER NOT NULL,
+        PRIMARY KEY (code, username)
+      )`
+    )
+    .run();
+}
+
+interface PlayerChoiceState {
+  teamId: string;
+  vehicleId: string;
+  ready: boolean;
+}
+
+async function loadPlayerStates(
+  db: D1Database,
+  code: string
+): Promise<Record<string, PlayerChoiceState>> {
+  await ensurePlayerStateTable(db);
+  const { results } = await db
+    .prepare(
+      `SELECT username, team_id, vehicle_id, ready
+       FROM room_player_state
+       WHERE code = ?`
+    )
+    .bind(code)
+    .all<{ username: string; team_id: string; vehicle_id: string; ready: number }>();
+  const out: Record<string, PlayerChoiceState> = {};
+  for (const row of results) {
+    out[String(row.username).toLowerCase()] = {
+      teamId: String(row.team_id || "rossa"),
+      vehicleId: String(row.vehicle_id || "auto"),
+      ready: Boolean(row.ready),
+    };
+  }
+  return out;
+}
+
 function parseSettingsJson(raw: unknown): Record<string, unknown> | null {
   if (typeof raw !== "string" || !raw) return null;
   try {
@@ -92,6 +138,7 @@ export async function onRequestGet(ctx: PagesContext): Promise<Response> {
       .prepare(`SELECT status, settings_json FROM room_meta WHERE code = ? LIMIT 1`)
       .bind(singleCode)
       .first<{ status?: string; settings_json?: string | null }>();
+    const playerStates = await loadPlayerStates(db, singleCode);
     return json({
       room: {
         id: r.id,
@@ -108,6 +155,7 @@ export async function onRequestGet(ctx: PagesContext): Promise<Response> {
         createdAt: Number(r.created_at),
         status: meta?.status === "started" ? "started" : "waiting",
         settings: parseSettingsJson(meta?.settings_json),
+        playerStates,
       },
     });
   }
@@ -202,6 +250,8 @@ export async function onRequestPost(ctx: PagesContext): Promise<Response> {
   }
 
   await ensureRoomMetaTable(db);
+  await ensurePlayerStateTable(db);
+  await db.prepare(`DELETE FROM room_player_state WHERE code = ?`).bind(code).run();
   const settingsObj =
     body.settings && typeof body.settings === "object"
       ? (body.settings as Record<string, unknown>)
@@ -230,6 +280,7 @@ export async function onRequestPost(ctx: PagesContext): Promise<Response> {
       createdAt,
       status: "waiting",
       settings: settingsObj,
+      playerStates: {},
     },
   });
 }
@@ -281,6 +332,7 @@ export async function onRequestPut(ctx: PagesContext): Promise<Response> {
     .prepare(`SELECT status, settings_json FROM room_meta WHERE code = ? LIMIT 1`)
     .bind(code)
     .first<{ status?: string; settings_json?: string | null }>();
+  const playerStates = await loadPlayerStates(db, code);
 
   return json({
     room: {
@@ -298,6 +350,7 @@ export async function onRequestPut(ctx: PagesContext): Promise<Response> {
       createdAt: Number(room.created_at),
       status: meta?.status === "started" ? "started" : "waiting",
       settings: parseSettingsJson(meta?.settings_json),
+      playerStates,
     },
   });
 }
@@ -307,9 +360,9 @@ export async function onRequestPatch(ctx: PagesContext): Promise<Response> {
   if (!db) return json({ error: "D1 SQLite database binding (DB) not configured" }, 503);
 
   await ensureRoomMetaTable(db);
+  await ensurePlayerStateTable(db);
   const body = (await ctx.request.json()) as Record<string, unknown>;
   const code = String(body.code ?? "").trim().toUpperCase();
-  const hostReq = String(body.host ?? "").trim().toLowerCase();
   if (!code) return json({ error: "Room code required" }, 400);
 
   const room = await db
@@ -317,6 +370,27 @@ export async function onRequestPatch(ctx: PagesContext): Promise<Response> {
     .bind(code)
     .first<{ id: string; host: string; track_id: string; max_drivers: number }>();
   if (!room) return json({ error: `Room "${code}" not found` }, 404);
+
+  // Any joined player may update their own character pick & OK/ready lock-in state
+  if (body.playerState && typeof body.playerState === "object") {
+    const ps = body.playerState as Record<string, unknown>;
+    const username = String(ps.username ?? "").trim().slice(0, 24);
+    if (!username) return json({ error: "username required in playerState" }, 400);
+    const teamId = String(ps.teamId ?? "rossa").slice(0, 32);
+    const vehicleId = String(ps.vehicleId ?? "auto").slice(0, 64);
+    const ready = ps.ready ? 1 : 0;
+    await db
+      .prepare(
+        `INSERT OR REPLACE INTO room_player_state (code, username, team_id, vehicle_id, ready, updated_at)
+         VALUES (?, ?, ?, ?, ?, ?)`
+      )
+      .bind(code, username.toLowerCase(), teamId, vehicleId, ready, Date.now())
+      .run();
+    const playerStates = await loadPlayerStates(db, code);
+    return json({ ok: true, playerStates });
+  }
+
+  const hostReq = String(body.host ?? "").trim().toLowerCase();
   if (room.host.toLowerCase() !== hostReq) {
     return json({ error: "Only the room host can update settings or start the race" }, 403);
   }

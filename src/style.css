@@ -3544,6 +3544,34 @@ button:active:not(:disabled) { transform: translateY(1px) scale(0.98); }
   border-color: rgba(240, 196, 77, 0.65);
   color: #f0c44d;
 }
+.mp-ready-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-top: 8px;
+  padding: 8px 10px;
+  border-radius: 7px;
+  background: rgba(17, 18, 22, 0.72);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+}
+.mp-player-chip.is-ready {
+  border-color: rgba(50, 200, 120, 0.7);
+  background: rgba(50, 200, 120, 0.14);
+  color: #86efac;
+}
+.mp-player-chip.is-picking {
+  border-color: rgba(240, 196, 77, 0.45);
+  color: #e5e7eb;
+}
+.mp-voice-btn.active {
+  background: #16a34a;
+  border-color: #22c55e;
+  color: #ffffff;
+  box-shadow: 0 0 12px rgba(34, 197, 94, 0.45);
+}
+
 .mp-player-chip.is-ai {
   opacity: 0.72;
   border-style: dashed;

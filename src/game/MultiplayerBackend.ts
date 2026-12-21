@@ -12,6 +12,12 @@ export interface MpRoomSettings {
   trackId: string;
 }
 
+export interface MpPlayerChoiceState {
+  teamId: string;
+  vehicleId: string;
+  ready: boolean;
+}
+
 export interface MpServerRoom {
   id: string;
   name: string;
@@ -28,6 +34,7 @@ export interface MpServerRoom {
   createdAt: number;
   status?: "waiting" | "started";
   settings?: MpRoomSettings | null;
+  playerStates?: Record<string, MpPlayerChoiceState>;
 }
 
 export interface MpDbConfig {
@@ -280,6 +287,48 @@ export class MultiplayerBackend {
     }
     const all = safeReadJson<MpServerRoom[]>(DB_ROOMS_KEY, []);
     return all.find((r) => r.code.toUpperCase() === cleanCode) ?? null;
+  }
+
+  public async updatePlayerState(
+    code: string,
+    username: string,
+    state: MpPlayerChoiceState
+  ): Promise<Record<string, MpPlayerChoiceState> | null> {
+    const cleanCode = code.trim().toUpperCase();
+    const userKey = username.trim().toLowerCase();
+    if (!cleanCode || !userKey) return null;
+
+    // Update local fallback DB immediately
+    const all = safeReadJson<MpServerRoom[]>(DB_ROOMS_KEY, []);
+    let localStates: Record<string, MpPlayerChoiceState> | null = null;
+    const next = all.map((r) => {
+      if (r.code.toUpperCase() !== cleanCode) return r;
+      const merged: Record<string, MpPlayerChoiceState> = {
+        ...(r.playerStates ?? {}),
+        [userKey]: state,
+      };
+      localStates = merged;
+      return { ...r, playerStates: merged };
+    });
+    safeWriteJson(DB_ROOMS_KEY, next);
+
+    try {
+      const res = await fetch("/api/rooms", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          code: cleanCode,
+          playerState: { username: username.trim(), ...state },
+        }),
+      });
+      if (res.ok) {
+        const payload = (await res.json()) as { playerStates?: Record<string, MpPlayerChoiceState> };
+        if (payload.playerStates) return payload.playerStates;
+      }
+    } catch {
+      // Offline / local fallback already updated above
+    }
+    return localStates;
   }
 
   public async updateRoomMeta(

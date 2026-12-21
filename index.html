@@ -1452,6 +1452,7 @@
                 </div>
                 <div class="chip-row" style="margin-top:6px;">
                   <button id="pause-mp-copy" type="button" class="mini-btn">Copy Invite (Link + Code + Pass)</button>
+                  <button id="pause-btn-mp-voice" type="button" class="mini-btn secondary mp-voice-btn">🎤 Voice Chat: OFF</button>
                   <button id="pause-mp-open" type="button" class="mini-btn secondary">Multiplayer Lobby</button>
                 </div>
               </div>
@@ -1671,8 +1672,12 @@
               <strong id="mp-page-code" class="mp-share-code">F1-XXXXXX</strong>
             </div>
             <span id="mp-gather-count-pill" class="pill flag-green">1 Human + 21 AI = 22 Grid</span>
-            <button id="mp-page-copy-btn" type="button" class="mini-btn">Copy Invite</button>
+            <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+              <button id="mp-voice-chat-toggle" type="button" class="mini-btn secondary mp-voice-btn">🎤 Teammate Voice: OFF</button>
+              <button id="mp-page-copy-btn" type="button" class="mini-btn">Copy Invite</button>
+            </div>
           </div>
+          <div id="mp-voice-status" class="hint" style="margin-top:4px;text-align:right;">Voice Chat OFF — click to talk with teammates.</div>
 
           <div class="mp-room-section">
             <span class="mp-label">JOINED PLAYERS (AUTO-UPDATES WHEN FRIENDS JOIN)</span>
@@ -1680,7 +1685,7 @@
           </div>
 
           <div class="mp-room-section">
-            <span class="mp-label">YOUR TEAM &amp; VEHICLE (ANY CAR UNLOCKED)</span>
+            <span class="mp-label">STEP 1: PICK TEAM &amp; VEHICLE &rarr; STEP 2: CLICK OK TO LOCK IN</span>
             <div class="creator-grid" style="grid-template-columns:1fr 1.2fr;gap:8px;margin-top:6px;">
               <label class="setup-row">
                 <span>Team / Constructor</span>
@@ -1692,6 +1697,10 @@
                   <option value="auto">Team Default Car</option>
                 </select>
               </label>
+            </div>
+            <div class="mp-ready-bar">
+              <span id="mp-page-ready-status" class="hint">Choose your team &amp; car, then click OK to lock it in.</span>
+              <button id="mp-page-ready-btn" type="button" class="mini-btn">OK — Lock In Pick</button>
             </div>
           </div>
 
