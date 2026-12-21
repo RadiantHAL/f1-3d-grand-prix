@@ -384,6 +384,7 @@ export class Car extends Entity3D {
   public drsActive = false;
   public inSlipstream = false;
   public inPitLane = false;
+  public isRemoteControlled = false;
   public surface: Surface = "Asphalt";
 
   public tireCompound: TireCompound = "soft";
@@ -652,8 +653,15 @@ export class Car extends Entity3D {
     tire: TireCompound,
     dt: number,
     lapTime?: number,
-    bestLap?: number | null
+    bestLap?: number | null,
+    pitting?: boolean,
+    tireWear?: number,
+    finished?: boolean
   ): void {
+    this.isRemoteControlled = true;
+    this.waitingInGarage = false;
+    this.mkGhostTimer = 0;
+    this.pitting = pitting ?? false;
     const dist = Math.hypot(x - this.x, z - this.z);
     if (dist > 25) {
       this.x = x;
@@ -677,6 +685,17 @@ export class Car extends Entity3D {
     this.completedLaps = Math.max(0, this.lap - 1);
     if (lapTime !== undefined && Number.isFinite(lapTime)) this.lapTime = lapTime;
     if (bestLap !== undefined && (bestLap === null || bestLap > 0)) this.bestLap = bestLap;
+    if (tireWear !== undefined && Number.isFinite(tireWear)) {
+      const clampedWear = Math.max(0, Math.min(100, tireWear));
+      this.tireWear = clampedWear;
+      this.tireWearCorners = {
+        fl: clampedWear,
+        fr: clampedWear,
+        rl: clampedWear,
+        rr: clampedWear,
+      };
+    }
+    if (finished !== undefined) this.finished = finished;
     this.totalProgress = totalProgress;
     this.wheelSpin += (speed / 0.36) * dt;
     if (tire in TIRE_SPECS && tire !== this.tireCompound) {
@@ -2321,66 +2340,136 @@ function aiPaceForSlot(basePace: number): number {
 
 export function resolveCarCollisions(cars: Car[]): CollisionEvent[] {
   const events: CollisionEvent[] = [];
-  const minDist = 2.95;
+  const broadPhaseSq = 6.5 * 6.5;
+  const sphereOffsets = [-1.65, 0, 1.65];
+  const sphereRadius = 1.08;
+  const pairMinDist = sphereRadius * 2;
+  const pairMinDistSq = pairMinDist * pairMinDist;
 
   for (let i = 0; i < cars.length; i++) {
-    if (cars[i].pitting || cars[i].mkGhostTimer > 0) continue;
+    const ci = cars[i];
+    if (ci.pitting || ci.mkGhostTimer > 0) continue;
+    const fi = Math3D.forwardFromYaw(ci.yaw);
+
     for (let j = i + 1; j < cars.length; j++) {
-      if (cars[j].pitting || cars[j].mkGhostTimer > 0) continue;
-      const dx = cars[j].x - cars[i].x;
-      const dz = cars[j].z - cars[i].z;
-      const d2 = dx * dx + dz * dz;
-      if (d2 < minDist * minDist && d2 > 1e-6) {
-        const d = Math.sqrt(d2);
-        const nx = dx / d;
-        const nz = dz / d;
-        const overlap = (minDist - d) * 0.52;
-        cars[i].x -= nx * overlap;
-        cars[i].z -= nz * overlap;
-        cars[j].x += nx * overlap;
-        cars[j].z += nz * overlap;
+      const cj = cars[j];
+      if (cj.pitting || cj.mkGhostTimer > 0) continue;
+      if (ci.isRemoteControlled && cj.isRemoteControlled) continue;
 
-        const rvx = cars[j].vx - cars[i].vx;
-        const rvz = cars[j].vz - cars[i].vz;
-        const sepVel = rvx * nx + rvz * nz;
-        if (sepVel < 0) {
-          const impulse = sepVel * 0.72;
-          cars[i].vx += nx * impulse;
-          cars[i].vz += nz * impulse;
-          cars[j].vx -= nx * impulse;
-          cars[j].vz -= nz * impulse;
+      const cdx = cj.x - ci.x;
+      const cdz = cj.z - ci.z;
+      if (cdx * cdx + cdz * cdz > broadPhaseSq) continue;
 
-          const impact = Math.abs(sepVel);
-          if (impact > 4.0) {
-            // Slight yaw deflection on hard contact
-            const cross = Math.sign(nx * Math.cos(cars[i].yaw) - nz * Math.sin(cars[i].yaw));
-            const nudge = Math.min(impact * 0.004, 0.08) * cross;
-            cars[i].yaw += nudge;
-            cars[j].yaw -= nudge;
+      const fj = Math3D.forwardFromYaw(cj.yaw);
+      let bestDist = pairMinDist;
+      let bestNx = 0;
+      let bestNz = 0;
+      let bestMidX = (ci.x + cj.x) * 0.5;
+      let bestMidZ = (ci.z + cj.z) * 0.5;
+      let hit = false;
 
-            const dmg = Math.min((impact - 4.0) * 0.012, 0.25);
-            if (dmg > 0) {
-              cars[i].frontWingDamage = Math.min(1, cars[i].frontWingDamage + dmg * 0.8);
-              cars[i].suspensionDamage = Math.min(1, cars[i].suspensionDamage + dmg * 0.45);
-              cars[j].rearWingDamage = Math.min(1, cars[j].rearWingDamage + dmg * 0.7);
-              cars[j].suspensionDamage = Math.min(1, cars[j].suspensionDamage + dmg * 0.45);
+      for (const oi of sphereOffsets) {
+        const ax = ci.x + fi.x * oi;
+        const az = ci.z + fi.z * oi;
+        for (const oj of sphereOffsets) {
+          const bx = cj.x + fj.x * oj;
+          const bz = cj.z + fj.z * oj;
+          const dx = bx - ax;
+          const dz = bz - az;
+          const d2 = dx * dx + dz * dz;
+          if (d2 < pairMinDistSq && d2 > 1e-6) {
+            const d = Math.sqrt(d2);
+            if (!hit || d < bestDist) {
+              hit = true;
+              bestDist = d;
+              bestNx = dx / d;
+              bestNz = dz / d;
+              bestMidX = (ax + bx) * 0.5;
+              bestMidZ = (az + bz) * 0.5;
             }
-
-            events.push({
-              x: (cars[i].x + cars[j].x) * 0.5,
-              z: (cars[i].z + cars[j].z) * 0.5,
-              intensity: Math.min(impact / 30, 1),
-              involvesPlayer: cars[i].isPlayer || cars[j].isPlayer,
-            });
           }
         }
+      }
 
-        const f1 = Math3D.forwardFromYaw(cars[i].yaw);
-        const f2 = Math3D.forwardFromYaw(cars[j].yaw);
-        cars[i].speed = cars[i].vx * f1.x + cars[i].vz * f1.z;
-        cars[j].speed = cars[j].vx * f2.x + cars[j].vz * f2.z;
-        cars[i].syncTransform();
-        cars[j].syncTransform();
+      if (!hit) continue;
+
+      const iRemote = ci.isRemoteControlled;
+      const jRemote = cj.isRemoteControlled;
+      const pen = pairMinDist - bestDist;
+
+      if (iRemote && !jRemote) {
+        const overlap = pen * 1.02;
+        cj.x += bestNx * overlap;
+        cj.z += bestNz * overlap;
+      } else if (!iRemote && jRemote) {
+        const overlap = pen * 1.02;
+        ci.x -= bestNx * overlap;
+        ci.z -= bestNz * overlap;
+      } else {
+        const overlap = pen * 0.52;
+        ci.x -= bestNx * overlap;
+        ci.z -= bestNz * overlap;
+        cj.x += bestNx * overlap;
+        cj.z += bestNz * overlap;
+      }
+
+      const rvx = cj.vx - ci.vx;
+      const rvz = cj.vz - ci.vz;
+      const sepVel = rvx * bestNx + rvz * bestNz;
+      if (sepVel < 0) {
+        if (iRemote && !jRemote) {
+          const impulse = sepVel * 1.15;
+          cj.vx -= bestNx * impulse;
+          cj.vz -= bestNz * impulse;
+        } else if (!iRemote && jRemote) {
+          const impulse = sepVel * 1.15;
+          ci.vx += bestNx * impulse;
+          ci.vz += bestNz * impulse;
+        } else {
+          const impulse = sepVel * 0.72;
+          ci.vx += bestNx * impulse;
+          ci.vz += bestNz * impulse;
+          cj.vx -= bestNx * impulse;
+          cj.vz -= bestNz * impulse;
+        }
+
+        const impact = Math.abs(sepVel);
+        if (impact > 4.0) {
+          const cross = Math.sign(bestNx * Math.cos(ci.yaw) - bestNz * Math.sin(ci.yaw));
+          const nudge = Math.min(impact * 0.004, 0.08) * cross;
+          if (!iRemote) ci.yaw += nudge;
+          if (!jRemote) cj.yaw -= nudge;
+
+          const dmg = Math.min((impact - 4.0) * 0.012, 0.25);
+          if (dmg > 0) {
+            if (!iRemote) {
+              ci.frontWingDamage = Math.min(1, ci.frontWingDamage + dmg * 0.8);
+              ci.suspensionDamage = Math.min(1, ci.suspensionDamage + dmg * 0.45);
+            }
+            if (!jRemote) {
+              cj.rearWingDamage = Math.min(1, cj.rearWingDamage + dmg * 0.7);
+              cj.suspensionDamage = Math.min(1, cj.suspensionDamage + dmg * 0.45);
+            }
+          }
+
+          events.push({
+            x: bestMidX,
+            z: bestMidZ,
+            intensity: Math.min(impact / 30, 1),
+            involvesPlayer: ci.isPlayer || cj.isPlayer,
+          });
+        }
+      }
+
+      if (!iRemote) {
+        const f1 = Math3D.forwardFromYaw(ci.yaw);
+        ci.speed = ci.vx * f1.x + ci.vz * f1.z;
+        ci.syncTransform();
+      }
+      if (!jRemote) {
+        const f2 = Math3D.forwardFromYaw(cj.yaw);
+        cj.speed = cj.vx * f2.x + cj.vz * f2.z;
+        cj.syncTransform();
       }
     }
   }

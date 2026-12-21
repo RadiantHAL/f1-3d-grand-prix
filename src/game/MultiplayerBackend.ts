@@ -14,10 +14,30 @@ export interface MpRoomSettings {
   trackId: string;
 }
 
+export type MpAiCarSnapshot = [
+  teamId: string,
+  seat: number,
+  x: number,
+  y: number,
+  z: number,
+  yaw: number,
+  speed: number,
+  lap: number,
+  lapTime: number,
+  bestLap: number | null,
+  totalProgress: number,
+  tire: string,
+  tireWear: number,
+  pitting: number,
+  finished: number
+];
+
 export interface MpHostSync {
   weather: "dry" | "damp" | "wet";
   sessionTimeLeft: number;
   raceTime: number;
+  sessionIdx?: number;
+  aiSnapshot?: MpAiCarSnapshot[] | null;
   updatedAt: number;
 }
 
@@ -322,7 +342,11 @@ export class MultiplayerBackend {
   }
 
   public async syncTelemetry(
-    payload: Omit<MpPeerTelemetry, "updatedAt"> & { code: string }
+    payload: Omit<MpPeerTelemetry, "updatedAt"> & {
+      code: string;
+      sessionIdx?: number;
+      aiSnapshot?: MpAiCarSnapshot[];
+    }
   ): Promise<{ peers: MpPeerTelemetry[]; hostSync: MpHostSync | null }> {
     const cleanCode = payload.code.trim().toUpperCase();
     if (!cleanCode || !payload.username.trim()) return { peers: [], hostSync: null };

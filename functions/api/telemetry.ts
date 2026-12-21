@@ -35,7 +35,7 @@ function json(data: unknown, status = 200): Response {
 async function ensureTelemetryTable(db: D1Database): Promise<void> {
   await db
     .prepare(
-      `CREATE TABLE IF NOT EXISTS room_telemetry_v2 (
+      `CREATE TABLE IF NOT EXISTS room_telemetry_v3 (
         code TEXT NOT NULL,
         username TEXT NOT NULL,
         seat INTEGER NOT NULL DEFAULT 1,
@@ -54,6 +54,8 @@ async function ensureTelemetryTable(db: D1Database): Promise<void> {
         weather TEXT NOT NULL DEFAULT 'dry',
         session_time_left REAL NOT NULL DEFAULT 0,
         race_time REAL NOT NULL DEFAULT 0,
+        session_idx INTEGER NOT NULL DEFAULT 0,
+        ai_snapshot TEXT,
         updated_at INTEGER NOT NULL,
         PRIMARY KEY (code, username)
       )`
@@ -101,12 +103,28 @@ export async function onRequestPost(ctx: PagesContext): Promise<Response> {
     ? Number(body.sessionTimeLeft)
     : 0;
   const raceTime = Number.isFinite(Number(body.raceTime)) ? Number(body.raceTime) : 0;
+  const sessionIdx = Number.isFinite(Number(body.sessionIdx))
+    ? Math.max(0, Math.round(Number(body.sessionIdx)))
+    : 0;
+
+  let aiSnapshotText: string | null = null;
+  if (isHost && body.aiSnapshot !== undefined && body.aiSnapshot !== null) {
+    const rawSnap =
+      typeof body.aiSnapshot === "string"
+        ? body.aiSnapshot
+        : Array.isArray(body.aiSnapshot)
+          ? JSON.stringify(body.aiSnapshot)
+          : null;
+    if (rawSnap && rawSnap.length <= 16_384) {
+      aiSnapshotText = rawSnap;
+    }
+  }
 
   await db
     .prepare(
-      `INSERT OR REPLACE INTO room_telemetry_v2
-       (code, username, seat, team_id, is_host, x, y, z, yaw, speed, lap, lap_time, best_lap, total_progress, tire, weather, session_time_left, race_time, updated_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+      `INSERT OR REPLACE INTO room_telemetry_v3
+       (code, username, seat, team_id, is_host, x, y, z, yaw, speed, lap, lap_time, best_lap, total_progress, tire, weather, session_time_left, race_time, session_idx, ai_snapshot, updated_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
     )
     .bind(
       code,
@@ -127,6 +145,8 @@ export async function onRequestPost(ctx: PagesContext): Promise<Response> {
       weather,
       sessionTimeLeft,
       raceTime,
+      sessionIdx,
+      aiSnapshotText,
       now
     )
     .run();
@@ -134,8 +154,8 @@ export async function onRequestPost(ctx: PagesContext): Promise<Response> {
   const cutoff = now - 15_000;
   const { results } = await db
     .prepare(
-      `SELECT username, seat, team_id, is_host, x, y, z, yaw, speed, lap, lap_time, best_lap, total_progress, tire, weather, session_time_left, race_time, updated_at
-       FROM room_telemetry_v2
+      `SELECT username, seat, team_id, is_host, x, y, z, yaw, speed, lap, lap_time, best_lap, total_progress, tire, weather, session_time_left, race_time, session_idx, updated_at
+       FROM room_telemetry_v3
        WHERE code = ? AND LOWER(username) != LOWER(?) AND updated_at > ?`
     )
     .bind(code, username, cutoff)
@@ -159,19 +179,30 @@ export async function onRequestPost(ctx: PagesContext): Promise<Response> {
     weather: String(r.weather ?? "dry"),
     sessionTimeLeft: Number(r.session_time_left ?? 0),
     raceTime: Number(r.race_time ?? 0),
+    sessionIdx: Number(r.session_idx ?? 0),
     updatedAt: Number(r.updated_at),
   }));
 
   const hostRow = await db
     .prepare(
-      `SELECT weather, session_time_left, race_time, updated_at
-       FROM room_telemetry_v2
+      `SELECT weather, session_time_left, race_time, session_idx, ai_snapshot, updated_at
+       FROM room_telemetry_v3
        WHERE code = ? AND is_host = 1 AND updated_at > ?
        ORDER BY updated_at DESC
        LIMIT 1`
     )
     .bind(code, cutoff)
     .first<Record<string, unknown>>();
+
+  let parsedAiSnapshot: unknown[] | null = null;
+  if (hostRow && typeof hostRow.ai_snapshot === "string" && hostRow.ai_snapshot.length > 0) {
+    try {
+      const parsed: unknown = JSON.parse(hostRow.ai_snapshot);
+      if (Array.isArray(parsed)) parsedAiSnapshot = parsed;
+    } catch {
+      parsedAiSnapshot = null;
+    }
+  }
 
   const hostSync = hostRow
     ? {
@@ -181,6 +212,8 @@ export async function onRequestPost(ctx: PagesContext): Promise<Response> {
             : "dry",
         sessionTimeLeft: Number(hostRow.session_time_left ?? 0),
         raceTime: Number(hostRow.race_time ?? 0),
+        sessionIdx: Number(hostRow.session_idx ?? 0),
+        aiSnapshot: parsedAiSnapshot,
         updatedAt: Number(hostRow.updated_at),
       }
     : null;

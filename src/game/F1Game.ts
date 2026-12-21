@@ -85,6 +85,7 @@ import {
 import { TeammateVoiceChat } from "./TeammateVoiceChat";
 import {
   MultiplayerBackend,
+  type MpAiCarSnapshot,
   type MpGameMode,
   type MpPeerTelemetry,
   type MpRoomSettings,
@@ -325,6 +326,7 @@ export class F1Game implements Game3D {
   private mpTelemetryAccum = 0;
   private mpTelemetryInFlight = false;
   private readonly mpRemotePeers = new Map<string, MpPeerTelemetry>();
+  private readonly mpHostAiSnapshot = new Map<string, MpAiCarSnapshot>();
   private readonly voiceChat = new TeammateVoiceChat();
   private mpActiveRoom: MpServerRoom | null = null;
   private activeGridCount = 22;
@@ -3942,6 +3944,7 @@ export class F1Game implements Game3D {
       this.mpRoomPageOpen = false;
       this.paused = false;
       this.mpRemotePeers.clear();
+      this.mpHostAiSnapshot.clear();
       this.overlayMultiplayer.classList.add("hidden");
       mpRoomPage?.classList.add("hidden");
       document.getElementById("overlay-weekend-setup")?.classList.add("hidden");
@@ -4075,6 +4078,7 @@ export class F1Game implements Game3D {
       syncVoiceChatUI();
       this.mpLocalReady = false;
       this.mpRemotePeers.clear();
+      this.mpHostAiSnapshot.clear();
       this.mpRoomPageOpen = false;
       this.multiplayerOpen = true;
       this.syncMultiplayerUI();
@@ -5346,6 +5350,7 @@ export class F1Game implements Game3D {
 
   private startWeekend(): void {
     this.playerChosePitTire = false;
+    this.mpHostAiSnapshot.clear();
     const buildCustomQueue = (): SessionType[] => {
       const q: SessionType[] = [];
       for (let i = 0; i < this.practiceCount; i++) {
@@ -6497,8 +6502,85 @@ export class F1Game implements Game3D {
       const vscActive = flagsOn && !meta.isTimed && !redFlagActive && this.vscTimer > 0;
       const scActive = flagsOn && !meta.isTimed && !redFlagActive && this.safetyCar.active;
       const scRestartWindow = scActive && this.safetyCar.inThisLap && this.safetyCar.timer <= 2.5;
+      const remotePeerCarMap = new Map<number, MpPeerTelemetry>();
+      if (this.mpActiveRoom && this.mpRemotePeers.size > 0) {
+        const nowMs = Date.now();
+        const used = new Set<number>([this.playerIdx]);
+        for (const peer of this.mpRemotePeers.values()) {
+          if (nowMs - peer.updatedAt > 12_000) continue;
+          // Exact (teamId, seat) match first so LECLERC/HAMILTON bind to their authentic cars
+          let targetIdx = this.cars.findIndex(
+            (c, idx) =>
+              !used.has(idx) &&
+              !c.isPlayer &&
+              c.team.id === peer.teamId &&
+              c.seat === (peer.seat === 2 ? 2 : 1)
+          );
+          if (targetIdx < 0) {
+            targetIdx = this.cars.findIndex(
+              (c, idx) => !used.has(idx) && !c.isPlayer && c.team.id === peer.teamId
+            );
+          }
+          if (targetIdx < 0) {
+            targetIdx = this.cars.findIndex((c, idx) => !used.has(idx) && !c.isPlayer);
+          }
+          if (targetIdx >= 0) {
+            used.add(targetIdx);
+            remotePeerCarMap.set(targetIdx, peer);
+          }
+        }
+      }
+      const isMpGuest = Boolean(this.mpActiveRoom && !this.mpIsHost);
+
       for (let i = 0; i < this.cars.length; i++) {
         const car = this.cars[i];
+        const remotePeer = remotePeerCarMap.get(i);
+        if (remotePeer) {
+          car.waitingInGarage = false;
+          car.root.visible = true;
+          car.applyRemoteState(
+            remotePeer.x,
+            remotePeer.y,
+            remotePeer.z,
+            remotePeer.yaw,
+            remotePeer.speed,
+            remotePeer.lap,
+            remotePeer.totalProgress,
+            (remotePeer.tire as TireCompound) || "soft",
+            dt,
+            remotePeer.lapTime,
+            remotePeer.bestLap,
+            false
+          );
+          const spec = getCarSpec(car.team.id);
+          const f1Name = car.seat === 2 ? spec.driver2Name : spec.driverName;
+          car.name = `${f1Name} (${remotePeer.username})`;
+          continue;
+        }
+        if (!car.isPlayer && isMpGuest && this.mpHostAiSnapshot.size > 0) {
+          const aiSnap = this.mpHostAiSnapshot.get(`${car.team.id}:${car.seat}`);
+          if (aiSnap) {
+            car.root.visible = true;
+            car.applyRemoteState(
+              aiSnap[2],
+              aiSnap[3],
+              aiSnap[4],
+              aiSnap[5],
+              aiSnap[6],
+              aiSnap[7],
+              aiSnap[10],
+              (aiSnap[11] as TireCompound) || "soft",
+              dt,
+              aiSnap[8],
+              aiSnap[9],
+              Boolean(aiSnap[13]),
+              aiSnap[12],
+              Boolean(aiSnap[14])
+            );
+            continue;
+          }
+        }
+        car.isRemoteControlled = false;
         if (!car.isPlayer && car.waitingInGarage) {
           car.garageReleaseDelay -= dt;
           if (car.garageReleaseDelay <= 0) {
@@ -6527,56 +6609,6 @@ export class F1Game implements Game3D {
           car.startPitStop(targetTire, this.track);
         }
 
-        const remotePeerCarMap = new Map<number, MpPeerTelemetry>();
-        if (this.mpActiveRoom && this.mpRemotePeers.size > 0) {
-          const nowMs = Date.now();
-          const used = new Set<number>([this.playerIdx]);
-          for (const peer of this.mpRemotePeers.values()) {
-            if (nowMs - peer.updatedAt > 12_000) continue;
-            // Exact (teamId, seat) match first so LECLERC/HAMILTON bind to their authentic cars
-            let targetIdx = this.cars.findIndex(
-              (c, idx) =>
-                !used.has(idx) &&
-                !c.isPlayer &&
-                c.team.id === peer.teamId &&
-                c.seat === (peer.seat === 2 ? 2 : 1)
-            );
-            if (targetIdx < 0) {
-              targetIdx = this.cars.findIndex(
-                (c, idx) => !used.has(idx) && !c.isPlayer && c.team.id === peer.teamId
-              );
-            }
-            if (targetIdx < 0) {
-              targetIdx = this.cars.findIndex((c, idx) => !used.has(idx) && !c.isPlayer);
-            }
-            if (targetIdx >= 0) {
-              used.add(targetIdx);
-              remotePeerCarMap.set(targetIdx, peer);
-            }
-          }
-        }
-        const remotePeer = remotePeerCarMap.get(i);
-        if (remotePeer) {
-          car.waitingInGarage = false;
-          car.root.visible = true;
-          car.applyRemoteState(
-            remotePeer.x,
-            remotePeer.y,
-            remotePeer.z,
-            remotePeer.yaw,
-            remotePeer.speed,
-            remotePeer.lap,
-            remotePeer.totalProgress,
-            (remotePeer.tire as TireCompound) || "soft",
-            dt,
-            remotePeer.lapTime,
-            remotePeer.bestLap
-          );
-          const spec = getCarSpec(car.team.id);
-          const f1Name = car.seat === 2 ? spec.driver2Name : spec.driverName;
-          car.name = `${f1Name} (${remotePeer.username})`;
-          continue;
-        }
         const ctrl = car.isPlayer
           ? playerControls
           : car.aiControls(
@@ -6929,6 +6961,38 @@ export class F1Game implements Game3D {
           const code = this.mpActiveRoom.code;
           const user = (this.mpUser ?? "Driver").trim();
           const isHostNow = this.mpIsHost;
+          const round2 = (v: number): number => Math.round(v * 100) / 100;
+          let aiSnapshot: MpAiCarSnapshot[] | undefined;
+          if (isHostNow) {
+            const nowMs = Date.now();
+            const peerCarKeys = new Set<string>();
+            for (const peer of this.mpRemotePeers.values()) {
+              if (nowMs - peer.updatedAt > 12_000) continue;
+              peerCarKeys.add(`${peer.teamId}:${peer.seat === 2 ? 2 : 1}`);
+            }
+            aiSnapshot = [];
+            for (const c of this.cars) {
+              if (c.isPlayer) continue;
+              if (peerCarKeys.has(`${c.team.id}:${c.seat}`)) continue;
+              aiSnapshot.push([
+                c.team.id,
+                c.seat,
+                round2(c.x),
+                round2(c.trackY),
+                round2(c.z),
+                round2(c.yaw),
+                round2(c.speed),
+                Math.max(1, c.lap),
+                round2(c.lapTime),
+                c.bestLap !== null && c.bestLap > 0 ? round2(c.bestLap) : null,
+                round2(c.totalProgress),
+                c.tireCompound,
+                round2(c.tireWear),
+                c.pitting ? 1 : 0,
+                c.finished ? 1 : 0,
+              ]);
+            }
+          }
           void this.mpBackend
             .syncTelemetry({
               code,
@@ -6949,6 +7013,8 @@ export class F1Game implements Game3D {
               weather: this.weather,
               sessionTimeLeft: this.sessionTimeLeft,
               raceTime: this.raceTime,
+              sessionIdx: this.sessionIdx,
+              aiSnapshot,
             })
             .then(({ peers, hostSync }) => {
               this.mpRemotePeers.clear();
@@ -6956,20 +7022,20 @@ export class F1Game implements Game3D {
                 this.mpRemotePeers.set(peer.username.toLowerCase(), peer);
               }
               // Sync remote peer lap times/names even while sitting in garage
+              const peerUsed = new Set<number>([this.playerIdx]);
               if (this.phase.kind === "garage" && this.mpRemotePeers.size > 0) {
                 const nowMs = Date.now();
-                const used = new Set<number>([this.playerIdx]);
                 for (const peer of this.mpRemotePeers.values()) {
                   if (nowMs - peer.updatedAt > 12_000) continue;
                   const idx = this.cars.findIndex(
                     (c, i2) =>
-                      !used.has(i2) &&
+                      !peerUsed.has(i2) &&
                       !c.isPlayer &&
                       c.team.id === peer.teamId &&
                       c.seat === (peer.seat === 2 ? 2 : 1)
                   );
                   if (idx >= 0) {
-                    used.add(idx);
+                    peerUsed.add(idx);
                     const rc = this.cars[idx];
                     rc.lap = Math.max(1, peer.lap);
                     rc.lapTime = peer.lapTime;
@@ -6980,8 +7046,37 @@ export class F1Game implements Game3D {
                   }
                 }
               }
-              // Guests stay strictly locked to Host's weather & session timer in every phase
+              // Guests stay strictly locked to Host's weather, session timer & AI snapshot in every phase
               if (!isHostNow && hostSync) {
+                if (Array.isArray(hostSync.aiSnapshot)) {
+                  this.mpHostAiSnapshot.clear();
+                  for (const entry of hostSync.aiSnapshot) {
+                    if (Array.isArray(entry) && entry.length >= 15) {
+                      this.mpHostAiSnapshot.set(`${entry[0]}:${entry[1]}`, entry);
+                    }
+                  }
+                  if (this.phase.kind === "garage" && this.mpHostAiSnapshot.size > 0) {
+                    for (let i2 = 0; i2 < this.cars.length; i2++) {
+                      if (peerUsed.has(i2)) continue;
+                      const rc = this.cars[i2];
+                      if (rc.isPlayer) continue;
+                      const snap = this.mpHostAiSnapshot.get(`${rc.team.id}:${rc.seat}`);
+                      if (!snap) continue;
+                      rc.lap = Math.max(1, snap[7]);
+                      rc.completedLaps = Math.max(0, rc.lap - 1);
+                      rc.lapTime = snap[8];
+                      if (snap[9] !== null && snap[9] > 0) rc.bestLap = snap[9];
+                      rc.totalProgress = snap[10];
+                      const snapTire = snap[11] as TireCompound;
+                      if (snapTire && snapTire !== rc.tireCompound && snapTire in TIRE_SPECS) {
+                        rc.setTireCompound(snapTire);
+                      }
+                      rc.tireWear = Math.max(0, Math.min(100, snap[12]));
+                      rc.pitting = Boolean(snap[13]);
+                      rc.finished = Boolean(snap[14]);
+                    }
+                  }
+                }
                 if (hostSync.weather !== this.weather) {
                   this.weather = hostSync.weather;
                   if (this.phase.kind === "garage") {
