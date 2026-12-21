@@ -86,6 +86,7 @@ import { TeammateVoiceChat } from "./TeammateVoiceChat";
 import {
   MultiplayerBackend,
   type MpGameMode,
+  type MpPeerTelemetry,
   type MpRoomSettings,
   type MpServerRoom,
   type MpTransportMode,
@@ -320,6 +321,9 @@ export class F1Game implements Game3D {
   private mpIsHost = false;
   private mpRoomPageOpen = false;
   private mpLocalReady = false;
+  private mpTelemetryAccum = 0;
+  private mpTelemetryInFlight = false;
+  private readonly mpRemotePeers = new Map<string, MpPeerTelemetry>();
   private readonly voiceChat = new TeammateVoiceChat();
   private mpActiveRoom: MpServerRoom | null = null;
   private activeGridCount = 22;
@@ -1982,7 +1986,10 @@ export class F1Game implements Game3D {
         ? this.buildCustomCarSpec()
         : getCarSpec(this.selectedCarId);
     const playerSeat: 1 | 2 =
-      this.gameMode === "team_career" && this.selectedRacerSlot === 2 ? 2 : 1;
+      (this.mpActiveRoom && !this.mpIsHost) ||
+      (this.gameMode === "team_career" && this.selectedRacerSlot === 2)
+        ? 2
+        : 1;
     const playerDriverLabel =
       this.gameMode === "creator"
         ? `YOU (${this.creatorProject.driver.driverName})`
@@ -1991,12 +1998,23 @@ export class F1Game implements Game3D {
           : `YOU (${playerSpec.driverName})`;
 
     const all: Array<GridEntry & { pace: number }> = [];
-    const coopSameTeam =
-      Boolean(this.mpActiveRoom) &&
-      (this.mpMode === "team_career" || this.mpMode === "driver_only");
-    const partnerLabel = coopSameTeam
-      ? `CO-OP (${(this.mpPartnerName || this.mpActiveRoom?.partnerName || "PARTNER").toUpperCase()})`
-      : null;
+    const coopSameTeam = Boolean(this.mpActiveRoom);
+    let otherHumanName = this.mpPartnerName || this.mpActiveRoom?.partnerName || "";
+    if (this.mpActiveRoom) {
+      const meKey = (this.mpUser ?? "").trim().toLowerCase();
+      if (!this.mpIsHost) {
+        otherHumanName = this.mpActiveRoom.host;
+      } else {
+        const other = this.mpActiveRoom.humanPlayers.find(
+          (n) => n.trim().toLowerCase() !== meKey
+        );
+        if (other) otherHumanName = other;
+      }
+    }
+    const partnerLabel =
+      coopSameTeam && otherHumanName
+        ? `${otherHumanName.toUpperCase()} (P${playerSeat === 1 ? "2" : "1"})`
+        : null;
 
     for (const spec of CAR_CATALOG) {
       const s1IsPlayer = spec.id === playerSpec.id && playerSeat === 1;
@@ -3922,8 +3940,12 @@ export class F1Game implements Game3D {
       stopMpRoomPoll();
       this.multiplayerOpen = false;
       this.mpRoomPageOpen = false;
+      this.paused = false;
+      this.mpRemotePeers.clear();
       this.overlayMultiplayer.classList.add("hidden");
       mpRoomPage?.classList.add("hidden");
+      document.getElementById("overlay-weekend-setup")?.classList.add("hidden");
+      document.getElementById("overlay-career")?.classList.add("hidden");
       this.activeGridCount = Math.max(2, Math.min(22, this.mpGridSize));
 
       if (!this.mpActiveRoom) {
@@ -3943,16 +3965,29 @@ export class F1Game implements Game3D {
           status: "started",
           settings: currentMpRoomSettings(),
         };
+        this.mpIsHost = true;
         this.mpBackend.connectTransport(this.mpActiveRoom);
       } else {
         if (isCurrentUserRoomAdmin()) {
+          this.mpIsHost = true;
+          this.selectedRacerSlot = 1;
           void this.mpBackend.updateRoomMeta(this.mpActiveRoom.code, this.mpActiveRoom.host, {
             status: "started",
             settings: currentMpRoomSettings(),
             trackId: this.selectedTrackId,
           });
-        } else if (this.mpActiveRoom.settings) {
-          applyMpRoomSettings(this.mpActiveRoom.settings);
+        } else {
+          // Same-team rule: Host gets Driver #1 (Seat 1); 2nd player joins Host's team as Driver #2 (Seat 2)
+          this.mpIsHost = false;
+          this.selectedRacerSlot = 2;
+          const hostKey = this.mpActiveRoom.host.toLowerCase();
+          const hostTeam = this.mpActiveRoom.playerStates?.[hostKey]?.teamId as CarModelId | undefined;
+          if (hostTeam && CAR_CATALOG.some((c) => c.id === hostTeam)) {
+            this.selectCar(hostTeam);
+          }
+          if (this.mpActiveRoom.settings) {
+            applyMpRoomSettings(this.mpActiveRoom.settings);
+          }
         }
         if (
           this.mpActiveRoom.trackId &&
@@ -3988,16 +4023,14 @@ export class F1Game implements Game3D {
       this.raceRules.marioMode = this.mpMode === "mario_kart";
       this.raceRules.flagsEnabled = this.mpMode !== "mario_kart";
       this.rollWeatherIfRandom();
-      if (this.mpMode === "team_career" || this.mpMode === "driver_only") {
-        this.gameMode = this.mpMode;
-        this.startCareerSeason();
-      } else if (this.mpMode === "mario_kart") {
-        this.gameMode = "mario_kart";
-        this.startWeekend();
-      } else {
-        this.gameMode = "simple_race";
-        this.startWeekend();
-      }
+      // Always start the multiplayer weekend directly — never pop up solo Career HQ or Weekend Setup menus
+      this.gameMode =
+        this.mpMode === "mario_kart"
+          ? "mario_kart"
+          : this.mpMode === "team_career" || this.mpMode === "driver_only"
+            ? this.mpMode
+            : "simple_race";
+      this.startWeekend();
       this.updateOverlays();
     };
     const openMpRoomPage = (): void => {
@@ -4048,6 +4081,7 @@ export class F1Game implements Game3D {
       this.voiceChat.disable();
       syncVoiceChatUI();
       this.mpLocalReady = false;
+      this.mpRemotePeers.clear();
       this.mpRoomPageOpen = false;
       this.multiplayerOpen = true;
       this.syncMultiplayerUI();
@@ -6359,6 +6393,51 @@ export class F1Game implements Game3D {
           car.startPitStop(targetTire, this.track);
         }
 
+        const remotePeerCarMap = new Map<number, MpPeerTelemetry>();
+        if (this.mpActiveRoom && this.mpRemotePeers.size > 0) {
+          const nowMs = Date.now();
+          const used = new Set<number>([this.playerIdx]);
+          for (const peer of this.mpRemotePeers.values()) {
+            if (nowMs - peer.updatedAt > 12_000) continue;
+            // Prioritize exact teammate seat (same team, opposite car)
+            let targetIdx = this.cars.findIndex(
+              (c, idx) =>
+                !used.has(idx) &&
+                !c.isPlayer &&
+                c.team.id === this.cars[this.playerIdx]?.team.id
+            );
+            if (targetIdx < 0) {
+              targetIdx = this.cars.findIndex(
+                (c, idx) => !used.has(idx) && !c.isPlayer && c.team.id === peer.teamId
+              );
+            }
+            if (targetIdx < 0) {
+              targetIdx = this.cars.findIndex((c, idx) => !used.has(idx) && !c.isPlayer);
+            }
+            if (targetIdx >= 0) {
+              used.add(targetIdx);
+              remotePeerCarMap.set(targetIdx, peer);
+            }
+          }
+        }
+        const remotePeer = remotePeerCarMap.get(i);
+        if (remotePeer) {
+          car.waitingInGarage = false;
+          car.root.visible = true;
+          car.applyRemoteState(
+            remotePeer.x,
+            remotePeer.y,
+            remotePeer.z,
+            remotePeer.yaw,
+            remotePeer.speed,
+            remotePeer.lap,
+            remotePeer.totalProgress,
+            (remotePeer.tire as TireCompound) || "soft",
+            dt
+          );
+          (car.team as { driverName: string }).driverName = remotePeer.username;
+          continue;
+        }
         const ctrl = car.isPlayer
           ? playerControls
           : car.aiControls(
@@ -6689,6 +6768,38 @@ export class F1Game implements Game3D {
         this.mpSync.tickSend(dt, this.mpSocket, this.mpUser, netPayload);
         if (this.mpActiveRoom) {
           this.mpBackend.broadcastState({ driver: this.mpUser ?? "Host", ...netPayload });
+          this.mpTelemetryAccum += dt;
+          if (!this.mpTelemetryInFlight && this.mpTelemetryAccum >= 0.18) {
+            this.mpTelemetryAccum = 0;
+            this.mpTelemetryInFlight = true;
+            const seat = this.mpIsHost ? 1 : 2;
+            const code = this.mpActiveRoom.code;
+            const user = (this.mpUser ?? "Driver").trim();
+            void this.mpBackend
+              .syncTelemetry({
+                code,
+                username: user,
+                seat,
+                teamId: pNet.team.id,
+                x: pNet.x,
+                y: pNet.trackY,
+                z: pNet.z,
+                yaw: pNet.yaw,
+                speed: pNet.speed,
+                lap: pNet.lap,
+                totalProgress: pNet.totalProgress,
+                tire: pNet.tireCompound,
+              })
+              .then((peers) => {
+                this.mpRemotePeers.clear();
+                for (const peer of peers) {
+                  this.mpRemotePeers.set(peer.username.toLowerCase(), peer);
+                }
+              })
+              .finally(() => {
+                this.mpTelemetryInFlight = false;
+              });
+          }
         }
       }
     }

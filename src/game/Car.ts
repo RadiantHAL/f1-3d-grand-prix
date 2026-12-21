@@ -640,6 +640,49 @@ export class Car extends Entity3D {
     this.rig.tireRingMat.color.setHex(TIRE_SPECS[compound].colorHex);
   }
 
+  public applyRemoteState(
+    x: number,
+    y: number,
+    z: number,
+    yaw: number,
+    speed: number,
+    lap: number,
+    totalProgress: number,
+    tire: TireCompound,
+    dt: number
+  ): void {
+    const dist = Math.hypot(x - this.x, z - this.z);
+    if (dist > 25) {
+      this.x = x;
+      this.trackY = y;
+      this.z = z;
+      this.yaw = yaw;
+    } else {
+      const alpha = Math.min(1, Math.max(0.05, dt * 12));
+      this.x += (x - this.x) * alpha;
+      this.trackY += (y - this.trackY) * alpha;
+      this.z += (z - this.z) * alpha;
+      let dYaw = yaw - this.yaw;
+      while (dYaw > Math.PI) dYaw -= Math.PI * 2;
+      while (dYaw < -Math.PI) dYaw += Math.PI * 2;
+      this.yaw += dYaw * alpha;
+    }
+    this.speed = speed;
+    this.vx = Math.cos(this.yaw) * speed;
+    this.vz = -Math.sin(this.yaw) * speed;
+    this.lap = Math.max(1, lap);
+    this.completedLaps = Math.max(0, this.lap - 1);
+    this.totalProgress = totalProgress;
+    this.wheelSpin += (speed / 0.36) * dt;
+    if (tire in TIRE_SPECS && tire !== this.tireCompound) {
+      this.setTireCompound(tire);
+    }
+    for (const w of this.rig.wheels) {
+      w.rotation.z = this.wheelSpin;
+    }
+    this.syncTransform();
+  }
+
   public exportState(): SavedCarState {
     return {
       teamId: this.team.id,

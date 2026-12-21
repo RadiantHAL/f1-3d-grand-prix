@@ -12,6 +12,21 @@ export interface MpRoomSettings {
   trackId: string;
 }
 
+export interface MpPeerTelemetry {
+  username: string;
+  seat: number;
+  teamId: string;
+  x: number;
+  y: number;
+  z: number;
+  yaw: number;
+  speed: number;
+  lap: number;
+  totalProgress: number;
+  tire: string;
+  updatedAt: number;
+}
+
 export interface MpPlayerChoiceState {
   teamId: string;
   vehicleId: string;
@@ -287,6 +302,26 @@ export class MultiplayerBackend {
     }
     const all = safeReadJson<MpServerRoom[]>(DB_ROOMS_KEY, []);
     return all.find((r) => r.code.toUpperCase() === cleanCode) ?? null;
+  }
+
+  public async syncTelemetry(
+    payload: Omit<MpPeerTelemetry, "updatedAt"> & { code: string }
+  ): Promise<MpPeerTelemetry[]> {
+    const cleanCode = payload.code.trim().toUpperCase();
+    if (!cleanCode || !payload.username.trim()) return [];
+    try {
+      const res = await fetch("/api/telemetry", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        cache: "no-store",
+        body: JSON.stringify({ ...payload, code: cleanCode }),
+      });
+      if (!res.ok) return [];
+      const data = (await res.json()) as { peers?: MpPeerTelemetry[] };
+      return Array.isArray(data.peers) ? data.peers : [];
+    } catch {
+      return [];
+    }
   }
 
   public async updatePlayerState(
