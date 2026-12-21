@@ -1,8 +1,9 @@
 // Cloudflare Pages Function backed by SQLite (Cloudflare D1)
-// Route: POST /api/telemetry — single round-trip upsert + peer fetch for cross-network car sync
+// Route: POST /api/telemetry — single round-trip upsert + peer fetch + host weather/clock sync
 
 interface D1PreparedStatement {
   bind(...values: unknown[]): D1PreparedStatement;
+  first<T = Record<string, unknown>>(): Promise<T | null>;
   all<T = Record<string, unknown>>(): Promise<{ results: T[] }>;
   run(): Promise<{ success: boolean }>;
 }
@@ -34,19 +35,25 @@ function json(data: unknown, status = 200): Response {
 async function ensureTelemetryTable(db: D1Database): Promise<void> {
   await db
     .prepare(
-      `CREATE TABLE IF NOT EXISTS room_telemetry (
+      `CREATE TABLE IF NOT EXISTS room_telemetry_v2 (
         code TEXT NOT NULL,
         username TEXT NOT NULL,
         seat INTEGER NOT NULL DEFAULT 1,
         team_id TEXT NOT NULL DEFAULT 'rossa',
+        is_host INTEGER NOT NULL DEFAULT 0,
         x REAL NOT NULL DEFAULT 0,
         y REAL NOT NULL DEFAULT 0,
         z REAL NOT NULL DEFAULT 0,
         yaw REAL NOT NULL DEFAULT 0,
         speed REAL NOT NULL DEFAULT 0,
         lap INTEGER NOT NULL DEFAULT 1,
+        lap_time REAL NOT NULL DEFAULT 0,
+        best_lap REAL,
         total_progress REAL NOT NULL DEFAULT 0,
         tire TEXT NOT NULL DEFAULT 'soft',
+        weather TEXT NOT NULL DEFAULT 'dry',
+        session_time_left REAL NOT NULL DEFAULT 0,
+        race_time REAL NOT NULL DEFAULT 0,
         updated_at INTEGER NOT NULL,
         PRIMARY KEY (code, username)
       )`
@@ -71,31 +78,64 @@ export async function onRequestPost(ctx: PagesContext): Promise<Response> {
   }
 
   const now = Date.now();
-  const seat = Math.max(1, Math.min(22, Math.round(Number(body.seat ?? 1))));
+  const seat = Number(body.seat) === 2 ? 2 : 1;
   const teamId = String(body.teamId ?? "rossa").slice(0, 32);
+  const isHost = body.isHost ? 1 : 0;
   const x = Number.isFinite(Number(body.x)) ? Number(body.x) : 0;
   const y = Number.isFinite(Number(body.y)) ? Number(body.y) : 0;
   const z = Number.isFinite(Number(body.z)) ? Number(body.z) : 0;
   const yaw = Number.isFinite(Number(body.yaw)) ? Number(body.yaw) : 0;
   const speed = Number.isFinite(Number(body.speed)) ? Number(body.speed) : 0;
   const lap = Math.max(1, Math.round(Number(body.lap ?? 1)));
+  const lapTime = Number.isFinite(Number(body.lapTime)) ? Number(body.lapTime) : 0;
+  const bestLapRaw = body.bestLap;
+  const bestLap =
+    bestLapRaw !== null && bestLapRaw !== undefined && Number.isFinite(Number(bestLapRaw)) && Number(bestLapRaw) > 0
+      ? Number(bestLapRaw)
+      : null;
   const totalProgress = Number.isFinite(Number(body.totalProgress)) ? Number(body.totalProgress) : 0;
   const tire = String(body.tire ?? "soft").slice(0, 16);
+  const wRaw = String(body.weather ?? "dry");
+  const weather = wRaw === "wet" || wRaw === "damp" ? wRaw : "dry";
+  const sessionTimeLeft = Number.isFinite(Number(body.sessionTimeLeft))
+    ? Number(body.sessionTimeLeft)
+    : 0;
+  const raceTime = Number.isFinite(Number(body.raceTime)) ? Number(body.raceTime) : 0;
 
   await db
     .prepare(
-      `INSERT OR REPLACE INTO room_telemetry
-       (code, username, seat, team_id, x, y, z, yaw, speed, lap, total_progress, tire, updated_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+      `INSERT OR REPLACE INTO room_telemetry_v2
+       (code, username, seat, team_id, is_host, x, y, z, yaw, speed, lap, lap_time, best_lap, total_progress, tire, weather, session_time_left, race_time, updated_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
     )
-    .bind(code, username, seat, teamId, x, y, z, yaw, speed, lap, totalProgress, tire, now)
+    .bind(
+      code,
+      username,
+      seat,
+      teamId,
+      isHost,
+      x,
+      y,
+      z,
+      yaw,
+      speed,
+      lap,
+      lapTime,
+      bestLap,
+      totalProgress,
+      tire,
+      weather,
+      sessionTimeLeft,
+      raceTime,
+      now
+    )
     .run();
 
   const cutoff = now - 15_000;
   const { results } = await db
     .prepare(
-      `SELECT username, seat, team_id, x, y, z, yaw, speed, lap, total_progress, tire, updated_at
-       FROM room_telemetry
+      `SELECT username, seat, team_id, is_host, x, y, z, yaw, speed, lap, lap_time, best_lap, total_progress, tire, weather, session_time_left, race_time, updated_at
+       FROM room_telemetry_v2
        WHERE code = ? AND LOWER(username) != LOWER(?) AND updated_at > ?`
     )
     .bind(code, username, cutoff)
@@ -103,18 +143,47 @@ export async function onRequestPost(ctx: PagesContext): Promise<Response> {
 
   const peers = results.map((r) => ({
     username: String(r.username),
-    seat: Number(r.seat),
+    seat: Number(r.seat) === 2 ? 2 : 1,
     teamId: String(r.team_id),
+    isHost: Boolean(r.is_host),
     x: Number(r.x),
     y: Number(r.y),
     z: Number(r.z),
     yaw: Number(r.yaw),
     speed: Number(r.speed),
     lap: Number(r.lap),
+    lapTime: Number(r.lap_time ?? 0),
+    bestLap: r.best_lap !== null && r.best_lap !== undefined ? Number(r.best_lap) : null,
     totalProgress: Number(r.total_progress),
     tire: String(r.tire),
+    weather: String(r.weather ?? "dry"),
+    sessionTimeLeft: Number(r.session_time_left ?? 0),
+    raceTime: Number(r.race_time ?? 0),
     updatedAt: Number(r.updated_at),
   }));
 
-  return json({ ok: true, peers });
+  const hostRow = await db
+    .prepare(
+      `SELECT weather, session_time_left, race_time, updated_at
+       FROM room_telemetry_v2
+       WHERE code = ? AND is_host = 1 AND updated_at > ?
+       ORDER BY updated_at DESC
+       LIMIT 1`
+    )
+    .bind(code, cutoff)
+    .first<Record<string, unknown>>();
+
+  const hostSync = hostRow
+    ? {
+        weather:
+          hostRow.weather === "wet" || hostRow.weather === "damp"
+            ? hostRow.weather
+            : "dry",
+        sessionTimeLeft: Number(hostRow.session_time_left ?? 0),
+        raceTime: Number(hostRow.race_time ?? 0),
+        updatedAt: Number(hostRow.updated_at),
+      }
+    : null;
+
+  return json({ ok: true, peers, hostSync });
 }

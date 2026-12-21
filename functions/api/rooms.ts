@@ -64,6 +64,7 @@ async function ensurePlayerStateTable(db: D1Database): Promise<void> {
 interface PlayerChoiceState {
   teamId: string;
   seat: 1 | 2;
+  teamLocked?: boolean;
   vehicleId: string;
   ready: boolean;
 }
@@ -83,9 +84,11 @@ async function loadPlayerStates(
     .all<{ username: string; team_id: string; vehicle_id: string; ready: number }>();
   const out: Record<string, PlayerChoiceState> = {};
   for (const row of results) {
+    const vTag = String(row.vehicle_id || "");
     out[String(row.username).toLowerCase()] = {
       teamId: String(row.team_id || "rossa"),
-      seat: row.vehicle_id === "seat_2" ? 2 : 1,
+      seat: vTag.startsWith("seat_2") ? 2 : 1,
+      teamLocked: vTag.endsWith("_lock"),
       vehicleId: "f1",
       ready: Boolean(row.ready),
     };
@@ -380,17 +383,19 @@ export async function onRequestPatch(ctx: PagesContext): Promise<Response> {
     if (!username) return json({ error: "username required in playerState" }, 400);
     const teamId = String(ps.teamId ?? "rossa").slice(0, 32);
     const seat: 1 | 2 = Number(ps.seat) === 2 ? 2 : 1;
-    const seatTag = `seat_${seat}`;
+    const teamLocked = Boolean(ps.teamLocked);
+    const seatBase = `seat_${seat}`;
+    const seatTag = teamLocked ? `${seatBase}_lock` : seatBase;
     const ready = ps.ready ? 1 : 0;
 
-    // Enforce exclusive driver selection: no two players may pick the same team + seat
+    // Enforce exclusive driver selection: no two players may pick the same team + seat (locked or unlocked)
     const taken = await db
       .prepare(
         `SELECT username FROM room_player_state
-         WHERE code = ? AND team_id = ? AND vehicle_id = ? AND LOWER(username) != LOWER(?)
+         WHERE code = ? AND team_id = ? AND (vehicle_id = ? OR vehicle_id = ?) AND LOWER(username) != LOWER(?)
          LIMIT 1`
       )
-      .bind(code, teamId, seatTag, username)
+      .bind(code, teamId, seatBase, `${seatBase}_lock`, username)
       .first<{ username: string }>();
     if (taken) {
       return json(

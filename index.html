@@ -67,6 +67,7 @@
           <span id="hud-temp-badge" class="pm-chip">BRK 260°C</span>
           <span id="hud-drs" class="pill muted f1-only">DRS</span>
           <span id="hud-camera-badge" class="pm-chip">CAM: CHASE</span>
+          <span id="hud-teammate-pill" class="pm-chip">TEAMMATE: --</span>
         </div>
         <div class="hidden" aria-hidden="true">
           <strong id="hud-speed">0</strong>
@@ -1670,8 +1671,12 @@
             </label>
             <div class="mp-ready-bar">
               <span id="mp-page-ready-status" class="hint">Choose one of the 22 F1 drivers, then click OK to lock it in.</span>
-              <button id="mp-page-ready-btn" type="button" class="mini-btn">OK — Lock In Pick</button>
+              <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+                <button id="mp-team-lock-btn" type="button" class="mini-btn secondary">Team Lock: OFF</button>
+                <button id="mp-page-ready-btn" type="button" class="mini-btn">OK — Lock In Pick</button>
+              </div>
             </div>
+            <div id="mp-locked-teams-bar" class="chip-row" style="margin-top:8px;flex-wrap:wrap;gap:6px;"></div>
           </div>
 
           <div class="mp-gather-settings">

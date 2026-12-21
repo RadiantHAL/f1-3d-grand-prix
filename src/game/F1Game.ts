@@ -321,6 +321,7 @@ export class F1Game implements Game3D {
   private mpIsHost = false;
   private mpRoomPageOpen = false;
   private mpLocalReady = false;
+  private mpTeamLockEnabled = false;
   private mpTelemetryAccum = 0;
   private mpTelemetryInFlight = false;
   private readonly mpRemotePeers = new Map<string, MpPeerTelemetry>();
@@ -2016,42 +2017,22 @@ export class F1Game implements Game3D {
           : `YOU (${playerSpec.driverName})`;
 
     const all: Array<GridEntry & { pace: number }> = [];
-    const coopSameTeam = Boolean(this.mpActiveRoom);
-    let otherHumanName = this.mpPartnerName || this.mpActiveRoom?.partnerName || "";
-    if (this.mpActiveRoom) {
-      const meKey = (this.mpUser ?? "").trim().toLowerCase();
-      if (!this.mpIsHost) {
-        otherHumanName = this.mpActiveRoom.host;
-      } else {
-        const other = this.mpActiveRoom.humanPlayers.find(
-          (n) => n.trim().toLowerCase() !== meKey
-        );
-        if (other) otherHumanName = other;
-      }
-    }
-    const partnerLabel =
-      coopSameTeam && otherHumanName
-        ? `${otherHumanName.toUpperCase()} (P${playerSeat === 1 ? "2" : "1"})`
-        : null;
-
     for (const spec of CAR_CATALOG) {
       const s1IsPlayer = spec.id === playerSpec.id && playerSeat === 1;
       const s2IsPlayer = spec.id === playerSpec.id && playerSeat === 2;
-      const s1IsPartner = Boolean(partnerLabel) && spec.id === playerSpec.id && playerSeat === 2;
-      const s2IsPartner = Boolean(partnerLabel) && spec.id === playerSpec.id && playerSeat === 1;
       all.push({
         teamId: spec.id,
         seat: 1,
         isPlayer: s1IsPlayer,
-        name: s1IsPlayer ? playerDriverLabel : s1IsPartner ? partnerLabel! : spec.driverName,
-        pace: s1IsPlayer || s1IsPartner ? 99 : spec.aiPace,
+        name: s1IsPlayer ? playerDriverLabel : spec.driverName,
+        pace: s1IsPlayer ? 99 : spec.aiPace,
       });
       all.push({
         teamId: spec.id,
         seat: 2,
         isPlayer: s2IsPlayer,
-        name: s2IsPlayer ? playerDriverLabel : s2IsPartner ? partnerLabel! : spec.driver2Name,
-        pace: s2IsPlayer || s2IsPartner ? 98.5 : spec.aiPace - 0.008,
+        name: s2IsPlayer ? playerDriverLabel : spec.driver2Name,
+        pace: s2IsPlayer ? 98.5 : spec.aiPace - 0.008,
       });
     }
     all.sort((a, b) => b.pace - a.pace);
@@ -2103,6 +2084,7 @@ export class F1Game implements Game3D {
         entry.isPlayer ? this.selectedTire : aiTire,
         this.vehicleClass
       );
+      car.seat = entry.seat;
       car.equalMachinery = this.gameMode === "driver_only";
       car.aiDifficultyMult =
         this.gameMode === "creator"
@@ -3988,15 +3970,28 @@ export class F1Game implements Game3D {
       } else {
         if (isCurrentUserRoomAdmin()) {
           this.mpIsHost = true;
+          this.rollWeatherIfRandom();
           void this.mpBackend.updateRoomMeta(this.mpActiveRoom.code, this.mpActiveRoom.host, {
             status: "started",
-            settings: currentMpRoomSettings(),
+            settings: {
+              ...currentMpRoomSettings(),
+              resolvedWeather: this.weather,
+              startedAt: Date.now(),
+            },
             trackId: this.selectedTrackId,
           });
         } else {
           this.mpIsHost = false;
           if (this.mpActiveRoom.settings) {
             applyMpRoomSettings(this.mpActiveRoom.settings);
+            const rw = this.mpActiveRoom.settings.resolvedWeather;
+            if (rw === "dry" || rw === "damp" || rw === "wet") {
+              this.weather = rw;
+            } else {
+              this.rollWeatherIfRandom();
+            }
+          } else {
+            this.rollWeatherIfRandom();
           }
         }
         if (
@@ -4013,7 +4008,9 @@ export class F1Game implements Game3D {
       this.vehicleClass = "f1";
       this.raceRules.marioMode = false;
       this.raceRules.flagsEnabled = true;
-      this.rollWeatherIfRandom();
+      if (!this.mpActiveRoom.settings?.resolvedWeather) {
+        this.rollWeatherIfRandom();
+      }
       this.gameMode =
         this.mpMode === "team_career" || this.mpMode === "driver_only"
           ? this.mpMode
@@ -4223,6 +4220,29 @@ export class F1Game implements Game3D {
     document.getElementById("pause-btn-mp-voice")?.addEventListener("click", () => {
       void handleVoiceToggle();
     });
+    const mpTeamLockBtn = document.getElementById("mp-team-lock-btn") as HTMLButtonElement | null;
+    const mpLockedTeamsBar = document.getElementById("mp-locked-teams-bar");
+    mpTeamLockBtn?.addEventListener("click", () => {
+      if (!this.mpActiveRoom) return;
+      this.mpTeamLockEnabled = !this.mpTeamLockEnabled;
+      const user = ensureMpUser();
+      void this.mpBackend
+        .updatePlayerState(this.mpActiveRoom.code, user, {
+          teamId: this.selectedCarId,
+          seat: this.selectedRacerSlot,
+          teamLocked: this.mpTeamLockEnabled,
+          vehicleId: "f1",
+          ready: this.mpLocalReady,
+        })
+        .then((res) => {
+          if (res.ok && res.playerStates && this.mpActiveRoom) {
+            this.mpActiveRoom = { ...this.mpActiveRoom, playerStates: res.playerStates };
+          }
+          syncGatheringRoom();
+        });
+      syncGatheringRoom();
+    });
+
     mpReadyBtn?.addEventListener("click", () => {
       if (!this.mpActiveRoom) return;
       const nextReady = !this.mpLocalReady;
@@ -4233,6 +4253,7 @@ export class F1Game implements Game3D {
         .updatePlayerState(this.mpActiveRoom.code, user, {
           teamId,
           seat,
+          teamLocked: this.mpTeamLockEnabled,
           vehicleId: "f1",
           ready: nextReady,
         })
@@ -4272,6 +4293,60 @@ export class F1Game implements Game3D {
 
       // Lock picker once player clicks OK
       if (mpRoomTeamSel) mpRoomTeamSel.disabled = this.mpLocalReady;
+      if (mpTeamLockBtn) {
+        mpTeamLockBtn.textContent = this.mpTeamLockEnabled ? "🔒 Team Lock: ON" : "Team Lock: OFF";
+        mpTeamLockBtn.classList.toggle("active", this.mpTeamLockEnabled);
+        mpTeamLockBtn.classList.toggle("secondary", !this.mpTeamLockEnabled);
+      }
+      if (mpLockedTeamsBar) {
+        mpLockedTeamsBar.innerHTML = "";
+        const lockedByTeam = new Map<string, Array<{ user: string; seat: 1 | 2 }>>();
+        for (const [uname, st] of Object.entries(statesMap)) {
+          if (!st.teamLocked) continue;
+          const list = lockedByTeam.get(st.teamId) ?? [];
+          list.push({ user: uname, seat: st.seat === 2 ? 2 : 1 });
+          lockedByTeam.set(st.teamId, list);
+        }
+        for (const [tid, list] of lockedByTeam.entries()) {
+          const spec = CAR_CATALOG.find((c) => c.id === tid);
+          if (!spec) continue;
+          const hasS1 = list.some((x) => x.seat === 1);
+          const hasS2 = list.some((x) => x.seat === 2);
+          if (hasS1 && hasS2) continue;
+          const freeSeat: 1 | 2 = hasS1 ? 2 : 1;
+          const freeName = freeSeat === 2 ? spec.driver2Name : spec.driverName;
+          const freeNum = freeSeat === 2 ? spec.car2Number : spec.carNumber;
+          const owner = list[0].user;
+          if (owner.toLowerCase() === meKey) continue;
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "mini-btn";
+          btn.textContent = `Join ${owner}'s ${spec.teamName} as ${freeName} (#${freeNum})`;
+          btn.addEventListener("click", () => {
+            this.selectedRacerSlot = freeSeat;
+            this.selectCar(tid as CarModelId);
+            this.mpTeamLockEnabled = true;
+            this.mpLocalReady = false;
+            void this.mpBackend
+              .updatePlayerState(room.code, ensureMpUser(), {
+                teamId: tid,
+                seat: freeSeat,
+                teamLocked: true,
+                vehicleId: "f1",
+                ready: false,
+              })
+              .then((res) => {
+                if (res.ok && res.playerStates && this.mpActiveRoom) {
+                  this.mpActiveRoom = { ...this.mpActiveRoom, playerStates: res.playerStates };
+                } else if (!res.ok && mpReadyStatus) {
+                  mpReadyStatus.textContent = res.error || "Seat already taken";
+                }
+                syncGatheringRoom();
+              });
+          });
+          mpLockedTeamsBar.appendChild(btn);
+        }
+      }
       if (mpReadyBtn) {
         mpReadyBtn.textContent = this.mpLocalReady
           ? "✓ Locked In (Click to Change)"
@@ -6458,12 +6533,13 @@ export class F1Game implements Game3D {
           const used = new Set<number>([this.playerIdx]);
           for (const peer of this.mpRemotePeers.values()) {
             if (nowMs - peer.updatedAt > 12_000) continue;
-            // Prioritize exact teammate seat (same team, opposite car)
+            // Exact (teamId, seat) match first so LECLERC/HAMILTON bind to their authentic cars
             let targetIdx = this.cars.findIndex(
               (c, idx) =>
                 !used.has(idx) &&
                 !c.isPlayer &&
-                c.team.id === this.cars[this.playerIdx]?.team.id
+                c.team.id === peer.teamId &&
+                c.seat === (peer.seat === 2 ? 2 : 1)
             );
             if (targetIdx < 0) {
               targetIdx = this.cars.findIndex(
@@ -6492,9 +6568,13 @@ export class F1Game implements Game3D {
             remotePeer.lap,
             remotePeer.totalProgress,
             (remotePeer.tire as TireCompound) || "soft",
-            dt
+            dt,
+            remotePeer.lapTime,
+            remotePeer.bestLap
           );
-          (car.team as { driverName: string }).driverName = remotePeer.username;
+          const spec = getCarSpec(car.team.id);
+          const f1Name = car.seat === 2 ? spec.driver2Name : spec.driverName;
+          (car.team as { driverName: string }).driverName = `${f1Name} (${remotePeer.username})`;
           continue;
         }
         const ctrl = car.isPlayer
@@ -6831,28 +6911,47 @@ export class F1Game implements Game3D {
           if (!this.mpTelemetryInFlight && this.mpTelemetryAccum >= 0.18) {
             this.mpTelemetryAccum = 0;
             this.mpTelemetryInFlight = true;
-            const seat = this.mpIsHost ? 1 : 2;
+            const seat = this.selectedRacerSlot;
             const code = this.mpActiveRoom.code;
             const user = (this.mpUser ?? "Driver").trim();
+            const isHostNow = this.mpIsHost;
             void this.mpBackend
               .syncTelemetry({
                 code,
                 username: user,
                 seat,
                 teamId: pNet.team.id,
+                isHost: isHostNow,
                 x: pNet.x,
                 y: pNet.trackY,
                 z: pNet.z,
                 yaw: pNet.yaw,
                 speed: pNet.speed,
                 lap: pNet.lap,
+                lapTime: pNet.lapTime,
+                bestLap: pNet.bestLap,
                 totalProgress: pNet.totalProgress,
                 tire: pNet.tireCompound,
+                weather: this.weather,
+                sessionTimeLeft: this.sessionTimeLeft,
+                raceTime: this.raceTime,
               })
-              .then((peers) => {
+              .then(({ peers, hostSync }) => {
                 this.mpRemotePeers.clear();
                 for (const peer of peers) {
                   this.mpRemotePeers.set(peer.username.toLowerCase(), peer);
+                }
+                // Guests stay strictly locked to Host's weather & session timer
+                if (!isHostNow && hostSync) {
+                  if (hostSync.weather !== this.weather) {
+                    this.weather = hostSync.weather;
+                  }
+                  if (Math.abs(this.sessionTimeLeft - hostSync.sessionTimeLeft) > 0.8) {
+                    this.sessionTimeLeft = hostSync.sessionTimeLeft;
+                  }
+                  if (Math.abs(this.raceTime - hostSync.raceTime) > 0.8) {
+                    this.raceTime = hostSync.raceTime;
+                  }
                 }
               })
               .finally(() => {
@@ -8202,6 +8301,22 @@ export class F1Game implements Game3D {
       this.elBoost.className = "pill boost hidden";
     }
     this.elCameraBadge.textContent = `CAM: ${CAMERA_MODE_LABELS[this.cameraRig.getMode()]}`;
+    const tmPill = document.getElementById("hud-teammate-pill");
+    if (tmPill) {
+      const tmIdx = this.cars.findIndex(
+        (c, idx) => idx !== this.playerIdx && c.team.id === p.team.id
+      );
+      if (tmIdx >= 0) {
+        const tm = this.cars[tmIdx];
+        const tmPos = order.indexOf(tmIdx) + 1;
+        const spec = getCarSpec(tm.team.id);
+        const tmName = tm.seat === 2 ? spec.driver2Name : spec.driverName;
+        const bestStr = tm.bestLap !== null ? formatTime(tm.bestLap) : "--:--.--";
+        tmPill.textContent = `TM: ${tmName} • ${tm.displayKmh()} KM/H • BEST ${bestStr}${tmPos > 0 ? ` • P${tmPos}` : ""}`;
+      } else {
+        tmPill.textContent = "TEAMMATE: --";
+      }
+    }
     const dmgPct = Math.round(
       Math.max(p.frontWingDamage, p.rearWingDamage, p.suspensionDamage) * 100
     );

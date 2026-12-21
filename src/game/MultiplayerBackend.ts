@@ -9,27 +9,43 @@ export interface MpRoomSettings {
   sprintEnabled: boolean;
   formationLapEnabled: boolean;
   weatherMode: string;
+  resolvedWeather?: "dry" | "damp" | "wet";
+  startedAt?: number;
   trackId: string;
+}
+
+export interface MpHostSync {
+  weather: "dry" | "damp" | "wet";
+  sessionTimeLeft: number;
+  raceTime: number;
+  updatedAt: number;
 }
 
 export interface MpPeerTelemetry {
   username: string;
   seat: number;
   teamId: string;
+  isHost?: boolean;
   x: number;
   y: number;
   z: number;
   yaw: number;
   speed: number;
   lap: number;
+  lapTime: number;
+  bestLap: number | null;
   totalProgress: number;
   tire: string;
+  weather?: string;
+  sessionTimeLeft?: number;
+  raceTime?: number;
   updatedAt: number;
 }
 
 export interface MpPlayerChoiceState {
   teamId: string;
   seat?: 1 | 2;
+  teamLocked?: boolean;
   vehicleId: string;
   ready: boolean;
 }
@@ -307,9 +323,9 @@ export class MultiplayerBackend {
 
   public async syncTelemetry(
     payload: Omit<MpPeerTelemetry, "updatedAt"> & { code: string }
-  ): Promise<MpPeerTelemetry[]> {
+  ): Promise<{ peers: MpPeerTelemetry[]; hostSync: MpHostSync | null }> {
     const cleanCode = payload.code.trim().toUpperCase();
-    if (!cleanCode || !payload.username.trim()) return [];
+    if (!cleanCode || !payload.username.trim()) return { peers: [], hostSync: null };
     try {
       const res = await fetch("/api/telemetry", {
         method: "POST",
@@ -317,11 +333,17 @@ export class MultiplayerBackend {
         cache: "no-store",
         body: JSON.stringify({ ...payload, code: cleanCode }),
       });
-      if (!res.ok) return [];
-      const data = (await res.json()) as { peers?: MpPeerTelemetry[] };
-      return Array.isArray(data.peers) ? data.peers : [];
+      if (!res.ok) return { peers: [], hostSync: null };
+      const data = (await res.json()) as {
+        peers?: MpPeerTelemetry[];
+        hostSync?: MpHostSync | null;
+      };
+      return {
+        peers: Array.isArray(data.peers) ? data.peers : [],
+        hostSync: data.hostSync ?? null,
+      };
     } catch {
-      return [];
+      return { peers: [], hostSync: null };
     }
   }
 

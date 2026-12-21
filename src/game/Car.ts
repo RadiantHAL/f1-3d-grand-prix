@@ -483,6 +483,7 @@ export class Car extends Entity3D {
   private pitLiftY = 0;
   public onGarageEntryComplete?: () => void;
 
+  public seat: 1 | 2 = 1;
   public lap = 1;
   public completedLaps = 0;
   public lastProgress: number;
@@ -649,7 +650,9 @@ export class Car extends Entity3D {
     lap: number,
     totalProgress: number,
     tire: TireCompound,
-    dt: number
+    dt: number,
+    lapTime?: number,
+    bestLap?: number | null
   ): void {
     const dist = Math.hypot(x - this.x, z - this.z);
     if (dist > 25) {
@@ -672,6 +675,8 @@ export class Car extends Entity3D {
     this.vz = -Math.sin(this.yaw) * speed;
     this.lap = Math.max(1, lap);
     this.completedLaps = Math.max(0, this.lap - 1);
+    if (lapTime !== undefined && Number.isFinite(lapTime)) this.lapTime = lapTime;
+    if (bestLap !== undefined && (bestLap === null || bestLap > 0)) this.bestLap = bestLap;
     this.totalProgress = totalProgress;
     this.wheelSpin += (speed / 0.36) * dt;
     if (tire in TIRE_SPECS && tire !== this.tireCompound) {
