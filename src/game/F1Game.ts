@@ -5394,17 +5394,19 @@ export class F1Game implements Game3D {
   }
 
   private setSessionTimeScale(scale: 1 | 2 | 5 | 10 | 30): void {
-    this.sessionTimeScale = scale;
+    const effectiveScale: 1 | 2 | 5 | 10 | 30 = this.mpActiveRoom ? 1 : scale;
+    this.sessionTimeScale = effectiveScale;
     if (this.elTimeSpeed) {
-      this.elTimeSpeed.textContent = `SPEED ${scale}×`;
-      this.elTimeSpeed.classList.toggle("fast", scale > 1);
+      this.elTimeSpeed.textContent = `SPEED ${effectiveScale}×`;
+      this.elTimeSpeed.classList.toggle("fast", effectiveScale > 1);
     }
     document.querySelectorAll<HTMLElement>("[data-time-speed]").forEach((b) => {
-      b.classList.toggle("active", Number(b.dataset.timeSpeed) === scale);
+      b.classList.toggle("active", Number(b.dataset.timeSpeed) === effectiveScale);
     });
   }
 
   private cycleSessionTimeScale(dir: 1 | -1 = 1): void {
+    if (this.mpActiveRoom) return;
     const options: ReadonlyArray<1 | 2 | 5 | 10 | 30> = [1, 2, 5, 10, 30];
     const idx = options.indexOf(this.sessionTimeScale);
     const next = options[(idx + dir + options.length) % options.length];
@@ -7836,7 +7838,9 @@ export class F1Game implements Game3D {
     }
 
     const meta = this.currentMeta();
-    this.elTimeSpeed?.classList.toggle("hidden", !meta.isTimed);
+    const isMp = Boolean(this.mpActiveRoom);
+    this.elTimeSpeed?.classList.toggle("hidden", !meta.isTimed || isMp);
+    document.querySelector<HTMLElement>(".ck-speed-group")?.classList.toggle("hidden", isMp);
     this.elSkipHint.classList.toggle(
       "hidden",
       !(this.phase.kind === "active" && meta.isTimed)
