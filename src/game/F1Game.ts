@@ -6574,7 +6574,7 @@ export class F1Game implements Game3D {
           );
           const spec = getCarSpec(car.team.id);
           const f1Name = car.seat === 2 ? spec.driver2Name : spec.driverName;
-          (car.team as { driverName: string }).driverName = `${f1Name} (${remotePeer.username})`;
+          car.name = `${f1Name} (${remotePeer.username})`;
           continue;
         }
         const ctrl = car.isPlayer
@@ -6907,57 +6907,98 @@ export class F1Game implements Game3D {
         this.mpSync.tickSend(dt, this.mpSocket, this.mpUser, netPayload);
         if (this.mpActiveRoom) {
           this.mpBackend.broadcastState({ driver: this.mpUser ?? "Host", ...netPayload });
-          this.mpTelemetryAccum += dt;
-          if (!this.mpTelemetryInFlight && this.mpTelemetryAccum >= 0.18) {
-            this.mpTelemetryAccum = 0;
-            this.mpTelemetryInFlight = true;
-            const seat = this.selectedRacerSlot;
-            const code = this.mpActiveRoom.code;
-            const user = (this.mpUser ?? "Driver").trim();
-            const isHostNow = this.mpIsHost;
-            void this.mpBackend
-              .syncTelemetry({
-                code,
-                username: user,
-                seat,
-                teamId: pNet.team.id,
-                isHost: isHostNow,
-                x: pNet.x,
-                y: pNet.trackY,
-                z: pNet.z,
-                yaw: pNet.yaw,
-                speed: pNet.speed,
-                lap: pNet.lap,
-                lapTime: pNet.lapTime,
-                bestLap: pNet.bestLap,
-                totalProgress: pNet.totalProgress,
-                tire: pNet.tireCompound,
-                weather: this.weather,
-                sessionTimeLeft: this.sessionTimeLeft,
-                raceTime: this.raceTime,
-              })
-              .then(({ peers, hostSync }) => {
-                this.mpRemotePeers.clear();
-                for (const peer of peers) {
-                  this.mpRemotePeers.set(peer.username.toLowerCase(), peer);
+        }
+      }
+    }
+
+    // Full-phase cross-network telemetry, weather & clock sync (garage, formation, countdown, active)
+    if (
+      this.mpActiveRoom &&
+      (this.phase.kind === "active" ||
+        this.phase.kind === "garage" ||
+        this.phase.kind === "formation" ||
+        this.phase.kind === "countdown")
+    ) {
+      const pNet = this.cars[this.playerIdx];
+      if (pNet) {
+        this.mpTelemetryAccum += dt;
+        if (!this.mpTelemetryInFlight && this.mpTelemetryAccum >= 0.18) {
+          this.mpTelemetryAccum = 0;
+          this.mpTelemetryInFlight = true;
+          const seat = this.selectedRacerSlot;
+          const code = this.mpActiveRoom.code;
+          const user = (this.mpUser ?? "Driver").trim();
+          const isHostNow = this.mpIsHost;
+          void this.mpBackend
+            .syncTelemetry({
+              code,
+              username: user,
+              seat,
+              teamId: pNet.team.id,
+              isHost: isHostNow,
+              x: pNet.x,
+              y: pNet.trackY,
+              z: pNet.z,
+              yaw: pNet.yaw,
+              speed: pNet.speed,
+              lap: pNet.lap,
+              lapTime: pNet.lapTime,
+              bestLap: pNet.bestLap,
+              totalProgress: pNet.totalProgress,
+              tire: pNet.tireCompound,
+              weather: this.weather,
+              sessionTimeLeft: this.sessionTimeLeft,
+              raceTime: this.raceTime,
+            })
+            .then(({ peers, hostSync }) => {
+              this.mpRemotePeers.clear();
+              for (const peer of peers) {
+                this.mpRemotePeers.set(peer.username.toLowerCase(), peer);
+              }
+              // Sync remote peer lap times/names even while sitting in garage
+              if (this.phase.kind === "garage" && this.mpRemotePeers.size > 0) {
+                const nowMs = Date.now();
+                const used = new Set<number>([this.playerIdx]);
+                for (const peer of this.mpRemotePeers.values()) {
+                  if (nowMs - peer.updatedAt > 12_000) continue;
+                  const idx = this.cars.findIndex(
+                    (c, i2) =>
+                      !used.has(i2) &&
+                      !c.isPlayer &&
+                      c.team.id === peer.teamId &&
+                      c.seat === (peer.seat === 2 ? 2 : 1)
+                  );
+                  if (idx >= 0) {
+                    used.add(idx);
+                    const rc = this.cars[idx];
+                    rc.lap = Math.max(1, peer.lap);
+                    rc.lapTime = peer.lapTime;
+                    if (peer.bestLap !== null && peer.bestLap > 0) rc.bestLap = peer.bestLap;
+                    const spec = getCarSpec(rc.team.id);
+                    const f1Name = rc.seat === 2 ? spec.driver2Name : spec.driverName;
+                    rc.name = `${f1Name} (${peer.username})`;
+                  }
                 }
-                // Guests stay strictly locked to Host's weather & session timer
-                if (!isHostNow && hostSync) {
-                  if (hostSync.weather !== this.weather) {
-                    this.weather = hostSync.weather;
-                  }
-                  if (Math.abs(this.sessionTimeLeft - hostSync.sessionTimeLeft) > 0.8) {
-                    this.sessionTimeLeft = hostSync.sessionTimeLeft;
-                  }
-                  if (Math.abs(this.raceTime - hostSync.raceTime) > 0.8) {
-                    this.raceTime = hostSync.raceTime;
+              }
+              // Guests stay strictly locked to Host's weather & session timer in every phase
+              if (!isHostNow && hostSync) {
+                if (hostSync.weather !== this.weather) {
+                  this.weather = hostSync.weather;
+                  if (this.phase.kind === "garage") {
+                    this.syncGarageWeather();
                   }
                 }
-              })
-              .finally(() => {
-                this.mpTelemetryInFlight = false;
-              });
-          }
+                if (Math.abs(this.sessionTimeLeft - hostSync.sessionTimeLeft) > 0.35) {
+                  this.sessionTimeLeft = hostSync.sessionTimeLeft;
+                }
+                if (Math.abs(this.raceTime - hostSync.raceTime) > 0.35) {
+                  this.raceTime = hostSync.raceTime;
+                }
+              }
+            })
+            .finally(() => {
+              this.mpTelemetryInFlight = false;
+            });
         }
       }
     }
@@ -8312,9 +8353,9 @@ export class F1Game implements Game3D {
         const spec = getCarSpec(tm.team.id);
         const tmName = tm.seat === 2 ? spec.driver2Name : spec.driverName;
         const bestStr = tm.bestLap !== null ? formatTime(tm.bestLap) : "--:--.--";
-        tmPill.textContent = `TM: ${tmName} • ${tm.displayKmh()} KM/H • BEST ${bestStr}${tmPos > 0 ? ` • P${tmPos}` : ""}`;
+        tmPill.textContent = `TM ${tmName} • ${tm.displayKmh()} KM/H • ${bestStr}${tmPos > 0 ? ` • P${tmPos}` : ""}`;
       } else {
-        tmPill.textContent = "TEAMMATE: --";
+        tmPill.textContent = "TM: --";
       }
     }
     const dmgPct = Math.round(

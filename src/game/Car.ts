@@ -364,7 +364,7 @@ export interface CollisionEvent {
 }
 
 export class Car extends Entity3D {
-  public readonly name: string;
+  public name: string;
   public readonly isPlayer: boolean;
   public readonly team: CarTeamSpec;
   public readonly colorHex: number;

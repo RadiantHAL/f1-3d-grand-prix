@@ -905,7 +905,8 @@ body.tv-briefing-active #minimap {
 }
 
 .timing-tower.collapsed .tt-rows,
-.timing-tower.collapsed .tt-footer {
+.timing-tower.collapsed .tt-footer,
+.timing-tower.collapsed .tt-teammate {
   display: none;
 }
 
@@ -995,6 +996,21 @@ body.tv-briefing-active #minimap {
   letter-spacing: 0.06em;
   color: #e9d5ff;
   text-align: center;
+}
+
+.tt-teammate {
+  padding: 4px 10px;
+  background: rgba(15, 23, 42, 0.92);
+  border-top: 1px solid rgba(56, 189, 248, 0.35);
+  font-family: var(--font-telem);
+  font-size: 0.64rem;
+  font-weight: 700;
+  color: #e2e8f0;
+  letter-spacing: 0.04em;
+  text-align: center;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .tt-row:last-child {
