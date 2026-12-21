@@ -4,7 +4,7 @@
     "forward": "+X",
     "up": "+Y",
     "left": "+Z",
-    "groundY": 0.0,
+    "groundY": 0,
     "units": "meters"
   },
   "vehicles": [
@@ -24,15 +24,15 @@
       "meta": "/models/vehicles/endurance/bmw_m_hybrid_v8_meta.json",
       "validation": "/models/vehicles/endurance/bmw_m_hybrid_v8_validation.json",
       "tris": {
-        "lod0": 15360,
-        "lod1": 14480,
-        "lod2": 4750,
-        "collision": 24
+        "lod0": 36016,
+        "lod1": 16496,
+        "lod2": 6624,
+        "collision": 136
       },
       "sizeMb": {
-        "lod0": 0.1484,
-        "lod1": 0.1548,
-        "lod2": 0.0982
+        "lod0": 0.2534,
+        "lod1": 0.1857,
+        "lod2": 0.1312
       }
     },
     {
@@ -51,15 +51,15 @@
       "meta": "/models/vehicles/endurance/cadillac_v_series_r_meta.json",
       "validation": "/models/vehicles/endurance/cadillac_v_series_r_validation.json",
       "tris": {
-        "lod0": 15304,
-        "lod1": 14476,
-        "lod2": 4744,
-        "collision": 24
+        "lod0": 35936,
+        "lod1": 16396,
+        "lod2": 6524,
+        "collision": 136
       },
       "sizeMb": {
-        "lod0": 0.3083,
-        "lod1": 0.3151,
-        "lod2": 0.2584
+        "lod0": 0.2531,
+        "lod1": 0.1855,
+        "lod2": 0.1309
       }
     },
     {
@@ -78,15 +78,15 @@
       "meta": "/models/vehicles/endurance/ferrari_499p_meta.json",
       "validation": "/models/vehicles/endurance/ferrari_499p_validation.json",
       "tris": {
-        "lod0": 15360,
-        "lod1": 14480,
-        "lod2": 4750,
-        "collision": 24
+        "lod0": 35878,
+        "lod1": 16386,
+        "lod2": 6518,
+        "collision": 136
       },
       "sizeMb": {
-        "lod0": 0.263,
-        "lod1": 0.2692,
-        "lod2": 0.2128
+        "lod0": 0.2529,
+        "lod1": 0.1855,
+        "lod2": 0.1308
       }
     },
     {
@@ -105,15 +105,15 @@
       "meta": "/models/vehicles/endurance/porsche_963_meta.json",
       "validation": "/models/vehicles/endurance/porsche_963_validation.json",
       "tris": {
-        "lod0": 15360,
-        "lod1": 14480,
-        "lod2": 4750,
-        "collision": 24
+        "lod0": 35908,
+        "lod1": 16402,
+        "lod2": 6526,
+        "collision": 138
       },
       "sizeMb": {
-        "lod0": 0.3187,
-        "lod1": 0.3251,
-        "lod2": 0.2685
+        "lod0": 0.2555,
+        "lod1": 0.1854,
+        "lod2": 0.1309
       }
     },
     {
@@ -131,15 +131,15 @@
       "meta": "/models/vehicles/f1/alpine_a525_meta.json",
       "validation": "/models/vehicles/f1/alpine_a525_validation.json",
       "tris": {
-        "lod0": 30004,
-        "lod1": 14546,
-        "lod2": 4842,
-        "collision": 84
+        "lod0": 34254,
+        "lod1": 15154,
+        "lod2": 5724,
+        "collision": 108
       },
       "sizeMb": {
-        "lod0": 0.3146,
-        "lod1": 0.2788,
-        "lod2": 0.2204
+        "lod0": 0.2299,
+        "lod1": 0.1708,
+        "lod2": 0.1235
       },
       "specClass": "F1"
     },
@@ -158,15 +158,15 @@
       "meta": "/models/vehicles/f1/aston_martin_amr25_meta.json",
       "validation": "/models/vehicles/f1/aston_martin_amr25_validation.json",
       "tris": {
-        "lod0": 30236,
-        "lod1": 14538,
-        "lod2": 4838,
-        "collision": 84
+        "lod0": 34252,
+        "lod1": 15154,
+        "lod2": 5724,
+        "collision": 108
       },
       "sizeMb": {
-        "lod0": 0.3378,
-        "lod1": 0.2999,
-        "lod2": 0.2405
+        "lod0": 0.2317,
+        "lod1": 0.1726,
+        "lod2": 0.1251
       },
       "specClass": "F1"
     },
@@ -185,15 +185,15 @@
       "meta": "/models/vehicles/f1/ferrari_sf25_meta.json",
       "validation": "/models/vehicles/f1/ferrari_sf25_validation.json",
       "tris": {
-        "lod0": 30212,
-        "lod1": 14536,
-        "lod2": 4844,
-        "collision": 84
+        "lod0": 34254,
+        "lod1": 15154,
+        "lod2": 5724,
+        "collision": 108
       },
       "sizeMb": {
-        "lod0": 0.3007,
-        "lod1": 0.2629,
-        "lod2": 0.2034
+        "lod0": 0.2319,
+        "lod1": 0.173,
+        "lod2": 0.1257
       },
       "specClass": "F1"
     },
@@ -212,15 +212,15 @@
       "meta": "/models/vehicles/f1/haas_vf25_meta.json",
       "validation": "/models/vehicles/f1/haas_vf25_validation.json",
       "tris": {
-        "lod0": 30216,
-        "lod1": 14536,
-        "lod2": 4842,
-        "collision": 84
+        "lod0": 34252,
+        "lod1": 15154,
+        "lod2": 5724,
+        "collision": 108
       },
       "sizeMb": {
-        "lod0": 0.3755,
-        "lod1": 0.3378,
-        "lod2": 0.2782
+        "lod0": 0.232,
+        "lod1": 0.173,
+        "lod2": 0.1257
       },
       "specClass": "F1"
     },
@@ -239,15 +239,15 @@
       "meta": "/models/vehicles/f1/mclaren_mcl39_meta.json",
       "validation": "/models/vehicles/f1/mclaren_mcl39_validation.json",
       "tris": {
-        "lod0": 30348,
-        "lod1": 14532,
-        "lod2": 4844,
-        "collision": 84
+        "lod0": 34252,
+        "lod1": 15154,
+        "lod2": 5724,
+        "collision": 108
       },
       "sizeMb": {
-        "lod0": 0.3883,
-        "lod1": 0.3489,
-        "lod2": 0.2888
+        "lod0": 0.2313,
+        "lod1": 0.1724,
+        "lod2": 0.125
       },
       "specClass": "F1"
     },
@@ -266,15 +266,15 @@
       "meta": "/models/vehicles/f1/mercedes_w16_meta.json",
       "validation": "/models/vehicles/f1/mercedes_w16_validation.json",
       "tris": {
-        "lod0": 30536,
-        "lod1": 14540,
-        "lod2": 4836,
-        "collision": 84
+        "lod0": 34252,
+        "lod1": 15154,
+        "lod2": 5724,
+        "collision": 110
       },
       "sizeMb": {
-        "lod0": 0.3456,
-        "lod1": 0.3054,
-        "lod2": 0.2445
+        "lod0": 0.2318,
+        "lod1": 0.1727,
+        "lod2": 0.1257
       },
       "specClass": "F1"
     },
@@ -293,15 +293,15 @@
       "meta": "/models/vehicles/f1/racing_bulls_vcarb02_meta.json",
       "validation": "/models/vehicles/f1/racing_bulls_vcarb02_validation.json",
       "tris": {
-        "lod0": 30324,
-        "lod1": 14534,
-        "lod2": 4842,
-        "collision": 84
+        "lod0": 34254,
+        "lod1": 15154,
+        "lod2": 5724,
+        "collision": 108
       },
       "sizeMb": {
-        "lod0": 0.2127,
-        "lod1": 0.1737,
-        "lod2": 0.1136
+        "lod0": 0.2315,
+        "lod1": 0.1725,
+        "lod2": 0.1251
       },
       "specClass": "F1"
     },
@@ -320,15 +320,15 @@
       "meta": "/models/vehicles/f1/redbull_rb21_meta.json",
       "validation": "/models/vehicles/f1/redbull_rb21_validation.json",
       "tris": {
-        "lod0": 30140,
-        "lod1": 14544,
-        "lod2": 4838,
-        "collision": 84
+        "lod0": 34262,
+        "lod1": 15158,
+        "lod2": 5724,
+        "collision": 108
       },
       "sizeMb": {
-        "lod0": 0.4107,
-        "lod1": 0.3732,
-        "lod2": 0.3135
+        "lod0": 0.2314,
+        "lod1": 0.1724,
+        "lod2": 0.125
       },
       "specClass": "F1"
     },
@@ -347,15 +347,15 @@
       "meta": "/models/vehicles/f1/sauber_c45_meta.json",
       "validation": "/models/vehicles/f1/sauber_c45_validation.json",
       "tris": {
-        "lod0": 30372,
-        "lod1": 14534,
-        "lod2": 4844,
-        "collision": 84
+        "lod0": 34254,
+        "lod1": 15154,
+        "lod2": 5724,
+        "collision": 108
       },
       "sizeMb": {
-        "lod0": 0.4012,
-        "lod1": 0.3625,
-        "lod2": 0.3022
+        "lod0": 0.2321,
+        "lod1": 0.173,
+        "lod2": 0.1257
       },
       "specClass": "F1"
     },
@@ -374,15 +374,15 @@
       "meta": "/models/vehicles/f1/williams_fw47_meta.json",
       "validation": "/models/vehicles/f1/williams_fw47_validation.json",
       "tris": {
-        "lod0": 30140,
-        "lod1": 14544,
-        "lod2": 4838,
-        "collision": 84
+        "lod0": 34250,
+        "lod1": 15154,
+        "lod2": 5724,
+        "collision": 110
       },
       "sizeMb": {
-        "lod0": 0.3705,
-        "lod1": 0.333,
-        "lod2": 0.2734
+        "lod0": 0.2297,
+        "lod1": 0.1709,
+        "lod2": 0.1235
       },
       "specClass": "F1"
     },
@@ -401,15 +401,15 @@
       "meta": "/models/vehicles/gt/acura_nsx_gt3_meta.json",
       "validation": "/models/vehicles/gt/acura_nsx_gt3_validation.json",
       "tris": {
-        "lod0": 15452,
-        "lod1": 14476,
-        "lod2": 4748,
-        "collision": 24
+        "lod0": 35736,
+        "lod1": 16332,
+        "lod2": 6478,
+        "collision": 142
       },
       "sizeMb": {
-        "lod0": 0.3083,
-        "lod1": 0.3139,
-        "lod2": 0.2567
+        "lod0": 0.2507,
+        "lod1": 0.1834,
+        "lod2": 0.129
       },
       "specClass": "GT3"
     },
@@ -429,15 +429,15 @@
       "meta": "/models/vehicles/gt/alpine_a110_gt4_meta.json",
       "validation": "/models/vehicles/gt/alpine_a110_gt4_validation.json",
       "tris": {
-        "lod0": 15232,
-        "lod1": 14450,
-        "lod2": 4744,
-        "collision": 24
+        "lod0": 35776,
+        "lod1": 16334,
+        "lod2": 6486,
+        "collision": 146
       },
       "sizeMb": {
-        "lod0": 0.2561,
-        "lod1": 0.2629,
-        "lod2": 0.2064
+        "lod0": 0.2516,
+        "lod1": 0.1836,
+        "lod2": 0.1292
       }
     },
     {
@@ -455,15 +455,15 @@
       "meta": "/models/vehicles/gt/aston_martin_vantage_gt3_meta.json",
       "validation": "/models/vehicles/gt/aston_martin_vantage_gt3_validation.json",
       "tris": {
-        "lod0": 15336,
-        "lod1": 14476,
-        "lod2": 4744,
-        "collision": 24
+        "lod0": 35674,
+        "lod1": 16300,
+        "lod2": 6428,
+        "collision": 140
       },
       "sizeMb": {
-        "lod0": 0.276,
-        "lod1": 0.2827,
-        "lod2": 0.2256
+        "lod0": 0.2507,
+        "lod1": 0.1828,
+        "lod2": 0.1286
       },
       "specClass": "GT3"
     },
@@ -483,15 +483,15 @@
       "meta": "/models/vehicles/gt/aston_martin_vantage_gt4_meta.json",
       "validation": "/models/vehicles/gt/aston_martin_vantage_gt4_validation.json",
       "tris": {
-        "lod0": 15232,
-        "lod1": 14450,
-        "lod2": 4744,
-        "collision": 24
+        "lod0": 35652,
+        "lod1": 16304,
+        "lod2": 6448,
+        "collision": 144
       },
       "sizeMb": {
-        "lod0": 0.2757,
-        "lod1": 0.2827,
-        "lod2": 0.2262
+        "lod0": 0.2525,
+        "lod1": 0.1836,
+        "lod2": 0.1287
       }
     },
     {
@@ -510,15 +510,15 @@
       "meta": "/models/vehicles/gt/aston_martin_vantage_gte_meta.json",
       "validation": "/models/vehicles/gt/aston_martin_vantage_gte_validation.json",
       "tris": {
-        "lod0": 15336,
-        "lod1": 14476,
-        "lod2": 4744,
-        "collision": 24
+        "lod0": 35674,
+        "lod1": 16292,
+        "lod2": 6428,
+        "collision": 142
       },
       "sizeMb": {
-        "lod0": 0.2762,
-        "lod1": 0.2826,
-        "lod2": 0.226
+        "lod0": 0.2511,
+        "lod1": 0.1828,
+        "lod2": 0.1286
       }
     },
     {
@@ -537,15 +537,15 @@
       "meta": "/models/vehicles/gt/audi_r8_lms_gt2_meta.json",
       "validation": "/models/vehicles/gt/audi_r8_lms_gt2_validation.json",
       "tris": {
-        "lod0": 15268,
-        "lod1": 14476,
-        "lod2": 4744,
-        "collision": 24
+        "lod0": 35728,
+        "lod1": 16330,
+        "lod2": 6456,
+        "collision": 142
       },
       "sizeMb": {
-        "lod0": 0.238,
-        "lod1": 0.2448,
-        "lod2": 0.1876
+        "lod0": 0.2518,
+        "lod1": 0.184,
+        "lod2": 0.1288
       }
     },
     {
@@ -563,15 +563,15 @@
       "meta": "/models/vehicles/gt/audi_r8_lms_gt3_meta.json",
       "validation": "/models/vehicles/gt/audi_r8_lms_gt3_validation.json",
       "tris": {
-        "lod0": 15348,
-        "lod1": 14476,
-        "lod2": 4746,
-        "collision": 24
+        "lod0": 35738,
+        "lod1": 16342,
+        "lod2": 6470,
+        "collision": 142
       },
       "sizeMb": {
-        "lod0": 0.3139,
-        "lod1": 0.32,
-        "lod2": 0.2635
+        "lod0": 0.2513,
+        "lod1": 0.1836,
+        "lod2": 0.1289
       },
       "specClass": "GT3"
     },
@@ -591,15 +591,15 @@
       "meta": "/models/vehicles/gt/audi_r8_lms_gt4_meta.json",
       "validation": "/models/vehicles/gt/audi_r8_lms_gt4_validation.json",
       "tris": {
-        "lod0": 15232,
-        "lod1": 14450,
-        "lod2": 4742,
-        "collision": 24
+        "lod0": 35716,
+        "lod1": 16344,
+        "lod2": 6484,
+        "collision": 146
       },
       "sizeMb": {
-        "lod0": 0.308,
-        "lod1": 0.3149,
-        "lod2": 0.2583
+        "lod0": 0.2508,
+        "lod1": 0.1836,
+        "lod2": 0.129
       }
     },
     {
@@ -617,15 +617,15 @@
       "meta": "/models/vehicles/gt/bentley_continental_gt3_meta.json",
       "validation": "/models/vehicles/gt/bentley_continental_gt3_validation.json",
       "tris": {
-        "lod0": 15416,
-        "lod1": 14472,
-        "lod2": 4750,
-        "collision": 24
+        "lod0": 35812,
+        "lod1": 16418,
+        "lod2": 6524,
+        "collision": 140
       },
       "sizeMb": {
-        "lod0": 0.2614,
-        "lod1": 0.2673,
-        "lod2": 0.21
+        "lod0": 0.2504,
+        "lod1": 0.1835,
+        "lod2": 0.129
       },
       "specClass": "GT3"
     },
@@ -644,15 +644,15 @@
       "meta": "/models/vehicles/gt/bmw_m4_gt3_meta.json",
       "validation": "/models/vehicles/gt/bmw_m4_gt3_validation.json",
       "tris": {
-        "lod0": 15336,
-        "lod1": 14476,
-        "lod2": 4744,
-        "collision": 24
+        "lod0": 35836,
+        "lod1": 16414,
+        "lod2": 6522,
+        "collision": 144
       },
       "sizeMb": {
-        "lod0": 0.1485,
-        "lod1": 0.1555,
-        "lod2": 0.0984
+        "lod0": 0.2501,
+        "lod1": 0.183,
+        "lod2": 0.1287
       },
       "specClass": "GT3"
     },
@@ -671,15 +671,15 @@
       "meta": "/models/vehicles/gt/bmw_m4_gt4_meta.json",
       "validation": "/models/vehicles/gt/bmw_m4_gt4_validation.json",
       "tris": {
-        "lod0": 15232,
-        "lod1": 14450,
-        "lod2": 4744,
-        "collision": 24
+        "lod0": 35792,
+        "lod1": 16408,
+        "lod2": 6536,
+        "collision": 144
       },
       "sizeMb": {
-        "lod0": 0.2807,
-        "lod1": 0.2877,
-        "lod2": 0.231
+        "lod0": 0.2503,
+        "lod1": 0.1827,
+        "lod2": 0.1287
       },
       "specClass": "GT4"
     },
@@ -699,15 +699,15 @@
       "meta": "/models/vehicles/gt/bmw_m8_gte_meta.json",
       "validation": "/models/vehicles/gt/bmw_m8_gte_validation.json",
       "tris": {
-        "lod0": 15280,
-        "lod1": 14466,
-        "lod2": 4746,
-        "collision": 24
+        "lod0": 35844,
+        "lod1": 16408,
+        "lod2": 6530,
+        "collision": 142
       },
       "sizeMb": {
-        "lod0": 0.148,
-        "lod1": 0.1541,
-        "lod2": 0.0986
+        "lod0": 0.2504,
+        "lod1": 0.183,
+        "lod2": 0.1287
       }
     },
     {
@@ -726,15 +726,15 @@
       "meta": "/models/vehicles/gt/chevrolet_camaro_gt4r_meta.json",
       "validation": "/models/vehicles/gt/chevrolet_camaro_gt4r_validation.json",
       "tris": {
-        "lod0": 15232,
-        "lod1": 14450,
-        "lod2": 4742,
-        "collision": 24
+        "lod0": 35716,
+        "lod1": 16314,
+        "lod2": 6426,
+        "collision": 144
       },
       "sizeMb": {
-        "lod0": 0.3055,
-        "lod1": 0.3123,
-        "lod2": 0.2555
+        "lod0": 0.2502,
+        "lod1": 0.183,
+        "lod2": 0.1286
       }
     },
     {
@@ -753,15 +753,15 @@
       "meta": "/models/vehicles/gt/corvette_c8r_gte_meta.json",
       "validation": "/models/vehicles/gt/corvette_c8r_gte_validation.json",
       "tris": {
-        "lod0": 15336,
-        "lod1": 14476,
-        "lod2": 4744,
-        "collision": 24
+        "lod0": 35766,
+        "lod1": 16348,
+        "lod2": 6464,
+        "collision": 138
       },
       "sizeMb": {
-        "lod0": 0.3248,
-        "lod1": 0.3317,
-        "lod2": 0.2745
+        "lod0": 0.2512,
+        "lod1": 0.184,
+        "lod2": 0.1288
       }
     },
     {
@@ -779,15 +779,15 @@
       "meta": "/models/vehicles/gt/corvette_z06_gt3r_meta.json",
       "validation": "/models/vehicles/gt/corvette_z06_gt3r_validation.json",
       "tris": {
-        "lod0": 15348,
-        "lod1": 14476,
-        "lod2": 4746,
-        "collision": 24
+        "lod0": 35720,
+        "lod1": 16362,
+        "lod2": 6466,
+        "collision": 142
       },
       "sizeMb": {
-        "lod0": 0.3252,
-        "lod1": 0.3318,
-        "lod2": 0.2749
+        "lod0": 0.25,
+        "lod1": 0.1836,
+        "lod2": 0.1289
       },
       "specClass": "GT3"
     },
@@ -806,15 +806,15 @@
       "meta": "/models/vehicles/gt/ferrari_296_gt3_meta.json",
       "validation": "/models/vehicles/gt/ferrari_296_gt3_validation.json",
       "tris": {
-        "lod0": 15348,
-        "lod1": 14476,
-        "lod2": 4744,
-        "collision": 24
+        "lod0": 35728,
+        "lod1": 16346,
+        "lod2": 6472,
+        "collision": 140
       },
       "sizeMb": {
-        "lod0": 0.2634,
-        "lod1": 0.27,
-        "lod2": 0.2123
+        "lod0": 0.2505,
+        "lod1": 0.1835,
+        "lod2": 0.1289
       },
       "specClass": "GT3"
     },
@@ -834,15 +834,15 @@
       "meta": "/models/vehicles/gt/ferrari_488_gte_evo_meta.json",
       "validation": "/models/vehicles/gt/ferrari_488_gte_evo_validation.json",
       "tris": {
-        "lod0": 15336,
-        "lod1": 14476,
-        "lod2": 4744,
-        "collision": 24
+        "lod0": 35712,
+        "lod1": 16336,
+        "lod2": 6476,
+        "collision": 142
       },
       "sizeMb": {
-        "lod0": 0.2631,
-        "lod1": 0.2697,
-        "lod2": 0.2128
+        "lod0": 0.2511,
+        "lod1": 0.1836,
+        "lod2": 0.129
       }
     },
     {
@@ -861,15 +861,15 @@
       "meta": "/models/vehicles/gt/ford_gt_gte_meta.json",
       "validation": "/models/vehicles/gt/ford_gt_gte_validation.json",
       "tris": {
-        "lod0": 15292,
-        "lod1": 14476,
-        "lod2": 4742,
-        "collision": 24
+        "lod0": 35724,
+        "lod1": 16342,
+        "lod2": 6464,
+        "collision": 140
       },
       "sizeMb": {
-        "lod0": 0.1483,
-        "lod1": 0.155,
-        "lod2": 0.098
+        "lod0": 0.2507,
+        "lod1": 0.1834,
+        "lod2": 0.1289
       }
     },
     {
@@ -887,15 +887,15 @@
       "meta": "/models/vehicles/gt/ford_mustang_gt3_meta.json",
       "validation": "/models/vehicles/gt/ford_mustang_gt3_validation.json",
       "tris": {
-        "lod0": 15280,
-        "lod1": 14466,
-        "lod2": 4746,
-        "collision": 24
+        "lod0": 35702,
+        "lod1": 16302,
+        "lod2": 6430,
+        "collision": 142
       },
       "sizeMb": {
-        "lod0": 0.3127,
-        "lod1": 0.3199,
-        "lod2": 0.263
+        "lod0": 0.25,
+        "lod1": 0.1834,
+        "lod2": 0.1285
       },
       "specClass": "GT3"
     },
@@ -915,15 +915,15 @@
       "meta": "/models/vehicles/gt/ford_mustang_gt4_meta.json",
       "validation": "/models/vehicles/gt/ford_mustang_gt4_validation.json",
       "tris": {
-        "lod0": 15232,
-        "lod1": 14450,
-        "lod2": 4744,
-        "collision": 24
+        "lod0": 35706,
+        "lod1": 16304,
+        "lod2": 6424,
+        "collision": 144
       },
       "sizeMb": {
-        "lod0": 0.3183,
-        "lod1": 0.3251,
-        "lod2": 0.2684
+        "lod0": 0.2503,
+        "lod1": 0.1826,
+        "lod2": 0.1285
       }
     },
     {
@@ -941,15 +941,15 @@
       "meta": "/models/vehicles/gt/honda_nsx_gt3_meta.json",
       "validation": "/models/vehicles/gt/honda_nsx_gt3_validation.json",
       "tris": {
-        "lod0": 15292,
-        "lod1": 14476,
-        "lod2": 4742,
-        "collision": 24
+        "lod0": 35836,
+        "lod1": 16432,
+        "lod2": 6578,
+        "collision": 142
       },
       "sizeMb": {
-        "lod0": 0.2399,
-        "lod1": 0.2466,
-        "lod2": 0.1899
+        "lod0": 0.251,
+        "lod1": 0.1837,
+        "lod2": 0.1293
       },
       "specClass": "GT3"
     },
@@ -969,20 +969,20 @@
       "meta": "/models/vehicles/gt/ktm_xbow_gt2_meta.json",
       "validation": "/models/vehicles/gt/ktm_xbow_gt2_validation.json",
       "tris": {
-        "lod0": 15348,
-        "lod1": 14476,
-        "lod2": 4746,
-        "collision": 24
+        "lod0": 35744,
+        "lod1": 16366,
+        "lod2": 6500,
+        "collision": 140
       },
       "sizeMb": {
-        "lod0": 0.3572,
-        "lod1": 0.3638,
-        "lod2": 0.3071
+        "lod0": 0.2502,
+        "lod1": 0.1836,
+        "lod2": 0.1291
       }
     },
     {
       "id": "lamborghini_huracan_gt3",
-      "displayName": "Hurac\u00e1n GT3 EVO2",
+      "displayName": "Huracán GT3 EVO2",
       "teamLabel": "Sant'Agata Squadra",
       "number": "63",
       "category": "gt",
@@ -995,21 +995,21 @@
       "meta": "/models/vehicles/gt/lamborghini_huracan_gt3_meta.json",
       "validation": "/models/vehicles/gt/lamborghini_huracan_gt3_validation.json",
       "tris": {
-        "lod0": 15452,
-        "lod1": 14476,
-        "lod2": 4748,
-        "collision": 24
+        "lod0": 35742,
+        "lod1": 16334,
+        "lod2": 6476,
+        "collision": 140
       },
       "sizeMb": {
-        "lod0": 0.3211,
-        "lod1": 0.3271,
-        "lod2": 0.2689
+        "lod0": 0.2516,
+        "lod1": 0.1839,
+        "lod2": 0.1291
       },
       "specClass": "GT3"
     },
     {
       "id": "lamborghini_huracan_st_evo2",
-      "displayName": "Hurac\u00e1n Super Trofeo EVO2",
+      "displayName": "Huracán Super Trofeo EVO2",
       "teamLabel": "Sant'Agata One-Make",
       "number": "6",
       "category": "gt",
@@ -1023,15 +1023,15 @@
       "meta": "/models/vehicles/gt/lamborghini_huracan_st_evo2_meta.json",
       "validation": "/models/vehicles/gt/lamborghini_huracan_st_evo2_validation.json",
       "tris": {
-        "lod0": 15452,
-        "lod1": 14476,
-        "lod2": 4748,
-        "collision": 24
+        "lod0": 35746,
+        "lod1": 16334,
+        "lod2": 6476,
+        "collision": 144
       },
       "sizeMb": {
-        "lod0": 0.2839,
-        "lod1": 0.2897,
-        "lod2": 0.2316
+        "lod0": 0.2516,
+        "lod1": 0.1839,
+        "lod2": 0.1293
       }
     },
     {
@@ -1049,15 +1049,15 @@
       "meta": "/models/vehicles/gt/lexus_rcf_gt3_meta.json",
       "validation": "/models/vehicles/gt/lexus_rcf_gt3_validation.json",
       "tris": {
-        "lod0": 15256,
-        "lod1": 14472,
-        "lod2": 4742,
-        "collision": 24
+        "lod0": 35842,
+        "lod1": 16400,
+        "lod2": 6530,
+        "collision": 140
       },
       "sizeMb": {
-        "lod0": 0.1519,
-        "lod1": 0.1586,
-        "lod2": 0.103
+        "lod0": 0.2532,
+        "lod1": 0.1829,
+        "lod2": 0.1288
       },
       "specClass": "GT3"
     },
@@ -1077,15 +1077,15 @@
       "meta": "/models/vehicles/gt/maserati_mc20_gt2_meta.json",
       "validation": "/models/vehicles/gt/maserati_mc20_gt2_validation.json",
       "tris": {
-        "lod0": 15324,
-        "lod1": 14484,
-        "lod2": 4750,
-        "collision": 24
+        "lod0": 35840,
+        "lod1": 16444,
+        "lod2": 6564,
+        "collision": 142
       },
       "sizeMb": {
-        "lod0": 0.3117,
-        "lod1": 0.3188,
-        "lod2": 0.2615
+        "lod0": 0.2513,
+        "lod1": 0.1837,
+        "lod2": 0.1292
       }
     },
     {
@@ -1103,15 +1103,15 @@
       "meta": "/models/vehicles/gt/mclaren_720s_gt3_meta.json",
       "validation": "/models/vehicles/gt/mclaren_720s_gt3_validation.json",
       "tris": {
-        "lod0": 15452,
-        "lod1": 14476,
-        "lod2": 4746,
-        "collision": 24
+        "lod0": 35774,
+        "lod1": 16354,
+        "lod2": 6472,
+        "collision": 140
       },
       "sizeMb": {
-        "lod0": 0.3264,
-        "lod1": 0.3323,
-        "lod2": 0.2741
+        "lod0": 0.2505,
+        "lod1": 0.1835,
+        "lod2": 0.1289
       },
       "specClass": "GT3"
     },
@@ -1130,15 +1130,15 @@
       "meta": "/models/vehicles/gt/mclaren_artura_gt4_meta.json",
       "validation": "/models/vehicles/gt/mclaren_artura_gt4_validation.json",
       "tris": {
-        "lod0": 15244,
-        "lod1": 14462,
-        "lod2": 4744,
-        "collision": 24
+        "lod0": 35810,
+        "lod1": 16348,
+        "lod2": 6476,
+        "collision": 146
       },
       "sizeMb": {
-        "lod0": 0.3153,
-        "lod1": 0.3227,
-        "lod2": 0.2655
+        "lod0": 0.2514,
+        "lod1": 0.1836,
+        "lod2": 0.1291
       },
       "specClass": "GT4"
     },
@@ -1157,15 +1157,15 @@
       "meta": "/models/vehicles/gt/mercedes_amg_gt3_meta.json",
       "validation": "/models/vehicles/gt/mercedes_amg_gt3_validation.json",
       "tris": {
-        "lod0": 15336,
-        "lod1": 14476,
-        "lod2": 4742,
-        "collision": 24
+        "lod0": 35782,
+        "lod1": 16404,
+        "lod2": 6528,
+        "collision": 140
       },
       "sizeMb": {
-        "lod0": 0.2892,
-        "lod1": 0.296,
-        "lod2": 0.2387
+        "lod0": 0.2508,
+        "lod1": 0.1835,
+        "lod2": 0.1289
       },
       "specClass": "GT3"
     },
@@ -1184,15 +1184,15 @@
       "meta": "/models/vehicles/gt/mercedes_amg_gt4_meta.json",
       "validation": "/models/vehicles/gt/mercedes_amg_gt4_validation.json",
       "tris": {
-        "lod0": 15232,
-        "lod1": 14450,
-        "lod2": 4744,
-        "collision": 24
+        "lod0": 35762,
+        "lod1": 16398,
+        "lod2": 6532,
+        "collision": 144
       },
       "sizeMb": {
-        "lod0": 0.3035,
-        "lod1": 0.3104,
-        "lod2": 0.254
+        "lod0": 0.2504,
+        "lod1": 0.1833,
+        "lod2": 0.1289
       },
       "specClass": "GT4"
     },
@@ -1211,15 +1211,15 @@
       "meta": "/models/vehicles/gt/nissan_gtr_gt3_meta.json",
       "validation": "/models/vehicles/gt/nissan_gtr_gt3_validation.json",
       "tris": {
-        "lod0": 15256,
-        "lod1": 14472,
-        "lod2": 4742,
-        "collision": 24
+        "lod0": 35808,
+        "lod1": 16408,
+        "lod2": 6526,
+        "collision": 144
       },
       "sizeMb": {
-        "lod0": 0.3177,
-        "lod1": 0.3248,
-        "lod2": 0.2681
+        "lod0": 0.2504,
+        "lod1": 0.1832,
+        "lod2": 0.1288
       },
       "specClass": "GT3"
     },
@@ -1239,15 +1239,15 @@
       "meta": "/models/vehicles/gt/porsche_718_cayman_gt4_rs_meta.json",
       "validation": "/models/vehicles/gt/porsche_718_cayman_gt4_rs_validation.json",
       "tris": {
-        "lod0": 15288,
-        "lod1": 14474,
-        "lod2": 4746,
-        "collision": 24
+        "lod0": 35740,
+        "lod1": 16348,
+        "lod2": 6478,
+        "collision": 140
       },
       "sizeMb": {
-        "lod0": 0.2652,
-        "lod1": 0.2715,
-        "lod2": 0.2143
+        "lod0": 0.252,
+        "lod1": 0.1839,
+        "lod2": 0.1292
       }
     },
     {
@@ -1266,15 +1266,15 @@
       "meta": "/models/vehicles/gt/porsche_911_gt2_rs_cs_meta.json",
       "validation": "/models/vehicles/gt/porsche_911_gt2_rs_cs_validation.json",
       "tris": {
-        "lod0": 15312,
-        "lod1": 14482,
-        "lod2": 4748,
-        "collision": 24
+        "lod0": 35876,
+        "lod1": 16452,
+        "lod2": 6574,
+        "collision": 142
       },
       "sizeMb": {
-        "lod0": 0.3163,
-        "lod1": 0.3229,
-        "lod2": 0.2665
+        "lod0": 0.2552,
+        "lod1": 0.1841,
+        "lod2": 0.1294
       }
     },
     {
@@ -1292,15 +1292,15 @@
       "meta": "/models/vehicles/gt/porsche_911_gt3_cup_meta.json",
       "validation": "/models/vehicles/gt/porsche_911_gt3_cup_validation.json",
       "tris": {
-        "lod0": 15288,
-        "lod1": 14474,
-        "lod2": 4746,
-        "collision": 24
+        "lod0": 35832,
+        "lod1": 16462,
+        "lod2": 6574,
+        "collision": 146
       },
       "sizeMb": {
-        "lod0": 0.3541,
-        "lod1": 0.3606,
-        "lod2": 0.3037
+        "lod0": 0.2515,
+        "lod1": 0.1843,
+        "lod2": 0.1293
       },
       "specClass": "CUP"
     },
@@ -1319,15 +1319,15 @@
       "meta": "/models/vehicles/gt/porsche_911_gt3r_meta.json",
       "validation": "/models/vehicles/gt/porsche_911_gt3r_validation.json",
       "tris": {
-        "lod0": 15336,
-        "lod1": 14476,
-        "lod2": 4744,
-        "collision": 24
+        "lod0": 35904,
+        "lod1": 16456,
+        "lod2": 6596,
+        "collision": 142
       },
       "sizeMb": {
-        "lod0": 0.2628,
-        "lod1": 0.2691,
-        "lod2": 0.2128
+        "lod0": 0.252,
+        "lod1": 0.1842,
+        "lod2": 0.1296
       },
       "specClass": "GT3"
     },
@@ -1347,15 +1347,15 @@
       "meta": "/models/vehicles/gt/porsche_911_rsr_19_meta.json",
       "validation": "/models/vehicles/gt/porsche_911_rsr_19_validation.json",
       "tris": {
-        "lod0": 15336,
-        "lod1": 14476,
-        "lod2": 4744,
-        "collision": 24
+        "lod0": 35844,
+        "lod1": 16440,
+        "lod2": 6578,
+        "collision": 140
       },
       "sizeMb": {
-        "lod0": 0.2628,
-        "lod1": 0.2695,
-        "lod2": 0.2126
+        "lod0": 0.2522,
+        "lod1": 0.184,
+        "lod2": 0.1295
       }
     },
     {
@@ -1373,15 +1373,15 @@
       "meta": "/models/vehicles/gt/toyota_gr_supra_gt4_meta.json",
       "validation": "/models/vehicles/gt/toyota_gr_supra_gt4_validation.json",
       "tris": {
-        "lod0": 15232,
-        "lod1": 14450,
-        "lod2": 4744,
-        "collision": 24
+        "lod0": 35910,
+        "lod1": 16434,
+        "lod2": 6560,
+        "collision": 144
       },
       "sizeMb": {
-        "lod0": 0.3078,
-        "lod1": 0.3149,
-        "lod2": 0.2581
+        "lod0": 0.2514,
+        "lod1": 0.1836,
+        "lod2": 0.1293
       },
       "specClass": "GT4"
     },
@@ -1400,15 +1400,15 @@
       "meta": "/models/vehicles/rally/audi_quattro_s1_meta.json",
       "validation": "/models/vehicles/rally/audi_quattro_s1_validation.json",
       "tris": {
-        "lod0": 14596,
-        "lod1": 13848,
-        "lod2": 4766,
-        "collision": 24
+        "lod0": 34982,
+        "lod1": 16014,
+        "lod2": 6310,
+        "collision": 114
       },
       "sizeMb": {
-        "lod0": 0.2626,
-        "lod1": 0.2688,
-        "lod2": 0.2165
+        "lod0": 0.2482,
+        "lod1": 0.1837,
+        "lod2": 0.1297
       },
       "specClass": "Historic"
     },
@@ -1427,15 +1427,15 @@
       "meta": "/models/vehicles/rally/citroen_c3_rally2_meta.json",
       "validation": "/models/vehicles/rally/citroen_c3_rally2_validation.json",
       "tris": {
-        "lod0": 14376,
-        "lod1": 14376,
-        "lod2": 4752,
-        "collision": 24
+        "lod0": 34932,
+        "lod1": 16014,
+        "lod2": 6338,
+        "collision": 126
       },
       "sizeMb": {
-        "lod0": 0.1457,
-        "lod1": 0.1476,
-        "lod2": 0.1019
+        "lod0": 0.2492,
+        "lod1": 0.1848,
+        "lod2": 0.1302
       },
       "specClass": "Rally2"
     },
@@ -1454,15 +1454,15 @@
       "meta": "/models/vehicles/rally/citroen_c4_wrc_meta.json",
       "validation": "/models/vehicles/rally/citroen_c4_wrc_validation.json",
       "tris": {
-        "lod0": 14592,
-        "lod1": 13846,
-        "lod2": 4752,
-        "collision": 24
+        "lod0": 34972,
+        "lod1": 16030,
+        "lod2": 6334,
+        "collision": 128
       },
       "sizeMb": {
-        "lod0": 0.1476,
-        "lod1": 0.1541,
-        "lod2": 0.101
+        "lod0": 0.2497,
+        "lod1": 0.1842,
+        "lod2": 0.13
       },
       "specClass": "Historic"
     },
@@ -1481,15 +1481,15 @@
       "meta": "/models/vehicles/rally/ford_escort_cosworth_meta.json",
       "validation": "/models/vehicles/rally/ford_escort_cosworth_validation.json",
       "tris": {
-        "lod0": 14540,
-        "lod1": 13796,
-        "lod2": 4760,
-        "collision": 24
+        "lod0": 34846,
+        "lod1": 15936,
+        "lod2": 6228,
+        "collision": 126
       },
       "sizeMb": {
-        "lod0": 0.146,
-        "lod1": 0.1528,
-        "lod2": 0.1015
+        "lod0": 0.2486,
+        "lod1": 0.1841,
+        "lod2": 0.1296
       },
       "specClass": "Historic"
     },
@@ -1508,15 +1508,15 @@
       "meta": "/models/vehicles/rally/ford_fiesta_rally2_meta.json",
       "validation": "/models/vehicles/rally/ford_fiesta_rally2_validation.json",
       "tris": {
-        "lod0": 14376,
-        "lod1": 14376,
-        "lod2": 4752,
-        "collision": 24
+        "lod0": 34846,
+        "lod1": 15902,
+        "lod2": 6223,
+        "collision": 126
       },
       "sizeMb": {
-        "lod0": 0.1443,
-        "lod1": 0.1462,
-        "lod2": 0.1005
+        "lod0": 0.2485,
+        "lod1": 0.184,
+        "lod2": 0.1296
       },
       "specClass": "Rally2"
     },
@@ -1535,15 +1535,15 @@
       "meta": "/models/vehicles/rally/ford_fiesta_rally3_meta.json",
       "validation": "/models/vehicles/rally/ford_fiesta_rally3_validation.json",
       "tris": {
-        "lod0": 14376,
-        "lod1": 14376,
-        "lod2": 4752,
-        "collision": 24
+        "lod0": 34848,
+        "lod1": 15908,
+        "lod2": 6224,
+        "collision": 126
       },
       "sizeMb": {
-        "lod0": 0.1484,
-        "lod1": 0.1503,
-        "lod2": 0.1049
+        "lod0": 0.2489,
+        "lod1": 0.184,
+        "lod2": 0.1296
       },
       "specClass": "Rally3"
     },
@@ -1562,15 +1562,15 @@
       "meta": "/models/vehicles/rally/ford_fiesta_rally4_meta.json",
       "validation": "/models/vehicles/rally/ford_fiesta_rally4_validation.json",
       "tris": {
-        "lod0": 14056,
-        "lod1": 14056,
-        "lod2": 4756,
-        "collision": 24
+        "lod0": 34918,
+        "lod1": 15926,
+        "lod2": 6248,
+        "collision": 126
       },
       "sizeMb": {
-        "lod0": 0.1436,
-        "lod1": 0.1454,
-        "lod2": 0.1008
+        "lod0": 0.2504,
+        "lod1": 0.184,
+        "lod2": 0.1297
       },
       "specClass": "Rally4"
     },
@@ -1589,15 +1589,15 @@
       "meta": "/models/vehicles/rally/ford_focus_wrc_meta.json",
       "validation": "/models/vehicles/rally/ford_focus_wrc_validation.json",
       "tris": {
-        "lod0": 14592,
-        "lod1": 13846,
-        "lod2": 4752,
-        "collision": 24
+        "lod0": 34870,
+        "lod1": 15928,
+        "lod2": 6234,
+        "collision": 126
       },
       "sizeMb": {
-        "lod0": 0.1493,
-        "lod1": 0.1556,
-        "lod2": 0.1027
+        "lod0": 0.2482,
+        "lod1": 0.1839,
+        "lod2": 0.1298
       },
       "specClass": "Historic"
     },
@@ -1616,15 +1616,15 @@
       "meta": "/models/vehicles/rally/ford_puma_rally1_meta.json",
       "validation": "/models/vehicles/rally/ford_puma_rally1_validation.json",
       "tris": {
-        "lod0": 14768,
-        "lod1": 14012,
-        "lod2": 4770,
-        "collision": 24
+        "lod0": 34950,
+        "lod1": 16008,
+        "lod2": 6332,
+        "collision": 126
       },
       "sizeMb": {
-        "lod0": 0.2683,
-        "lod1": 0.2748,
-        "lod2": 0.2205
+        "lod0": 0.2488,
+        "lod1": 0.1847,
+        "lod2": 0.1301
       },
       "specClass": "Rally1"
     },
@@ -1644,15 +1644,15 @@
       "meta": "/models/vehicles/rally/ford_rs200_meta.json",
       "validation": "/models/vehicles/rally/ford_rs200_validation.json",
       "tris": {
-        "lod0": 14608,
-        "lod1": 13860,
-        "lod2": 4762,
-        "collision": 24
+        "lod0": 35024,
+        "lod1": 15966,
+        "lod2": 6260,
+        "collision": 128
       },
       "sizeMb": {
-        "lod0": 0.1468,
-        "lod1": 0.1535,
-        "lod2": 0.1012
+        "lod0": 0.2488,
+        "lod1": 0.1845,
+        "lod2": 0.1299
       }
     },
     {
@@ -1670,15 +1670,15 @@
       "meta": "/models/vehicles/rally/hyundai_i20_rally1_meta.json",
       "validation": "/models/vehicles/rally/hyundai_i20_rally1_validation.json",
       "tris": {
-        "lod0": 14608,
-        "lod1": 13860,
-        "lod2": 4762,
-        "collision": 24
+        "lod0": 34832,
+        "lod1": 15924,
+        "lod2": 6234,
+        "collision": 126
       },
       "sizeMb": {
-        "lod0": 0.3102,
-        "lod1": 0.3169,
-        "lod2": 0.2646
+        "lod0": 0.2485,
+        "lod1": 0.1844,
+        "lod2": 0.1298
       },
       "specClass": "Rally1"
     },
@@ -1697,15 +1697,15 @@
       "meta": "/models/vehicles/rally/hyundai_i20_rally2_meta.json",
       "validation": "/models/vehicles/rally/hyundai_i20_rally2_validation.json",
       "tris": {
-        "lod0": 14376,
-        "lod1": 14376,
-        "lod2": 4754,
-        "collision": 24
+        "lod0": 34870,
+        "lod1": 15920,
+        "lod2": 6222,
+        "collision": 126
       },
       "sizeMb": {
-        "lod0": 0.1459,
-        "lod1": 0.1478,
-        "lod2": 0.1022
+        "lod0": 0.2484,
+        "lod1": 0.1842,
+        "lod2": 0.1298
       },
       "specClass": "Rally2"
     },
@@ -1725,15 +1725,15 @@
       "meta": "/models/vehicles/rally/lancia_037_rally_meta.json",
       "validation": "/models/vehicles/rally/lancia_037_rally_validation.json",
       "tris": {
-        "lod0": 14608,
-        "lod1": 13860,
-        "lod2": 4762,
-        "collision": 24
+        "lod0": 35042,
+        "lod1": 15966,
+        "lod2": 6266,
+        "collision": 128
       },
       "sizeMb": {
-        "lod0": 0.147,
-        "lod1": 0.1537,
-        "lod2": 0.1009
+        "lod0": 0.25,
+        "lod1": 0.1845,
+        "lod2": 0.1301
       }
     },
     {
@@ -1751,15 +1751,15 @@
       "meta": "/models/vehicles/rally/lancia_delta_integrale_meta.json",
       "validation": "/models/vehicles/rally/lancia_delta_integrale_validation.json",
       "tris": {
-        "lod0": 14552,
-        "lod1": 13808,
-        "lod2": 4764,
-        "collision": 24
+        "lod0": 34960,
+        "lod1": 15950,
+        "lod2": 6262,
+        "collision": 128
       },
       "sizeMb": {
-        "lod0": 0.1464,
-        "lod1": 0.1533,
-        "lod2": 0.1016
+        "lod0": 0.2493,
+        "lod1": 0.1842,
+        "lod2": 0.13
       },
       "specClass": "Historic"
     },
@@ -1779,15 +1779,15 @@
       "meta": "/models/vehicles/rally/lancia_delta_s4_meta.json",
       "validation": "/models/vehicles/rally/lancia_delta_s4_validation.json",
       "tris": {
-        "lod0": 14608,
-        "lod1": 13860,
-        "lod2": 4762,
-        "collision": 24
+        "lod0": 34864,
+        "lod1": 15926,
+        "lod2": 6218,
+        "collision": 128
       },
       "sizeMb": {
-        "lod0": 0.1472,
-        "lod1": 0.1533,
-        "lod2": 0.1008
+        "lod0": 0.2486,
+        "lod1": 0.1842,
+        "lod2": 0.1297
       }
     },
     {
@@ -1805,15 +1805,15 @@
       "meta": "/models/vehicles/rally/lancia_stratos_meta.json",
       "validation": "/models/vehicles/rally/lancia_stratos_validation.json",
       "tris": {
-        "lod0": 14084,
-        "lod1": 14084,
-        "lod2": 4770,
-        "collision": 24
+        "lod0": 35152,
+        "lod1": 15978,
+        "lod2": 6262,
+        "collision": 132
       },
       "sizeMb": {
-        "lod0": 0.1455,
-        "lod1": 0.1474,
-        "lod2": 0.1026
+        "lod0": 0.2501,
+        "lod1": 0.1847,
+        "lod2": 0.13
       },
       "specClass": "Historic"
     },
@@ -1833,15 +1833,15 @@
       "meta": "/models/vehicles/rally/lancia_ypsilon_rally4_meta.json",
       "validation": "/models/vehicles/rally/lancia_ypsilon_rally4_validation.json",
       "tris": {
-        "lod0": 14056,
-        "lod1": 14056,
-        "lod2": 4760,
-        "collision": 24
+        "lod0": 34932,
+        "lod1": 15944,
+        "lod2": 6246,
+        "collision": 126
       },
       "sizeMb": {
-        "lod0": 0.1436,
-        "lod1": 0.1455,
-        "lod2": 0.1011
+        "lod0": 0.2483,
+        "lod1": 0.1839,
+        "lod2": 0.1297
       }
     },
     {
@@ -1860,15 +1860,15 @@
       "meta": "/models/vehicles/rally/mg_metro_6r4_meta.json",
       "validation": "/models/vehicles/rally/mg_metro_6r4_validation.json",
       "tris": {
-        "lod0": 14436,
-        "lod1": 14436,
-        "lod2": 4760,
-        "collision": 24
+        "lod0": 34912,
+        "lod1": 15948,
+        "lod2": 6244,
+        "collision": 128
       },
       "sizeMb": {
-        "lod0": 0.1462,
-        "lod1": 0.1481,
-        "lod2": 0.1024
+        "lod0": 0.2512,
+        "lod1": 0.1838,
+        "lod2": 0.1296
       }
     },
     {
@@ -1886,15 +1886,15 @@
       "meta": "/models/vehicles/rally/mini_jcw_wrc_meta.json",
       "validation": "/models/vehicles/rally/mini_jcw_wrc_validation.json",
       "tris": {
-        "lod0": 14592,
-        "lod1": 13846,
-        "lod2": 4754,
-        "collision": 24
+        "lod0": 35052,
+        "lod1": 16064,
+        "lod2": 6376,
+        "collision": 128
       },
       "sizeMb": {
-        "lod0": 0.1687,
-        "lod1": 0.1748,
-        "lod2": 0.1228
+        "lod0": 0.2493,
+        "lod1": 0.1843,
+        "lod2": 0.1301
       },
       "specClass": "Historic"
     },
@@ -1913,15 +1913,15 @@
       "meta": "/models/vehicles/rally/mitsubishi_lancer_evo6_meta.json",
       "validation": "/models/vehicles/rally/mitsubishi_lancer_evo6_validation.json",
       "tris": {
-        "lod0": 14756,
-        "lod1": 14000,
-        "lod2": 4768,
-        "collision": 24
+        "lod0": 34894,
+        "lod1": 15948,
+        "lod2": 6215,
+        "collision": 120
       },
       "sizeMb": {
-        "lod0": 0.1649,
-        "lod1": 0.1715,
-        "lod2": 0.118
+        "lod0": 0.2482,
+        "lod1": 0.1835,
+        "lod2": 0.1295
       },
       "specClass": "Historic"
     },
@@ -1940,15 +1940,15 @@
       "meta": "/models/vehicles/rally/mitsubishi_lancer_evo9_meta.json",
       "validation": "/models/vehicles/rally/mitsubishi_lancer_evo9_validation.json",
       "tris": {
-        "lod0": 14756,
-        "lod1": 14000,
-        "lod2": 4768,
-        "collision": 24
+        "lod0": 34894,
+        "lod1": 15966,
+        "lod2": 6211,
+        "collision": 118
       },
       "sizeMb": {
-        "lod0": 0.2394,
-        "lod1": 0.2466,
-        "lod2": 0.1918
+        "lod0": 0.2475,
+        "lod1": 0.1837,
+        "lod2": 0.1294
       },
       "specClass": "Historic"
     },
@@ -1967,15 +1967,15 @@
       "meta": "/models/vehicles/rally/opel_corsa_rally4_meta.json",
       "validation": "/models/vehicles/rally/opel_corsa_rally4_validation.json",
       "tris": {
-        "lod0": 14056,
-        "lod1": 14056,
-        "lod2": 4760,
-        "collision": 24
+        "lod0": 34928,
+        "lod1": 15939,
+        "lod2": 6236,
+        "collision": 126
       },
       "sizeMb": {
-        "lod0": 0.3084,
-        "lod1": 0.3103,
-        "lod2": 0.266
+        "lod0": 0.2488,
+        "lod1": 0.1837,
+        "lod2": 0.1297
       },
       "specClass": "Rally4"
     },
@@ -1995,15 +1995,15 @@
       "meta": "/models/vehicles/rally/peugeot_205_t16_e2_meta.json",
       "validation": "/models/vehicles/rally/peugeot_205_t16_e2_validation.json",
       "tris": {
-        "lod0": 14608,
-        "lod1": 13860,
-        "lod2": 4760,
-        "collision": 24
+        "lod0": 34948,
+        "lod1": 16022,
+        "lod2": 6328,
+        "collision": 128
       },
       "sizeMb": {
-        "lod0": 0.1466,
-        "lod1": 0.1534,
-        "lod2": 0.1011
+        "lod0": 0.2486,
+        "lod1": 0.1845,
+        "lod2": 0.1301
       }
     },
     {
@@ -2021,15 +2021,15 @@
       "meta": "/models/vehicles/rally/peugeot_206_wrc_meta.json",
       "validation": "/models/vehicles/rally/peugeot_206_wrc_validation.json",
       "tris": {
-        "lod0": 14432,
-        "lod1": 14432,
-        "lod2": 4746,
-        "collision": 24
+        "lod0": 34918,
+        "lod1": 16026,
+        "lod2": 6326,
+        "collision": 128
       },
       "sizeMb": {
-        "lod0": 0.284,
-        "lod1": 0.2858,
-        "lod2": 0.2399
+        "lod0": 0.2487,
+        "lod1": 0.1842,
+        "lod2": 0.13
       },
       "specClass": "Historic"
     },
@@ -2048,15 +2048,15 @@
       "meta": "/models/vehicles/rally/peugeot_208_rally4_meta.json",
       "validation": "/models/vehicles/rally/peugeot_208_rally4_validation.json",
       "tris": {
-        "lod0": 14056,
-        "lod1": 14056,
-        "lod2": 4760,
-        "collision": 24
+        "lod0": 35016,
+        "lod1": 16041,
+        "lod2": 6336,
+        "collision": 126
       },
       "sizeMb": {
-        "lod0": 0.2637,
-        "lod1": 0.2656,
-        "lod2": 0.2212
+        "lod0": 0.2492,
+        "lod1": 0.1841,
+        "lod2": 0.1301
       },
       "specClass": "Rally4"
     },
@@ -2075,15 +2075,15 @@
       "meta": "/models/vehicles/rally/peugeot_208_t16_r5_meta.json",
       "validation": "/models/vehicles/rally/peugeot_208_t16_r5_validation.json",
       "tris": {
-        "lod0": 14376,
-        "lod1": 14376,
-        "lod2": 4756,
-        "collision": 24
+        "lod0": 34960,
+        "lod1": 16018,
+        "lod2": 6326,
+        "collision": 126
       },
       "sizeMb": {
-        "lod0": 0.2354,
-        "lod1": 0.2373,
-        "lod2": 0.1918
+        "lod0": 0.2486,
+        "lod1": 0.1844,
+        "lod2": 0.1302
       },
       "specClass": "Rally2"
     },
@@ -2103,15 +2103,15 @@
       "meta": "/models/vehicles/rally/renault_5_turbo_meta.json",
       "validation": "/models/vehicles/rally/renault_5_turbo_validation.json",
       "tris": {
-        "lod0": 14072,
-        "lod1": 14072,
-        "lod2": 4768,
-        "collision": 24
+        "lod0": 34950,
+        "lod1": 15930,
+        "lod2": 6254,
+        "collision": 128
       },
       "sizeMb": {
-        "lod0": 0.3088,
-        "lod1": 0.3106,
-        "lod2": 0.2657
+        "lod0": 0.2504,
+        "lod1": 0.184,
+        "lod2": 0.1297
       }
     },
     {
@@ -2129,15 +2129,15 @@
       "meta": "/models/vehicles/rally/renault_clio_rally3_meta.json",
       "validation": "/models/vehicles/rally/renault_clio_rally3_validation.json",
       "tris": {
-        "lod0": 14376,
-        "lod1": 14376,
-        "lod2": 4756,
-        "collision": 24
+        "lod0": 34814,
+        "lod1": 15924,
+        "lod2": 6216,
+        "collision": 126
       },
       "sizeMb": {
-        "lod0": 0.3145,
-        "lod1": 0.3164,
-        "lod2": 0.2712
+        "lod0": 0.249,
+        "lod1": 0.1841,
+        "lod2": 0.1298
       },
       "specClass": "Rally3"
     },
@@ -2156,15 +2156,15 @@
       "meta": "/models/vehicles/rally/renault_clio_rally4_meta.json",
       "validation": "/models/vehicles/rally/renault_clio_rally4_validation.json",
       "tris": {
-        "lod0": 14056,
-        "lod1": 14056,
-        "lod2": 4760,
-        "collision": 24
+        "lod0": 34934,
+        "lod1": 15948,
+        "lod2": 6258,
+        "collision": 126
       },
       "sizeMb": {
-        "lod0": 0.2815,
-        "lod1": 0.2834,
-        "lod2": 0.239
+        "lod0": 0.2508,
+        "lod1": 0.1841,
+        "lod2": 0.13
       },
       "specClass": "Rally4"
     },
@@ -2183,15 +2183,15 @@
       "meta": "/models/vehicles/rally/skoda_fabia_rally2_evo_meta.json",
       "validation": "/models/vehicles/rally/skoda_fabia_rally2_evo_validation.json",
       "tris": {
-        "lod0": 14376,
-        "lod1": 14376,
-        "lod2": 4752,
-        "collision": 24
+        "lod0": 34850,
+        "lod1": 15942,
+        "lod2": 6220,
+        "collision": 124
       },
       "sizeMb": {
-        "lod0": 0.1579,
-        "lod1": 0.1598,
-        "lod2": 0.1141
+        "lod0": 0.2491,
+        "lod1": 0.1846,
+        "lod2": 0.1297
       },
       "specClass": "Rally2"
     },
@@ -2211,15 +2211,15 @@
       "meta": "/models/vehicles/rally/skoda_fabia_rally3_meta.json",
       "validation": "/models/vehicles/rally/skoda_fabia_rally3_validation.json",
       "tris": {
-        "lod0": 14376,
-        "lod1": 14376,
-        "lod2": 4756,
-        "collision": 24
+        "lod0": 34834,
+        "lod1": 15914,
+        "lod2": 6214,
+        "collision": 126
       },
       "sizeMb": {
-        "lod0": 0.3521,
-        "lod1": 0.354,
-        "lod2": 0.3088
+        "lod0": 0.2485,
+        "lod1": 0.1841,
+        "lod2": 0.1296
       }
     },
     {
@@ -2237,15 +2237,15 @@
       "meta": "/models/vehicles/rally/skoda_fabia_rs_rally2_meta.json",
       "validation": "/models/vehicles/rally/skoda_fabia_rs_rally2_validation.json",
       "tris": {
-        "lod0": 14376,
-        "lod1": 14376,
-        "lod2": 4756,
-        "collision": 24
+        "lod0": 34862,
+        "lod1": 15906,
+        "lod2": 6224,
+        "collision": 126
       },
       "sizeMb": {
-        "lod0": 0.3517,
-        "lod1": 0.3536,
-        "lod2": 0.3081
+        "lod0": 0.2486,
+        "lod1": 0.184,
+        "lod2": 0.1297
       },
       "specClass": "Rally2"
     },
@@ -2264,15 +2264,15 @@
       "meta": "/models/vehicles/rally/subaru_impreza_22b_meta.json",
       "validation": "/models/vehicles/rally/subaru_impreza_22b_validation.json",
       "tris": {
-        "lod0": 14768,
-        "lod1": 14012,
-        "lod2": 4770,
-        "collision": 24
+        "lod0": 34902,
+        "lod1": 15960,
+        "lod2": 6219,
+        "collision": 120
       },
       "sizeMb": {
-        "lod0": 0.1496,
-        "lod1": 0.1562,
-        "lod2": 0.1027
+        "lod0": 0.2481,
+        "lod1": 0.1837,
+        "lod2": 0.1294
       },
       "specClass": "Historic"
     },
@@ -2291,15 +2291,15 @@
       "meta": "/models/vehicles/rally/subaru_impreza_wrc_2001_meta.json",
       "validation": "/models/vehicles/rally/subaru_impreza_wrc_2001_validation.json",
       "tris": {
-        "lod0": 14768,
-        "lod1": 14012,
-        "lod2": 4770,
-        "collision": 24
+        "lod0": 34890,
+        "lod1": 15944,
+        "lod2": 6214,
+        "collision": 120
       },
       "sizeMb": {
-        "lod0": 0.1515,
-        "lod1": 0.1582,
-        "lod2": 0.1043
+        "lod0": 0.248,
+        "lod1": 0.1837,
+        "lod2": 0.1296
       },
       "specClass": "Historic"
     },
@@ -2318,15 +2318,15 @@
       "meta": "/models/vehicles/rally/toyota_celica_gt4_meta.json",
       "validation": "/models/vehicles/rally/toyota_celica_gt4_validation.json",
       "tris": {
-        "lod0": 14540,
-        "lod1": 13796,
-        "lod2": 4760,
-        "collision": 24
+        "lod0": 34790,
+        "lod1": 15952,
+        "lod2": 6214,
+        "collision": 122
       },
       "sizeMb": {
-        "lod0": 0.1473,
-        "lod1": 0.1543,
-        "lod2": 0.1029
+        "lod0": 0.2481,
+        "lod1": 0.1844,
+        "lod2": 0.1295
       },
       "specClass": "Historic"
     },
@@ -2345,15 +2345,15 @@
       "meta": "/models/vehicles/rally/toyota_gr_yaris_rally1_meta.json",
       "validation": "/models/vehicles/rally/toyota_gr_yaris_rally1_validation.json",
       "tris": {
-        "lod0": 14608,
-        "lod1": 13860,
-        "lod2": 4762,
-        "collision": 24
+        "lod0": 34932,
+        "lod1": 16024,
+        "lod2": 6334,
+        "collision": 126
       },
       "sizeMb": {
-        "lod0": 0.2711,
-        "lod1": 0.2778,
-        "lod2": 0.2255
+        "lod0": 0.2488,
+        "lod1": 0.1848,
+        "lod2": 0.1303
       },
       "specClass": "Rally1"
     },
@@ -2372,15 +2372,15 @@
       "meta": "/models/vehicles/rally/toyota_gr_yaris_rally2_meta.json",
       "validation": "/models/vehicles/rally/toyota_gr_yaris_rally2_validation.json",
       "tris": {
-        "lod0": 14376,
-        "lod1": 14376,
-        "lod2": 4754,
-        "collision": 24
+        "lod0": 34940,
+        "lod1": 16028,
+        "lod2": 6347,
+        "collision": 130
       },
       "sizeMb": {
-        "lod0": 0.3101,
-        "lod1": 0.312,
-        "lod2": 0.2664
+        "lod0": 0.2514,
+        "lod1": 0.1845,
+        "lod2": 0.1304
       },
       "specClass": "Rally2"
     },
@@ -2399,15 +2399,15 @@
       "meta": "/models/vehicles/rally/vw_polo_gti_r5_meta.json",
       "validation": "/models/vehicles/rally/vw_polo_gti_r5_validation.json",
       "tris": {
-        "lod0": 14376,
-        "lod1": 14376,
-        "lod2": 4756,
-        "collision": 24
+        "lod0": 34852,
+        "lod1": 15912,
+        "lod2": 6226,
+        "collision": 126
       },
       "sizeMb": {
-        "lod0": 0.1441,
-        "lod1": 0.146,
-        "lod2": 0.1005
+        "lod0": 0.2486,
+        "lod1": 0.1844,
+        "lod2": 0.1298
       },
       "specClass": "Rally2"
     }
