@@ -418,14 +418,14 @@ export class PitLane {
 
       // optional kit assets (public/models/pit_gantry.glb, pit_wall_pod.glb)
       const rotY = Math.atan2(-pt.tz, pt.tx); // local +Z -> +normal (towards the track)
-      const gantry = cloneBlenderAsset("pit_gantry", hex);
+      const gantry = k % 2 === 0 ? cloneBlenderAsset("pit_gantry", hex) : null;
       if (gantry) {
         const [x, , z] = this.P(pt, PIT_CFG.boxCenterO + 1.7, 0);
         gantry.position.set(x, 0, z);
         gantry.rotation.y = rotY;
         out.push(gantry);
       }
-      const pod = cloneBlenderAsset("pit_wall_pod", hex);
+      const pod = k === 0 || k === 5 ? cloneBlenderAsset("pit_wall_pod", hex) : null;
       if (pod) {
         const [x, , z] = this.P(pt, (PIT_CFG.wallInnerO + PIT_CFG.wallOuterO) / 2, PIT_CFG.wallHeight);
         pod.position.set(x, PIT_CFG.wallHeight, z);

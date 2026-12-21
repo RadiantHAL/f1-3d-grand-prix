@@ -368,7 +368,7 @@ export class Car extends Entity3D {
   public readonly isPlayer: boolean;
   public readonly team: CarTeamSpec;
   public readonly colorHex: number;
-  private readonly rig: F1CarRig;
+  private rig: F1CarRig;
   private steerAngle = 0;
   private smoothSteer = 0;
   private wheelSpin = 0;
@@ -619,6 +619,19 @@ export class Car extends Entity3D {
     }
     this.root.add(this.ersFxGroup);
     this.setTireCompound(startingTire);
+    this.syncTransform();
+  }
+
+  public rebuildVisual(mats: MaterialLibrary): void {
+    const keep = new Set<THREE.Object3D>([this.shieldBubble, this.ersFxGroup]);
+    for (let i = this.root.children.length - 1; i >= 0; i--) {
+      const child = this.root.children[i];
+      if (!keep.has(child)) {
+        this.root.remove(child);
+      }
+    }
+    this.rig = buildF1CarModel(this.root, this.team, this.isPlayer, mats, this.vehicleClass);
+    this.setTireCompound(this.tireCompound);
     this.syncTransform();
   }
 

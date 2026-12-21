@@ -21,7 +21,9 @@ import {
 } from "../testing/TrackTestReporter";
 import {
   clearPlayerSelectedVehicle,
+  getVehicleQuality,
   setPlayerSelectedVehicle,
+  setVehicleQuality,
 } from "./BlenderAssets";
 import {
   getNascarEnvironment,
@@ -338,7 +340,7 @@ export class F1Game implements Game3D {
   private elTimingFastest = document.getElementById("tt-fastest")!;
   private elCockpitBox = document.getElementById("cockpit-hud-box")!;
   private elChbCollapse = document.getElementById("chb-collapse-btn")!;
-  private cockpitTab: "tyres" | "weather" | "pit" | "car" = "tyres";
+  private cockpitTab: "tyres" | "weather" | "pit" | "car" | "radio" = "tyres";
   private cockpitCollapsed = false;
   private prevOrder = new Map<string, number>();
   private elSpeedVignette = document.getElementById("speed-vignette")!;
@@ -782,6 +784,16 @@ export class F1Game implements Game3D {
       this.pwDfValEl.textContent = String(this.pitWingTarget ?? this.playerSetup.downforce);
       this.pwRepValEl.textContent = this.repairWingMode;
       this.pwTireValEl.textContent = `${TIRE_SPECS[this.nextPitTire].short} New`;
+      const pwDot = document.getElementById("pw-tire-dot");
+      if (pwDot) {
+        const ns = TIRE_SPECS[this.nextPitTire];
+        pwDot.textContent = ns.short;
+        pwDot.style.background = ns.cssColor;
+        pwDot.style.color = this.nextPitTire === "hard" || this.nextPitTire === "medium" ? "#111" : this.nextPitTire === "inter" ? "#08120c" : "#fff";
+      }
+      document.querySelectorAll<HTMLElement>("[data-pw-tire]").forEach((chip) => {
+        chip.classList.toggle("active", chip.dataset.pwTire === this.nextPitTire);
+      });
     };
     const stepWing = (d: number) => this.setPitWing((this.pitWingTarget ?? this.playerSetup.downforce) + d);
     document.getElementById("pw-df-prev")?.addEventListener("click", () => {
@@ -808,6 +820,37 @@ export class F1Game implements Game3D {
     document.getElementById("pw-tire-next")?.addEventListener("click", () => {
       this.cyclePitCompound(1);
       syncPw();
+    });
+    document.querySelectorAll<HTMLButtonElement>("[data-pw-tire]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const comp = btn.dataset.pwTire as TireCompound | undefined;
+        if (comp) {
+          this.setPitCompound(comp);
+          syncPw();
+        }
+      });
+    });
+
+    // Live Vehicle Quality Toggle inside Settings (Blender 3D vs Non-Blender procedural)
+    const syncCarQualBtns = () => {
+      const q = getVehicleQuality();
+      document.querySelectorAll<HTMLElement>("[data-car-quality]").forEach((btn) => {
+        const active = btn.dataset.carQuality === q;
+        btn.classList.toggle("active", active);
+        btn.classList.toggle("secondary", !active);
+      });
+    };
+    syncCarQualBtns();
+    document.querySelectorAll<HTMLElement>("[data-car-quality]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const next = btn.dataset.carQuality === "normal" ? "normal" : "blender";
+        if (getVehicleQuality() === next) return;
+        setVehicleQuality(next);
+        syncCarQualBtns();
+        for (const c of this.cars) {
+          c.rebuildVisual(this.mats);
+        }
+      });
     });
 
     // Populate custom radio voices for Web Speech API
@@ -3969,11 +4012,21 @@ export class F1Game implements Game3D {
     });
     document.querySelectorAll<HTMLElement>("[data-chb-tab]").forEach((btn) => {
       btn.addEventListener("click", () => {
-        const next = btn.dataset.chbTab as "tyres" | "weather" | "pit" | "car";
+        const next = btn.dataset.chbTab as "tyres" | "weather" | "pit" | "car" | "radio";
         this.cockpitTab = next;
         this.cockpitCollapsed = false;
         this.syncCockpitTabs();
       });
+    });
+    document.getElementById("rad-mic-btn")?.addEventListener("click", () => {
+      this.sound.unlock();
+      this.startEngineerVoiceListen();
+    });
+    document.getElementById("rad-test-voice-btn")?.addEventListener("click", () => {
+      document.getElementById("engineer-test-voice-btn")?.click();
+    });
+    document.getElementById("rad-cache-btn")?.addEventListener("click", () => {
+      document.getElementById("engineer-cache-btn")?.click();
     });
     this.elChbCollapse.addEventListener("click", () => {
       this.cockpitCollapsed = !this.cockpitCollapsed;
@@ -3993,6 +4046,80 @@ export class F1Game implements Game3D {
     document.getElementById("btn-rf-restart")?.addEventListener("click", () => {
       this.restartFromRedFlag();
     });
+
+    // HUD Mode Switcher (PRO default / CASUAL / IMMERSIVE) persisted in localStorage
+    const applyHudMode = (mode: "pro" | "casual" | "immersive") => {
+      document.body.dataset.hudMode = mode;
+      try {
+        localStorage.setItem("f1_hud_mode", mode);
+      } catch {
+        // ignore storage errors
+      }
+      document.querySelectorAll<HTMLElement>("[data-hud-mode-btn]").forEach((b) => {
+        b.classList.toggle("active", b.dataset.hudModeBtn === mode);
+      });
+    };
+    let savedHudMode: "pro" | "casual" | "immersive" = "pro";
+    try {
+      const stored = localStorage.getItem("f1_hud_mode");
+      if (stored === "pro" || stored === "casual" || stored === "immersive") {
+        savedHudMode = stored;
+      }
+    } catch {
+      // ignore storage errors
+    }
+    applyHudMode(savedHudMode);
+    document.querySelectorAll<HTMLElement>("[data-hud-mode-btn]").forEach((b) => {
+      b.addEventListener("click", () => {
+        const next = b.dataset.hudModeBtn as "pro" | "casual" | "immersive";
+        applyHudMode(next);
+      });
+    });
+
+    // Draggable Race Engineer panel + Minimize / Close buttons
+    const engDrag = document.getElementById("engineer-drag-handle");
+    const engMinBtn = document.getElementById("engineer-min-btn");
+    const engCloseBtn = document.getElementById("engineer-close-btn");
+    engMinBtn?.addEventListener("click", (ev) => {
+      ev.stopPropagation();
+      this.engineerRadio.classList.toggle("minimized");
+    });
+    engCloseBtn?.addEventListener("click", (ev) => {
+      ev.stopPropagation();
+      this.engineerRadio.classList.add("hidden");
+    });
+    if (engDrag) {
+      let dragging = false;
+      let startX = 0;
+      let startY = 0;
+      let origLeft = 0;
+      let origTop = 0;
+      engDrag.addEventListener("pointerdown", (ev) => {
+        const t = ev.target as HTMLElement | null;
+        if (t && t.closest("button")) return;
+        const rect = this.engineerRadio.getBoundingClientRect();
+        dragging = true;
+        startX = ev.clientX;
+        startY = ev.clientY;
+        origLeft = rect.left;
+        origTop = rect.top;
+        this.engineerRadio.style.right = "auto";
+        this.engineerRadio.style.bottom = "auto";
+        this.engineerRadio.style.left = `${origLeft}px`;
+        this.engineerRadio.style.top = `${origTop}px`;
+        engDrag.setPointerCapture(ev.pointerId);
+      });
+      engDrag.addEventListener("pointermove", (ev) => {
+        if (!dragging) return;
+        const nx = Math.max(8, Math.min(window.innerWidth - 180, origLeft + (ev.clientX - startX)));
+        const ny = Math.max(8, Math.min(window.innerHeight - 60, origTop + (ev.clientY - startY)));
+        this.engineerRadio.style.left = `${nx}px`;
+        this.engineerRadio.style.top = `${ny}px`;
+      });
+      engDrag.addEventListener("pointerup", () => {
+        dragging = false;
+      });
+    }
     document.getElementById("btn-rf-abandon")?.addEventListener("click", () => {
       this.abandonFromRedFlag();
     });
@@ -4769,11 +4896,12 @@ export class F1Game implements Game3D {
     }
 
     if (input.wasPressed("Tab")) {
-      const tabOrder: Array<"tyres" | "weather" | "pit" | "car"> = [
+      const tabOrder: Array<"tyres" | "weather" | "pit" | "car" | "radio"> = [
         "tyres",
         "weather",
         "pit",
         "car",
+        "radio",
       ];
       const nextIdx = (tabOrder.indexOf(this.cockpitTab) + 1) % tabOrder.length;
       this.cockpitTab = tabOrder[nextIdx];
@@ -4792,6 +4920,9 @@ export class F1Game implements Game3D {
     }
     if (input.wasPressed("KeyE") && this.phase.kind !== "title") {
       this.sound.unlock();
+      this.cockpitTab = "radio";
+      this.cockpitCollapsed = false;
+      this.syncCockpitTabs();
       this.startEngineerVoiceListen();
     }
     if (this.engineerTimer > 0 && !this.engineerListening) {
@@ -6947,6 +7078,16 @@ export class F1Game implements Game3D {
       this.pwDfValEl.textContent = String(this.pitWingTarget ?? this.playerSetup.downforce);
       this.pwRepValEl.textContent = this.repairWingMode;
       this.pwTireValEl.textContent = `${TIRE_SPECS[this.nextPitTire].short} New`;
+      const pwDot = document.getElementById("pw-tire-dot");
+      if (pwDot) {
+        const ns = TIRE_SPECS[this.nextPitTire];
+        pwDot.textContent = ns.short;
+        pwDot.style.background = ns.cssColor;
+        pwDot.style.color = this.nextPitTire === "hard" || this.nextPitTire === "medium" ? "#111" : this.nextPitTire === "inter" ? "#08120c" : "#fff";
+      }
+      document.querySelectorAll<HTMLElement>("[data-pw-tire]").forEach((chip) => {
+        chip.classList.toggle("active", chip.dataset.pwTire === this.nextPitTire);
+      });
     }
     this.elSlipstream.classList.toggle("hidden", !p.inSlipstream);
     if (p.boosting) {
@@ -6962,11 +7103,46 @@ export class F1Game implements Game3D {
     const dmgPct = Math.round(
       Math.max(p.frontWingDamage, p.rearWingDamage, p.suspensionDamage) * 100
     );
-    this.elDamageBadge.classList.toggle("hidden", dmgPct <= 0);
     this.elDamageBadge.textContent = `DMG ${dmgPct}%`;
-    this.elDamageBadge.className = `pill ${dmgPct >= 30 ? "penalty" : "flag-vsc"}`;
-    if (dmgPct <= 0) this.elDamageBadge.classList.add("hidden");
+    this.elDamageBadge.className = `td-dmg-pill ${dmgPct >= 30 ? "crit" : dmgPct > 0 ? "warn" : "ok"}`;
+    const radMsgEl = document.getElementById("rad-msg");
+    const radHeardEl = document.getElementById("rad-heard");
+    const radStatusEl = document.getElementById("rad-status-pill");
+    const radMicEl = document.getElementById("rad-mic-btn");
+    const radCacheEl = document.getElementById("rad-cache-btn");
+    const engHeardEl = document.getElementById("engineer-heard");
+    const engCacheEl = document.getElementById("engineer-cache-btn");
+    if (radMsgEl && this.engineerMsg.textContent) {
+      radMsgEl.textContent = this.engineerMsg.textContent;
+    }
+    if (radHeardEl && engHeardEl?.textContent) {
+      radHeardEl.textContent = engHeardEl.textContent;
+    }
+    if (radCacheEl && engCacheEl?.textContent) {
+      radCacheEl.textContent = engCacheEl.textContent.toLowerCase().includes("cached") ? "Cached ✓" : "Cache";
+    }
+    if (radStatusEl) {
+      radStatusEl.textContent = this.engineerListening ? "LISTENING" : "STANDBY";
+      radStatusEl.classList.toggle("listening", this.engineerListening);
+    }
+    if (radMicEl) {
+      radMicEl.textContent = this.engineerListening ? "● LISTENING... (E)" : "🎤 SPEAK (E)";
+      radMicEl.classList.toggle("listening", this.engineerListening);
+    }
+
     this.elTempBadge.textContent = `BRK ${Math.round(p.brakeTemp)}°C`;
+    const engTempEl = document.getElementById("hud-eng-temp");
+    if (engTempEl) engTempEl.textContent = `ENG ${Math.round(p.engineTemp)}°C`;
+    const vEngEl = document.getElementById("pm-veh-eng");
+    const vBrkEl = document.getElementById("pm-veh-brk");
+    const vFuelEl = document.getElementById("pm-veh-fuel");
+    const vWingEl = document.getElementById("pm-veh-wing");
+    const vCondEl = document.getElementById("pm-veh-cond");
+    if (vEngEl) vEngEl.textContent = `${Math.round(p.engineTemp)}°C`;
+    if (vBrkEl) vBrkEl.textContent = `${Math.round(p.brakeTemp)}°C`;
+    if (vFuelEl) vFuelEl.textContent = `${Math.round(p.fuel)}%`;
+    if (vWingEl) vWingEl.textContent = `${Math.round(Math.max(p.frontWingDamage, p.rearWingDamage) * 100)}%`;
+    if (vCondEl) vCondEl.textContent = `${Math.max(0, 100 - dmgPct)}%`;
     this.elSurface.textContent = p.pitting
       ? p.pitStage === "entering" || p.pitStage === "garage_entering"
         ? "PIT ENTRY"
@@ -7649,6 +7825,7 @@ export class F1Game implements Game3D {
     this.elSwPod.classList.toggle("hidden", this.cockpitTab !== "weather");
     this.pitWindowBox.classList.toggle("hidden", this.cockpitTab !== "pit");
     this.mfdPanel.classList.toggle("hidden", this.cockpitTab !== "car");
+    document.getElementById("radio-tab-pane")?.classList.toggle("hidden", this.cockpitTab !== "radio");
   }
 
   private drawMinimap(): void {
@@ -7742,6 +7919,30 @@ export class F1Game implements Game3D {
     ctx.strokeStyle = "#ffffff";
     ctx.lineWidth = 2;
     ctx.stroke();
+
+    // Sector division ticks (S1/S2 & S2/S3)
+    for (const sProg of [0.333, 0.667]) {
+      const sp = this.track.pointAtProgress(sProg);
+      ctx.beginPath();
+      ctx.moveTo(mapX(sp.x - sp.nx * (this.track.halfWidth + 2)), mapY(sp.z - sp.nz * (this.track.halfWidth + 2)));
+      ctx.lineTo(mapX(sp.x + sp.nx * (this.track.halfWidth + 2)), mapY(sp.z + sp.nz * (this.track.halfWidth + 2)));
+      ctx.strokeStyle = "#F0C44D";
+      ctx.lineWidth = 1.4;
+      ctx.stroke();
+    }
+
+    // Pit Entry / Pit Exit markers
+    const pIn = this.track.pointAtProgress(this.track.pit.entryStart);
+    const pOut = this.track.pointAtProgress(this.track.pit.exitEnd);
+    for (const [pt, col] of [
+      [pIn, "#32C878"],
+      [pOut, "#4388ED"],
+    ] as const) {
+      ctx.beginPath();
+      ctx.arc(mapX(pt.x), mapY(pt.z), 2.8, 0, Math.PI * 2);
+      ctx.fillStyle = col;
+      ctx.fill();
+    }
 
     for (const car of this.cars) {
       const cx = mapX(car.x);

@@ -159,6 +159,24 @@ export function preloadBlenderAssets(onReady?: () => void): void {
   for (const rid of UNIQUE_RALLY_IDS) {
     secondaryLoads.push({ cacheKey: `rally_${rid}_lod1`, url: `/models/vehicles/rally/${rid}_lod1.glb` });
   }
+  for (const teamId of Object.keys(TEAM_TO_VEHICLE_ID)) {
+    secondaryLoads.push({
+      cacheKey: `f1norm_${teamId}`,
+      url: `/models/vehicles/f1_normalized/f1_${teamId}.glb`,
+    });
+  }
+  for (const gid of ["rossa", "apex_rb", "silver_arrow", "papaya", "emerald", "detroit"]) {
+    secondaryLoads.push({
+      cacheKey: `gtnorm_${gid}`,
+      url: `/models/vehicles/gt_normalized/gt_${gid}.glb`,
+    });
+  }
+  for (const rid of ["papaya", "enstone", "grove", "kannapolis", "hinwil", "silver_arrow"]) {
+    secondaryLoads.push({
+      cacheKey: `rallynorm_${rid}`,
+      url: `/models/vehicles/rally_normalized/rally_${rid}.glb`,
+    });
+  }
   for (const item of secondaryLoads) {
     loader.load(
       item.url,
@@ -380,12 +398,119 @@ function build2025F1Rig(
   };
 }
 
+export type VehicleQualityMode = "blender" | "normal";
+let vehicleQualityMode: VehicleQualityMode = "normal";
+try {
+  if (typeof localStorage !== "undefined") {
+    const savedQ = localStorage.getItem("f1_vehicle_quality");
+    if (savedQ === "blender" || savedQ === "normal") vehicleQualityMode = savedQ;
+  }
+} catch {
+  // ignore storage errors
+}
+
+export function getVehicleQuality(): VehicleQualityMode {
+  return vehicleQualityMode;
+}
+
+export function setVehicleQuality(mode: VehicleQualityMode): void {
+  vehicleQualityMode = mode;
+  try {
+    if (typeof localStorage !== "undefined") {
+      localStorage.setItem("f1_vehicle_quality", mode);
+    }
+  } catch {
+    // ignore storage errors
+  }
+}
+
+function buildNormalizedF1Rig(
+  root: THREE.Group,
+  src: THREE.Group,
+  spec: CarTeamSpec
+): F1CarRig {
+  const clone = src.clone(true);
+  const tireRingMat = new THREE.MeshStandardMaterial({
+    color: spec.tireRingHex,
+    roughness: 0.42,
+    metalness: 0.15,
+  });
+  let rainLightMat: THREE.MeshStandardMaterial | undefined;
+
+  clone.traverse((obj) => {
+    if (!(obj instanceof THREE.Mesh)) return;
+    obj.visible = true;
+    obj.frustumCulled = false;
+    obj.castShadow = true;
+    obj.receiveShadow = true;
+    const applyMat = (m: THREE.Material): THREE.Material => {
+      if (!(m instanceof THREE.MeshStandardMaterial)) return m;
+      const lower = m.name.toLowerCase();
+      if (lower.includes("compoundring") || lower.includes("tirestripe")) {
+        return tireRingMat;
+      }
+      const cloned = m.clone();
+      if (lower.includes("taillight") || lower.includes("rainlight")) {
+        rainLightMat = cloned;
+      } else if (lower.includes("livery")) {
+        cloned.envMapIntensity = 1.35;
+      } else if (lower.includes("rim")) {
+        cloned.envMapIntensity = 1.5;
+      }
+      return cloned;
+    };
+    obj.material = Array.isArray(obj.material)
+      ? obj.material.map(applyMat)
+      : applyMat(obj.material);
+  });
+
+  root.add(clone);
+  const findNode = (name: string): THREE.Object3D | null => clone.getObjectByName(name) ?? null;
+  const frontLeftSteer = (findNode("Steer_FL") as THREE.Group | null) ?? new THREE.Group();
+  const frontRightSteer = (findNode("Steer_FR") as THREE.Group | null) ?? new THREE.Group();
+  const wheels = ["Wheel_FL", "Wheel_FR", "Wheel_RL", "Wheel_RR"]
+    .map((n) => findNode(n) as THREE.Group | null)
+    .filter((w): w is THREE.Group => w !== null);
+  const drsFlap = (findNode("DRS_Flap") as THREE.Group | null) ?? new THREE.Group();
+  const flame = new THREE.Mesh(
+    new THREE.ConeGeometry(0.14, 0.95, 10),
+    new THREE.MeshBasicMaterial({ color: 0xffaa22 })
+  );
+  flame.rotation.z = Math.PI / 2;
+  flame.position.set(-2.65, 0.38, 0);
+  flame.visible = false;
+  root.add(flame);
+
+  return {
+    frontLeftSteer,
+    frontRightSteer,
+    wheels,
+    drsFlap,
+    flame,
+    tireRingMat,
+    rainLightMat,
+  };
+}
+
 export function buildBlenderCarRig(
   root: THREE.Group,
   vehicleClass: VehicleClass,
   spec: CarTeamSpec,
   isPlayer: boolean
 ): F1CarRig | null {
+  if (vehicleQualityMode === "normal") {
+    if (vehicleClass === "f1") {
+      const normSrc = vehicleCache.get(`f1norm_${spec.id}`);
+      if (normSrc) return buildNormalizedF1Rig(root, normSrc, spec);
+    } else if (vehicleClass === "gt") {
+      const normSrc = vehicleCache.get(`gtnorm_${spec.id}`);
+      if (normSrc) return buildNormalizedF1Rig(root, normSrc, spec);
+    } else if (vehicleClass === "rally") {
+      const normSrc = vehicleCache.get(`rallynorm_${spec.id}`);
+      if (normSrc) return buildNormalizedF1Rig(root, normSrc, spec);
+    }
+    return null;
+  }
   if (isPlayer && playerVehicleOverride) {
     const key = `${playerVehicleOverride.category}_${playerVehicleOverride.id}_lod0`;
     const customSrc = vehicleCache.get(key);

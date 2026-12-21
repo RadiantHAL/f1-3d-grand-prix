@@ -189,6 +189,207 @@ function buildWheelAssembly(
   return wheelGroup;
 }
 
+interface CarStation {
+  x: number;
+  y0: number; // underbody height
+  yB: number; // shoulder / beltline height
+  yT: number; // hood / roof crown height
+  w0: number; // lower half-width
+  wB: number; // shoulder half-width
+  wT: number; // roof / top half-width
+  crown?: number; // extra center-line height bulge
+}
+
+function buildLoftedCarMesh(
+  stations: CarStation[],
+  mat: THREE.Material,
+  subdivPerSeg = 3
+): THREE.Mesh {
+  // Interpolate stations smoothly along X
+  const dense: CarStation[] = [];
+  for (let i = 0; i < stations.length - 1; i++) {
+    const a = stations[i];
+    const b = stations[i + 1];
+    const steps = i === stations.length - 2 ? subdivPerSeg : subdivPerSeg;
+    for (let s = 0; s < steps; s++) {
+      const t = s / steps;
+      const e = t * t * (3 - 2 * t); // smoothstep for organic transitions
+      dense.push({
+        x: a.x + (b.x - a.x) * t,
+        y0: a.y0 + (b.y0 - a.y0) * e,
+        yB: a.yB + (b.yB - a.yB) * e,
+        yT: a.yT + (b.yT - a.yT) * e,
+        w0: a.w0 + (b.w0 - a.w0) * e,
+        wB: a.wB + (b.wB - a.wB) * e,
+        wT: a.wT + (b.wT - a.wT) * e,
+        crown: (a.crown ?? 0) + ((b.crown ?? 0) - (a.crown ?? 0)) * e,
+      });
+    }
+  }
+  dense.push(stations[stations.length - 1]);
+
+  // Build rounded cross-section ring per station (14 points around perimeter, CCW looking from +X)
+  const ringLen = 14;
+  const positions: number[] = [];
+  const indices: number[] = [];
+
+  for (let i = 0; i < dense.length; i++) {
+    const st = dense[i];
+    const c = st.crown ?? 0.04;
+    const yMidLow = st.y0 + (st.yB - st.y0) * 0.45;
+    const wMidLow = st.w0 + (st.wB - st.w0) * 0.72;
+    const yShoulder = st.yB + (st.yT - st.yB) * 0.25;
+    const wShoulder = st.wB * 0.96;
+    const yTopEdge = st.yT;
+    const wTopEdge = st.wT;
+
+    const ring: Array<[number, number]> = [
+      [0, st.y0],
+      [st.w0 * 0.72, st.y0],
+      [wMidLow, yMidLow],
+      [st.wB, st.yB],
+      [wShoulder, yShoulder],
+      [wTopEdge, yTopEdge],
+      [wTopEdge * 0.45, yTopEdge + c * 0.75],
+      [0, yTopEdge + c],
+      [-wTopEdge * 0.45, yTopEdge + c * 0.75],
+      [-wTopEdge, yTopEdge],
+      [-wShoulder, yShoulder],
+      [-st.wB, st.yB],
+      [-wMidLow, yMidLow],
+      [-st.w0 * 0.72, st.y0],
+    ];
+    for (const [z, y] of ring) {
+      positions.push(st.x, y, z);
+    }
+  }
+
+  // Side quads
+  for (let i = 0; i < dense.length - 1; i++) {
+    const rowA = i * ringLen;
+    const rowB = (i + 1) * ringLen;
+    for (let j = 0; j < ringLen; j++) {
+      const jn = (j + 1) % ringLen;
+      const a = rowA + j;
+      const b = rowA + jn;
+      const c = rowB + jn;
+      const d = rowB + j;
+      indices.push(a, d, b, b, d, c);
+    }
+  }
+
+  // Cap rear (i = 0) and front (i = last)
+  const addCap = (stIdx: number, flip: boolean) => {
+    const st = dense[stIdx];
+    const centerIdx = positions.length / 3;
+    positions.push(st.x, (st.y0 + st.yT) * 0.5, 0);
+    const base = stIdx * ringLen;
+    for (let j = 0; j < ringLen; j++) {
+      const jn = (j + 1) % ringLen;
+      if (flip) indices.push(centerIdx, base + j, base + jn);
+      else indices.push(centerIdx, base + jn, base + j);
+    }
+  };
+  addCap(0, true);
+  addCap(dense.length - 1, false);
+
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute("position", new THREE.Float32BufferAttribute(positions, 3));
+  geo.setIndex(indices);
+  geo.computeVertexNormals();
+  const mesh = new THREE.Mesh(geo, mat);
+  mesh.castShadow = true;
+  mesh.receiveShadow = true;
+  return mesh;
+}
+
+const GT_MID_BODY: CarStation[] = [
+  { x: -2.26, y0: 0.22, yB: 0.62, yT: 0.72, w0: 0.80, wB: 0.96, wT: 0.82, crown: 0.03 },
+  { x: -1.75, y0: 0.16, yB: 0.70, yT: 0.82, w0: 0.90, wB: 1.02, wT: 0.86, crown: 0.04 },
+  { x: -1.20, y0: 0.14, yB: 0.72, yT: 0.86, w0: 0.90, wB: 1.01, wT: 0.84, crown: 0.04 },
+  { x: -0.45, y0: 0.13, yB: 0.68, yT: 0.76, w0: 0.88, wB: 0.96, wT: 0.82, crown: 0.02 },
+  { x: 0.55, y0: 0.13, yB: 0.66, yT: 0.72, w0: 0.88, wB: 0.96, wT: 0.80, crown: 0.03 },
+  { x: 1.42, y0: 0.14, yB: 0.62, yT: 0.68, w0: 0.88, wB: 0.98, wT: 0.82, crown: 0.03 },
+  { x: 1.98, y0: 0.15, yB: 0.44, yT: 0.50, w0: 0.80, wB: 0.90, wT: 0.72, crown: 0.02 },
+  { x: 2.28, y0: 0.17, yB: 0.32, yT: 0.36, w0: 0.58, wB: 0.68, wT: 0.52, crown: 0.01 },
+];
+
+const GT_FRONT_BODY: CarStation[] = [
+  { x: -2.28, y0: 0.22, yB: 0.64, yT: 0.76, w0: 0.82, wB: 0.98, wT: 0.84, crown: 0.03 },
+  { x: -1.60, y0: 0.16, yB: 0.72, yT: 0.82, w0: 0.90, wB: 1.02, wT: 0.88, crown: 0.03 },
+  { x: -0.75, y0: 0.14, yB: 0.70, yT: 0.76, w0: 0.90, wB: 0.98, wT: 0.84, crown: 0.02 },
+  { x: 0.35, y0: 0.13, yB: 0.68, yT: 0.76, w0: 0.90, wB: 0.98, wT: 0.84, crown: 0.04 },
+  { x: 1.35, y0: 0.14, yB: 0.66, yT: 0.74, w0: 0.90, wB: 0.99, wT: 0.84, crown: 0.04 },
+  { x: 2.02, y0: 0.15, yB: 0.50, yT: 0.56, w0: 0.82, wB: 0.92, wT: 0.76, crown: 0.03 },
+  { x: 2.34, y0: 0.18, yB: 0.36, yT: 0.40, w0: 0.62, wB: 0.72, wT: 0.56, crown: 0.02 },
+];
+
+const PROTO_BODY: CarStation[] = [
+  { x: -2.36, y0: 0.18, yB: 0.54, yT: 0.62, w0: 0.84, wB: 0.98, wT: 0.86, crown: 0.02 },
+  { x: -1.45, y0: 0.12, yB: 0.64, yT: 0.72, w0: 0.94, wB: 1.01, wT: 0.88, crown: 0.02 },
+  { x: -0.50, y0: 0.11, yB: 0.56, yT: 0.64, w0: 0.92, wB: 0.98, wT: 0.80, crown: 0.02 },
+  { x: 0.55, y0: 0.11, yB: 0.56, yT: 0.62, w0: 0.92, wB: 0.99, wT: 0.82, crown: 0.02 },
+  { x: 1.48, y0: 0.12, yB: 0.58, yT: 0.64, w0: 0.92, wB: 1.00, wT: 0.82, crown: 0.02 },
+  { x: 2.15, y0: 0.13, yB: 0.38, yT: 0.42, w0: 0.82, wB: 0.90, wT: 0.72, crown: 0.01 },
+  { x: 2.40, y0: 0.15, yB: 0.28, yT: 0.31, w0: 0.56, wB: 0.64, wT: 0.48, crown: 0.01 },
+];
+
+const RALLY_HATCH_BODY: CarStation[] = [
+  { x: -1.96, y0: 0.24, yB: 0.76, yT: 1.24, w0: 0.82, wB: 0.94, wT: 0.68, crown: 0.05 },
+  { x: -1.35, y0: 0.20, yB: 0.82, yT: 1.32, w0: 0.88, wB: 0.97, wT: 0.72, crown: 0.06 },
+  { x: -0.25, y0: 0.19, yB: 0.80, yT: 1.32, w0: 0.88, wB: 0.95, wT: 0.70, crown: 0.06 },
+  { x: 0.55, y0: 0.19, yB: 0.78, yT: 0.96, w0: 0.88, wB: 0.95, wT: 0.78, crown: 0.04 },
+  { x: 1.42, y0: 0.20, yB: 0.70, yT: 0.78, w0: 0.88, wB: 0.96, wT: 0.80, crown: 0.03 },
+  { x: 1.92, y0: 0.22, yB: 0.56, yT: 0.62, w0: 0.80, wB: 0.88, wT: 0.72, crown: 0.02 },
+  { x: 2.08, y0: 0.24, yB: 0.42, yT: 0.46, w0: 0.66, wB: 0.74, wT: 0.60, crown: 0.01 },
+];
+
+const RALLY_SEDAN_BODY: CarStation[] = [
+  { x: -2.06, y0: 0.22, yB: 0.72, yT: 0.78, w0: 0.80, wB: 0.92, wT: 0.80, crown: 0.02 },
+  { x: -1.42, y0: 0.19, yB: 0.78, yT: 0.84, w0: 0.88, wB: 0.96, wT: 0.82, crown: 0.03 },
+  { x: -0.95, y0: 0.19, yB: 0.78, yT: 1.24, w0: 0.88, wB: 0.95, wT: 0.68, crown: 0.05 },
+  { x: 0.15, y0: 0.19, yB: 0.78, yT: 1.26, w0: 0.88, wB: 0.95, wT: 0.68, crown: 0.05 },
+  { x: 0.75, y0: 0.19, yB: 0.76, yT: 0.84, w0: 0.88, wB: 0.95, wT: 0.80, crown: 0.03 },
+  { x: 1.52, y0: 0.20, yB: 0.68, yT: 0.75, w0: 0.88, wB: 0.96, wT: 0.80, crown: 0.03 },
+  { x: 2.04, y0: 0.22, yB: 0.50, yT: 0.56, w0: 0.78, wB: 0.86, wT: 0.70, crown: 0.02 },
+  { x: 2.16, y0: 0.24, yB: 0.38, yT: 0.42, w0: 0.62, wB: 0.70, wT: 0.56, crown: 0.01 },
+];
+
+const CABIN_GLASS_GT: CarStation[] = [
+  { x: -1.10, y0: 0.74, yB: 0.92, yT: 0.98, w0: 0.72, wB: 0.64, wT: 0.50, crown: 0.04 },
+  { x: -0.35, y0: 0.72, yB: 1.06, yT: 1.15, w0: 0.76, wB: 0.66, wT: 0.52, crown: 0.05 },
+  { x: 0.25, y0: 0.70, yB: 1.04, yT: 1.12, w0: 0.74, wB: 0.64, wT: 0.50, crown: 0.04 },
+  { x: 0.82, y0: 0.68, yB: 0.78, yT: 0.82, w0: 0.70, wB: 0.62, wT: 0.50, crown: 0.02 },
+];
+
+const CABIN_GLASS_PROTO: CarStation[] = [
+  { x: -1.02, y0: 0.62, yB: 0.86, yT: 0.92, w0: 0.62, wB: 0.52, wT: 0.36, crown: 0.04 },
+  { x: -0.15, y0: 0.60, yB: 0.98, yT: 1.06, w0: 0.66, wB: 0.54, wT: 0.38, crown: 0.05 },
+  { x: 0.45, y0: 0.58, yB: 0.90, yT: 0.96, w0: 0.62, wB: 0.50, wT: 0.34, crown: 0.04 },
+  { x: 0.92, y0: 0.56, yB: 0.66, yT: 0.70, w0: 0.54, wB: 0.44, wT: 0.30, crown: 0.02 },
+];
+
+function getCarPaintMat(
+  spec: CarTeamSpec,
+  mats: MaterialLibrary
+): THREE.MeshStandardMaterial {
+  const finish: Record<string, { color: number; rough: number; metal: number }> = {
+    rossa: { color: 0xd40000, rough: 0.16, metal: 0.24 },
+    apex_rb: { color: 0x0c173d, rough: 0.54, metal: 0.16 },
+    silver_arrow: { color: 0xc8d2dc, rough: 0.18, metal: 0.78 },
+    papaya: { color: 0xff7b00, rough: 0.22, metal: 0.20 },
+    emerald: { color: 0x00685b, rough: 0.20, metal: 0.58 },
+    enstone: { color: 0x0088f0, rough: 0.20, metal: 0.45 },
+    grove: { color: 0x0052e8, rough: 0.20, metal: 0.42 },
+    faenza: { color: 0xeef2f7, rough: 0.18, metal: 0.18 },
+    kannapolis: { color: 0xeceff4, rough: 0.22, metal: 0.15 },
+    hinwil: { color: 0x00e018, rough: 0.22, metal: 0.26 },
+    detroit: { color: 0xcfa01e, rough: 0.22, metal: 0.64 },
+  };
+  const f = finish[spec.id] ?? { color: spec.primaryHex, rough: 0.24, metal: 0.36 };
+  return mats.standard(f.color, f.rough, f.metal);
+}
+
 function buildGtOrRallyModel(
   root: THREE.Group,
   spec: CarTeamSpec,
@@ -196,60 +397,119 @@ function buildGtOrRallyModel(
   mats: MaterialLibrary
 ): F1CarRig {
   const isRally = vehicleClass === "rally";
-  const primaryMat = mats.standard(spec.primaryHex, 0.28, 0.38);
-  const secondaryMat = mats.standard(spec.secondaryHex, 0.4, 0.3);
-  const accentMat = mats.standard(spec.accentHex, 0.3, 0.35);
-  const carbonMat = mats.standard(0x161920, 0.55, 0.25);
-  const glassMat = mats.standard(0x0f172a, 0.08, 0.9);
-  const headlightMat = new THREE.MeshBasicMaterial({ color: 0xfef08a });
+  const primaryMat = getCarPaintMat(spec, mats);
+  const secondaryMat = mats.standard(spec.secondaryHex, 0.36, 0.32);
+  const accentMat = mats.standard(spec.accentHex, 0.28, 0.38);
+  const carbonMat = mats.standard(0x161920, 0.46, 0.24);
+  const glassMat = mats.standard(0x0b1220, 0.06, 0.92);
+  const headlightMat = new THREE.MeshBasicMaterial({ color: 0xfef9c3 });
   const tailMat = new THREE.MeshBasicMaterial({ color: 0xff1e1e });
   const decalMat = getNumberDecalMaterial(spec);
 
+  const isFrontEngineGt =
+    !isRally && (spec.id === "silver_arrow" || spec.id === "emerald" || spec.id === "kannapolis" || spec.id === "enstone");
+  const isSedanRally =
+    isRally &&
+    (spec.id === "grove" ||
+      spec.id === "kannapolis" ||
+      spec.id === "hinwil" ||
+      spec.id === "detroit" ||
+      spec.id === "silver_arrow");
+  const isPrototypeGt =
+    !isRally &&
+    (spec.id === "detroit" || spec.id === "hinwil" || spec.id === "apex_rb");
+
+  const bodyStations = isRally
+    ? isSedanRally
+      ? RALLY_SEDAN_BODY
+      : RALLY_HATCH_BODY
+    : isPrototypeGt
+      ? PROTO_BODY
+      : isFrontEngineGt
+        ? GT_FRONT_BODY
+        : GT_MID_BODY;
+
+  root.add(buildLoftedCarMesh(bodyStations, primaryMat, 3));
+
+  if (isPrototypeGt) {
+    // Sculpted teardrop canopy + tall endurance dorsal shark fin
+    root.add(buildLoftedCarMesh(CABIN_GLASS_PROTO, glassMat, 3));
+    const fin = MeshBuilder.createBox(1.42, 0.36, 0.045, secondaryMat, [-1.34, 0.86, 0]);
+    root.add(fin, MeshBuilder.createBox(1.38, 0.04, 0.052, accentMat, [-1.34, 1.02, 0], false));
+  } else if (!isRally) {
+    // Sculpted curved GT greenhouse canopy sitting flush on the beltline
+    root.add(buildLoftedCarMesh(CABIN_GLASS_GT, glassMat, 3));
+  }
+
   if (isRally) {
-    // Rugged Rally WRC widebody chassis + roof scoop + rally light pod
+    // Beveled WRC widebody hatchback with flared arches, roof scoop, light pod & mudflaps
     root.add(
-      MeshBuilder.createBox(4.1, 0.52, 1.92, primaryMat, [0, 0.48, 0]),
-      MeshBuilder.createBox(2.0, 0.5, 1.54, primaryMat, [-0.3, 0.96, 0]),
-      MeshBuilder.createBox(1.5, 0.36, 1.44, glassMat, [-0.15, 0.94, 0], false),
-      MeshBuilder.createBox(0.55, 0.16, 0.38, accentMat, [-0.1, 1.27, 0]), // roof scoop
-      MeshBuilder.createBox(4.25, 0.14, 1.98, carbonMat, [0, 0.22, 0]), // skid-plate / sills
-      MeshBuilder.createBox(0.45, 0.015, 0.45, decalMat, [1.1, 0.75, 0], false)
+      MeshBuilder.createBox(4.06, 0.12, 1.88, carbonMat, [0, 0.20, 0]),
+      MeshBuilder.createBox(1.58, 0.34, 1.56, glassMat, [-0.14, 1.00, 0], false),
+      MeshBuilder.createBox(0.56, 0.14, 0.36, accentMat, [-0.14, 1.35, 0]), // roof scoop
+      MeshBuilder.createBox(3.75, 0.07, 0.28, accentMat, [0.05, 0.72, 0], false), // center stripe
+      MeshBuilder.createBox(0.42, 0.015, 0.42, decalMat, [1.22, 0.74, 0], false)
     );
-    // 4 front rally fog-lamps + headlights
-    for (const z of [-0.55, -0.22, 0.22, 0.55]) {
-      root.add(MeshBuilder.createCylinder(0.11, 0.11, 0.08, 10, headlightMat, [2.06, 0.52, z], Math.PI / 2, false));
-    }
-    // Rally mudflaps behind rear wheels
     for (const side of [-1, 1]) {
-      root.add(MeshBuilder.createBox(0.06, 0.34, 0.46, accentMat, [-1.85, 0.24, side * 0.95], false));
+      // Flared wheel arches + mudflaps + side mirror + side livery sweep
+      root.add(
+        MeshBuilder.createCylinder(0.46, 0.46, 0.22, 16, secondaryMat, [1.42, 0.42, side * 0.90], Math.PI / 2),
+        MeshBuilder.createCylinder(0.48, 0.48, 0.22, 16, secondaryMat, [-1.38, 0.44, side * 0.90], Math.PI / 2),
+        MeshBuilder.createBox(0.06, 0.32, 0.40, accentMat, [-1.86, 0.24, side * 0.92], false),
+        MeshBuilder.createBox(2.05, 0.12, 0.04, secondaryMat, [0.0, 0.48, side * 0.92], false),
+        MeshBuilder.createBox(2.05, 0.04, 0.045, accentMat, [0.0, 0.56, side * 0.92], false),
+        MeshBuilder.createBox(0.14, 0.11, 0.22, secondaryMat, [0.48, 0.88, side * 0.96], false)
+      );
+    }
+    // 4-lamp rally auxiliary light pod + tail lights
+    for (const z of [-0.52, -0.18, 0.18, 0.52]) {
+      root.add(
+        MeshBuilder.createCylinder(0.10, 0.10, 0.08, 12, headlightMat, [2.04, 0.52, z], Math.PI / 2, false)
+      );
+    }
+    for (const side of [-1, 1]) {
+      root.add(MeshBuilder.createBox(0.08, 0.14, 0.34, tailMat, [-2.02, 0.72, side * 0.62], false));
     }
   } else {
-    // Sleek GT3 Supercar body + front splitter + sculpted canopy
+    // Sculpted GT3 coupe: splitter, recessed cabin glazing, wide fenders, diffuser fins, LED lights
     root.add(
-      MeshBuilder.createBox(4.55, 0.36, 2.02, primaryMat, [0, 0.36, 0]),
-      MeshBuilder.createBox(4.65, 0.07, 2.08, carbonMat, [0.05, 0.15, 0]), // front splitter & side skirts
-      MeshBuilder.createBox(2.15, 0.42, 1.46, glassMat, [-0.1, 0.72, 0], false), // cockpit canopy
-      MeshBuilder.createBox(1.25, 0.12, 1.38, primaryMat, [-0.35, 0.92, 0]), // roof
-      MeshBuilder.createBox(0.6, 0.04, 1.5, secondaryMat, [1.15, 0.55, 0], false), // hood aero vents
-      MeshBuilder.createBox(0.45, 0.015, 0.45, decalMat, [1.45, 0.55, 0], false)
+      MeshBuilder.createBox(4.58, 0.06, 2.02, carbonMat, [0.06, 0.13, 0]),
+      MeshBuilder.createBox(1.86, 0.36, 1.54, glassMat, [-0.14, 0.88, 0], false),
+      MeshBuilder.createBox(0.62, 0.035, 1.18, carbonMat, [1.22, 0.64, 0], false), // hood vent
+      MeshBuilder.createBox(4.02, 0.05, 0.24, accentMat, [-0.04, 0.66, 0], false), // center stripe
+      MeshBuilder.createBox(0.42, 0.015, 0.42, decalMat, [1.46, 0.62, 0], false)
     );
+    // Rear diffuser fins + twin exhausts
+    for (const dz of [-0.52, -0.26, 0, 0.26, 0.52]) {
+      root.add(MeshBuilder.createBox(0.42, 0.18, 0.03, carbonMat, [-2.12, 0.22, dz], false));
+    }
+    for (const ez of [-0.34, 0.34]) {
+      root.add(MeshBuilder.createCylinder(0.055, 0.055, 0.16, 10, mats.standard(0x94a3b8, 0.25, 0.85), [-2.26, 0.30, ez], Math.PI / 2, false));
+    }
     for (const side of [-1, 1]) {
       root.add(
-        MeshBuilder.createBox(0.14, 0.12, 0.38, headlightMat, [2.25, 0.42, side * 0.72], false),
-        MeshBuilder.createBox(0.1, 0.1, 0.44, tailMat, [-2.26, 0.46, side * 0.72], false),
-        MeshBuilder.createBox(1.6, 0.06, 0.04, accentMat, [0, 0.46, side * 1.02], false)
+        // Wide front/rear fender haunches + aero skirts + side mirrors + livery slash
+        MeshBuilder.createCylinder(0.44, 0.44, 0.24, 16, primaryMat, [1.42, 0.38, side * 0.90], Math.PI / 2),
+        MeshBuilder.createCylinder(0.46, 0.46, 0.26, 16, primaryMat, [-1.38, 0.40, side * 0.92], Math.PI / 2),
+        MeshBuilder.createBox(2.25, 0.09, 0.05, secondaryMat, [0.0, 0.38, side * 0.98], false),
+        MeshBuilder.createBox(2.15, 0.035, 0.055, accentMat, [0.0, 0.45, side * 0.98], false),
+        MeshBuilder.createBox(0.16, 0.09, 0.24, carbonMat, [0.46, 0.78, side * 0.98], false),
+        MeshBuilder.createBox(0.14, 0.08, 0.40, headlightMat, [2.18, 0.42, side * 0.66], false),
+        MeshBuilder.createBox(0.08, 0.09, 0.46, tailMat, [-2.28, 0.56, side * 0.62], false)
       );
     }
   }
 
-  // Rear GT / Rally wing + DRS flap
+  // Rear GT / Rally wing + curved endplates + DRS flap
   const wingZ = isRally ? 1.72 : 1.94;
-  const wingY = isRally ? 1.24 : 1.05;
-  const wingX = isRally ? -1.92 : -2.18;
+  const wingY = isRally ? 1.38 : 1.06;
+  const wingX = isRally ? -1.86 : -2.14;
   root.add(
-    MeshBuilder.createBox(0.32, 0.06, wingZ, carbonMat, [wingX, wingY, 0]),
-    MeshBuilder.createBox(0.08, 0.42, 0.06, carbonMat, [wingX, wingY - 0.22, -0.52]),
-    MeshBuilder.createBox(0.08, 0.42, 0.06, carbonMat, [wingX, wingY - 0.22, 0.52])
+    MeshBuilder.createBox(0.32, 0.055, wingZ, carbonMat, [wingX, wingY, 0]),
+    MeshBuilder.createBox(0.08, 0.38, 0.05, carbonMat, [wingX, wingY - 0.19, -0.50]),
+    MeshBuilder.createBox(0.08, 0.38, 0.05, carbonMat, [wingX, wingY - 0.19, 0.50]),
+    MeshBuilder.createBox(0.46, 0.30, 0.035, secondaryMat, [wingX, wingY - 0.02, -wingZ * 0.5], false),
+    MeshBuilder.createBox(0.46, 0.30, 0.035, secondaryMat, [wingX, wingY - 0.02, wingZ * 0.5], false)
   );
   const drsFlap = new THREE.Group();
   drsFlap.position.set(wingX - 0.08, wingY + 0.08, 0);
@@ -320,12 +580,7 @@ export function buildF1CarModel(
   if (vehicleClass === "gt" || vehicleClass === "rally") {
     return buildGtOrRallyModel(root, spec, vehicleClass, mats);
   }
-  const isEmerald = spec.id === "emerald";
-  const primaryMat = mats.standard(
-    spec.primaryHex,
-    isEmerald ? 0.2 : 0.26,
-    isEmerald ? 0.62 : 0.42
-  );
+  const primaryMat = getCarPaintMat(spec, mats);
   const secondaryMat = mats.standard(spec.secondaryHex, 0.35, 0.35);
   const accentMat = mats.standard(spec.accentHex, 0.28, 0.35);
   const carbonMat = mats.standard(0x1b1e24, 0.55, 0.25);
@@ -367,9 +622,21 @@ export function buildF1CarModel(
     }
   }
 
-  // 2. Monocoque & Constructor-Specific Nosecone + Front Wing
-  const chassisMat = spec.id === "silver_arrow" ? primaryMat : primaryMat;
-  root.add(MeshBuilder.createBox(2.3, 0.44, 0.72, chassisMat, [0.15, 0.34, 0]));
+  // 2. Sculpted 3D Lofted Monocoque Tub & Nosecone
+  root.add(
+    buildLoftedCarMesh(
+      [
+        { x: -1.15, y0: 0.14, yB: 0.44, yT: 0.54, w0: 0.34, wB: 0.38, wT: 0.28, crown: 0.03 },
+        { x: -0.25, y0: 0.14, yB: 0.48, yT: 0.58, w0: 0.36, wB: 0.39, wT: 0.30, crown: 0.03 },
+        { x: 0.85, y0: 0.14, yB: 0.46, yT: 0.54, w0: 0.34, wB: 0.36, wT: 0.28, crown: 0.02 },
+        { x: 1.55, y0: 0.18, yB: 0.38, yT: 0.44, w0: 0.26, wB: 0.28, wT: 0.20, crown: 0.02 },
+        { x: 2.25, y0: 0.15, yB: 0.28, yT: 0.33, w0: 0.19, wB: 0.21, wT: 0.15, crown: 0.02 },
+        { x: 2.72, y0: 0.13, yB: 0.19, yT: 0.22, w0: 0.13, wB: 0.15, wT: 0.10, crown: 0.01 },
+      ],
+      primaryMat,
+      3
+    )
+  );
 
   if (spec.id === "apex_rb") {
     // Broad bull-nose with yellow tip cap + red dorsal spine + dipped mainplane
@@ -415,13 +682,68 @@ export function buildF1CarModel(
     tip.rotation.z = -0.14;
     const sDuct = MeshBuilder.createBox(0.24, 0.03, 0.2, intakeMat, [1.45, 0.43, 0], false);
     root.add(nose, tip, sDuct);
-  } else {
-    // "rossa": Tapered pointed nosecone reaching flap 2
-    const nose = MeshBuilder.createBox(1.55, 0.24, 0.4, primaryMat, [1.85, 0.27, 0]);
+  } else if (spec.id === "grove") {
+    // Williams slim royal-blue low nose + bright cyan dorsal airbox stripe
+    const nose = MeshBuilder.createBox(1.62, 0.21, 0.36, primaryMat, [1.88, 0.25, 0]);
+    nose.rotation.z = -0.10;
+    const tip = MeshBuilder.createBox(0.56, 0.12, 0.28, accentMat, [2.66, 0.16, 0]);
+    tip.rotation.z = -0.13;
+    const stripe = MeshBuilder.createBox(1.42, 0.03, 0.08, accentMat, [1.82, 0.38, 0], false);
+    stripe.rotation.z = -0.10;
+    root.add(nose, tip, stripe);
+  } else if (spec.id === "faenza") {
+    // Racing Bulls sculpted pearl-white nose + blue & crimson center flashes
+    const nose = MeshBuilder.createBox(1.56, 0.24, 0.44, primaryMat, [1.86, 0.27, 0]);
     nose.rotation.z = -0.09;
-    const tip = MeshBuilder.createBox(0.56, 0.14, 0.32, primaryMat, [2.62, 0.18, 0]);
-    tip.rotation.z = -0.14;
+    const tip = MeshBuilder.createBox(0.54, 0.14, 0.38, secondaryMat, [2.62, 0.18, 0]);
+    tip.rotation.z = -0.13;
+    const crest = MeshBuilder.createBox(1.12, 0.032, 0.12, accentMat, [1.92, 0.40, 0], false);
+    crest.rotation.z = -0.09;
+    root.add(nose, tip, crest);
+  } else if (spec.id === "kannapolis") {
+    // Haas crisp white/black/red twin-flank nose
+    const nose = MeshBuilder.createBox(1.55, 0.23, 0.38, primaryMat, [1.86, 0.27, 0]);
+    nose.rotation.z = -0.09;
+    const tip = MeshBuilder.createBox(0.56, 0.14, 0.32, secondaryMat, [2.62, 0.18, 0]);
+    tip.rotation.z = -0.13;
+    for (const side of [-1, 1]) {
+      const flank = MeshBuilder.createBox(1.30, 0.04, 0.045, accentMat, [1.84, 0.28, side * 0.21], false);
+      flank.rotation.z = -0.09;
+      root.add(flank);
+    }
     root.add(nose, tip);
+  } else if (spec.id === "hinwil") {
+    // Sauber neon-green/black high-contrast wedge nose + aero cheeks
+    const nose = MeshBuilder.createBox(1.58, 0.22, 0.40, secondaryMat, [1.86, 0.26, 0]);
+    nose.rotation.z = -0.09;
+    const tip = MeshBuilder.createBox(0.58, 0.13, 0.34, primaryMat, [2.64, 0.17, 0]);
+    tip.rotation.z = -0.13;
+    const vaneL = MeshBuilder.createBox(1.22, 0.045, 0.04, primaryMat, [1.88, 0.35, -0.18], false);
+    const vaneR = MeshBuilder.createBox(1.22, 0.045, 0.04, primaryMat, [1.88, 0.35, 0.18], false);
+    vaneL.rotation.z = -0.09;
+    vaneR.rotation.z = -0.09;
+    root.add(nose, tip, vaneL, vaneR);
+  } else if (spec.id === "detroit") {
+    // Cadillac metallic gold wide flat nose on twin carbon pylons
+    const nose = MeshBuilder.createBox(1.60, 0.22, 0.46, primaryMat, [1.86, 0.31, 0]);
+    nose.rotation.z = -0.06;
+    const crest = MeshBuilder.createBox(1.26, 0.032, 0.14, secondaryMat, [1.84, 0.43, 0], false);
+    crest.rotation.z = -0.06;
+    root.add(
+      nose,
+      crest,
+      MeshBuilder.createBox(0.32, 0.20, 0.05, carbonMat, [2.46, 0.21, -0.14]),
+      MeshBuilder.createBox(0.32, 0.20, 0.05, carbonMat, [2.46, 0.21, 0.14])
+    );
+  } else {
+    // "rossa": Tapered pointed Rosso Corsa nosecone reaching flap 2
+    const nose = MeshBuilder.createBox(1.56, 0.23, 0.42, primaryMat, [1.86, 0.27, 0]);
+    nose.rotation.z = -0.09;
+    const tip = MeshBuilder.createBox(0.56, 0.14, 0.34, primaryMat, [2.62, 0.18, 0]);
+    tip.rotation.z = -0.14;
+    const spine = MeshBuilder.createBox(1.36, 0.028, 0.10, secondaryMat, [1.82, 0.40, 0], false);
+    spine.rotation.z = -0.09;
+    root.add(nose, tip, spine);
   }
 
   // Nose number decal plane

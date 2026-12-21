@@ -770,7 +770,7 @@ export class Track {
         pitBoxPt.z + pitBoxPt.nz * -(this.halfWidth + PIT_CFG.garageCenterO)
       );
       garage.rotation.y = Math.atan2(-pitBoxPt.tz, pitBoxPt.tx);
-      const blenderGarage = cloneBlenderAsset("pit_garage", team.primaryHex);
+      const blenderGarage = null; // keep 11 uniform garages lightweight (saves ~506 meshes / ~140k tris in browser)
       if (blenderGarage) {
         garage.add(blenderGarage);
       } else {
@@ -788,8 +788,8 @@ export class Track {
       }
       group.add(garage);
 
-      // Upgraded Blender Pit-Stop Suite: overhead gantry, strategist pit-wall pod & pit equipment
-      const peq = cloneBlenderAsset("pit_equipment", team.primaryHex);
+      // Upgraded Blender Pit-Stop Suite: sample pit equipment on 2 key boxes to keep WebGL draw calls low
+      const peq = tIdx === 0 || tIdx === 6 ? cloneBlenderAsset("pit_equipment", team.primaryHex) : null;
       if (peq) {
         const ept = this.pointAtProgress((prog + 0.004) % 1);
         const eqOff = -(this.halfWidth + 9.2);
@@ -817,7 +817,7 @@ export class Track {
     const grandstandPositions: Array<{ x: number; z: number }> = [];
     const brakingBoardPositions: Array<{ x: number; z: number }> = [];
 
-    for (const gsProg of [0.02, 0.19, 0.34, 0.52, 0.68, 0.84]) {
+    for (const gsProg of [0.02, 0.36, 0.72]) {
       const gsGlb = cloneBlenderAsset("grandstand", this.spec.kerbColorA);
       if (gsGlb) {
         const gpt = this.pointAtProgress(gsProg);
@@ -832,7 +832,7 @@ export class Track {
       }
     }
 
-    for (const flProg of [0.0, 0.10, 0.20, 0.30, 0.42, 0.54, 0.64, 0.74, 0.84, 0.92]) {
+    for (const flProg of [0.0, 0.16, 0.34, 0.52, 0.70, 0.86]) {
       const flGlb = cloneBlenderAsset("floodlight_tower");
       if (flGlb) {
         const fpt = this.pointAtProgress(flProg);
@@ -848,20 +848,8 @@ export class Track {
       }
     }
 
-    // Modular tyre walls around the sharpest corners
-    for (let i = 10; i < n; i += 24) {
-      const pt = this.points[i];
-      if (Math.abs(pt.curvature) > 0.017 && pt.progress > 0.08 && pt.progress < 0.9) {
-        const tw = cloneBlenderAsset("tyre_wall", this.spec.kerbColorA);
-        if (tw) {
-          const side = pt.curvature > 0 ? -1 : 1; // outside of the turn
-          const off = this.barrierDist + 0.6;
-          tw.position.set(pt.x + pt.nx * off * side, pt.y, pt.z + pt.nz * off * side);
-          tw.rotation.y = Math.atan2(pt.tx, pt.tz);
-          group.add(tw);
-        }
-      }
-    }
+    // Modular tyre walls handled by lightweight InstancedMesh tyre barriers below
+    // (skipping per-corner tyre_wall.glb clones saves ~300k–400k triangles per circuit in browser)
 
     // Debris catch fences along the start/finish main straight (outer side)
     for (let fp = 0.01; fp <= 0.09; fp += 0.016) {
@@ -878,26 +866,8 @@ export class Track {
       }
     }
 
-    // Braking boards (50/100/150m GLB) before heavy braking zones
-    let lastGlbBoard = -1e9;
-    for (let i = 12; i < n; i += 6) {
-      const pt = this.points[i];
-      const prev = this.points[i - 10];
-      if (Math.abs(pt.curvature) > 0.018 && Math.abs(prev.curvature) < 0.007 && pt.arcLen - lastGlbBoard > 95) {
-        const bb = cloneBlenderAsset("braking_board", this.spec.kerbColorA);
-        if (bb) {
-          lastGlbBoard = pt.arcLen;
-          const bpt = this.points[Math.max(0, i - 6)];
-          const side = pt.curvature > 0 ? -1 : 1;
-          const bx = bpt.x + bpt.nx * (this.halfWidth + 4.8) * side;
-          const bz = bpt.z + bpt.nz * (this.halfWidth + 4.8) * side;
-          bb.position.set(bx, bpt.y, bz);
-          bb.rotation.y = Math.atan2(-bpt.tx, -bpt.tz);
-          brakingBoardPositions.push({ x: bx, z: bz });
-          group.add(bb);
-        }
-      }
-    }
+    // Braking distance boards handled by lightweight InstancedMesh boards below
+    // (skipping per-zone braking_board.glb clones saves ~72–120 meshes per circuit in browser)
 
     const nearStructure = (x: number, z: number): boolean => {
       for (const gs of grandstandPositions) {
@@ -913,22 +883,8 @@ export class Track {
     group.userData.nearStructure = nearStructure;
     group.userData.grandstandPositions = grandstandPositions;
 
-    // Dense forested trackside trees framing the entire circuit on the sculpted terrain
-    for (let tp = 0.075; tp < 0.93; tp += 0.022) {
-      const tr = cloneBlenderAsset("track_trees");
-      if (tr) {
-        const tpt = this.pointAtProgress(tp);
-        const side = Math.round(tp * 200) % 2 === 0 ? 1 : -1;
-        const off = this.barrierDist + 20 + (Math.round(tp * 1000) % 26);
-        const tx = tpt.x + tpt.nx * off * side;
-        const tz = tpt.z + tpt.nz * off * side;
-        if (nearStructure(tx, tz)) continue;
-        const ty = this.terrainHeightAt(tx, tz).y;
-        tr.position.set(tx, ty, tz);
-        tr.rotation.y = tp * Math.PI * 6;
-        group.add(tr);
-      }
-    }
+    // Forests rendered via 5-draw-call InstancedMesh biome builders below
+    // (skipping track_trees.glb clones saves ~72 meshes & ~30k tris per circuit in browser)
 
     // 3D Start/Finish Gantry Arch
     const startPt = this.pointAtProgress(0);
@@ -1115,6 +1071,13 @@ export class Track {
     // Tyre barriers in front of the wall in tight corners + advertising hoardings on straights
     const tyreSpots: Array<{ x: number; z: number; y: number }> = [];
     const adSpots: Array<{ x: number; y: number; z: number; yaw: number; colorIdx: number }> = [];
+    const gsPositions = (group.userData.grandstandPositions as Array<{ x: number; z: number }> | undefined) ?? [];
+    const gsAvoid = (x: number, z: number): boolean => {
+      for (const gs of gsPositions) {
+        if (Math.hypot(x - gs.x, z - gs.z) < 20) return true;
+      }
+      return false;
+    };
     for (let i = 0; i < n; i += 6) {
       const pt = this.points[i];
       const inPit = this.pit.inZone(pt.progress);
@@ -1126,8 +1089,9 @@ export class Track {
           const lat = (this.barrierDist - 1.1) * side;
           const tx = pt.x + pt.nx * lat;
           const tz = pt.z + pt.nz * lat;
-          // Never place tyre stacks inside overlapping tight-hairpin asphalt!
+          // Never place tyre stacks inside overlapping tight-hairpin asphalt or grandstands!
           if (this.query(tx, tz).dist < this.barrierDist - 2.0) continue;
+          if (gsAvoid(tx, tz)) continue;
           for (let h = 0; h < 3; h++) {
             tyreSpots.push({ x: tx, z: tz, y: pt.y + 0.3 + h * 0.58 });
           }
@@ -1136,6 +1100,7 @@ export class Track {
           const ax = pt.x + pt.nx * lat;
           const az = pt.z + pt.nz * lat;
           if (this.query(ax, az).dist < this.barrierDist - 1.5) continue;
+          if (gsAvoid(ax, az)) continue;
           adSpots.push({
             x: ax,
             y: pt.y,
