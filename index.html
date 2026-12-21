@@ -40,27 +40,17 @@
           <span id="hud-mk-warn" class="pill penalty hidden">⚠ INCOMING MISSILE!</span>
           <span id="hud-slipstream" class="pill slipstream hidden">SLIPSTREAM</span>
           <span id="hud-boost" class="pill boost hidden">BOOST</span>
-          <span id="hud-damage-badge" class="pill muted hidden">DMG 0%</span>
           <button id="hud-time-speed" type="button" class="mini-btn hidden" title="Cycle Practice / Qualifying Time Speed ([ / ])">SPEED 1×</button>
-          <button id="btn-engineer" type="button" class="mini-btn engineer-btn">📻 Engineer (E)</button>
         </div>
-        <div class="hud-group hud-redundant-row">
-          <span class="metric speed"><strong id="hud-speed">0</strong> KM/H</span>
-          <span class="metric">GEAR <strong id="hud-gear">1</strong></span>
-          <div class="bar-wrap">
-            <span>RPM</span>
-            <div class="bar-track"><div id="hud-rpm-fill" class="bar-fill rpm"></div></div>
-          </div>
-          <div class="bar-wrap f1-only">
-            <span>ERS</span>
-            <div class="bar-track"><div id="hud-ers-fill" class="bar-fill ers"></div></div>
-            <strong id="hud-ers-pct">100%</strong>
-            <button id="hud-ers-level" type="button" class="mini-btn ers-lv-btn">MODE 2</button>
-          </div>
-          <span class="metric">TIRE <span id="hud-tire-badge" class="tire-dot">S</span> <strong id="hud-tire-wear">100%</strong> <small id="hud-tire-push">(NORMAL)</small> <small id="hud-next-tire">(NEXT: H)</small></span>
+        <div class="hidden" aria-hidden="true">
+          <strong id="hud-speed">0</strong>
+          <strong id="hud-gear">1</strong>
+          <div id="hud-rpm-fill"></div>
+          <div id="hud-ers-fill"></div>
+          <strong id="hud-ers-pct">100%</strong>
+          <button id="hud-ers-level" type="button">MODE 2</button>
+          <small id="hud-tire-push">(NORMAL)</small>
           <span id="hud-drs" class="pill muted f1-only">DRS</span>
-          <span id="hud-camera-badge" class="pill muted">CAM: CHASE</span>
-          <span id="hud-temp-badge" class="pill muted">BRK 260°C</span>
           <span id="hud-autosave" class="pill muted">SAVED</span>
         </div>
       </header>
@@ -182,8 +172,8 @@
               </div>
             </div>
             <div class="td-telem-strip">
-              <div class="td-tb-row"><span>THR</span><div class="td-tb-bar"><div id="td-thr-fill" class="td-thr-fill"></div></div></div>
-              <div class="td-tb-row"><span>BRK</span><div class="td-tb-bar"><div id="td-brk-fill" class="td-brk-fill"></div></div></div>
+              <div class="td-tb-row hidden"><span>THR</span><div class="td-tb-bar"><div id="td-thr-fill" class="td-thr-fill"></div></div></div>
+              <div class="td-tb-row hidden"><span>BRK</span><div class="td-tb-bar"><div id="td-brk-fill" class="td-brk-fill"></div></div></div>
               <div id="td-gforce" class="td-gforce">G 0.0 / 0.0</div>
             </div>
           </div>
@@ -321,31 +311,40 @@
       <canvas id="minimap" width="180" height="120" aria-label="Track minimap"></canvas>
 
       <div id="broadcast-telemetry-pod" class="bcast-pod hidden" aria-live="off">
-        <div class="bcast-side bcast-inputs">
-          <div class="bcast-bar-row"><span>THR</span><div class="bcast-mini-track"><div id="bcast-thr-fill" class="bcast-mini-fill thr"></div></div></div>
-          <div class="bcast-bar-row"><span>BRK</span><div class="bcast-mini-track"><div id="bcast-brk-fill" class="bcast-mini-fill brk"></div></div></div>
-          <span id="bcast-drs" class="bcast-drs f1-only">DRS</span>
-        </div>
-        <div class="bcast-core">
-          <div class="bcast-rpm-leds" id="bcast-rpm-leds" aria-hidden="true">
-            <span></span><span></span><span></span><span></span><span></span><span></span>
-            <span></span><span></span><span></span><span></span><span></span><span></span>
+        <div class="bcast-main-row">
+          <div class="bcast-side bcast-inputs">
+            <div class="bcast-bar-row"><span>THR</span><div class="bcast-mini-track"><div id="bcast-thr-fill" class="bcast-mini-fill thr"></div></div></div>
+            <div class="bcast-bar-row"><span>BRK</span><div class="bcast-mini-track"><div id="bcast-brk-fill" class="bcast-mini-fill brk"></div></div></div>
+            <span id="bcast-drs" class="bcast-drs f1-only">DRS</span>
           </div>
-          <div class="bcast-readouts">
-            <div class="bcast-speed-wrap">
-              <strong id="bcast-speed">0</strong>
-              <small>KM/H</small>
+          <div class="bcast-core">
+            <div class="bcast-rpm-leds" id="bcast-rpm-leds" aria-hidden="true">
+              <span></span><span></span><span></span><span></span><span></span><span></span>
+              <span></span><span></span><span></span><span></span><span></span><span></span>
             </div>
-            <div class="bcast-gear-box">
-              <small>G</small>
-              <strong id="bcast-gear">N</strong>
+            <div class="bcast-readouts">
+              <div class="bcast-speed-wrap">
+                <strong id="bcast-speed">0</strong>
+                <small>KM/H</small>
+              </div>
+              <div class="bcast-gear-box">
+                <small>G</small>
+                <strong id="bcast-gear">N</strong>
+              </div>
             </div>
           </div>
+          <div class="bcast-side bcast-ers f1-only">
+            <div class="bcast-ers-top"><span>ERS</span><strong id="bcast-ers-pct">100%</strong></div>
+            <div class="bcast-ers-track"><div id="bcast-ers-fill" class="bcast-ers-fill"></div></div>
+            <span id="bcast-ers-mode" class="bcast-ers-mode">MODE 2</span>
+          </div>
         </div>
-        <div class="bcast-side bcast-ers f1-only">
-          <div class="bcast-ers-top"><span>ERS</span><strong id="bcast-ers-pct">100%</strong></div>
-          <div class="bcast-ers-track"><div id="bcast-ers-fill" class="bcast-ers-fill"></div></div>
-          <span id="bcast-ers-mode" class="bcast-ers-mode">MODE 2</span>
+        <div class="bcast-meta-strip">
+          <span class="bcast-meta-item">TIRE <span id="hud-tire-badge" class="tire-dot">S</span> <strong id="hud-tire-wear">100%</strong> <small id="hud-next-tire">(NEXT: H)</small></span>
+          <span id="hud-damage-badge" class="pill muted hidden">DMG 0%</span>
+          <span id="hud-temp-badge" class="bcast-meta-pill">BRK 260°C</span>
+          <span id="hud-camera-badge" class="bcast-meta-pill">CAM: CHASE</span>
+          <button id="btn-engineer" type="button" class="mini-btn engineer-btn bcast-eng-btn">📻 Engineer (E)</button>
         </div>
       </div>
 

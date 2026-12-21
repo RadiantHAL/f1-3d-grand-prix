@@ -4753,3 +4753,140 @@ body.no-ers-class #hud-boost {
   gap: 12px !important;
   white-space: nowrap !important;
 }
+
+/* =====================================================================
+   Unified Broadcast Telemetry Pod (combines old top strip + bottom pod)
+   & Polished Cockpit MFD Tabs (#cockpit-hud-box)
+   ===================================================================== */
+#broadcast-telemetry-pod {
+  flex-direction: column !important;
+  gap: 6px !important;
+  padding: 8px 14px 7px !important;
+  pointer-events: auto !important;
+}
+.bcast-main-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  width: 100%;
+}
+.bcast-meta-strip {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: nowrap;
+  gap: 8px;
+  width: 100%;
+  padding-top: 6px;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  font-family: "Inter", system-ui, sans-serif;
+  font-size: 10.5px;
+  color: #cbd5e1;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.bcast-meta-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-weight: 600;
+  color: #94a3b8;
+}
+.bcast-meta-item strong {
+  color: #f8fafc;
+}
+.bcast-meta-item small {
+  color: #64748b;
+  font-size: 9.5px;
+}
+.bcast-meta-pill {
+  padding: 2px 6px;
+  border-radius: 3px;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  color: #cbd5e1;
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  font-variant-numeric: tabular-nums;
+}
+.bcast-eng-btn {
+  height: 20px !important;
+  padding: 1px 8px !important;
+  font-size: 9.5px !important;
+  line-height: 1 !important;
+  white-space: nowrap;
+}
+
+/* Polished Cockpit MFD Box (fixes double red border & clipped collapse chevron) */
+#cockpit-hud-box {
+  width: 276px !important;
+  box-sizing: border-box !important;
+  border-radius: 7px !important;
+}
+#cockpit-hud-box .chb-tabs {
+  display: grid !important;
+  grid-template-columns: repeat(4, minmax(0, 1fr)) 28px !important;
+  width: 100% !important;
+  padding: 0 !important;
+  gap: 0 !important;
+  background: rgba(15, 19, 28, 0.96) !important;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08) !important;
+}
+#cockpit-hud-box .chb-tab {
+  border: none !important;
+  border-right: 1px solid rgba(255, 255, 255, 0.06) !important;
+  border-bottom: 2px solid transparent !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  padding: 7px 2px !important;
+  font-size: 0.68rem !important;
+  color: #94a3b8 !important;
+  min-width: 0 !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+}
+#cockpit-hud-box .chb-tab:hover {
+  background: rgba(255, 255, 255, 0.05) !important;
+  color: #f8fafc !important;
+}
+#cockpit-hud-box .chb-tab.active {
+  background: rgba(255, 48, 59, 0.14) !important;
+  border-bottom: 2px solid #ff303b !important;
+  color: #ffffff !important;
+}
+#cockpit-hud-box .chb-collapse {
+  width: 28px !important;
+  height: 100% !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  padding: 0 !important;
+  border: none !important;
+  background: transparent !important;
+  color: #94a3b8 !important;
+}
+#cockpit-hud-box .chb-collapse:hover {
+  background: rgba(255, 255, 255, 0.06) !important;
+  color: #ffffff !important;
+}
+#cockpit-hud-box .td-wheel {
+  background: rgba(18, 22, 31, 0.85) !important;
+  border: 1px solid rgba(255, 255, 255, 0.09) !important;
+  border-radius: 6px !important;
+  padding: 7px 8px !important;
+}
+#cockpit-hud-box .td-chassis,
+#cockpit-hud-box .td-chassis-rear {
+  background: linear-gradient(180deg, rgba(51, 65, 85, 0.55), rgba(15, 23, 42, 0.72)) !important;
+  border: 1px solid rgba(148, 163, 184, 0.25) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08) !important;
+}
+#cockpit-hud-box .td-telem-strip {
+  display: flex !important;
+  justify-content: center !important;
+  align-items: center !important;
+  padding-top: 6px !important;
+  border-top: 1px solid rgba(255, 255, 255, 0.07) !important;
+}
