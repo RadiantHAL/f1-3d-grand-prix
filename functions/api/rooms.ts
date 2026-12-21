@@ -47,6 +47,41 @@ export async function onRequestGet(ctx: PagesContext): Promise<Response> {
   const db = ctx.env.DB;
   if (!db) return json({ error: "D1 SQLite database binding (DB) not configured" }, 503);
 
+  const url = new URL(ctx.request.url);
+  const singleCode = (url.searchParams.get("code") ?? "").trim().toUpperCase();
+  if (singleCode) {
+    const r = await db
+      .prepare(
+        `SELECT id, name, code, visibility, host, mode, max_drivers, partner_name, track_id, transport, created_at
+         FROM rooms
+         WHERE code = ?
+         LIMIT 1`
+      )
+      .bind(singleCode)
+      .first<Record<string, unknown>>();
+    if (!r) return json({ error: `Room "${singleCode}" not found` }, 404);
+    const { results: players } = await db
+      .prepare(`SELECT username, seat FROM room_players WHERE room_id = ? ORDER BY seat ASC`)
+      .bind(r.id)
+      .all<{ username: string; seat: number }>();
+    return json({
+      room: {
+        id: r.id,
+        name: r.name,
+        code: r.code,
+        visibility: r.visibility,
+        host: r.host,
+        mode: r.mode,
+        maxDrivers: Number(r.max_drivers),
+        humanPlayers: players.map((p) => p.username),
+        partnerName: r.partner_name ?? "",
+        trackId: r.track_id ?? "monza_park",
+        transport: r.transport ?? "webrtc_p2p",
+        createdAt: Number(r.created_at),
+      },
+    });
+  }
+
   const { results: rooms } = await db
     .prepare(
       `SELECT id, name, code, visibility, host, mode, max_drivers, partner_name, track_id, transport, created_at
@@ -99,7 +134,8 @@ export async function onRequestPost(ctx: PagesContext): Promise<Response> {
   const trackId = String(body.trackId ?? "monza_park");
   const transport = String(body.transport ?? "webrtc_p2p");
   const createdAt = Date.now();
-  const passHash = body.password ? await hashPass(String(body.password)) : null;
+  const passTrim = String(body.password ?? "").trim();
+  const passHash = passTrim ? await hashPass(passTrim) : null;
 
   await db
     .prepare(
@@ -159,8 +195,8 @@ export async function onRequestPut(ctx: PagesContext): Promise<Response> {
 
   const body = (await ctx.request.json()) as Record<string, unknown>;
   const code = String(body.code ?? "").trim().toUpperCase();
-  const username = String(body.username ?? "Guest").trim().slice(0, 24);
-  const password = String(body.password ?? "");
+  const username = String(body.username ?? "Guest").trim().slice(0, 24) || "Guest";
+  const password = String(body.password ?? "").trim();
   if (!code) return json({ error: "Room code required" }, 400);
 
   const room = await db
@@ -177,21 +213,22 @@ export async function onRequestPut(ctx: PagesContext): Promise<Response> {
   }
 
   const { results: players } = await db
-    .prepare(`SELECT username FROM room_players WHERE room_id = ? ORDER BY seat ASC`)
+    .prepare(`SELECT username, seat FROM room_players WHERE room_id = ? ORDER BY seat ASC`)
     .bind(room.id)
-    .all<{ username: string }>();
+    .all<{ username: string; seat: number }>();
 
   const maxDrivers = Math.max(2, Math.min(22, Number(room.max_drivers ?? 22)));
-  const alreadyIn = players.some((p) => p.username === username);
+  const alreadyIn = players.some((p) => p.username.toLowerCase() === username.toLowerCase());
   if (!alreadyIn) {
     if (players.length >= maxDrivers) {
       return json({ error: `Room is full (${players.length}/${maxDrivers} players)` }, 409);
     }
+    const maxSeat = players.reduce((m, p) => Math.max(m, Number(p.seat) || 0), 0);
     await db
-      .prepare(`INSERT INTO room_players (room_id, username, seat, joined_at) VALUES (?, ?, ?, ?)`)
-      .bind(room.id, username, players.length + 1, Date.now())
+      .prepare(`INSERT OR IGNORE INTO room_players (room_id, username, seat, joined_at) VALUES (?, ?, ?, ?)`)
+      .bind(room.id, username, maxSeat + 1, Date.now())
       .run();
-    players.push({ username });
+    players.push({ username, seat: maxSeat + 1 });
   }
 
   return json({

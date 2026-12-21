@@ -1653,63 +1653,6 @@
               <button id="mp-btn-copy-code" type="button" class="mini-btn">Copy Code</button>
             </div>
 
-            <div id="mp-gathering-room" class="mp-gathering-box hidden">
-              <div class="mp-gathering-head">
-                <div>
-                  <span class="mp-label">LIVE PADDOCK WAITING ROOM</span>
-                  <div class="mp-gathering-counts">
-                    <strong id="mp-gather-title">Room --</strong>
-                    <span id="mp-gather-count-pill" class="pill flag-green">1 Human + 21 AI = 22 Grid</span>
-                  </div>
-                </div>
-                <span id="mp-gather-role-badge" class="pill career">HOST / ADMIN</span>
-              </div>
-              <div id="mp-gather-players" class="mp-gather-players"></div>
-              <div class="mp-gather-settings">
-                <div class="mp-gather-set-head">
-                  <span class="mp-label">WEEKEND &amp; RACE SETTINGS</span>
-                  <span id="mp-gather-lock-hint" class="hint">Only Admin can change these settings.</span>
-                </div>
-                <div class="mp-gather-grid">
-                  <div class="mp-gather-row">
-                    <span class="mp-glabel">Practice</span>
-                    <div class="chip-row">
-                      <button type="button" class="mini-btn mp-adm-ctrl" data-mp-fp="0">Off</button>
-                      <button type="button" class="mini-btn mp-adm-ctrl" data-mp-fp="1">FP1</button>
-                      <button type="button" class="mini-btn mp-adm-ctrl" data-mp-fp="2">FP1–2</button>
-                      <button type="button" class="mini-btn mp-adm-ctrl" data-mp-fp="3">FP1–3</button>
-                    </div>
-                  </div>
-                  <div class="mp-gather-row">
-                    <span class="mp-glabel">Qualifying</span>
-                    <div class="chip-row">
-                      <button type="button" class="mini-btn mp-adm-ctrl" data-mp-q="0">Off</button>
-                      <button type="button" class="mini-btn mp-adm-ctrl" data-mp-q="1">1× Q</button>
-                      <button type="button" class="mini-btn mp-adm-ctrl" data-mp-q="2">2× Q1–2</button>
-                      <button type="button" class="mini-btn mp-adm-ctrl" data-mp-q="3">3× Q1–3</button>
-                    </div>
-                  </div>
-                  <div class="mp-gather-row">
-                    <span class="mp-glabel">AI Level</span>
-                    <div class="chip-row">
-                      <button type="button" class="mini-btn mp-adm-ctrl" data-mp-diff="easy">Easy</button>
-                      <button type="button" class="mini-btn mp-adm-ctrl" data-mp-diff="medium">Med</button>
-                      <button type="button" class="mini-btn mp-adm-ctrl" data-mp-diff="hard">Hard</button>
-                      <button type="button" class="mini-btn mp-adm-ctrl" data-mp-diff="expert">Exp</button>
-                      <button type="button" class="mini-btn mp-adm-ctrl" data-mp-diff="legend">Leg</button>
-                    </div>
-                  </div>
-                  <div class="mp-gather-row">
-                    <span class="mp-glabel">Format</span>
-                    <div class="chip-row">
-                      <button id="mp-adm-sprint" type="button" class="mini-btn mp-adm-ctrl">Sprint: ON</button>
-                      <button id="mp-adm-form" type="button" class="mini-btn mp-adm-ctrl">SC Form: ON</button>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </div>
-
             <div class="mp-join-box">
               <span class="mp-label">JOIN PRIVATE ROOM BY CODE &amp; PASSWORD</span>
               <div class="mp-join-row">
@@ -1733,6 +1676,81 @@
           <div class="finish-actions" style="margin-top:14px;">
             <button id="mp-btn-start-race" type="button" class="hidden">Launch Multiplayer Session</button>
             <button id="mp-btn-close" type="button" class="secondary">Back to Menu</button>
+          </div>
+        </div>
+      </div>
+
+      <div id="overlay-mp-room" class="overlay hidden" role="dialog" aria-label="Multiplayer Waiting Room">
+        <div class="card lobby-card mp-room-page-card">
+          <div class="section-head">
+            <div>
+              <span class="mp-live-indicator"><span class="tv-live-dot"></span>LIVE AUTO-SYNC (EVERY 2s)</span>
+              <h2 id="mp-gather-title" style="margin-top:4px;">Waiting Room</h2>
+            </div>
+            <span id="mp-gather-role-badge" class="pill career">HOST / ADMIN</span>
+          </div>
+
+          <div class="mp-room-banner">
+            <div>
+              <span class="mp-label">ROOM CODE</span>
+              <strong id="mp-page-code" class="mp-share-code">F1-XXXXXX</strong>
+            </div>
+            <span id="mp-gather-count-pill" class="pill flag-green">1 Human + 21 AI = 22 Grid</span>
+            <button id="mp-page-copy-btn" type="button" class="mini-btn">Copy Invite</button>
+          </div>
+
+          <div class="mp-room-section">
+            <span class="mp-label">JOINED PLAYERS (AUTO-UPDATES WHEN FRIENDS JOIN)</span>
+            <div id="mp-gather-players" class="mp-gather-players"></div>
+          </div>
+
+          <div class="mp-gather-settings">
+            <div class="mp-gather-set-head">
+              <span class="mp-label">WEEKEND &amp; RACE SETTINGS</span>
+              <span id="mp-gather-lock-hint" class="hint">Only Admin can change these settings.</span>
+            </div>
+            <div class="mp-gather-grid">
+              <div class="mp-gather-row">
+                <span class="mp-glabel">Practice</span>
+                <div class="chip-row">
+                  <button type="button" class="mini-btn mp-adm-ctrl" data-mp-fp="0">Off</button>
+                  <button type="button" class="mini-btn mp-adm-ctrl" data-mp-fp="1">FP1</button>
+                  <button type="button" class="mini-btn mp-adm-ctrl" data-mp-fp="2">FP1–2</button>
+                  <button type="button" class="mini-btn mp-adm-ctrl" data-mp-fp="3">FP1–3</button>
+                </div>
+              </div>
+              <div class="mp-gather-row">
+                <span class="mp-glabel">Qualifying</span>
+                <div class="chip-row">
+                  <button type="button" class="mini-btn mp-adm-ctrl" data-mp-q="0">Off</button>
+                  <button type="button" class="mini-btn mp-adm-ctrl" data-mp-q="1">1× Q</button>
+                  <button type="button" class="mini-btn mp-adm-ctrl" data-mp-q="2">2× Q1–2</button>
+                  <button type="button" class="mini-btn mp-adm-ctrl" data-mp-q="3">3× Q1–3</button>
+                </div>
+              </div>
+              <div class="mp-gather-row">
+                <span class="mp-glabel">AI Level</span>
+                <div class="chip-row">
+                  <button type="button" class="mini-btn mp-adm-ctrl" data-mp-diff="easy">Easy</button>
+                  <button type="button" class="mini-btn mp-adm-ctrl" data-mp-diff="medium">Med</button>
+                  <button type="button" class="mini-btn mp-adm-ctrl" data-mp-diff="hard">Hard</button>
+                  <button type="button" class="mini-btn mp-adm-ctrl" data-mp-diff="expert">Exp</button>
+                  <button type="button" class="mini-btn mp-adm-ctrl" data-mp-diff="legend">Leg</button>
+                </div>
+              </div>
+              <div class="mp-gather-row">
+                <span class="mp-glabel">Format</span>
+                <div class="chip-row">
+                  <button id="mp-adm-sprint" type="button" class="mini-btn mp-adm-ctrl">Sprint: ON</button>
+                  <button id="mp-adm-form" type="button" class="mini-btn mp-adm-ctrl">SC Form: ON</button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="btn-row" style="margin-top:16px;justify-content:space-between;">
+            <button id="mp-page-leave-btn" type="button" class="btn secondary">← Leave Room</button>
+            <button id="mp-page-launch-btn" type="button" class="btn primary">Launch Multiplayer Session →</button>
           </div>
         </div>
       </div>

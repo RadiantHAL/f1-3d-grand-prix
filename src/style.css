@@ -3392,6 +3392,34 @@ button:active:not(:disabled) { transform: translateY(1px) scale(0.98); }
   align-items: flex-start;
 }
 
+.mp-room-page-card {
+  width: min(760px, 95vw);
+}
+.mp-live-indicator {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  color: #32c878;
+}
+.mp-room-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-top: 10px;
+  padding: 12px 14px;
+  border-radius: 9px;
+  background: rgba(50, 200, 120, 0.1);
+  border: 1px solid rgba(50, 200, 120, 0.4);
+}
+.mp-room-section {
+  margin-top: 12px;
+}
+
 .mp-gathering-box {
   margin-top: 10px;
   padding: 12px 14px;

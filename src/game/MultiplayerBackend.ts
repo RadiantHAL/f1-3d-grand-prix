@@ -251,6 +251,24 @@ export class MultiplayerBackend {
     return room;
   }
 
+  public async fetchRoomByCode(code: string): Promise<MpServerRoom | null> {
+    const cleanCode = code.trim().toUpperCase();
+    if (!cleanCode) return null;
+    try {
+      const res = await fetch(`/api/rooms?code=${encodeURIComponent(cleanCode)}`, {
+        headers: { Accept: "application/json" },
+      });
+      if (res.ok) {
+        const payload = (await res.json()) as { room?: MpServerRoom };
+        if (payload.room) return payload.room;
+      }
+    } catch {
+      // Fallback to local DB when running offline / Vite dev without Pages Functions
+    }
+    const all = safeReadJson<MpServerRoom[]>(DB_ROOMS_KEY, []);
+    return all.find((r) => r.code.toUpperCase() === cleanCode) ?? null;
+  }
+
   public async joinRoom(
     code: string,
     password: string,

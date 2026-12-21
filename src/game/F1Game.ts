@@ -3817,28 +3817,90 @@ export class F1Game implements Game3D {
     if (mpRoomCodeIn && !mpRoomCodeIn.value.trim()) {
       mpRoomCodeIn.value = genRoomCode();
     }
+    const mpRoomPage = document.getElementById("overlay-mp-room");
+    let mpRoomPollTimer: number | null = null;
+    const stopMpRoomPoll = (): void => {
+      if (mpRoomPollTimer !== null) {
+        window.clearInterval(mpRoomPollTimer);
+        mpRoomPollTimer = null;
+      }
+    };
+    const openMpRoomPage = (): void => {
+      if (!this.mpActiveRoom) return;
+      this.multiplayerOpen = false;
+      this.overlayMultiplayer.classList.add("hidden");
+      mpRoomPage?.classList.remove("hidden");
+      syncGatheringRoom();
+      stopMpRoomPoll();
+      mpRoomPollTimer = window.setInterval(() => {
+        if (!this.mpActiveRoom || mpRoomPage?.classList.contains("hidden")) {
+          stopMpRoomPoll();
+          return;
+        }
+        const curCode = this.mpActiveRoom.code;
+        void this.mpBackend.fetchRoomByCode(curCode).then((fresh) => {
+          if (!fresh || !this.mpActiveRoom || this.mpActiveRoom.code !== curCode) return;
+          const prevPass = this.mpActiveRoom.password;
+          this.mpActiveRoom = { ...fresh, password: prevPass ?? fresh.password };
+          syncGatheringRoom();
+        });
+      }, 2000);
+    };
+    document.getElementById("mp-page-leave-btn")?.addEventListener("click", () => {
+      stopMpRoomPoll();
+      mpRoomPage?.classList.add("hidden");
+      this.multiplayerOpen = true;
+      this.syncMultiplayerUI();
+      this.updateOverlays();
+    });
+    document.getElementById("mp-page-copy-btn")?.addEventListener("click", async () => {
+      const room = this.mpActiveRoom;
+      if (!room) return;
+      const url = typeof window !== "undefined" ? window.location.origin : "https://f1-3d-grand-prix.pages.dev";
+      const invite = room.password
+        ? `Join my F1 3D room!\nURL: ${url}\nCode: ${room.code}\nPassword: ${room.password}`
+        : `Join my F1 3D room!\nURL: ${url}\nCode: ${room.code}`;
+      try {
+        await navigator.clipboard.writeText(invite);
+        const b = document.getElementById("mp-page-copy-btn");
+        if (b) b.textContent = "Copied ✓";
+        window.setTimeout(() => {
+          if (b) b.textContent = "Copy Invite";
+        }, 1600);
+      } catch {
+        // Ignore clipboard errors
+      }
+    });
+    document.getElementById("mp-page-launch-btn")?.addEventListener("click", () => {
+      stopMpRoomPoll();
+      mpRoomPage?.classList.add("hidden");
+      document.getElementById("mp-btn-start-race")?.click();
+    });
+
     const syncGatheringRoom = (): void => {
-      const box = document.getElementById("mp-gathering-room");
       const titleEl = document.getElementById("mp-gather-title");
+      const pageCodeEl = document.getElementById("mp-page-code");
       const pillEl = document.getElementById("mp-gather-count-pill");
       const roleEl = document.getElementById("mp-gather-role-badge");
       const playersEl = document.getElementById("mp-gather-players");
       const lockHint = document.getElementById("mp-gather-lock-hint");
+      const launchBtn = document.getElementById("mp-page-launch-btn") as HTMLButtonElement | null;
       const room = this.mpActiveRoom;
-      if (!box || !room) {
-        box?.classList.add("hidden");
-        return;
-      }
-      box.classList.remove("hidden");
+      if (!room) return;
       const me = (this.mpUser ?? "Driver").trim();
       const isAdmin = room.host.toLowerCase() === me.toLowerCase();
       const humans = Array.from(new Set(room.humanPlayers.length ? room.humanPlayers : [room.host]));
       const aiCount = Math.max(0, room.maxDrivers - humans.length);
-      if (titleEl) titleEl.textContent = `${room.name} (${room.code})`;
+      if (titleEl) titleEl.textContent = room.name;
+      if (pageCodeEl) pageCodeEl.textContent = room.code;
       if (pillEl) pillEl.textContent = `${humans.length} Human${humans.length === 1 ? "" : "s"} + ${aiCount} AI = ${room.maxDrivers} Grid`;
       if (roleEl) {
         roleEl.textContent = isAdmin ? "HOST / ADMIN" : "PLAYER (VIEW ONLY)";
         roleEl.className = isAdmin ? "pill career" : "pill muted";
+      }
+      if (launchBtn) {
+        launchBtn.disabled = !isAdmin;
+        launchBtn.textContent = isAdmin ? "Launch Multiplayer Session →" : `Waiting for Host (${room.host})...`;
       }
       if (lockHint) {
         lockHint.textContent = isAdmin
@@ -4044,7 +4106,7 @@ export class F1Game implements Game3D {
       const okMsg = `✓ Entered ${res.room.name} (${res.room.code}) • ${status}`;
       if (mpJoinStatus) mpJoinStatus.textContent = okMsg;
       if (mpWsStatus) mpWsStatus.textContent = okMsg;
-      syncGatheringRoom();
+      openMpRoomPage();
       refreshMpConfigUI();
       void refreshPublicServers();
       return true;
@@ -4110,7 +4172,7 @@ export class F1Game implements Game3D {
           : "No password set — share this code with your friend to join.";
       }
       if (mpWsStatus) mpWsStatus.textContent = `Hosted ${room.visibility.toUpperCase()} server (${room.code}) • ${status}`;
-      syncGatheringRoom();
+      openMpRoomPage();
       void refreshPublicServers();
     });
     document.getElementById("mp-btn-connect")?.addEventListener("click", async () => {
