@@ -1,0 +1,125 @@
+import {
+  AUTONOMOUS_ACTION_DIM,
+  AUTONOMOUS_OBS_DIM,
+  type AutonomousCategory,
+  type AutonomousPolicyWeights,
+} from "./types";
+
+export function validatePolicyWeights(
+  raw: unknown
+): { valid: boolean; weights: AutonomousPolicyWeights | null; error: string | null } {
+  if (!raw || typeof raw !== "object") {
+    return { valid: false, weights: null, error: "Policy payload is not an object" };
+  }
+  const w = raw as Partial<AutonomousPolicyWeights>;
+  if (w.schemaVersion !== 1) {
+    return { valid: false, weights: null, error: `Unsupported schemaVersion: ${String(w.schemaVersion)}` };
+  }
+  if (w.obsDim !== AUTONOMOUS_OBS_DIM || w.actionDim !== AUTONOMOUS_ACTION_DIM) {
+    return {
+      valid: false,
+      weights: null,
+      error: `Shape mismatch: expected obs=${AUTONOMOUS_OBS_DIM}, act=${AUTONOMOUS_ACTION_DIM}`,
+    };
+  }
+  if (!Array.isArray(w.layers) || w.layers.length === 0) {
+    return { valid: false, weights: null, error: "Policy has no layers" };
+  }
+  for (const layer of w.layers) {
+    if (layer.type === "linear") {
+      if (!Array.isArray(layer.weight) || !Array.isArray(layer.bias)) {
+        return { valid: false, weights: null, error: "Linear layer missing weight or bias" };
+      }
+      if (layer.weight.length !== layer.bias.length) {
+        return { valid: false, weights: null, error: "Linear layer weight/bias row mismatch" };
+      }
+    } else if (layer.type !== "tanh") {
+      return { valid: false, weights: null, error: "Unsupported layer type" };
+    }
+  }
+  return { valid: true, weights: w as AutonomousPolicyWeights, error: null };
+}
+
+export class PolicyRunner {
+  private policies = new Map<AutonomousCategory, AutonomousPolicyWeights>();
+
+  public hasPolicy(category: AutonomousCategory): boolean {
+    return this.policies.has(category);
+  }
+
+  public getPolicyVersion(category: AutonomousCategory): string | null {
+    return this.policies.get(category)?.version ?? null;
+  }
+
+  public loadWeights(raw: unknown): { ok: boolean; error: string | null } {
+    const check = validatePolicyWeights(raw);
+    if (!check.valid || !check.weights) {
+      return { ok: false, error: check.error };
+    }
+    this.policies.set(check.weights.category, check.weights);
+    return { ok: true, error: null };
+  }
+
+  public async loadFromUrl(
+    category: AutonomousCategory,
+    url = `/models/ai/${category}/policy_weights.json`
+  ): Promise<{ ok: boolean; error: string | null }> {
+    try {
+      const res = await fetch(url, { cache: "force-cache" });
+      if (!res.ok) return { ok: false, error: `HTTP ${res.status}` };
+      const json: unknown = await res.json();
+      return this.loadWeights(json);
+    } catch (err) {
+      return {
+        ok: false,
+        error: err instanceof Error ? err.message : "Failed to load policy weights",
+      };
+    }
+  }
+
+  public infer(
+    category: AutonomousCategory,
+    obs: Float32Array
+  ): { output: Float32Array | null; latencyMs: number; error: string | null } {
+    const policy = this.policies.get(category);
+    if (!policy) {
+      return { output: null, latencyMs: 0, error: `No trained policy loaded for ${category}` };
+    }
+    if (obs.length !== policy.obsDim) {
+      return { output: null, latencyMs: 0, error: "Observation dimension mismatch" };
+    }
+
+    const t0 = typeof performance !== "undefined" ? performance.now() : Date.now();
+    let cur: Float32Array = obs;
+    for (const layer of policy.layers) {
+      if (layer.type === "linear") {
+        const out = new Float32Array(layer.bias.length);
+        for (let r = 0; r < layer.weight.length; r++) {
+          const row = layer.weight[r];
+          let sum = layer.bias[r];
+          for (let c = 0; c < cur.length; c++) {
+            sum += row[c] * cur[c];
+          }
+          if (!Number.isFinite(sum)) {
+            return { output: null, latencyMs: 0, error: "NaN/Infinity in neural forward pass" };
+          }
+          out[r] = sum;
+        }
+        cur = out;
+      } else if (layer.type === "tanh") {
+        const out = new Float32Array(cur.length);
+        for (let i = 0; i < cur.length; i++) {
+          out[i] = Math.tanh(cur[i]);
+        }
+        cur = out;
+      }
+    }
+
+    if (cur.length !== policy.actionDim) {
+      return { output: null, latencyMs: 0, error: "Action dimension mismatch" };
+    }
+    const latencyMs =
+      (typeof performance !== "undefined" ? performance.now() : Date.now()) - t0;
+    return { output: cur, latencyMs, error: null };
+  }
+}

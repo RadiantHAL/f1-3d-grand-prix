@@ -13,6 +13,12 @@ import {
   SoundEngine,
 } from "../engine3d";
 import { RaceControlManager } from "./raceControl/RaceControlManager";
+import {
+  RaceEngineerService,
+  normalizeFlag,
+  estimateRemainingLifeLaps,
+  type EngineerTelemetrySnapshot,
+} from "./raceEngineer";
 import type { RacingCategory } from "./raceControl/types";
 import { TrackValidationSystem } from "../testing/TrackValidationSystem";
 import {
@@ -328,6 +334,7 @@ export class F1Game implements Game3D {
   private readonly mpRemotePeers = new Map<string, MpPeerTelemetry>();
   private readonly mpHostAiSnapshot = new Map<string, MpAiCarSnapshot>();
   private lastPlayerDamageSum = 0;
+  private readonly engineerService = new RaceEngineerService();
   private readonly voiceChat = new TeammateVoiceChat();
   private mpActiveRoom: MpServerRoom | null = null;
   private activeGridCount = 22;
@@ -997,6 +1004,7 @@ export class F1Game implements Game3D {
     this.engine = engine;
     this.initRainSystem(engine);
     this.bindMobileControls(engine.input);
+    this.initAiRaceEngineer();
     preloadBlenderAssets(() => {
       // Rebuild cars & track with real Blender .glb models regardless of restored phase
       const pCar = this.cars[this.playerIdx];
@@ -9007,7 +9015,175 @@ export class F1Game implements Game3D {
       persona: this.engineerPersona,
     });
 
+    if (question && question.trim().length > 0 && this.engineerService.ollama.connected && this.engineerService.ollama.modelAvailable) {
+      const snap = this.buildEngineerTelemetry(p, pos, gapAheadSecs, gapBehindSecs);
+      this.engineerService.pushTelemetry(snap, this.engineerPersona, {
+        ...this.radioVoice,
+        persona: this.engineerPersona,
+      });
+      const radMsgEl = document.getElementById("rad-msg");
+      if (radMsgEl) radMsgEl.textContent = "Thinking...";
+      void this.engineerService
+        .askDriverQuestion(
+          question,
+          this.engineerPersona,
+          msg,
+          { ...this.radioVoice, persona: this.engineerPersona },
+          (partial) => {
+            if (radMsgEl && partial) radMsgEl.textContent = partial;
+          }
+        )
+        .then((res) => {
+          this.announceRadio(res.text);
+        });
+      return;
+    }
+
     this.announceRadio(msg);
+  }
+
+  private buildEngineerTelemetry(
+    p: Car,
+    pos: number,
+    gapAheadSecs: number | null,
+    gapBehindSecs: number | null
+  ): EngineerTelemetrySnapshot {
+    const estLife = estimateRemainingLifeLaps(p.tireCompound, p.tireWear, this.weather);
+    return {
+      timestampMs: Date.now(),
+      flag: normalizeFlag(this.raceControl.flag, this.safetyCar.active, this.vscTimer > 0),
+      safetyCarActive: this.safetyCar.active,
+      vscActive: this.vscTimer > 0,
+      vehicle: {
+        speedKmh: Math.max(0, p.displayKmh()),
+        rpmRatio: p.rpmRatio(),
+        gear: p.gear(),
+        throttlePct: Math.round(p.throttlePct),
+        brakePct: Math.round(p.brakePct),
+        engineTempC: p.engineTemp,
+        brakeTempC: p.brakeTemp,
+        frontWingDamagePct: p.frontWingDamage * 100,
+        rearWingDamagePct: p.rearWingDamage * 100,
+        suspensionDamagePct: p.suspensionDamage * 100,
+        fuelPct: p.fuel,
+      },
+      tyres: {
+        compound: p.tireCompound,
+        nextCompound: p.nextTireCompound,
+        wearPct: p.tireWear,
+        flTempC: p.tireTemps.fl,
+        frTempC: p.tireTemps.fr,
+        rlTempC: p.tireTemps.rl,
+        rrTempC: p.tireTemps.rr,
+        flWearPct: p.tireWearCorners.fl,
+        frWearPct: p.tireWearCorners.fr,
+        rlWearPct: p.tireWearCorners.rl,
+        rrWearPct: p.tireWearCorners.rr,
+        pressurePsi: null,
+        estimatedLifeLaps: estLife,
+      },
+      race: {
+        sessionKind:
+          this.phase.kind === "garage"
+            ? "garage"
+            : this.currentMeta().isTimed
+              ? "timed"
+              : "race",
+        lap: Math.max(1, p.lap),
+        totalLaps: Math.max(1, this.totalLaps),
+        position: Math.max(1, pos),
+        totalCars: Math.max(1, this.cars.length),
+        gapToLeaderSecs: null,
+        gapAheadSecs,
+        gapBehindSecs,
+        lastLapSecs: p.lastLap ?? null,
+        bestLapSecs: p.bestLap ?? null,
+        sectorTimesSecs: [null, null, null],
+        penaltySecs: p.penaltySeconds,
+        pitRequested: p.pitRequested,
+        inPitLane: p.inPitLane,
+        pitStopsCompleted: p.pitStopsCompleted,
+      },
+      ers: {
+        batteryPct: p.ers,
+        deploymentMode: p.setup.ersLevel,
+        boosting: p.boosting,
+        harvesting: null,
+        batteryTempC: null,
+      },
+      env: {
+        weather: this.weather,
+        airTempC: null,
+        trackTempC: null,
+        rainIntensityPct: null,
+        trackGripPct: null,
+        forecast: null,
+        windSpeedKmh: null,
+      },
+    };
+  }
+
+  private initAiRaceEngineer(): void {
+    const statusPill = document.getElementById("rad-ai-status");
+    const historyEl = document.getElementById("rad-history");
+    const muteBtn = document.getElementById("rad-mute-btn");
+    const askInput = document.getElementById("rad-ask-input") as HTMLInputElement | null;
+    const askBtn = document.getElementById("rad-ask-btn");
+
+    const renderStatus = () => {
+      if (!statusPill) return;
+      const st = this.engineerService.getStatus();
+      statusPill.classList.toggle("online", st.ollamaConnected && st.modelAvailable && !st.thinking);
+      statusPill.classList.toggle("thinking", st.thinking);
+      statusPill.classList.toggle("offline", !(st.ollamaConnected && st.modelAvailable) && !st.thinking);
+      statusPill.textContent = st.thinking
+        ? "THINKING"
+        : st.ollamaConnected && st.modelAvailable
+          ? "QWEN3:8B"
+          : "LOCAL";
+      if (muteBtn) muteBtn.textContent = st.muted ? "Unmute" : "Mute";
+    };
+
+    const renderHistory = () => {
+      if (!historyEl) return;
+      const items = this.engineerService.getHistory().slice(0, 3);
+      historyEl.innerHTML = items
+        .map(
+          (m) =>
+            `<div class="rad-history-item${m.source === "ollama" ? " ollama" : ""}" title="${m.text.replace(/"/g, "&quot;")}">${m.source === "ollama" ? "AI" : "RC"}: ${m.text}</div>`
+        )
+        .join("");
+    };
+
+    this.engineerService.on("engineer:status", renderStatus);
+    this.engineerService.on("engineer:message", renderHistory);
+    this.engineerService.on("engineer:warning", (w) => {
+      if (this.phase.kind === "active") {
+        this.announceRadio(w.message);
+      }
+    });
+
+    muteBtn?.addEventListener("click", () => {
+      const next = !this.engineerService.getStatus().muted;
+      this.engineerService.setMuted(next);
+      this.radioVoice.enabled = !next;
+      renderStatus();
+    });
+
+    const submitAsk = () => {
+      const q = (askInput?.value ?? "").trim();
+      if (!q) return;
+      if (askInput) askInput.value = "";
+      this.talkToEngineer(q);
+    };
+    askBtn?.addEventListener("click", submitAsk);
+    askInput?.addEventListener("keydown", (ev) => {
+      ev.stopPropagation();
+      if (ev.key === "Enter") submitAsk();
+    });
+
+    void this.engineerService.probeOllama().then(renderStatus);
+    renderStatus();
   }
 
   private triggerRedFlag(msg: string): void {

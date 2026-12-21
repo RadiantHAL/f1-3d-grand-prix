@@ -361,12 +361,14 @@
           <div id="radio-tab-pane" class="radio-tab-pane chb-pane hidden" aria-label="Team Radio">
             <div class="rad-head-row">
               <span class="rad-title">TEAM RADIO</span>
+              <span id="rad-ai-status" class="rad-ai-pill offline" title="Local Ollama Qwen3:8B status">LOCAL</span>
               <span id="rad-status-pill" class="rad-status-pill">STANDBY</span>
             </div>
             <div class="rad-persona-row">
               <button type="button" class="mini-btn active" data-eng-persona="gianpiero">1. GP</button>
               <button type="button" class="mini-btn secondary" data-eng-persona="bonnington">2. Bono</button>
               <button id="rad-test-voice-btn" type="button" class="mini-btn secondary rad-util-btn" title="Test Engineer Voice">Test</button>
+              <button id="rad-mute-btn" type="button" class="mini-btn secondary rad-util-btn" title="Mute / Unmute Radio">Mute</button>
               <button id="rad-cache-btn" type="button" class="mini-btn secondary rad-util-btn" title="Download &amp; cache offline Whisper model">Cache</button>
             </div>
             <button id="rad-mic-btn" type="button" class="rad-mic-btn">&#127908; SPEAK (E)</button>
@@ -374,6 +376,11 @@
               <p id="rad-msg">Press E and say &ldquo;Box Box&rdquo;, &ldquo;Softs&rdquo;, or &ldquo;Hammer Time&rdquo;.</p>
               <small id="rad-heard">Standby &bull; Voice ready</small>
             </div>
+            <div class="rad-ask-row">
+              <input id="rad-ask-input" type="text" placeholder="Ask engineer (Qwen3:8B)..." autocomplete="off" />
+              <button id="rad-ask-btn" type="button" class="mini-btn">Ask</button>
+            </div>
+            <div id="rad-history" class="rad-history" aria-label="Recent radio messages"></div>
             <div class="rad-quick-grid">
               <button type="button" class="mini-btn danger-chip" data-eng-quick="box box">Box Box</button>
               <button type="button" class="mini-btn" data-eng-quick="stay out">Stay Out</button>

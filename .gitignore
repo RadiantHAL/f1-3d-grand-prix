@@ -10,3 +10,8 @@ public/.DS_Store
 *.log
 blender/__pycache__/
 blender/output_models/_vehicle_textures/
+rl_ai/.venv/
+qwen_motorsport_ai/.venv/
+rl_ai/models/
+__pycache__/
+*.pyc

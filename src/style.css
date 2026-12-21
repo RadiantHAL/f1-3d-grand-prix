@@ -6078,3 +6078,70 @@ body[data-hud-mode="immersive"] #hud-top .pm-top-row1 > :not(.pm-mode-switch) {
     display: none !important;
   }
 }
+
+/* AI Race Engineer (Ollama Qwen3:8B) subtle additions inside RADIO tab */
+.rad-ai-pill {
+  font-size: 8.5px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  padding: 2px 6px;
+  border-radius: 999px;
+  margin-left: auto;
+  margin-right: 4px;
+}
+.rad-ai-pill.online {
+  background: rgba(50, 200, 120, 0.18);
+  color: #32c878;
+  border: 1px solid rgba(50, 200, 120, 0.45);
+}
+.rad-ai-pill.thinking {
+  background: rgba(67, 136, 237, 0.2);
+  color: #7eb2ff;
+  border: 1px solid rgba(67, 136, 237, 0.5);
+}
+.rad-ai-pill.offline {
+  background: rgba(160, 164, 174, 0.14);
+  color: #a0a4ae;
+  border: 1px solid rgba(160, 164, 174, 0.3);
+}
+.rad-ask-row {
+  display: flex;
+  gap: 4px;
+  margin-top: 4px;
+}
+.rad-ask-row input {
+  flex: 1;
+  min-width: 0;
+  background: rgba(17, 18, 22, 0.85);
+  color: #fff;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 6px;
+  padding: 4px 6px;
+  font-size: 10px;
+  font-family: inherit;
+}
+.rad-ask-row input:focus {
+  outline: none;
+  border-color: #e10600;
+}
+.rad-history {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  max-height: 46px;
+  overflow-y: auto;
+  margin: 2px 0;
+  font-size: 9px;
+  color: #a0a4ae;
+}
+.rad-history-item {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  padding: 1px 4px;
+  border-left: 2px solid rgba(225, 6, 0, 0.5);
+  background: rgba(255, 255, 255, 0.03);
+}
+.rad-history-item.ollama {
+  border-left-color: #32c878;
+}

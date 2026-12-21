@@ -12,7 +12,10 @@
     "test:tracks": "esbuild scripts/test-tracks.ts --bundle --platform=node --format=esm --outfile=/tmp/test-tracks.mjs --log-level=error --banner:js=\"import{createRequire}from'module';const require=createRequire(import.meta.url);\" && node /tmp/test-tracks.mjs",
     "test:vehicles": "esbuild scripts/test-vehicles.ts --bundle --platform=node --format=esm --outfile=/tmp/test-vehicles.mjs --log-level=error --banner:js=\"import{createRequire}from'module';const require=createRequire(import.meta.url);\" && node /tmp/test-vehicles.mjs",
     "test:nascar": "esbuild scripts/test-nascar.ts --bundle --platform=node --format=esm --outfile=/tmp/test-nascar.mjs --log-level=error --banner:js=\"import{createRequire}from'module';const require=createRequire(import.meta.url);\" && node /tmp/test-nascar.mjs",
-    "test:racecontrol": "esbuild scripts/test-racecontrol.ts --bundle --platform=node --format=esm --outfile=/tmp/test-racecontrol.mjs --log-level=error && node /tmp/test-racecontrol.mjs"
+    "test:racecontrol": "esbuild scripts/test-racecontrol.ts --bundle --platform=node --format=esm --outfile=/tmp/test-racecontrol.mjs --log-level=error && node /tmp/test-racecontrol.mjs",
+    "test:engineer": "esbuild scripts/test-race-engineer.ts --bundle --platform=node --format=esm --outfile=/tmp/test-race-engineer.mjs --log-level=error && node /tmp/test-race-engineer.mjs",
+    "test:autonomous": "esbuild scripts/test-autonomous-ai.ts --bundle --platform=node --format=esm --outfile=/tmp/test-autonomous-ai.mjs --log-level=error && node /tmp/test-autonomous-ai.mjs",
+    "test:qwen": "esbuild scripts/test-qwen-ecosystem.ts --bundle --platform=node --format=esm --outfile=/tmp/test-qwen-ecosystem.mjs --log-level=error && node /tmp/test-qwen-ecosystem.mjs"
   },
   "dependencies": {
     "gsap": "^3.15.1",

@@ -6,6 +6,10 @@ import { type PowerupId } from "./PowerupSystem";
 import { type Surface, Track, type TrackQuery } from "./Track";
 import { PIT_CFG } from "./PitLane";
 import { PIT_LIFT_M, PitStopSession, type PitEvent } from "./PitStopSession";
+import {
+  AutonomousDriverController,
+  type AutonomousCategory,
+} from "./autonomousAI";
 
 export type TireCompound = "soft" | "medium" | "hard" | "inter" | "wet";
 export type TrackWeather = "dry" | "damp" | "wet";
@@ -364,6 +368,23 @@ export interface CollisionEvent {
 }
 
 export class Car extends Entity3D {
+  public static autonomousController = new AutonomousDriverController();
+  public static useAutonomousPolicy = false;
+
+  public static async enableAutonomousPolicy(
+    category: AutonomousCategory
+  ): Promise<boolean> {
+    const res = await Car.autonomousController.runner.loadFromUrl(category);
+    if (res.ok) {
+      Car.useAutonomousPolicy = true;
+    }
+    return res.ok;
+  }
+
+  public static disableAutonomousPolicy(): void {
+    Car.useAutonomousPolicy = false;
+  }
+
   public name: string;
   public readonly isPlayer: boolean;
   public readonly team: CarTeamSpec;
@@ -1453,13 +1474,84 @@ export class Car extends Entity3D {
       Math.abs(diff) < 0.14 &&
       (q.isDrsZone || (attackingRival && (isHardPlus || isAggressive) && maxCurv < 0.01));
 
-    return {
+    const fallbackControls: Controls = {
       throttle: this.speed < targetSpeed,
       brake: this.speed > targetSpeed + (safetyCarActive ? 3.5 : 4.8),
       left: diff > 0.035,
       right: diff < -0.035,
       boost: canBoost,
     };
+
+    if (
+      Car.useAutonomousPolicy &&
+      !this.pitRequested &&
+      !this.inPitLane &&
+      !this.pitting &&
+      !safetyCarActive &&
+      !isTimedSession
+    ) {
+      const cat: AutonomousCategory =
+        track.spec.id.startsWith("nascar_")
+          ? "nascar"
+          : this.vehicleClass === "rally"
+            ? "rally"
+            : this.vehicleClass === "gt"
+              ? "gt"
+              : "f1";
+      if (Car.autonomousController.runner.hasPolicy(cat)) {
+        const curPt = track.pointAtProgress(q.progress);
+        const lateralOffsetM = (this.x - q.closestX) * q.nx + (this.z - q.closestZ) * q.nz;
+        const catMaxSpeed =
+          cat === "f1" ? 96 : cat === "nascar" ? 91 : cat === "gt" ? 79 : 62;
+        const res = Car.autonomousController.computeAction(
+          cat,
+          {
+            speedMs: Math.max(0, this.speed),
+            prevSpeedMs: Math.max(0, this.speed),
+            maxSpeedMs: catMaxSpeed,
+            dt: 0.05,
+            steer: this.smoothSteer,
+            brake: this.brakePct / 100,
+            throttle: this.throttlePct / 100,
+            gear: this.gear(),
+            headingErrRad: diff,
+            lateralOffsetM,
+            trackHalfWidthM: track.halfWidth,
+            progress: q.progress,
+            curvatures: [curPt.curvature, nearPt.curvature, midPt.curvature, farPt.curvature],
+            elevDeltaM: farPt.y - q.y,
+            onAsphalt: this.surface === "Asphalt",
+            onKerb: this.surface === "Kerb",
+            weather,
+            tyreTempsC: [
+              this.tireTemps.fl,
+              this.tireTemps.fr,
+              this.tireTemps.rl,
+              this.tireTemps.rr,
+            ],
+            tyreWear01: Math3D.clamp(this.tireWear / 100, 0, 1),
+            lap: Math.max(1, this.lap),
+            totalLaps: Math.max(1, totalLaps),
+            lapTimeSecs: this.lapTime,
+            gapAheadNorm: 0.8,
+            latAheadNorm: 0,
+            gapBehindNorm: 0.8,
+            fuel01: Math3D.clamp(this.fuel / 100, 0, 1),
+            ers01: Math3D.clamp(this.ers / 100, 0, 1),
+            engineTempC: this.engineTemp,
+            damage01: Math3D.clamp(
+              Math.max(this.frontWingDamage, this.rearWingDamage, this.suspensionDamage),
+              0,
+              1
+            ),
+          },
+          () => fallbackControls
+        );
+        return res.controls;
+      }
+    }
+
+    return fallbackControls;
   }
 
   public update(
