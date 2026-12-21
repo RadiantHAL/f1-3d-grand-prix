@@ -1,5 +1,5 @@
 // Cloudflare Pages Function backed by SQLite (Cloudflare D1)
-// Routes: GET /api/rooms | POST /api/rooms | PUT /api/rooms (join, up to 22 players)
+// Routes: GET /api/rooms | POST /api/rooms | PUT /api/rooms (join) | PATCH /api/rooms (host settings/start)
 
 interface D1PreparedStatement {
   bind(...values: unknown[]): D1PreparedStatement;
@@ -24,12 +24,35 @@ interface PagesContext {
 const JSON_HEADERS = {
   "Content-Type": "application/json",
   "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Methods": "GET, POST, PUT, OPTIONS",
+  "Access-Control-Allow-Methods": "GET, POST, PUT, PATCH, OPTIONS",
   "Access-Control-Allow-Headers": "Content-Type",
 };
 
 function json(data: unknown, status = 200): Response {
   return new Response(JSON.stringify(data), { status, headers: JSON_HEADERS });
+}
+
+async function ensureRoomMetaTable(db: D1Database): Promise<void> {
+  await db
+    .prepare(
+      `CREATE TABLE IF NOT EXISTS room_meta (
+        code TEXT PRIMARY KEY,
+        status TEXT NOT NULL DEFAULT 'waiting',
+        settings_json TEXT,
+        updated_at INTEGER NOT NULL
+      )`
+    )
+    .run();
+}
+
+function parseSettingsJson(raw: unknown): Record<string, unknown> | null {
+  if (typeof raw !== "string" || !raw) return null;
+  try {
+    const obj = JSON.parse(raw) as unknown;
+    return obj && typeof obj === "object" ? (obj as Record<string, unknown>) : null;
+  } catch {
+    return null;
+  }
 }
 
 async function hashPass(password: string): Promise<string> {
@@ -50,6 +73,7 @@ export async function onRequestGet(ctx: PagesContext): Promise<Response> {
   const url = new URL(ctx.request.url);
   const singleCode = (url.searchParams.get("code") ?? "").trim().toUpperCase();
   if (singleCode) {
+    await ensureRoomMetaTable(db);
     const r = await db
       .prepare(
         `SELECT id, name, code, visibility, host, mode, max_drivers, partner_name, track_id, transport, created_at
@@ -64,6 +88,10 @@ export async function onRequestGet(ctx: PagesContext): Promise<Response> {
       .prepare(`SELECT username, seat FROM room_players WHERE room_id = ? ORDER BY seat ASC`)
       .bind(r.id)
       .all<{ username: string; seat: number }>();
+    const meta = await db
+      .prepare(`SELECT status, settings_json FROM room_meta WHERE code = ? LIMIT 1`)
+      .bind(singleCode)
+      .first<{ status?: string; settings_json?: string | null }>();
     return json({
       room: {
         id: r.id,
@@ -78,6 +106,8 @@ export async function onRequestGet(ctx: PagesContext): Promise<Response> {
         trackId: r.track_id ?? "monza_park",
         transport: r.transport ?? "webrtc_p2p",
         createdAt: Number(r.created_at),
+        status: meta?.status === "started" ? "started" : "waiting",
+        settings: parseSettingsJson(meta?.settings_json),
       },
     });
   }
@@ -171,6 +201,19 @@ export async function onRequestPost(ctx: PagesContext): Promise<Response> {
       .run();
   }
 
+  await ensureRoomMetaTable(db);
+  const settingsObj =
+    body.settings && typeof body.settings === "object"
+      ? (body.settings as Record<string, unknown>)
+      : null;
+  await db
+    .prepare(
+      `INSERT OR REPLACE INTO room_meta (code, status, settings_json, updated_at)
+       VALUES (?, 'waiting', ?, ?)`
+    )
+    .bind(code, settingsObj ? JSON.stringify(settingsObj) : null, createdAt)
+    .run();
+
   return json({
     room: {
       id: roomId,
@@ -185,6 +228,8 @@ export async function onRequestPost(ctx: PagesContext): Promise<Response> {
       trackId,
       transport,
       createdAt,
+      status: "waiting",
+      settings: settingsObj,
     },
   });
 }
@@ -231,6 +276,12 @@ export async function onRequestPut(ctx: PagesContext): Promise<Response> {
     players.push({ username, seat: maxSeat + 1 });
   }
 
+  await ensureRoomMetaTable(db);
+  const meta = await db
+    .prepare(`SELECT status, settings_json FROM room_meta WHERE code = ? LIMIT 1`)
+    .bind(code)
+    .first<{ status?: string; settings_json?: string | null }>();
+
   return json({
     room: {
       id: room.id,
@@ -245,6 +296,66 @@ export async function onRequestPut(ctx: PagesContext): Promise<Response> {
       trackId: room.track_id ?? "monza_park",
       transport: room.transport ?? "webrtc_p2p",
       createdAt: Number(room.created_at),
+      status: meta?.status === "started" ? "started" : "waiting",
+      settings: parseSettingsJson(meta?.settings_json),
     },
   });
+}
+
+export async function onRequestPatch(ctx: PagesContext): Promise<Response> {
+  const db = ctx.env.DB;
+  if (!db) return json({ error: "D1 SQLite database binding (DB) not configured" }, 503);
+
+  await ensureRoomMetaTable(db);
+  const body = (await ctx.request.json()) as Record<string, unknown>;
+  const code = String(body.code ?? "").trim().toUpperCase();
+  const hostReq = String(body.host ?? "").trim().toLowerCase();
+  if (!code) return json({ error: "Room code required" }, 400);
+
+  const room = await db
+    .prepare(`SELECT id, host, track_id, max_drivers FROM rooms WHERE code = ? LIMIT 1`)
+    .bind(code)
+    .first<{ id: string; host: string; track_id: string; max_drivers: number }>();
+  if (!room) return json({ error: `Room "${code}" not found` }, 404);
+  if (room.host.toLowerCase() !== hostReq) {
+    return json({ error: "Only the room host can update settings or start the race" }, 403);
+  }
+
+  const existing = await db
+    .prepare(`SELECT status, settings_json FROM room_meta WHERE code = ? LIMIT 1`)
+    .bind(code)
+    .first<{ status?: string; settings_json?: string | null }>();
+
+  const nextStatus =
+    body.status === "started" || body.status === "waiting"
+      ? body.status
+      : existing?.status === "started"
+        ? "started"
+        : "waiting";
+  const nextSettings =
+    body.settings && typeof body.settings === "object"
+      ? (body.settings as Record<string, unknown>)
+      : parseSettingsJson(existing?.settings_json);
+
+  await db
+    .prepare(
+      `INSERT OR REPLACE INTO room_meta (code, status, settings_json, updated_at)
+       VALUES (?, ?, ?, ?)`
+    )
+    .bind(code, nextStatus, nextSettings ? JSON.stringify(nextSettings) : null, Date.now())
+    .run();
+
+  if (typeof body.trackId === "string" || typeof body.maxDrivers === "number") {
+    const nextTrack = typeof body.trackId === "string" && body.trackId.trim() ? body.trackId.trim() : room.track_id;
+    const nextMax =
+      typeof body.maxDrivers === "number"
+        ? Math.max(2, Math.min(22, Math.round(body.maxDrivers)))
+        : Number(room.max_drivers);
+    await db
+      .prepare(`UPDATE rooms SET track_id = ?, max_drivers = ? WHERE code = ?`)
+      .bind(nextTrack, nextMax, code)
+      .run();
+  }
+
+  return json({ ok: true, status: nextStatus, settings: nextSettings });
 }

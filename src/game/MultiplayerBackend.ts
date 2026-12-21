@@ -2,6 +2,16 @@ export type MpGameMode = "gp_race" | "team_career" | "driver_only" | "mario_kart
 export type MpVisibility = "public" | "private";
 export type MpTransportMode = "webrtc_p2p" | "supabase_realtime" | "local_db";
 
+export interface MpRoomSettings {
+  practiceCount: 0 | 1 | 2 | 3;
+  qualiCount: 0 | 1 | 2 | 3;
+  aiDifficulty: string;
+  sprintEnabled: boolean;
+  formationLapEnabled: boolean;
+  weatherMode: string;
+  trackId: string;
+}
+
 export interface MpServerRoom {
   id: string;
   name: string;
@@ -16,6 +26,8 @@ export interface MpServerRoom {
   trackId: string;
   transport: MpTransportMode;
   createdAt: number;
+  status?: "waiting" | "started";
+  settings?: MpRoomSettings | null;
 }
 
 export interface MpDbConfig {
@@ -257,6 +269,7 @@ export class MultiplayerBackend {
     try {
       const res = await fetch(`/api/rooms?code=${encodeURIComponent(cleanCode)}`, {
         headers: { Accept: "application/json" },
+        cache: "no-store",
       });
       if (res.ok) {
         const payload = (await res.json()) as { room?: MpServerRoom };
@@ -267,6 +280,43 @@ export class MultiplayerBackend {
     }
     const all = safeReadJson<MpServerRoom[]>(DB_ROOMS_KEY, []);
     return all.find((r) => r.code.toUpperCase() === cleanCode) ?? null;
+  }
+
+  public async updateRoomMeta(
+    code: string,
+    host: string,
+    patch: {
+      status?: "waiting" | "started";
+      settings?: MpRoomSettings;
+      trackId?: string;
+      maxDrivers?: number;
+    }
+  ): Promise<boolean> {
+    const cleanCode = code.trim().toUpperCase();
+    if (!cleanCode) return false;
+    // Update local fallback DB immediately
+    const all = safeReadJson<MpServerRoom[]>(DB_ROOMS_KEY, []);
+    const next = all.map((r) => {
+      if (r.code.toUpperCase() !== cleanCode) return r;
+      return {
+        ...r,
+        status: patch.status ?? r.status,
+        settings: patch.settings ?? r.settings,
+        trackId: patch.trackId ?? r.trackId,
+        maxDrivers: patch.maxDrivers ?? r.maxDrivers,
+      };
+    });
+    safeWriteJson(DB_ROOMS_KEY, next);
+    try {
+      const res = await fetch("/api/rooms", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ code: cleanCode, host, ...patch }),
+      });
+      return res.ok;
+    } catch {
+      return false;
+    }
   }
 
   public async joinRoom(

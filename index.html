@@ -1505,52 +1505,120 @@
       <div id="overlay-multiplayer" class="overlay hidden">
         <div class="card lobby-card mp-wide-card">
           <div class="section-head">
-            <h2>MULTIPLAYER PADDOCK &amp; SERVER BROWSER</h2>
-            <span id="mp-auth-badge" class="pill muted">LOGGED OUT</span>
+            <h2>MULTIPLAYER PADDOCK</h2>
+            <span id="mp-auth-badge" class="pill flag-green">ONLINE READY</span>
           </div>
-          <p class="subtitle">Customizable Public &amp; Private Servers &bull; WebRTC DataChannel (UDP P2P) + Cloudflare D1 (SQLite) &bull; AI Backfill (2&ndash;22 Drivers)</p>
+          <p class="subtitle">Cross-Network Public &amp; Private Rooms &bull; Cloudflare D1 (SQLite) &bull; AI Backfill (2&ndash;22 Drivers)</p>
 
-          <div id="mp-auth-panel" class="creator-panel">
-            <div class="creator-grid" style="grid-template-columns:1fr 1fr;">
-              <label class="setup-row">
-                <span>Username</span>
-                <input id="mp-username" type="text" maxlength="20" placeholder="e.g. MaxV_33" />
-              </label>
-              <label class="setup-row">
-                <span>Password</span>
-                <input id="mp-password" type="password" maxlength="32" placeholder="Enter password" />
-              </label>
-            </div>
-            <div class="chip-row" style="margin-top:10px;">
-              <button id="mp-btn-login" type="button" class="mini-btn">Login</button>
-              <button id="mp-btn-register" type="button" class="mini-btn secondary">Create Account</button>
-            </div>
-            <p id="mp-auth-msg" class="hint" style="margin-top:8px;"></p>
+          <div class="mp-driver-bar">
+            <label class="mp-driver-field" for="mp-driver-name">
+              <span class="mp-label">YOUR DRIVER NAME</span>
+              <input id="mp-driver-name" type="text" maxlength="20" placeholder="e.g. MaxV_33" autocomplete="off" />
+            </label>
+            <span id="mp-ws-status" class="hint mp-status-pill">Pick Host or Join below — no account password required.</span>
           </div>
 
-          <div id="mp-lobby-panel" class="creator-panel hidden" style="margin-top:10px;">
-            <div class="section-head">
-              <strong id="mp-welcome-text">Driver: --</strong>
-              <button id="mp-btn-logout" type="button" class="mini-btn secondary">Logout</button>
-            </div>
-
-            <div class="mp-config-grid">
-              <div class="mp-block">
-                <span class="mp-label">GAME MODE</span>
-                <div class="chip-row" style="flex-wrap:wrap;gap:6px;">
-                  <button type="button" class="mini-btn active" data-mp-mode="gp_race">Simple Racing</button>
-                  <button type="button" class="mini-btn secondary" data-mp-mode="team_career">Team + Driver Career</button>
-                  <button type="button" class="mini-btn secondary" data-mp-mode="driver_only">Pure Driver Career</button>
-                  <button type="button" class="mini-btn secondary" data-mp-mode="mario_kart">Mario Kart (No Flags)</button>
+          <div id="mp-lobby-panel" class="creator-panel" style="margin-top:10px;">
+            <div class="mp-two-col">
+              <div class="mp-block mp-col-card">
+                <span class="mp-label">1. CREATE &amp; HOST A ROOM</span>
+                <div class="chip-row" style="margin:6px 0 8px;">
+                  <button id="mp-vis-public" type="button" class="mini-btn active">Public Room</button>
+                  <button id="mp-vis-private" type="button" class="mini-btn secondary">Private Room</button>
                 </div>
-                <p id="mp-partner-note" class="hint" style="margin-top:6px;">Co-op partner joins your team automatically in Career &amp; Pure Driver modes. Remaining slots backfill with AI.</p>
-                <div id="mp-vehicle-block" style="margin-top:8px;">
-                  <span class="mp-label">VEHICLE (SIMPLE RACING — ANY CAR)</span>
-                  <div class="creator-grid" style="grid-template-columns:0.75fr 1.25fr;margin-top:4px;">
+                <div class="creator-grid" style="grid-template-columns:1fr 1fr;gap:8px;">
+                  <label class="setup-row">
+                    <span>Room Name</span>
+                    <input id="mp-room-name" type="text" maxlength="32" value="Sunday Grand Prix" />
+                  </label>
+                  <label class="setup-row">
+                    <span>Room Code</span>
+                    <div style="display:flex;gap:6px;align-items:center;">
+                      <input id="mp-room-code" type="text" maxlength="12" value="" placeholder="Auto-generated" style="flex:1;min-width:86px;" />
+                      <button id="mp-btn-gen-code" type="button" class="mini-btn secondary" title="Generate random F1 room code">New</button>
+                    </div>
+                  </label>
+                </div>
+                <label class="setup-row" style="margin-top:8px;">
+                  <span>Password (for Private Rooms)</span>
+                  <input id="mp-room-pass" type="password" maxlength="20" placeholder="Optional — share with friends" />
+                </label>
+                <div style="margin-top:8px;">
+                  <span class="mp-label">GAME MODE</span>
+                  <div class="chip-row" style="flex-wrap:wrap;gap:6px;margin-top:4px;">
+                    <button type="button" class="mini-btn active" data-mp-mode="gp_race">Simple Racing</button>
+                    <button type="button" class="mini-btn secondary" data-mp-mode="team_career">Team Career</button>
+                    <button type="button" class="mini-btn secondary" data-mp-mode="driver_only">Driver Career</button>
+                    <button type="button" class="mini-btn secondary" data-mp-mode="mario_kart">Mario Kart</button>
+                  </div>
+                </div>
+                <label class="setup-row" style="margin-top:8px;">
+                  <span>Grid Size (2&ndash;22 Drivers): <strong id="mp-grid-size-val">22 Drivers (11 Teams)</strong></span>
+                  <input id="mp-grid-size" type="range" min="2" max="22" step="1" value="22" />
+                </label>
+                <label class="setup-row" style="margin-top:6px;">
+                  <span>Co-op Partner Name (Optional)</span>
+                  <input id="mp-partner-name" type="text" maxlength="20" placeholder="Friend name (AI if empty)" />
+                </label>
+                <button id="mp-btn-create" type="button" class="btn primary" style="width:100%;margin-top:10px;">Create &amp; Open Waiting Room &rarr;</button>
+              </div>
+
+              <div class="mp-block mp-col-card">
+                <span class="mp-label">2. JOIN A ROOM</span>
+                <div class="mp-join-box" style="margin-top:6px;">
+                  <span class="mp-label">JOIN BY CODE &amp; PASSWORD</span>
+                  <div class="mp-join-stack">
+                    <input id="mp-join-code" type="text" maxlength="16" placeholder="ROOM CODE (e.g. F1-84K29X)" autocomplete="off" />
+                    <input id="mp-join-pass" type="password" maxlength="32" placeholder="Password (auto-joins when valid)" autocomplete="off" />
+                    <button id="mp-btn-join-private" type="button" class="mini-btn">Join Room</button>
+                  </div>
+                  <div id="mp-join-status" class="hint" style="margin-top:6px;">Enter the host's Room Code (and Password if private).</div>
+                </div>
+
+                <div class="mp-public-wrap" style="margin-top:12px;">
+                  <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:4px;">
+                    <span class="mp-label">PUBLIC ROOMS</span>
+                    <button id="mp-btn-refresh" type="button" class="mini-btn secondary" style="padding:3px 8px;font-size:11px;">Refresh</button>
+                  </div>
+                  <div id="mp-public-list" class="mp-public-list"></div>
+                </div>
+              </div>
+            </div>
+
+            <div id="mp-host-share-box" class="mp-share-box hidden">
+              <div class="mp-share-info">
+                <span class="mp-label">SHARE PRIVATE ROOM INVITE</span>
+                <strong id="mp-share-code-text" class="mp-share-code">F1-RANDOM</strong>
+                <span id="mp-share-pass-text" class="hint"></span>
+              </div>
+              <button id="mp-btn-copy-code" type="button" class="mini-btn">Copy Code</button>
+            </div>
+
+            <details class="mp-advanced-details">
+              <summary>Advanced Network Settings (Transport, Optional Supabase &amp; Vehicle)</summary>
+              <div class="creator-grid" style="grid-template-columns:1fr 1fr;gap:8px;margin-top:8px;">
+                <label class="setup-row">
+                  <span>Transport Protocol</span>
+                  <select id="mp-transport" class="mp-select">
+                    <option value="webrtc_p2p">WebRTC DataChannel (UDP P2P)</option>
+                    <option value="supabase_realtime">Supabase Realtime Broadcast</option>
+                    <option value="local_db">Local DB + BroadcastChannel</option>
+                  </select>
+                </label>
+                <label class="setup-row">
+                  <span>Supabase URL (optional)</span>
+                  <input id="mp-db-url" type="text" placeholder="https://xyz.supabase.co" />
+                </label>
+                <label class="setup-row">
+                  <span>Supabase Anon Key (optional)</span>
+                  <input id="mp-db-key" type="password" placeholder="eyJhbGciOi..." />
+                </label>
+                <div id="mp-vehicle-block">
+                  <div class="creator-grid" style="grid-template-columns:0.8fr 1.2fr;gap:6px;">
                     <label class="setup-row">
                       <span>Class</span>
                       <select id="mp-vehicle-class" class="mp-select">
-                        <option value="All">All Classes (89)</option>
+                        <option value="All">All (89)</option>
                         <option value="F1">F1</option>
                         <option value="GT3">GT3</option>
                         <option value="GT4">GT4</option>
@@ -1572,108 +1640,15 @@
                       </select>
                     </label>
                   </div>
-                  <div class="chip-row" style="margin-top:6px;">
-                    <button id="mp-btn-open-showroom" type="button" class="mini-btn secondary">3D Showroom (89)</button>
-                  </div>
+                  <button id="mp-btn-open-showroom" type="button" class="mini-btn secondary" style="margin-top:6px;">3D Showroom (89)</button>
                 </div>
               </div>
-
-              <div class="mp-block">
-                <label class="setup-row">
-                  <span>Grid Size (2&ndash;22 Drivers): <strong id="mp-grid-size-val">22 Drivers (11 Teams)</strong></span>
-                  <input id="mp-grid-size" type="range" min="2" max="22" step="1" value="22" />
-                </label>
-                <label class="setup-row" style="margin-top:6px;">
-                  <span>Co-op Partner / Teammate Name (Same Team)</span>
-                  <input id="mp-partner-name" type="text" maxlength="20" placeholder="e.g. Friend_2 (Optional — AI if empty)" />
-                </label>
-              </div>
-
-              <div class="mp-block">
-                <span class="mp-label">SERVER VISIBILITY &amp; ROOM</span>
-                <div class="chip-row" style="margin-bottom:6px;">
-                  <button id="mp-vis-public" type="button" class="mini-btn active">Public Server</button>
-                  <button id="mp-vis-private" type="button" class="mini-btn secondary">Private Server</button>
-                </div>
-                <div class="creator-grid" style="grid-template-columns:1.2fr 0.8fr 0.8fr;">
-                  <label class="setup-row">
-                    <span>Server Name</span>
-                    <input id="mp-room-name" type="text" maxlength="32" value="Sunday Grand Prix" />
-                  </label>
-                  <label class="setup-row">
-                    <span>Room Code</span>
-                    <div style="display:flex;gap:6px;align-items:center;">
-                      <input id="mp-room-code" type="text" maxlength="12" value="" placeholder="Auto-generated" style="flex:1;min-width:96px;" />
-                      <button id="mp-btn-gen-code" type="button" class="mini-btn secondary" title="Generate random private room code">New</button>
-                    </div>
-                  </label>
-                  <label class="setup-row">
-                    <span>Password (Priv)</span>
-                    <input id="mp-room-pass" type="password" maxlength="20" placeholder="Optional" />
-                  </label>
-                </div>
-              </div>
-
-              <div class="mp-block">
-                <span class="mp-label">TRANSPORT (NO RAW WEBSOCKET) &amp; DATABASE</span>
-                <div class="creator-grid" style="grid-template-columns:1fr 1fr;">
-                  <label class="setup-row">
-                    <span>Transport Protocol</span>
-                    <select id="mp-transport" class="mp-select">
-                      <option value="webrtc_p2p">WebRTC DataChannel (UDP P2P)</option>
-                      <option value="supabase_realtime">Supabase Realtime Broadcast</option>
-                      <option value="local_db">Local DB + BroadcastChannel</option>
-                    </select>
-                  </label>
-                  <label class="setup-row">
-                    <span>Supabase URL (optional free cloud DB)</span>
-                    <input id="mp-db-url" type="text" placeholder="https://xyz.supabase.co" />
-                  </label>
-                </div>
-                <label class="setup-row" style="margin-top:6px;">
-                  <span>Supabase Anon Key (optional)</span>
-                  <input id="mp-db-key" type="password" placeholder="eyJhbGciOi..." />
-                </label>
-              </div>
-            </div>
-
-            <div class="chip-row" style="margin-top:10px;flex-wrap:wrap;">
-              <button id="mp-btn-create" type="button" class="mini-btn">Create &amp; Host Server</button>
-              <button id="mp-btn-connect" type="button" class="mini-btn secondary">Join by Room Code</button>
-              <button id="mp-btn-refresh" type="button" class="mini-btn secondary">Refresh Public List</button>
-              <span id="mp-ws-status" class="hint">WebRTC DataChannel + Local DB Ready</span>
-            </div>
-
-            <div id="mp-host-share-box" class="mp-share-box hidden">
-              <div class="mp-share-info">
-                <span class="mp-label">SHARE PRIVATE ROOM INVITE</span>
-                <strong id="mp-share-code-text" class="mp-share-code">F1-RANDOM</strong>
-                <span id="mp-share-pass-text" class="hint"></span>
-              </div>
-              <button id="mp-btn-copy-code" type="button" class="mini-btn">Copy Code</button>
-            </div>
-
-            <div class="mp-join-box">
-              <span class="mp-label">JOIN PRIVATE ROOM BY CODE &amp; PASSWORD</span>
-              <div class="mp-join-row">
-                <input id="mp-join-code" type="text" maxlength="16" placeholder="ROOM CODE (e.g. F1-84K29X)" autocomplete="off" />
-                <input id="mp-join-pass" type="password" maxlength="32" placeholder="Room Password (auto-joins when valid)" autocomplete="off" />
-                <button id="mp-btn-join-private" type="button" class="mini-btn">Join Room</button>
-              </div>
-              <div id="mp-join-status" class="hint" style="margin-top:4px;">Enter the host's room code and password to automatically enter.</div>
-            </div>
-
-            <div class="mp-public-wrap">
-              <div class="mp-label" style="margin-bottom:4px;">PUBLIC SERVER BROWSER</div>
-              <div id="mp-public-list" class="mp-public-list"></div>
-            </div>
-
-            <div class="mp-deploy-tip">
-              <strong>Free Deploy Stack:</strong> Frontend on <strong>Cloudflare Pages</strong> (free) + Database on <strong>Cloudflare D1 (SQLite)</strong> for cross-network public &amp; private rooms (up to 22 drivers with AI backfill). Transport uses <strong>WebRTC DataChannels (UDP-like P2P)</strong> instead of raw WebSockets.
-            </div>
+              <p id="mp-partner-note" class="hint" style="margin-top:6px;">Co-op partner joins your team automatically in Career &amp; Pure Driver modes. Remaining slots backfill with AI.</p>
+            </details>
           </div>
 
-          <div class="finish-actions" style="margin-top:14px;">
+          <div class="finish-actions" style="margin-top:12px;">
+            <button id="mp-btn-connect" type="button" class="hidden">Join by Room Code</button>
             <button id="mp-btn-start-race" type="button" class="hidden">Launch Multiplayer Session</button>
             <button id="mp-btn-close" type="button" class="secondary">Back to Menu</button>
           </div>
@@ -1764,9 +1739,12 @@
             </div>
           </div>
 
-          <div class="btn-row" style="margin-top:16px;justify-content:space-between;">
+          <div class="btn-row" style="margin-top:16px;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">
             <button id="mp-page-leave-btn" type="button" class="btn secondary">← Leave Room</button>
-            <button id="mp-page-launch-btn" type="button" class="btn primary">Launch Multiplayer Session →</button>
+            <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+              <span id="mp-page-wait-note" class="hint hidden">Waiting for Host to launch...</span>
+              <button id="mp-page-launch-btn" type="button" class="btn primary">Launch Multiplayer Session →</button>
+            </div>
           </div>
         </div>
       </div>

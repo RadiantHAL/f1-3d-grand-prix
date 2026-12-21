@@ -85,6 +85,7 @@ import {
 import {
   MultiplayerBackend,
   type MpGameMode,
+  type MpRoomSettings,
   type MpServerRoom,
   type MpTransportMode,
   type MpVisibility,
@@ -316,6 +317,7 @@ export class F1Game implements Game3D {
   private mpTransport: MpTransportMode = "webrtc_p2p";
   private mpPartnerName = "";
   private mpIsHost = false;
+  private mpRoomPageOpen = false;
   private mpActiveRoom: MpServerRoom | null = null;
   private activeGridCount = 22;
   private engineerPersona: EngineerPersona = "gianpiero";
@@ -3716,7 +3718,11 @@ export class F1Game implements Game3D {
             if (mpRoomCodeIn) mpRoomCodeIn.value = res.room.code;
             const status = this.mpBackend.connectTransport(res.room);
             if (mpWsStatus) mpWsStatus.textContent = status;
+            if (res.room.trackId && TRACK_PRESETS.some((t) => t.id === res.room!.trackId)) {
+              this.selectTrack(res.room.trackId as TrackId);
+            }
             refreshMpConfigUI();
+            openMpRoomPage();
             void refreshPublicServers();
           } else if (mpWsStatus) {
             mpWsStatus.textContent = res.msg;
@@ -3765,8 +3771,44 @@ export class F1Game implements Game3D {
       document.getElementById("btn-open-showroom")?.click();
     });
 
+    const mpDriverNameIn = document.getElementById("mp-driver-name") as HTMLInputElement | null;
+    const ensureMpUser = (): string => {
+      const existing = (this.mpUser ?? "").trim();
+      if (existing) return existing;
+      try {
+        const saved = (localStorage.getItem("f1_mp_driver_name") ?? "").trim();
+        if (saved) {
+          this.mpUser = saved;
+          return saved;
+        }
+      } catch {
+        // ignore storage errors
+      }
+      const generated = `Driver_${Math.floor(100 + Math.random() * 900)}`;
+      this.mpUser = generated;
+      try {
+        localStorage.setItem("f1_mp_driver_name", generated);
+      } catch {
+        // ignore storage errors
+      }
+      return generated;
+    };
+    mpDriverNameIn?.addEventListener("input", () => {
+      const clean = mpDriverNameIn.value.trim().slice(0, 20);
+      this.mpUser = clean || ensureMpUser();
+      try {
+        localStorage.setItem("f1_mp_driver_name", this.mpUser);
+      } catch {
+        // ignore storage errors
+      }
+      const badge = document.getElementById("mp-auth-badge");
+      if (badge) badge.textContent = `ONLINE: ${this.mpUser}`;
+    });
+
     document.getElementById("btn-open-multiplayer")?.addEventListener("click", () => {
+      ensureMpUser();
       this.multiplayerOpen = true;
+      this.mpRoomPageOpen = false;
       this.syncMultiplayerUI();
       refreshMpConfigUI();
       void ensureMpVehiclesLoaded();
@@ -3775,6 +3817,7 @@ export class F1Game implements Game3D {
     });
     document.getElementById("mp-btn-close")?.addEventListener("click", () => {
       this.multiplayerOpen = false;
+      this.mpRoomPageOpen = false;
       this.updateOverlays();
     });
     document.getElementById("mp-btn-register")?.addEventListener("click", () => {
@@ -3821,21 +3864,152 @@ export class F1Game implements Game3D {
     }
     const mpRoomPage = document.getElementById("overlay-mp-room");
     let mpRoomPollTimer: number | null = null;
+    let mpAutoLaunchedRoomId: string | null = null;
     const stopMpRoomPoll = (): void => {
       if (mpRoomPollTimer !== null) {
         window.clearInterval(mpRoomPollTimer);
         mpRoomPollTimer = null;
       }
     };
+    const currentMpRoomSettings = (): MpRoomSettings => ({
+      practiceCount: this.practiceCount,
+      qualiCount: this.qualiCount,
+      aiDifficulty: this.aiDifficulty,
+      sprintEnabled: !!(this.enabledSessions.sprint_quali && this.enabledSessions.sprint_race),
+      formationLapEnabled: this.formationLapEnabled,
+      weatherMode: this.weatherMode,
+      trackId: this.selectedTrackId,
+    });
+    const applyMpRoomSettings = (s: MpRoomSettings | null | undefined): void => {
+      if (!s) return;
+      if (s.practiceCount === 0 || s.practiceCount === 1 || s.practiceCount === 2 || s.practiceCount === 3) {
+        this.practiceCount = s.practiceCount;
+        this.enabledSessions.practice = s.practiceCount > 0;
+      }
+      if (s.qualiCount === 0 || s.qualiCount === 1 || s.qualiCount === 2 || s.qualiCount === 3) {
+        this.qualiCount = s.qualiCount;
+        this.enabledSessions.quali = s.qualiCount > 0;
+      }
+      if (s.aiDifficulty in AI_DIFFICULTY_MULT) {
+        this.aiDifficulty = s.aiDifficulty as AiDifficulty;
+      }
+      if (typeof s.sprintEnabled === "boolean") {
+        this.enabledSessions.sprint_quali = s.sprintEnabled;
+        this.enabledSessions.sprint_race = s.sprintEnabled;
+      }
+      if (typeof s.formationLapEnabled === "boolean") {
+        this.formationLapEnabled = s.formationLapEnabled;
+      }
+      if (s.weatherMode === "random" || s.weatherMode === "dry" || s.weatherMode === "damp" || s.weatherMode === "wet") {
+        this.weatherMode = s.weatherMode;
+      }
+      if (s.trackId && s.trackId !== this.selectedTrackId && TRACK_PRESETS.some((t) => t.id === s.trackId)) {
+        this.selectTrack(s.trackId as TrackId);
+      }
+    };
+    const pushAdminRoomSettings = (): void => {
+      if (!this.mpActiveRoom || !isCurrentUserRoomAdmin()) return;
+      void this.mpBackend.updateRoomMeta(this.mpActiveRoom.code, this.mpActiveRoom.host, {
+        settings: currentMpRoomSettings(),
+        trackId: this.selectedTrackId,
+      });
+    };
+    const launchMultiplayerRace = async (): Promise<void> => {
+      const user = ensureMpUser();
+      stopMpRoomPoll();
+      this.multiplayerOpen = false;
+      this.mpRoomPageOpen = false;
+      this.overlayMultiplayer.classList.add("hidden");
+      mpRoomPage?.classList.add("hidden");
+      this.activeGridCount = Math.max(2, Math.min(22, this.mpGridSize));
+
+      if (!this.mpActiveRoom) {
+        this.mpActiveRoom = {
+          id: `quick-${Date.now()}`,
+          name: `${user}'s Lobby`,
+          code: (mpRoomCodeIn?.value || genRoomCode()).trim().toUpperCase(),
+          visibility: this.mpVisibility,
+          host: user,
+          mode: this.mpMode,
+          maxDrivers: this.activeGridCount,
+          humanPlayers: this.mpPartnerName ? [user, this.mpPartnerName] : [user],
+          partnerName: this.mpPartnerName,
+          trackId: this.selectedTrackId,
+          transport: this.mpTransport,
+          createdAt: Date.now(),
+          status: "started",
+          settings: currentMpRoomSettings(),
+        };
+        this.mpBackend.connectTransport(this.mpActiveRoom);
+      } else {
+        if (isCurrentUserRoomAdmin()) {
+          void this.mpBackend.updateRoomMeta(this.mpActiveRoom.code, this.mpActiveRoom.host, {
+            status: "started",
+            settings: currentMpRoomSettings(),
+            trackId: this.selectedTrackId,
+          });
+        } else if (this.mpActiveRoom.settings) {
+          applyMpRoomSettings(this.mpActiveRoom.settings);
+        }
+        if (
+          this.mpActiveRoom.trackId &&
+          this.mpActiveRoom.trackId !== this.selectedTrackId &&
+          TRACK_PRESETS.some((t) => t.id === this.mpActiveRoom!.trackId)
+        ) {
+          this.selectTrack(this.mpActiveRoom.trackId as TrackId);
+        }
+      }
+
+      if (this.mpMode === "gp_race") {
+        const pickedId =
+          (mpRoomVehSel && mpRoomVehSel.value !== "auto" ? mpRoomVehSel.value : mpVehicleSel?.value) ??
+          "auto";
+        if (pickedId !== "auto") {
+          const v = mpManifestVehicles.find((item) => item.id === pickedId);
+          if (v) {
+            const ok = await setPlayerSelectedVehicle(v.id, v.category);
+            if (ok) {
+              const snd = getSoundProfileForVehicleId(v.id, v.specClass);
+              this.sound.setEngineProfile(snd);
+              if (v.category === "rally") this.vehicleClass = "rally";
+              else if (v.category === "gt" || v.category === "endurance") this.vehicleClass = "gt";
+              else this.vehicleClass = "f1";
+            }
+          }
+        }
+      } else if (this.mpMode === "mario_kart") {
+        this.vehicleClass = "rally";
+      } else {
+        this.vehicleClass = "f1";
+      }
+      this.raceRules.marioMode = this.mpMode === "mario_kart";
+      this.raceRules.flagsEnabled = this.mpMode !== "mario_kart";
+      this.rollWeatherIfRandom();
+      if (this.mpMode === "team_career" || this.mpMode === "driver_only") {
+        this.gameMode = this.mpMode;
+        this.startCareerSeason();
+      } else if (this.mpMode === "mario_kart") {
+        this.gameMode = "mario_kart";
+        this.startWeekend();
+      } else {
+        this.gameMode = "simple_race";
+        this.startWeekend();
+      }
+      this.updateOverlays();
+    };
     const openMpRoomPage = (): void => {
       if (!this.mpActiveRoom) return;
       this.multiplayerOpen = false;
+      this.mpRoomPageOpen = true;
+      mpAutoLaunchedRoomId = null;
       this.overlayMultiplayer.classList.add("hidden");
       mpRoomPage?.classList.remove("hidden");
+      void ensureMpVehiclesLoaded().then(() => populateMpRoomPickers());
       syncGatheringRoom();
+      this.updateOverlays();
       stopMpRoomPoll();
       mpRoomPollTimer = window.setInterval(() => {
-        if (!this.mpActiveRoom || mpRoomPage?.classList.contains("hidden")) {
+        if (!this.mpActiveRoom || !this.mpRoomPageOpen) {
           stopMpRoomPoll();
           return;
         }
@@ -3844,13 +4018,24 @@ export class F1Game implements Game3D {
           if (!fresh || !this.mpActiveRoom || this.mpActiveRoom.code !== curCode) return;
           const prevPass = this.mpActiveRoom.password;
           this.mpActiveRoom = { ...fresh, password: prevPass ?? fresh.password };
+          if (!isCurrentUserRoomAdmin() && fresh.settings) {
+            applyMpRoomSettings(fresh.settings);
+          }
           syncGatheringRoom();
+          if (
+            !isCurrentUserRoomAdmin() &&
+            fresh.status === "started" &&
+            mpAutoLaunchedRoomId !== fresh.id
+          ) {
+            mpAutoLaunchedRoomId = fresh.id;
+            void launchMultiplayerRace();
+          }
         });
       }, 2000);
     };
     document.getElementById("mp-page-leave-btn")?.addEventListener("click", () => {
       stopMpRoomPoll();
-      mpRoomPage?.classList.add("hidden");
+      this.mpRoomPageOpen = false;
       this.multiplayerOpen = true;
       this.syncMultiplayerUI();
       this.updateOverlays();
@@ -3874,9 +4059,7 @@ export class F1Game implements Game3D {
       }
     });
     document.getElementById("mp-page-launch-btn")?.addEventListener("click", () => {
-      stopMpRoomPoll();
-      mpRoomPage?.classList.add("hidden");
-      document.getElementById("mp-btn-start-race")?.click();
+      void launchMultiplayerRace();
     });
 
     const mpRoomTeamSel = document.getElementById("mp-room-team-select") as HTMLSelectElement | null;
@@ -3937,11 +4120,16 @@ export class F1Game implements Game3D {
         roleEl.textContent = isAdmin ? "HOST / ADMIN" : "PLAYER (VIEW ONLY)";
         roleEl.className = isAdmin ? "pill career" : "pill muted";
       }
+      const waitNote = document.getElementById("mp-page-wait-note");
+      if (waitNote) {
+        waitNote.classList.toggle("hidden", isAdmin);
+        if (!isAdmin) waitNote.textContent = `Waiting for Host (${room.host}) to launch (auto-starts)...`;
+      }
       if (launchBtn) {
         launchBtn.disabled = false;
         launchBtn.textContent = isAdmin
           ? "Launch Multiplayer Session →"
-          : `Ready — Enter Track (Host: ${room.host}) →`;
+          : "Enter Track Now →";
       }
       if (lockHint) {
         lockHint.textContent = isAdmin
@@ -3996,6 +4184,7 @@ export class F1Game implements Game3D {
           this.practiceCount = n;
           this.enabledSessions.practice = n > 0;
           syncGatheringRoom();
+          pushAdminRoomSettings();
         }
       });
     });
@@ -4007,6 +4196,7 @@ export class F1Game implements Game3D {
           this.qualiCount = n;
           this.enabledSessions.quali = n > 0;
           syncGatheringRoom();
+          pushAdminRoomSettings();
         }
       });
     });
@@ -4017,6 +4207,7 @@ export class F1Game implements Game3D {
         if (d in AI_DIFFICULTY_MULT) {
           this.aiDifficulty = d;
           syncGatheringRoom();
+          pushAdminRoomSettings();
         }
       });
     });
@@ -4026,11 +4217,13 @@ export class F1Game implements Game3D {
       this.enabledSessions.sprint_quali = next;
       this.enabledSessions.sprint_race = next;
       syncGatheringRoom();
+      pushAdminRoomSettings();
     });
     document.getElementById("mp-adm-form")?.addEventListener("click", () => {
       if (!isCurrentUserRoomAdmin()) return;
       this.formationLapEnabled = !this.formationLapEnabled;
       syncGatheringRoom();
+      pushAdminRoomSettings();
     });
     const mpShareBox = document.getElementById("mp-host-share-box");
     const mpShareCodeEl = document.getElementById("mp-share-code-text");
@@ -4133,7 +4326,8 @@ export class F1Game implements Game3D {
         return false;
       }
       this.mpBackend.saveConfig(mpDbUrlIn?.value ?? "", mpDbKeyIn?.value ?? "");
-      const res = await this.mpBackend.joinRoom(code, pass, this.mpUser ?? "Guest");
+      const joinUser = ensureMpUser();
+      const res = await this.mpBackend.joinRoom(code, pass, joinUser);
       if (!res.ok || !res.room) {
         if (!silent) {
           if (mpJoinStatus) mpJoinStatus.textContent = res.msg;
@@ -4142,11 +4336,16 @@ export class F1Game implements Game3D {
         return false;
       }
       this.mpActiveRoom = res.room;
-      this.mpIsHost = res.room.host.toLowerCase() === (this.mpUser ?? "Guest").trim().toLowerCase();
+      this.mpIsHost = res.room.host.toLowerCase() === joinUser.trim().toLowerCase();
       this.mpMode = res.room.mode;
       this.mpGridSize = res.room.maxDrivers;
       this.mpPartnerName = res.room.partnerName;
       this.mpVisibility = res.room.visibility;
+      if (res.room.settings) {
+        applyMpRoomSettings(res.room.settings);
+      } else if (res.room.trackId && TRACK_PRESETS.some((t) => t.id === res.room!.trackId)) {
+        this.selectTrack(res.room.trackId as TrackId);
+      }
       if (mpRoomCodeIn) mpRoomCodeIn.value = res.room.code;
       const status = this.mpBackend.connectTransport(res.room);
       const okMsg = `✓ Entered ${res.room.name} (${res.room.code}) • ${status}`;
@@ -4190,7 +4389,7 @@ export class F1Game implements Game3D {
 
     document.getElementById("mp-btn-create")?.addEventListener("click", async () => {
       this.mpBackend.saveConfig(mpDbUrlIn?.value ?? "", mpDbKeyIn?.value ?? "");
-      const host = this.mpUser ?? "Host";
+      const host = ensureMpUser();
       const codeInput = (mpRoomCodeIn?.value ?? "").trim().toUpperCase();
       const passInput = (mpRoomPassIn?.value ?? "").trim();
       const roomCode = codeInput || genRoomCode();
@@ -4207,6 +4406,8 @@ export class F1Game implements Game3D {
         partnerName: this.mpPartnerName,
         trackId: this.selectedTrackId,
         transport: this.mpTransport,
+        status: "waiting",
+        settings: currentMpRoomSettings(),
       });
       this.mpActiveRoom = room;
       this.mpIsHost = true;
@@ -4227,67 +4428,8 @@ export class F1Game implements Game3D {
       const pass = (mpJoinPassIn?.value || mpRoomPassIn?.value || "").trim();
       await attemptJoinByCode(code, pass, false);
     });
-    document.getElementById("mp-btn-start-race")?.addEventListener("click", async () => {
-      const user = (this.mpUser ?? "").trim() || "Driver";
-      this.mpUser = user;
-      this.multiplayerOpen = false;
-      this.overlayMultiplayer.classList.add("hidden");
-      document.getElementById("overlay-mp-room")?.classList.add("hidden");
-      this.activeGridCount = Math.max(2, Math.min(22, this.mpGridSize));
-      if (!this.mpActiveRoom) {
-        this.mpActiveRoom = {
-          id: `quick-${Date.now()}`,
-          name: `${user}'s Lobby`,
-          code: (mpRoomCodeIn?.value || genRoomCode()).trim().toUpperCase(),
-          visibility: this.mpVisibility,
-          host: user,
-          mode: this.mpMode,
-          maxDrivers: this.activeGridCount,
-          humanPlayers: this.mpPartnerName ? [user, this.mpPartnerName] : [user],
-          partnerName: this.mpPartnerName,
-          trackId: this.selectedTrackId,
-          transport: this.mpTransport,
-          createdAt: Date.now(),
-        };
-        this.mpBackend.connectTransport(this.mpActiveRoom);
-      }
-      if (this.mpMode === "gp_race") {
-        const pickedId =
-          (mpRoomVehSel && mpRoomVehSel.value !== "auto" ? mpRoomVehSel.value : mpVehicleSel?.value) ??
-          "auto";
-        if (pickedId !== "auto") {
-          const v = mpManifestVehicles.find((item) => item.id === pickedId);
-          if (v) {
-            const ok = await setPlayerSelectedVehicle(v.id, v.category);
-            if (ok) {
-              const snd = getSoundProfileForVehicleId(v.id, v.specClass);
-              this.sound.setEngineProfile(snd);
-              if (v.category === "rally") this.vehicleClass = "rally";
-              else if (v.category === "gt" || v.category === "endurance") this.vehicleClass = "gt";
-              else this.vehicleClass = "f1";
-            }
-          }
-        }
-        // If "auto", preserve the player's current this.vehicleClass / Showroom choice
-      } else if (this.mpMode === "mario_kart") {
-        this.vehicleClass = "rally";
-      } else {
-        this.vehicleClass = "f1";
-      }
-      this.raceRules.marioMode = this.mpMode === "mario_kart";
-      this.raceRules.flagsEnabled = this.mpMode !== "mario_kart";
-      this.rollWeatherIfRandom();
-      if (this.mpMode === "team_career" || this.mpMode === "driver_only") {
-        this.gameMode = this.mpMode;
-        this.startCareerSeason();
-      } else if (this.mpMode === "mario_kart") {
-        this.gameMode = "mario_kart";
-        this.startWeekend();
-      } else {
-        this.gameMode = "simple_race";
-        this.startWeekend();
-      }
-      this.updateOverlays();
+    document.getElementById("mp-btn-start-race")?.addEventListener("click", () => {
+      void launchMultiplayerRace();
     });
     refreshMpConfigUI();
     this.syncMultiplayerUI();
@@ -4822,17 +4964,27 @@ export class F1Game implements Game3D {
     const lobbyPanel = document.getElementById("mp-lobby-panel");
     const badge = document.getElementById("mp-auth-badge");
     const welcome = document.getElementById("mp-welcome-text");
-    const startBtn = document.getElementById("mp-btn-start-race");
-    const signedIn = !!this.mpUser;
-
-    authPanel?.classList.toggle("hidden", signedIn);
-    lobbyPanel?.classList.toggle("hidden", !signedIn);
-    startBtn?.classList.toggle("hidden", !signedIn);
-    if (badge) {
-      badge.textContent = signedIn ? `ONLINE: ${this.mpUser}` : "LOGGED OUT";
-      badge.className = `pill ${signedIn ? "career" : "muted"}`;
+    const nameInput = document.getElementById("mp-driver-name") as HTMLInputElement | null;
+    if (!this.mpUser) {
+      try {
+        const saved = (localStorage.getItem("f1_mp_driver_name") ?? "").trim();
+        this.mpUser = saved || `Driver_${Math.floor(100 + Math.random() * 900)}`;
+        localStorage.setItem("f1_mp_driver_name", this.mpUser);
+      } catch {
+        this.mpUser = `Driver_${Math.floor(100 + Math.random() * 900)}`;
+      }
     }
-    if (welcome && this.mpUser) {
+
+    authPanel?.classList.add("hidden");
+    lobbyPanel?.classList.remove("hidden");
+    if (nameInput && nameInput.value !== this.mpUser) {
+      nameInput.value = this.mpUser;
+    }
+    if (badge) {
+      badge.textContent = `ONLINE: ${this.mpUser}`;
+      badge.className = "pill flag-green";
+    }
+    if (welcome) {
       welcome.textContent = `Signed in as ${this.mpUser}`;
     }
   }
@@ -7113,10 +7265,12 @@ export class F1Game implements Game3D {
       this.phase.kind !== "title" ||
         this.leaderboardsOpen ||
         this.multiplayerOpen ||
+        this.mpRoomPageOpen ||
         this.profilesOpen
     );
     this.overlayLeaderboards.classList.toggle("hidden", !this.leaderboardsOpen);
     this.overlayMultiplayer.classList.toggle("hidden", !this.multiplayerOpen);
+    document.getElementById("overlay-mp-room")?.classList.toggle("hidden", !this.mpRoomPageOpen);
     this.overlayProfiles.classList.toggle("hidden", !this.profilesOpen);
     this.overlayPause.classList.toggle("hidden", !this.paused);
     if (this.paused) {
