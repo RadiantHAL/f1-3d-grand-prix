@@ -315,6 +315,7 @@ export class F1Game implements Game3D {
   private mpVisibility: MpVisibility = "public";
   private mpTransport: MpTransportMode = "webrtc_p2p";
   private mpPartnerName = "";
+  private mpIsHost = false;
   private mpActiveRoom: MpServerRoom | null = null;
   private activeGridCount = 22;
   private engineerPersona: EngineerPersona = "gianpiero";
@@ -3704,6 +3705,7 @@ export class F1Game implements Game3D {
           const res = await this.mpBackend.joinRoom(room.code, "", user);
           if (res.ok && res.room) {
             this.mpActiveRoom = res.room;
+      this.mpIsHost = res.room.host.toLowerCase() === (this.mpUser ?? "Guest").trim().toLowerCase();
             this.mpMode = res.room.mode;
             this.mpGridSize = res.room.maxDrivers;
             this.mpPartnerName = res.room.partnerName;
@@ -3877,7 +3879,44 @@ export class F1Game implements Game3D {
       document.getElementById("mp-btn-start-race")?.click();
     });
 
+    const mpRoomTeamSel = document.getElementById("mp-room-team-select") as HTMLSelectElement | null;
+    const mpRoomVehSel = document.getElementById("mp-room-vehicle-select") as HTMLSelectElement | null;
+    const populateMpRoomPickers = (): void => {
+      if (mpRoomTeamSel && mpRoomTeamSel.options.length === 0) {
+        mpRoomTeamSel.innerHTML = CAR_CATALOG.map(
+          (c) => `<option value="${c.id}">${c.teamName} (${c.driverName})</option>`
+        ).join("");
+      }
+      if (mpRoomTeamSel) mpRoomTeamSel.value = this.selectedCarId;
+      if (mpRoomVehSel && mpManifestVehicles.length > 0 && mpRoomVehSel.options.length <= 1) {
+        const opts = ['<option value="auto">Team Default Car</option>'];
+        for (const v of mpManifestVehicles) {
+          opts.push(`<option value="${v.id}">[${v.specClass || v.category.toUpperCase()}] ${v.displayName}</option>`);
+        }
+        mpRoomVehSel.innerHTML = opts.join("");
+      }
+    };
+    mpRoomTeamSel?.addEventListener("change", () => {
+      const nextId = mpRoomTeamSel.value as CarModelId;
+      if (CAR_CATALOG.some((c) => c.id === nextId)) {
+        this.selectCar(nextId);
+        this.autoSave();
+      }
+    });
+    mpRoomVehSel?.addEventListener("change", () => {
+      const pickedId = mpRoomVehSel.value;
+      if (pickedId === "auto") {
+        clearPlayerSelectedVehicle();
+      } else {
+        const v = mpManifestVehicles.find((item) => item.id === pickedId);
+        if (v) {
+          setPlayerSelectedVehicle(v.category, v.id);
+        }
+      }
+    });
+
     const syncGatheringRoom = (): void => {
+      populateMpRoomPickers();
       const titleEl = document.getElementById("mp-gather-title");
       const pageCodeEl = document.getElementById("mp-page-code");
       const pillEl = document.getElementById("mp-gather-count-pill");
@@ -3888,7 +3927,7 @@ export class F1Game implements Game3D {
       const room = this.mpActiveRoom;
       if (!room) return;
       const me = (this.mpUser ?? "Driver").trim();
-      const isAdmin = room.host.toLowerCase() === me.toLowerCase();
+      const isAdmin = this.mpIsHost || room.host.toLowerCase() === me.toLowerCase();
       const humans = Array.from(new Set(room.humanPlayers.length ? room.humanPlayers : [room.host]));
       const aiCount = Math.max(0, room.maxDrivers - humans.length);
       if (titleEl) titleEl.textContent = room.name;
@@ -3899,8 +3938,10 @@ export class F1Game implements Game3D {
         roleEl.className = isAdmin ? "pill career" : "pill muted";
       }
       if (launchBtn) {
-        launchBtn.disabled = !isAdmin;
-        launchBtn.textContent = isAdmin ? "Launch Multiplayer Session →" : `Waiting for Host (${room.host})...`;
+        launchBtn.disabled = false;
+        launchBtn.textContent = isAdmin
+          ? "Launch Multiplayer Session →"
+          : `Ready — Enter Track (Host: ${room.host}) →`;
       }
       if (lockHint) {
         lockHint.textContent = isAdmin
@@ -3945,7 +3986,7 @@ export class F1Game implements Game3D {
     const isCurrentUserRoomAdmin = (): boolean => {
       if (!this.mpActiveRoom) return false;
       const me = (this.mpUser ?? "Driver").trim().toLowerCase();
-      return this.mpActiveRoom.host.toLowerCase() === me;
+      return this.mpIsHost || this.mpActiveRoom.host.toLowerCase() === me;
     };
     document.querySelectorAll<HTMLElement>("[data-mp-fp]").forEach((b) => {
       b.addEventListener("click", () => {
@@ -4097,6 +4138,7 @@ export class F1Game implements Game3D {
         return false;
       }
       this.mpActiveRoom = res.room;
+      this.mpIsHost = res.room.host.toLowerCase() === (this.mpUser ?? "Guest").trim().toLowerCase();
       this.mpMode = res.room.mode;
       this.mpGridSize = res.room.maxDrivers;
       this.mpPartnerName = res.room.partnerName;
@@ -4163,6 +4205,7 @@ export class F1Game implements Game3D {
         transport: this.mpTransport,
       });
       this.mpActiveRoom = room;
+      this.mpIsHost = true;
       const status = this.mpBackend.connectTransport(room);
       if (mpShareBox && mpShareCodeEl && mpSharePassEl) {
         mpShareBox.classList.remove("hidden");
