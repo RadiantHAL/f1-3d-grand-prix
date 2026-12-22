@@ -9,9 +9,10 @@ public/.DS_Store
 *.db
 *.log
 blender/__pycache__/
-blender/output_models/_vehicle_textures/
 rl_ai/.venv/
 qwen_motorsport_ai/.venv/
 rl_ai/models/
 __pycache__/
 *.pyc
+blender/output_circuits/
+blender/output_models/
