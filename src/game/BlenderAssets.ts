@@ -68,6 +68,18 @@ const UNIQUE_VEHICLE_IDS = Array.from(new Set(Object.values(TEAM_TO_VEHICLE_ID))
 const UNIQUE_GT_IDS = Array.from(new Set(Object.values(TEAM_TO_GT_VEHICLE_ID)));
 const UNIQUE_RALLY_IDS = Array.from(new Set(Object.values(TEAM_TO_RALLY_VEHICLE_ID)));
 
+// These models live in public/models/props/, shared with the track loaders.
+const PROP_KEYS = new Set<BlenderModelKey>([
+  "pit_garage",
+  "grandstand",
+  "floodlight_tower",
+  "drs_board",
+  "tyre_wall",
+  "catch_fence",
+  "braking_board",
+  "track_trees",
+]);
+
 const cache = new Map<BlenderModelKey, THREE.Group>();
 const vehicleCache = new Map<string, THREE.Group>(); // key: `${cat}_${id}_lod0|1`
 let playerVehicleOverride: {
@@ -202,7 +214,7 @@ export function preloadBlenderAssets(onReady?: () => void): void {
 
   for (const key of keys) {
     loader.load(
-      `/models/${key}.glb`,
+      PROP_KEYS.has(key) ? `/models/props/${key}.glb` : `/models/${key}.glb`,
       (gltf) => {
         gltf.scene.traverse((obj) => {
           if (obj instanceof THREE.Mesh) {

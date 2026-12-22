@@ -1,0 +1,87 @@
+
+      <div id="overlay-grid-briefing" class="overlay tv-broadcast-overlay hidden" role="dialog" aria-label="Pre-Race Grid Strategy Briefing">
+        <div class="tv-top-bar">
+          <div class="tv-bug">
+            <div class="tv-bug-meta">
+              <span class="tv-live-pill"><span class="tv-live-dot"></span>F1 LIVE</span>
+              <span class="tv-session-tag">PIT / GRID QUALI</span>
+            </div>
+            <div class="tv-bug-main">
+              <h2 id="gb-circuit-title">Autodromo Park — Lombardy, Italy</h2>
+              <div class="gb-timer-wrap">
+                <span class="gb-timer-label">START IN</span>
+                <strong id="gb-timer" class="gb-timer">10:00</strong>
+              </div>
+            </div>
+          </div>
+
+          <div class="tv-top-right">
+            <div id="gb-cam-btns" class="tv-cam-bar" role="group" aria-label="Broadcast Camera">
+              <button type="button" class="tv-cam-btn active" data-gb-cam="orbit">GRID CAM</button>
+              <button type="button" class="tv-cam-btn" data-gb-cam="pitwall">PIT WALL</button>
+              <button type="button" class="tv-cam-btn" data-gb-cam="heli">HELI CAM</button>
+            </div>
+            <div id="gb-tv-env" class="tv-env-pill">TRACK 36°C &bull; AIR 28°C &bull; DRY</div>
+          </div>
+        </div>
+
+        <div class="tv-middle-row">
+          <aside class="tv-grid-tower" aria-label="Starting Grid">
+            <div class="tv-tower-head">STARTING GRID</div>
+            <div id="gb-grid-rows" class="tv-grid-rows"></div>
+          </aside>
+        </div>
+
+        <div class="tv-lower-third">
+          <div class="tv-intel-strip">
+            <div class="gb-info-card">
+              <div class="gb-card-title">TRACK INFO</div>
+              <div id="gb-track-info" class="gb-card-body">5.793 km &bull; 20 Laps</div>
+            </div>
+            <div class="gb-info-card">
+              <div class="gb-card-title">REGIONAL WEATHER</div>
+              <div id="gb-weather-info" class="gb-card-body">Mediterranean Warm &bull; DRY</div>
+            </div>
+            <div class="gb-info-card">
+              <div class="gb-card-title">PIT STRATEGY</div>
+              <div id="gb-pit-strategy" class="gb-card-body">Dry 1-Stop recommended.</div>
+            </div>
+          </div>
+
+          <div class="tv-control-strip">
+            <div class="gb-select-group">
+              <span class="gb-select-label">STARTING TYRE</span>
+              <div id="gb-tire-btns" class="chip-row">
+                <button type="button" class="mini-btn gb-tire-btn" data-gb-tire="soft"><span class="gb-dot soft"></span>Soft</button>
+                <button type="button" class="mini-btn gb-tire-btn" data-gb-tire="medium"><span class="gb-dot medium"></span>Med</button>
+                <button type="button" class="mini-btn gb-tire-btn" data-gb-tire="hard"><span class="gb-dot hard"></span>Hard</button>
+                <button type="button" class="mini-btn gb-tire-btn" data-gb-tire="inter"><span class="gb-dot inter"></span>Inter</button>
+                <button type="button" class="mini-btn gb-tire-btn" data-gb-tire="wet"><span class="gb-dot wet"></span>Wet</button>
+              </div>
+            </div>
+
+            <div class="gb-select-group">
+              <span class="gb-select-label">WEATHER</span>
+              <div id="gb-weather-btns" class="chip-row">
+                <button type="button" class="mini-btn" data-gb-weather="random">Random</button>
+                <button type="button" class="mini-btn" data-gb-weather="dry">Dry</button>
+                <button type="button" class="mini-btn" data-gb-weather="damp">Damp</button>
+                <button type="button" class="mini-btn" data-gb-weather="wet">Wet</button>
+              </div>
+            </div>
+
+            <div class="gb-select-group">
+              <span class="gb-select-label">EXTRAS &amp; SPRINT</span>
+              <div class="chip-row">
+                <button id="btn-gb-sprint" type="button" class="mini-btn">Sprint: ON</button>
+                <button id="btn-gb-line" type="button" class="mini-btn">Line: ON</button>
+                <button id="btn-gb-pit" type="button" class="mini-btn">Mand. Pit: ON</button>
+              </div>
+            </div>
+
+            <div class="tv-cta-group">
+              <button id="btn-gb-start" type="button" class="btn primary">Start (Enter)</button>
+            </div>
+          </div>
+        </div>
+      </div>

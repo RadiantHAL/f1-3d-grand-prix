@@ -1,0 +1,92 @@
+
+      <div id="overlay-career" class="overlay hidden">
+        <div class="card lobby-card">
+          <div class="section-head">
+            <h2 id="career-hq-title">CAREER HQ — ROUND 1 / 4</h2>
+            <span id="career-budget-pill" class="pill career">BUDGET: $10.0M</span>
+          </div>
+          <p id="career-next-track" class="subtitle">Next Circuit: Autodromo Park (Italy)</p>
+          <div id="career-driver-stats" class="career-stats-strip"></div>
+
+          <section id="career-custom-section" class="selector-section">
+            <div class="section-head">
+              <h2>Career Format &amp; Round Customization</h2>
+            </div>
+            <div class="chip-row u-mb-8px">
+              <button type="button" class="mini-btn" data-career-type="team_career">Team + Driver Career</button>
+              <button type="button" class="mini-btn" data-career-type="driver_only">Pure Driver Career</button>
+              <button type="button" class="mini-btn" data-career-type="mario_kart">Mario Career (No Flags)</button>
+            </div>
+            <div class="setup-row u-mb-6px">
+              <span>Round Weather</span>
+              <div class="chip-row">
+                <button type="button" class="mini-btn" data-career-weather="random">Random</button>
+                <button type="button" class="mini-btn" data-career-weather="dry">Dry</button>
+                <button type="button" class="mini-btn" data-career-weather="damp">Damp</button>
+                <button type="button" class="mini-btn" data-career-weather="wet">Wet</button>
+              </div>
+            </div>
+            <label class="setup-row u-mb-6px">
+              <span>Round Laps <strong id="career-laps-val">Mode Default</strong></span>
+              <input id="career-laps-slider" type="range" min="1" max="50" step="1" value="5" />
+            </label>
+            <div class="chip-row rule-chips">
+              <button type="button" class="mini-btn active" data-rule="mandatoryPit">Mandatory Pit: ON</button>
+              <button type="button" class="mini-btn active" data-rule="safetyCar">Safety Car / Red Flag: ON</button>
+              <button type="button" class="mini-btn active" data-rule="flagsEnabled">FIA Flags &amp; Penalties: ON</button>
+              <button type="button" class="mini-btn" data-rule="marioMode">Mario Mode (No Flags): OFF</button>
+            </div>
+            <div class="cal-hq-wrap">
+              <div class="section-head u-mt-10px">
+                <span class="rd-subhead u-m-0">SEASON CALENDAR &amp; TRACK SELECTION</span>
+                <span id="career-cal-badge" class="pill career">10 / 10 TRACKS</span>
+              </div>
+              <div class="chip-row u-fw-wrap-gap-6px-m-6px_0_8px">
+                <button type="button" class="mini-btn" data-cal-preset="4">4 Tracks</button>
+                <button type="button" class="mini-btn" data-cal-preset="6">6 Tracks</button>
+                <button type="button" class="mini-btn" data-cal-preset="8">8 Tracks</button>
+                <button type="button" class="mini-btn active" data-cal-preset="10">All 10</button>
+                <button type="button" class="mini-btn secondary" data-cal-series="toggle">Pure Racing: Single Race</button>
+              </div>
+              <div id="career-calendar-grid" class="cal-grid"></div>
+            </div>
+          </section>
+
+          <section id="career-rd-section" class="selector-section">
+            <div class="section-head">
+              <h2>Team R&amp;D Department &amp; Power Unit Supplier</h2>
+              <span class="pill career">STANDARD: SAFE (+2 RACES) &bull; RUSH: RISKY (NEXT RACE)</span>
+            </div>
+            <div id="career-rd-blueprint" class="rd-blueprint"></div>
+            <div class="rd-subhead">POWER UNIT SUPPLIER</div>
+            <div id="career-engine-list" class="rd-engine-grid"></div>
+            <div class="rd-subhead">FACTORY DELIVERY TIMELINE</div>
+            <div id="career-rd-pipeline" class="rd-pipeline"></div>
+            <div id="career-rd-log" class="rd-log"></div>
+            <div class="rd-subhead">CAR &amp; FACILITY DEPARTMENTS</div>
+            <div id="career-upgrades" class="upgrade-grid rd-upgrade-grid"></div>
+          </section>
+
+          <section class="selector-section">
+            <div class="section-head">
+              <h2>Driver Championship Standings</h2>
+            </div>
+            <table class="standings-table">
+              <thead>
+                <tr>
+                  <th>POS</th>
+                  <th>DRIVER</th>
+                  <th>TEAM</th>
+                  <th>PTS</th>
+                </tr>
+              </thead>
+              <tbody id="career-standings-rows"></tbody>
+            </table>
+          </section>
+
+          <div class="finish-actions">
+            <button id="btn-career-start" type="button">Start Round 1 Weekend (Enter)</button>
+            <button id="btn-career-menu" class="secondary" type="button">Main Menu (M)</button>
+          </div>
+        </div>
+      </div>

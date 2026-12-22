@@ -1,0 +1,193 @@
+/* Spacing and layout helpers that used to be style="" attributes in the markup.
+   The doubled #app gives them the priority the inline styles had. */
+#app#app .u-mb-5px {
+  margin-bottom:5px;
+}
+#app#app .u-mt-5px {
+  margin-top:5px;
+}
+#app#app .u-mt-3px {
+  margin-top:3px;
+}
+#app#app .u---tc-E10600---tcf-fff {
+  --tc:#E10600;
+  --tcf:#fff;
+}
+#app#app .u---tc-F0C44D---tcf-111 {
+  --tc:#F0C44D;
+  --tcf:#111;
+}
+#app#app .u---tc-F1F5F9---tcf-111 {
+  --tc:#F1F5F9;
+  --tcf:#111;
+}
+#app#app .u---tc-32C878---tcf-08120c {
+  --tc:#32C878;
+  --tcf:#08120c;
+}
+#app#app .u---tc-4388ED---tcf-fff {
+  --tc:#4388ED;
+  --tcf:#fff;
+}
+#app#app .u-mb-8px {
+  margin-bottom:8px;
+}
+#app#app .u-mt-10px {
+  margin-top:10px;
+}
+#app#app .u-fw-wrap-gap-6px-mb-8px {
+  flex-wrap:wrap;
+  gap:6px;
+  margin-bottom:8px;
+}
+#app#app .u-mt-8px {
+  margin-top:8px;
+}
+#app#app .u-mt-6px {
+  margin-top:6px;
+}
+#app#app .u-m-6px_0_10px {
+  margin:6px 0 10px;
+}
+#app#app .u-m-10px_0 {
+  margin:10px 0;
+}
+#app#app .u-d-flex-gap-10px-jc-center-mt-12px {
+  display:flex;
+  gap:10px;
+  justify-content:center;
+  margin-top:12px;
+}
+#app#app .u-mt-16px-jc-flex_end {
+  margin-top:16px;
+  justify-content:flex-end;
+}
+#app#app .u-mb-6px {
+  margin-bottom:6px;
+}
+#app#app .u-m-0 {
+  margin:0;
+}
+#app#app .u-fw-wrap-gap-6px-m-6px_0_8px {
+  flex-wrap:wrap;
+  gap:6px;
+  margin:6px 0 8px;
+}
+#app#app .u-cursor-pointer {
+  cursor:pointer;
+}
+#app#app .u-grid-template-columns-1fr {
+  grid-template-columns:1fr;
+}
+#app#app .u-mt-14px {
+  margin-top:14px;
+}
+#app#app .u-w-min_480px_92vw {
+  width:min(480px, 92vw);
+}
+#app#app .u-w-p-border-border-background-color-f-25 {
+  width:100%;
+  padding:5px 8px;
+  border-radius:6px;
+  border:1px solid rgba(255,255,255,0.2);
+  background:#0d1018;
+  color:#fff;
+  font-size:0.8rem;
+}
+#app#app .u-ml-8px {
+  margin-left:8px;
+}
+#app#app .u-p-2px_6px-fs-10px {
+  padding:2px 6px;
+  font-size:10px;
+}
+#app#app .u-mt-16px {
+  margin-top:16px;
+}
+#app#app .u-w-min_560px_94vw {
+  width:min(560px, 94vw);
+}
+#app#app .u-m-6px_0_8px {
+  margin:6px 0 8px;
+}
+#app#app .u-grid-template-columns-1fr_1fr-gap-8px {
+  grid-template-columns:1fr 1fr;
+  gap:8px;
+}
+#app#app .u-d-flex-gap-6px-ai-center {
+  display:flex;
+  gap:6px;
+  align-items:center;
+}
+#app#app .u-flex-1-min-width-86px {
+  flex:1;
+  min-width:86px;
+}
+#app#app .u-fw-wrap-gap-6px-mt-4px {
+  flex-wrap:wrap;
+  gap:6px;
+  margin-top:4px;
+}
+#app#app .u-w-100-mt-10px {
+  width:100%;
+  margin-top:10px;
+}
+#app#app .u-mt-12px {
+  margin-top:12px;
+}
+#app#app .u-d-flex-ai-center-jc-space_between-mb-4px {
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  margin-bottom:4px;
+}
+#app#app .u-p-3px_8px-fs-11px {
+  padding:3px 8px;
+  font-size:11px;
+}
+#app#app .u-grid-template-columns-1fr_1fr-gap-8px-mt-8px {
+  grid-template-columns:1fr 1fr;
+  gap:8px;
+  margin-top:8px;
+}
+#app#app .u-mt-4px {
+  margin-top:4px;
+}
+#app#app .u-d-flex-ai-center-gap-8px-fw-wrap {
+  display:flex;
+  align-items:center;
+  gap:8px;
+  flex-wrap:wrap;
+}
+#app#app .u-mt-4px-ta-right {
+  margin-top:4px;
+  text-align:right;
+}
+#app#app .u-mt-8px-fw-wrap-gap-6px {
+  margin-top:8px;
+  flex-wrap:wrap;
+  gap:6px;
+}
+#app#app .u-mt-jc-ai-gap-fw-44 {
+  margin-top:16px;
+  justify-content:space-between;
+  align-items:center;
+  gap:10px;
+  flex-wrap:wrap;
+}
+#app#app .u-d-flex-ai-center-gap-10px-fw-wrap {
+  display:flex;
+  align-items:center;
+  gap:10px;
+  flex-wrap:wrap;
+}
+#app#app .u-w-min_580px_94vw {
+  width:min(580px, 94vw);
+}
+#app#app .u-mt-16px-fw-wrap {
+  margin-top:16px;
+  flex-wrap:wrap;
+}
+#app#app .u-m-6px_0_0 {
+  margin:6px 0 0;
+}

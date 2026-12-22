@@ -1,0 +1,98 @@
+
+      <div id="overlay-pause" class="overlay hidden">
+        <div class="card lobby-card u-w-min_480px_92vw">
+          <div class="section-head">
+            <h2>RACE PAUSED &amp; SETTINGS</h2>
+            <span class="pill session">ESC</span>
+          </div>
+          <div class="setup-grid">
+            <div class="setup-row">
+              <span>Camera View (<kbd>C</kbd>)</span>
+              <div id="pause-cam-btns" class="chip-row">
+                <button type="button" class="mini-btn" data-cam="chase">Chase</button>
+                <button type="button" class="mini-btn" data-cam="cockpit">Cockpit</button>
+                <button type="button" class="mini-btn" data-cam="tv">TV Pod</button>
+                <button type="button" class="mini-btn" data-cam="nose">Nose</button>
+                <button type="button" class="mini-btn" data-cam="rear">Rear</button>
+                <button type="button" class="mini-btn" data-cam="cinematic">Cinematic</button>
+              </div>
+            </div>
+            <label class="setup-row">
+              <span>Field of View (FOV) <strong id="pause-fov-val">62°</strong></span>
+              <input id="pause-fov" type="range" min="48" max="88" step="1" value="62" />
+            </label>
+            <label class="setup-row">
+              <span>Camera Sensitivity <strong id="pause-sens-val">1.00x</strong></span>
+              <input id="pause-sens" type="range" min="0.4" max="2.0" step="0.1" value="1.0" />
+            </label>
+            <div class="setup-row">
+              <span>Display &amp; Audio</span>
+              <div class="chip-row">
+                <button id="pause-btn-hud" type="button" class="mini-btn">HUD: ON</button>
+                <button id="pause-btn-audio" type="button" class="mini-btn">Audio: ON</button>
+                <button id="pause-btn-line" type="button" class="mini-btn">Racing Line: ON</button>
+                <button id="pause-btn-voice" type="button" class="mini-btn">Radio Voice: ON</button>
+              </div>
+            </div>
+            <div class="setup-row">
+              <span>Vehicle Model Quality</span>
+              <div class="chip-row">
+                <button type="button" class="mini-btn secondary" data-car-quality="blender">Blender</button>
+                <button type="button" class="mini-btn active" data-car-quality="normal">Non-Blender</button>
+              </div>
+            </div>
+            <div class="setup-row">
+              <span>Graphics Quality</span>
+              <div class="chip-row">
+                <button type="button" class="mini-btn secondary" data-gfx-quality="low">Low</button>
+                <button type="button" class="mini-btn secondary" data-gfx-quality="medium">Medium</button>
+                <button type="button" class="mini-btn active" data-gfx-quality="high">High</button>
+              </div>
+            </div>
+            <div class="setup-row">
+              <span>Radio Engineer Voice</span>
+              <select class="u-w-p-border-border-background-color-f-25" id="pause-voice-select">
+                <option value="">System Default Voice</option>
+              </select>
+            </div>
+            <div id="pause-mp-room-box" class="pause-mp-box">
+              <div class="pause-mp-head">
+                <span class="mp-label">MULTIPLAYER ROOM (CROSS-NETWORK)</span>
+                <span id="pause-mp-net" class="pill muted">SOLO</span>
+              </div>
+              <div id="pause-mp-active-info" class="pause-mp-info hidden">
+                <div class="pause-mp-cred">
+                  <span class="hint">Code:</span>
+                  <strong id="pause-mp-code" class="pause-mp-code">—</strong>
+                  <span class="hint u-ml-8px">Password:</span>
+                  <strong id="pause-mp-pass" class="pause-mp-pass">None</strong>
+                  <button id="pause-mp-toggle-pass" type="button" class="mini-btn secondary u-p-2px_6px-fs-10px">Show</button>
+                </div>
+                <div class="chip-row u-mt-6px">
+                  <button id="pause-mp-copy" type="button" class="mini-btn">Copy Invite (Link + Code + Pass)</button>
+                  <button id="pause-btn-mp-voice" type="button" class="mini-btn secondary mp-voice-btn">🎤 Voice Chat: OFF</button>
+                  <button id="pause-mp-open" type="button" class="mini-btn secondary">Multiplayer Lobby</button>
+                </div>
+              </div>
+              <div id="pause-mp-empty-info" class="pause-mp-empty">
+                <span class="hint">Not in a room yet. Host or join a friend from any network using a Room Code &amp; Password.</span>
+                <button id="pause-mp-open-empty" type="button" class="mini-btn secondary u-mt-6px">Open Multiplayer / Join by Code</button>
+              </div>
+            </div>
+            <label class="setup-row">
+              <span>Radio Pitch <strong id="pause-voice-pitch-val">1.00</strong></span>
+              <input id="pause-voice-pitch" type="range" min="0.6" max="1.4" step="0.05" value="1.0" />
+            </label>
+            <label class="setup-row">
+              <span>Radio Speed <strong id="pause-voice-rate-val">1.05x</strong></span>
+              <input id="pause-voice-rate" type="range" min="0.7" max="1.4" step="0.05" value="1.05" />
+            </label>
+          </div>
+          <div class="finish-actions u-mt-16px">
+            <button id="pause-btn-resume" type="button">Resume (Esc)</button>
+            <button id="pause-btn-track-qa" type="button" class="secondary">Track QA</button>
+            <button id="pause-btn-restart" type="button" class="secondary">Restart (R)</button>
+            <button id="pause-btn-menu" type="button" class="secondary">Main Menu (M)</button>
+          </div>
+        </div>
+      </div>

@@ -1,0 +1,234 @@
+
+      <aside id="cockpit-hud-box" class="cockpit-hud-box hidden" aria-label="Cockpit MFD">
+        <div class="chb-tabs" role="tablist">
+          <button type="button" class="chb-tab active" data-chb-tab="tyres" role="tab">TYRES</button>
+          <button type="button" class="chb-tab" data-chb-tab="weather" role="tab">WEATHER</button>
+          <button type="button" class="chb-tab" data-chb-tab="pit" role="tab">PIT</button>
+          <button type="button" class="chb-tab" data-chb-tab="car" role="tab">VEHICLE</button>
+          <button type="button" class="chb-tab chb-tab-radio" data-chb-tab="radio" role="tab">RADIO</button>
+          <button id="chb-collapse-btn" type="button" class="chb-collapse" title="Collapse / Expand">▾</button>
+        </div>
+        <div class="chb-body">
+          <div id="tire-deg-pod" class="tire-deg-pod chb-pane" aria-label="Per-Tire Degradation">
+            <div class="td-head">
+              <span class="td-title">TYRE WEAR &amp; TEMPS</span>
+              <span id="td-compound-tag" class="td-compound">S</span>
+            </div>
+            <div class="td-grid">
+              <div id="td-fl" class="td-wheel">
+                <span class="td-corner">FL</span>
+                <strong id="td-fl-val">100%</strong>
+                <small id="td-fl-temp" class="td-temp">78°C</small>
+                <div class="td-bar"><div id="td-fl-fill" class="td-fill"></div></div>
+              </div>
+              <div class="td-chassis" aria-hidden="true">
+                <div class="td-nose"></div>
+              </div>
+              <div id="td-fr" class="td-wheel">
+                <span class="td-corner">FR</span>
+                <strong id="td-fr-val">100%</strong>
+                <small id="td-fr-temp" class="td-temp">78°C</small>
+                <div class="td-bar"><div id="td-fr-fill" class="td-fill"></div></div>
+              </div>
+              <div id="td-rl" class="td-wheel">
+                <span class="td-corner">RL</span>
+                <strong id="td-rl-val">100%</strong>
+                <small id="td-rl-temp" class="td-temp">78°C</small>
+                <div class="td-bar"><div id="td-rl-fill" class="td-fill"></div></div>
+              </div>
+              <div class="td-chassis-rear" aria-hidden="true"></div>
+              <div id="td-rr" class="td-wheel">
+                <span class="td-corner">RR</span>
+                <strong id="td-rr-val">100%</strong>
+                <small id="td-rr-temp" class="td-temp">78°C</small>
+                <div class="td-bar"><div id="td-rr-fill" class="td-fill"></div></div>
+              </div>
+            </div>
+            <div class="td-telem-strip td-dmg-footer">
+              <div class="td-tb-row hidden"><span>THR</span><div class="td-tb-bar"><div id="td-thr-fill" class="td-thr-fill"></div></div></div>
+              <div class="td-tb-row hidden"><span>BRK</span><div class="td-tb-bar"><div id="td-brk-fill" class="td-brk-fill"></div></div></div>
+              <span id="hud-damage-badge" class="td-dmg-pill ok">DMG 0%</span>
+              <div id="td-gforce" class="td-gforce">G 0.0 / 0.0</div>
+            </div>
+          </div>
+
+          <div id="strategy-weather-pod" class="strategy-weather-pod chb-pane hidden" aria-label="Weather Report and Tire Recommendation">
+            <div class="sw-section">
+              <div class="sw-head">
+                <span class="td-title">WEATHER REPORT</span>
+                <span id="sw-weather-pill" class="sw-pill dry">DRY</span>
+              </div>
+              <div id="sw-surface-note" class="sw-sub">Track: Dry &bull; Optimal Grip</div>
+              <div id="sw-forecast" class="sw-forecast">Forecast: Stable</div>
+            </div>
+            <div class="sw-divider"></div>
+            <div class="sw-section">
+              <div class="td-title u-mb-5px">TIRE STRATEGY</div>
+              <div class="sw-row">
+                <span class="sw-label">LONGEST</span>
+                <span class="sw-pick">
+                  <span id="sw-long-dot" class="sw-dot" style="background:#f8fafc;color:#111;">H</span>
+                  <strong id="sw-long-val">Hard (~24L)</strong>
+                </span>
+              </div>
+              <div class="sw-row">
+                <span class="sw-label">FASTEST</span>
+                <span class="sw-pick">
+                  <span id="sw-fast-dot" class="sw-dot" style="background:#ef4444;color:#fff;">S</span>
+                  <strong id="sw-fast-val">Soft (Peak)</strong>
+                </span>
+              </div>
+              <div class="sw-row rec">
+                <span class="sw-label">BEST NOW</span>
+                <strong id="sw-best-now">Medium (Balance)</strong>
+              </div>
+              <div class="sw-row u-mt-5px">
+                <span class="sw-label">TRACK / AIR</span>
+                <strong id="sw-track-temp">34° / 26°C</strong>
+              </div>
+              <div class="sw-row u-mt-3px">
+                <span class="sw-label">PRESSURE</span>
+                <strong id="sw-tyre-psi">23.0 PSI</strong>
+              </div>
+              <div class="sw-row u-mt-3px">
+                <span class="sw-label">FUEL</span>
+                <strong id="sw-fuel-pct">100%</strong>
+              </div>
+            </div>
+          </div>
+
+          <div id="pit-window-box" class="pit-window-box chb-pane hidden" aria-label="Pit Window Strategy">
+            <div class="pw-header-row">
+              <span class="pw-head">PIT STRATEGY</span>
+              <span id="pw-status" class="pw-status-pill">OPEN</span>
+            </div>
+            <div class="pw-rejoin-card">
+              <small>EST. REJOIN</small>
+              <strong id="pw-rejoin-pos">P6</strong>
+            </div>
+            <div class="pw-next-tire-card">
+              <div class="pw-nt-head">
+                <small>NEXT TYRE</small>
+                <span class="pw-nt-live"><span id="pw-tire-dot" class="pw-nt-dot" style="background:#f1f5f9;color:#111;">H</span><strong id="pw-tire-val">H New</strong></span>
+              </div>
+              <div class="pw-tire-picker" role="group" aria-label="Select Next Tyre Compound">
+                <button type="button" class="pw-tire-chip u---tc-E10600---tcf-fff" data-pw-tire="soft" title="Soft (Red)">S</button>
+                <button type="button" class="pw-tire-chip u---tc-F0C44D---tcf-111" data-pw-tire="medium" title="Medium (Yellow)">M</button>
+                <button type="button" class="pw-tire-chip active u---tc-F1F5F9---tcf-111" data-pw-tire="hard" title="Hard (White)">H</button>
+                <button type="button" class="pw-tire-chip u---tc-32C878---tcf-08120c" data-pw-tire="inter" title="Intermediate (Green)">I</button>
+                <button type="button" class="pw-tire-chip u---tc-4388ED---tcf-fff" data-pw-tire="wet" title="Wet (Blue)">W</button>
+              </div>
+            </div>
+            <div class="pw-controls-list">
+              <div class="pw-row">
+                <span>Front Wing</span>
+                <span class="pw-ctrl">
+                  <button id="pw-df-prev" type="button" class="pw-arrow">&lsaquo;</button>
+                  <strong id="pw-df-val">5</strong>
+                  <button id="pw-df-next" type="button" class="pw-arrow">&rsaquo;</button>
+                </span>
+              </div>
+              <div class="pw-row">
+                <span>Repair Wing</span>
+                <span class="pw-ctrl">
+                  <button id="pw-rep-prev" type="button" class="pw-arrow">&lsaquo;</button>
+                  <strong id="pw-rep-val">Auto</strong>
+                  <button id="pw-rep-next" type="button" class="pw-arrow">&rsaquo;</button>
+                </span>
+              </div>
+              <div class="pw-row hidden" aria-hidden="true">
+                <button id="pw-tire-prev" type="button">&lsaquo;</button>
+                <button id="pw-tire-next" type="button">&rsaquo;</button>
+              </div>
+            </div>
+          </div>
+
+          <div id="mfd-panel" class="mfd-panel chb-pane hidden">
+            <div class="mfd-head">
+              <span>VEHICLE TELEMETRY &amp; CONTROLS</span>
+              <small><kbd>Tab</kbd> next</small>
+            </div>
+            <div class="pm-veh-grid">
+              <div class="pm-veh-stat"><small>ENGINE</small><strong id="pm-veh-eng">96°C</strong></div>
+              <div class="pm-veh-stat"><small>BRAKES</small><strong id="pm-veh-brk">260°C</strong></div>
+              <div class="pm-veh-stat"><small>FUEL</small><strong id="pm-veh-fuel">100%</strong></div>
+              <div class="pm-veh-stat"><small>WING DMG</small><strong id="pm-veh-wing">0%</strong></div>
+              <div class="pm-veh-stat pm-veh-wide"><small>VEHICLE CONDITION</small><strong id="pm-veh-cond">100%</strong></div>
+            </div>
+            <div class="mfd-row">
+              <span>Fuel Mix</span>
+              <div class="mfd-btns">
+                <button type="button" class="mini-btn" data-mfd-fuel="lean">Lean</button>
+                <button type="button" class="mini-btn" data-mfd-fuel="standard">Std</button>
+                <button type="button" class="mini-btn" data-mfd-fuel="rich">Rich</button>
+              </div>
+            </div>
+            <div class="mfd-row f1-only">
+              <span>ERS Mode</span>
+              <div class="mfd-btns">
+                <button type="button" class="mini-btn" data-mfd-ers="1">1</button>
+                <button type="button" class="mini-btn" data-mfd-ers="2">2</button>
+                <button type="button" class="mini-btn" data-mfd-ers="3">3</button>
+              </div>
+            </div>
+            <div class="mfd-row">
+              <span>Traction</span>
+              <div class="mfd-btns">
+                <button type="button" class="mini-btn" data-mfd-tc="off">Off</button>
+                <button type="button" class="mini-btn" data-mfd-tc="medium">Med</button>
+                <button type="button" class="mini-btn" data-mfd-tc="full">Full</button>
+              </div>
+            </div>
+            <div class="mfd-row">
+              <span>AI Mode</span>
+              <div class="mfd-btns">
+                <button type="button" class="mini-btn" data-ai-aggr="standard">Std</button>
+                <button type="button" class="mini-btn" data-ai-aggr="aggressive">Aggro + Tow</button>
+              </div>
+            </div>
+            <div class="mfd-row">
+              <span>Track Warnings</span>
+              <strong id="mfd-warnings">0 / 2</strong>
+            </div>
+          </div>
+
+          <div id="radio-tab-pane" class="radio-tab-pane chb-pane hidden" aria-label="Team Radio">
+            <div class="rad-head-row">
+              <span class="rad-title">TEAM RADIO</span>
+              <span id="rad-ai-status" class="rad-ai-pill offline" title="Groq AI Race Engineer status">LOCAL</span>
+              <span id="rad-status-pill" class="rad-status-pill">STANDBY</span>
+            </div>
+            <div class="rad-persona-row">
+              <button type="button" class="mini-btn active" data-eng-persona="gianpiero">1. GP</button>
+              <button type="button" class="mini-btn secondary" data-eng-persona="bonnington">2. Bono</button>
+              <button id="rad-test-voice-btn" type="button" class="mini-btn secondary rad-util-btn" title="Test Engineer Voice">Test</button>
+              <button id="rad-mute-btn" type="button" class="mini-btn secondary rad-util-btn" title="Mute / Unmute Radio">Mute</button>
+              <button id="rad-cache-btn" type="button" class="mini-btn secondary rad-util-btn" title="Download &amp; cache offline Whisper model">Cache</button>
+            </div>
+            <button id="rad-mic-btn" type="button" class="rad-mic-btn">&#127908; SPEAK (E)</button>
+            <div class="rad-msg-box">
+              <p id="rad-msg">Press E and say &ldquo;Box Box&rdquo;, &ldquo;Softs&rdquo;, or &ldquo;Hammer Time&rdquo;.</p>
+              <small id="rad-heard">Standby &bull; Voice ready</small>
+            </div>
+            <div class="rad-ask-row">
+              <input id="rad-ask-input" type="text" placeholder="Ask engineer (Groq)..." autocomplete="off" />
+              <button id="rad-ask-btn" type="button" class="mini-btn">Ask</button>
+            </div>
+            <div class="rad-ask-row">
+              <input id="rad-groq-key-input" type="password" placeholder="Groq API key (local, optional)" autocomplete="off" />
+              <button id="rad-groq-key-btn" type="button" class="mini-btn secondary">Save</button>
+            </div>
+            <div id="rad-history" class="rad-history" aria-label="Recent radio messages"></div>
+            <div class="rad-quick-grid">
+              <button type="button" class="mini-btn danger-chip" data-eng-quick="box box">Box Box</button>
+              <button type="button" class="mini-btn" data-eng-quick="stay out">Stay Out</button>
+              <button type="button" class="mini-btn" data-eng-quick="softs">Softs</button>
+              <button type="button" class="mini-btn" data-eng-quick="mediums">Mediums</button>
+              <button type="button" class="mini-btn" data-eng-quick="hards">Hards</button>
+              <button type="button" class="mini-btn" data-eng-quick="inters">Inters</button>
+              <button type="button" class="mini-btn" data-eng-quick="wets">Wets</button>
+              <button type="button" class="mini-btn" data-eng-quick="hammer time">Hammer Time</button>
+            </div>
+          </div>
+        </div>
+      </aside>

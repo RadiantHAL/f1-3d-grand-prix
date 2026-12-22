@@ -1,0 +1,46 @@
+
+      <div id="overlay-track-tests" class="overlay hidden" role="dialog" aria-label="Track Validation Diagnostics">
+        <div class="card lobby-card qa-card">
+          <div class="section-head">
+            <h2>TRACK VALIDATION SYSTEM</h2>
+            <span id="qa-overall-badge" class="pill muted">READY</span>
+          </div>
+          <p class="subtitle">Real-time geometry, vehicle grounding, collision, pit-lane, environment, navigation &amp; performance audit across all registered circuits.</p>
+          <div id="qa-summary-strip" class="qa-summary-strip">
+            <div><small>TOTAL</small><strong id="qa-sum-total">0</strong></div>
+            <div><small>TESTED</small><strong id="qa-sum-tested">0</strong></div>
+            <div><small>PASS</small><strong id="qa-sum-pass" class="qa-ok">0</strong></div>
+            <div><small>WARN</small><strong id="qa-sum-warn" class="qa-warn">0</strong></div>
+            <div><small>FAIL</small><strong id="qa-sum-fail" class="qa-err">0</strong></div>
+            <div><small>VALID %</small><strong id="qa-sum-pct">0%</strong></div>
+          </div>
+          <div class="qa-actions">
+            <button id="qa-btn-run-all" type="button">Run All Tests</button>
+            <button id="qa-btn-run-current" type="button" class="secondary">Test Current Track</button>
+            <button id="qa-btn-retest-failed" type="button" class="secondary">Retest Failed</button>
+            <button id="qa-btn-toggle-logs" type="button" class="secondary">View Errors / Warnings</button>
+            <button id="qa-btn-export" type="button" class="secondary">Export Report (JSON)</button>
+            <button id="qa-btn-close" type="button" class="secondary">Close</button>
+          </div>
+          <div class="qa-table-wrap">
+            <table class="standings-table qa-table">
+              <thead>
+                <tr>
+                  <th>CIRCUIT</th>
+                  <th>GEO</th>
+                  <th>GND</th>
+                  <th>COL</th>
+                  <th>PIT</th>
+                  <th>ENV</th>
+                  <th>NAV</th>
+                  <th>PRF</th>
+                  <th>SCORE</th>
+                  <th>STATUS</th>
+                </tr>
+              </thead>
+              <tbody id="qa-rows"></tbody>
+            </table>
+          </div>
+          <pre id="qa-log-drawer" class="qa-log-drawer hidden"></pre>
+        </div>
+      </div>

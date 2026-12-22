@@ -1,0 +1,248 @@
+
+      <div id="overlay-creator" class="overlay hidden">
+        <div class="card lobby-card creator-card">
+          <div class="section-head">
+            <h2>F1 CREATOR STUDIO</h2>
+            <span class="pill career">SANDBOX UNIVERSE</span>
+          </div>
+          <p class="subtitle">Design your own Car, Team, Circuit, Driver, Weather, Physics &amp; Championship</p>
+
+          <div id="creator-tabs" class="creator-tabs">
+            <button type="button" class="mini-btn selected" data-ctab="car">Car &amp; Team</button>
+            <button type="button" class="mini-btn" data-ctab="track">Track Builder</button>
+            <button type="button" class="mini-btn" data-ctab="driver">Driver &amp; AI</button>
+            <button type="button" class="mini-btn" data-ctab="race">Race &amp; Weather</button>
+            <button type="button" class="mini-btn" data-ctab="physics">Physics &amp; Share</button>
+          </div>
+
+          <!-- Tab 1: Car & Team -->
+          <div class="creator-panel" data-cpanel="car">
+            <div class="creator-grid">
+              <label class="setup-row">
+                <span>Team Name</span>
+                <input id="cr-team-name" type="text" maxlength="28" value="Apex Works Racing" />
+              </label>
+              <label class="setup-row">
+                <span>Nationality</span>
+                <input id="cr-team-nat" type="text" maxlength="24" value="United Kingdom" />
+              </label>
+              <label class="setup-row">
+                <span>Primary Sponsor</span>
+                <input id="cr-team-sponsor" type="text" maxlength="24" value="APEX QUANTUM" />
+              </label>
+              <label class="setup-row">
+                <span>Car Body Model</span>
+                <select id="cr-car-model">
+                  <option value="rossa">Scuderia Rossa</option>
+                  <option value="apex_rb">Apex RB</option>
+                  <option value="silver_arrow">Silver Arrow</option>
+                  <option value="papaya">Papaya GP</option>
+                  <option value="emerald">Emerald Works</option>
+                  <option value="enstone">Enstone Alpine</option>
+                </select>
+              </label>
+              <label class="setup-row">
+                <span>Car Number</span>
+                <input id="cr-car-num" type="number" min="1" max="99" value="77" />
+              </label>
+              <label class="setup-row">
+                <span>Starting Tire</span>
+                <select id="cr-car-tire">
+                  <option value="soft">Soft</option>
+                  <option value="medium">Medium</option>
+                  <option value="hard">Hard</option>
+                  <option value="inter">Inter</option>
+                  <option value="wet">Wet</option>
+                </select>
+              </label>
+              <label class="setup-row">
+                <span>Primary Livery Color</span>
+                <input id="cr-color-primary" type="color" value="#e10600" />
+              </label>
+              <label class="setup-row">
+                <span>Secondary Livery Color</span>
+                <input id="cr-color-secondary" type="color" value="#15151e" />
+              </label>
+              <label class="setup-row">
+                <span>Accent / Wing Color</span>
+                <input id="cr-color-accent" type="color" value="#ffd200" />
+              </label>
+              <label class="setup-row">
+                <span>Helmet Color</span>
+                <input id="cr-color-helmet" type="color" value="#00d2be" />
+              </label>
+              <label class="setup-row">
+                <span>Wing Downforce <strong id="cr-df-val">6 / 10</strong></span>
+                <input id="cr-df" type="range" min="1" max="10" step="1" value="6" />
+              </label>
+              <label class="setup-row">
+                <span>Engine Power <strong id="cr-power-val">1.05x</strong></span>
+                <input id="cr-power" type="range" min="0.80" max="1.30" step="0.05" value="1.05" />
+              </label>
+            </div>
+          </div>
+
+          <!-- Tab 2: Track Builder -->
+          <div class="creator-panel hidden" data-cpanel="track">
+            <div class="creator-track-layout">
+              <div>
+                <canvas id="creator-track-canvas" class="creator-canvas" width="380" height="260"></canvas>
+                <div class="chip-row u-mt-6px">
+                  <button id="cr-track-preset-gp" type="button" class="mini-btn">GP Loop</button>
+                  <button id="cr-track-preset-oval" type="button" class="mini-btn">High-Speed</button>
+                  <button id="cr-track-preset-tech" type="button" class="mini-btn">Technical</button>
+                  <button id="cr-track-undo" type="button" class="mini-btn">Undo Point</button>
+                  <button id="cr-track-clear" type="button" class="mini-btn">Reset</button>
+                  <label class="mini-btn u-cursor-pointer">Upload Track Image<input id="cr-track-image" type="file" accept="image/*" hidden /></label>
+                </div>
+                <small class="hint">Click canvas to add/drag control points (min 4 points). Loop closes automatically.</small>
+              </div>
+              <div class="creator-grid u-grid-template-columns-1fr">
+                <label class="setup-row">
+                  <span>Circuit Name</span>
+                  <input id="cr-track-name" type="text" maxlength="28" value="Apex Custom Circuit" />
+                </label>
+                <label class="setup-row">
+                  <span>Country / Location</span>
+                  <input id="cr-track-country" type="text" maxlength="24" value="Custom GP" />
+                </label>
+                <label class="setup-row">
+                  <span>Track Width <strong id="cr-track-width-val">10.5m</strong></span>
+                  <input id="cr-track-width" type="range" min="7" max="15" step="0.5" value="10.5" />
+                </label>
+                <label class="setup-row inline-check">
+                  <input id="cr-track-drs" type="checkbox" checked />
+                  <span>Enable DRS Zones</span>
+                </label>
+                <label class="setup-row inline-check">
+                  <input id="cr-track-pits" type="checkbox" checked />
+                  <span>Include Pit Lane &amp; Grandstands</span>
+                </label>
+              </div>
+            </div>
+          </div>
+
+          <!-- Tab 3: Driver & AI -->
+          <div class="creator-panel hidden" data-cpanel="driver">
+            <div class="creator-grid">
+              <label class="setup-row">
+                <span>Driver Name</span>
+                <input id="cr-driver-name" type="text" maxlength="24" value="Custom Driver" />
+              </label>
+              <label class="setup-row">
+                <span>AI Difficulty <strong id="cr-ai-diff-val">1.00x</strong></span>
+                <input id="cr-ai-diff" type="range" min="0.70" max="1.25" step="0.05" value="1.00" />
+              </label>
+              <label class="setup-row">
+                <span>AI Aggression <strong id="cr-ai-agg-val">0.65</strong></span>
+                <input id="cr-ai-agg" type="range" min="0.20" max="1.00" step="0.05" value="0.65" />
+              </label>
+              <label class="setup-row">
+                <span>Team Budget ($M)</span>
+                <input id="cr-team-budget" type="number" min="1" max="500" value="45" />
+              </label>
+            </div>
+          </div>
+
+          <!-- Tab 4: Race & Weather -->
+          <div class="creator-panel hidden" data-cpanel="race">
+            <div class="creator-grid">
+              <label class="setup-row">
+                <span>Circuit Source</span>
+                <select id="cr-race-track">
+                  <option value="custom_creator">My Custom Track</option>
+                  <option value="monza_park">Autodromo Park (Italy)</option>
+                  <option value="yas_twilight">Yas Twilight (Abu Dhabi)</option>
+                  <option value="monte_azur">Monte-Azur Harbor (Monaco)</option>
+                  <option value="sakura_alps">Sakura Alps (Japan)</option>
+                  <option value="silver_moor">Silver Moor (UK)</option>
+                  <option value="inter_hills">Inter Hills (Brazil)</option>
+                </select>
+              </label>
+              <label class="setup-row">
+                <span>Race Laps <strong id="cr-race-laps-val">5 Laps</strong></span>
+                <input id="cr-race-laps" type="range" min="1" max="50" step="1" value="5" />
+              </label>
+              <label class="setup-row">
+                <span>Weather Condition</span>
+                <select id="cr-weather-preset">
+                  <option value="sunny">Sunny</option>
+                  <option value="cloudy">Cloudy</option>
+                  <option value="light_rain">Light Rain</option>
+                  <option value="heavy_rain">Heavy Rain</option>
+                  <option value="dynamic">Dynamic Weather</option>
+                </select>
+              </label>
+              <label class="setup-row">
+                <span>Time of Day</span>
+                <select id="cr-time-of-day">
+                  <option value="day">Daylight</option>
+                  <option value="dawn">Dawn</option>
+                  <option value="sunset">Sunset</option>
+                  <option value="night">Night (Floodlit)</option>
+                </select>
+              </label>
+              <label class="setup-row inline-check">
+                <input id="cr-race-quali" type="checkbox" checked />
+                <span>Include Qualifying</span>
+              </label>
+              <label class="setup-row inline-check">
+                <input id="cr-race-sprint" type="checkbox" />
+                <span>Include Sprint Race</span>
+              </label>
+              <label class="setup-row inline-check">
+                <input id="cr-race-sc" type="checkbox" checked />
+                <span>Safety Car / VSC</span>
+              </label>
+              <label class="setup-row inline-check">
+                <input id="cr-race-pit" type="checkbox" />
+                <span>Mandatory Pit Stop</span>
+              </label>
+            </div>
+          </div>
+
+          <!-- Tab 5: Physics & Share -->
+          <div class="creator-panel hidden" data-cpanel="physics">
+            <div class="creator-grid">
+              <label class="setup-row">
+                <span>Tire Grip Multiplier <strong id="cr-phys-grip-val">1.00x</strong></span>
+                <input id="cr-phys-grip" type="range" min="0.65" max="1.40" step="0.05" value="1.00" />
+              </label>
+              <label class="setup-row">
+                <span>Engine Output Multiplier <strong id="cr-phys-eng-val">1.00x</strong></span>
+                <input id="cr-phys-eng" type="range" min="0.70" max="1.35" step="0.05" value="1.00" />
+              </label>
+              <label class="setup-row">
+                <span>Aero Downforce Multiplier <strong id="cr-phys-df-val">1.00x</strong></span>
+                <input id="cr-phys-df" type="range" min="0.65" max="1.40" step="0.05" value="1.00" />
+              </label>
+              <label class="setup-row">
+                <span>Tire Degradation Rate <strong id="cr-phys-wear-val">1.00x</strong></span>
+                <input id="cr-phys-wear" type="range" min="0.00" max="2.50" step="0.10" value="1.00" />
+              </label>
+              <label class="setup-row">
+                <span>Steering Response <strong id="cr-phys-steer-val">1.00x</strong></span>
+                <input id="cr-phys-steer" type="range" min="0.70" max="1.35" step="0.05" value="1.00" />
+              </label>
+              <label class="setup-row inline-check">
+                <input id="cr-phys-penalties" type="checkbox" checked />
+                <span>Track Penalties &amp; Pit Rules</span>
+              </label>
+            </div>
+            <div class="creator-share-box">
+              <textarea id="cr-json-box" rows="3" placeholder="Exported JSON appears here — paste shared JSON to import..."></textarea>
+              <div class="chip-row u-mt-6px">
+                <button id="cr-btn-export" type="button" class="mini-btn">Export / Copy JSON</button>
+                <button id="cr-btn-import" type="button" class="mini-btn">Import JSON</button>
+                <button id="cr-btn-save" type="button" class="mini-btn">Save Project</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="finish-actions u-mt-14px">
+            <button id="cr-btn-test" type="button" class="secondary">Test Drive (Practice)</button>
+            <button id="cr-btn-launch" type="button">Launch Custom Race</button>
+            <button id="cr-btn-menu" type="button" class="secondary">Main Menu (M)</button>
+          </div>
+        </div>
+      </div>

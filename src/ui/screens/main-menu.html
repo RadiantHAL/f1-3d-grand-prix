@@ -1,0 +1,235 @@
+
+      <div id="overlay-title" class="overlay main-menu-overlay">
+        <div class="mm-deck">
+          <div class="mm-header">
+            <div class="mm-brand">
+              <span class="mm-kicker">2026 CHAMPIONSHIP &bull; 11 TEAMS &bull; 22 DRIVERS</span>
+              <h1>F1 3D GRAND PRIX</h1>
+            </div>
+            <div class="mm-util-row">
+              <button id="btn-open-leaderboards" type="button" class="mm-util-btn">Records</button>
+              <button id="btn-open-multiplayer" type="button" class="mm-util-btn">Multiplayer</button>
+              <button id="btn-open-profiles" type="button" class="mm-util-btn">Profiles</button>
+              <button id="btn-open-showroom" type="button" class="mm-util-btn">Showroom (89)</button>
+              <button id="btn-open-nascar" type="button" class="mm-util-btn">NASCAR (36)</button>
+              <button id="btn-open-track-qa" type="button" class="mm-util-btn">Track QA</button>
+            </div>
+          </div>
+
+          <div id="mm-resume-banner" class="mm-resume-banner hidden" role="region" aria-label="Resume Saved Game">
+            <div class="mm-resume-info">
+              <span class="mm-resume-tag">SAVED GAME FOUND</span>
+              <strong id="mm-resume-summary">Resume your previous session?</strong>
+            </div>
+            <div class="mm-resume-actions">
+              <button id="btn-resume-yes" type="button" class="mini-btn mm-yes-btn">Yes, Resume</button>
+              <button id="btn-resume-no" type="button" class="mini-btn mm-no-btn">No, New Game</button>
+            </div>
+          </div>
+
+          <div class="mm-tabs" role="tablist" aria-label="Main Menu Sections">
+            <button type="button" class="mm-tab active" data-mm-tab="mode" role="tab">RACE MODE</button>
+            <button type="button" class="mm-tab" data-mm-tab="teams" role="tab">TEAMS (11)</button>
+            <button type="button" class="mm-tab" data-mm-tab="circuits" role="tab">CIRCUITS (10)</button>
+            <button type="button" class="mm-tab" data-mm-tab="settings" role="tab">WEEKEND &amp; AI</button>
+          </div>
+
+          <div class="mm-body">
+            <div class="mm-pane" data-mm-pane="mode">
+              <section class="selector-section">
+                <div class="section-head">
+                  <h2>Vehicle Class</h2>
+                </div>
+                <div id="class-grid" class="mode-grid three-cols">
+                  <button type="button" class="mode-option selected" data-class="f1">
+                    <strong>Formula 1</strong>
+                    <small>Open-Wheel &bull; Max Downforce</small>
+                  </button>
+                  <button type="button" class="mode-option" data-class="gt">
+                    <strong>GT3 Supercar</strong>
+                    <small>Closed-Cockpit &bull; Balanced Drift</small>
+                  </button>
+                  <button type="button" class="mode-option" data-class="rally">
+                    <strong>Rally WRC</strong>
+                    <small>High Torque &bull; Gravel Specialist</small>
+                  </button>
+                </div>
+              </section>
+
+              <section class="selector-section">
+                <div class="section-head">
+                  <h2>Game Mode</h2>
+                </div>
+                <div id="mode-grid" class="mode-grid two-cols">
+                  <button type="button" class="mode-option selected" data-mode="simple_race">
+                    <strong>Simple Race</strong>
+                    <small>Q1–Q3 + Race &bull; Earn Racing Coins</small>
+                  </button>
+                  <button type="button" class="mode-option" data-mode="team_career">
+                    <strong>Team + Driver Career</strong>
+                    <small>Seat 1 or 2 &bull; R&amp;D, Upgrades &amp; Budget</small>
+                  </button>
+                  <button type="button" class="mode-option" data-mode="driver_only">
+                    <strong>Driver Only</strong>
+                    <small>Equal Machinery &bull; Pure Skill</small>
+                  </button>
+                  <button type="button" class="mode-option" data-mode="creator">
+                    <strong>Creator Studio</strong>
+                    <small>Custom Cars, Teams, Tracks &amp; Physics</small>
+                  </button>
+                  <button type="button" class="mode-option" data-mode="time_trial">
+                    <strong>Time Trial</strong>
+                    <small>Solo Hotlap &bull; Personal Best Records</small>
+                  </button>
+                  <button type="button" class="mode-option" data-mode="free_roam">
+                    <strong>Free Roam / Practice</strong>
+                    <small>Open Shakedown &bull; No Lap Limits</small>
+                  </button>
+                  <button type="button" class="mode-option" data-mode="challenge">
+                    <strong>Wet Challenge</strong>
+                    <small>Rain Charge &bull; P6 to Podium in 3 Laps</small>
+                  </button>
+                  <button type="button" class="mode-option" data-mode="mario_kart">
+                    <strong>Mario Kart Mode</strong>
+                    <small>Power-Ups, Shells, Boost Pads &amp; Star!</small>
+                  </button>
+                </div>
+              </section>
+
+              <section id="simple-coins-panel" class="selector-section">
+                <div class="section-head">
+                  <h2>Simple Race Garage &amp; Coins</h2>
+                  <span id="simple-coins-pill" class="pill career">COINS: 🪙 0</span>
+                </div>
+                <label class="setup-row u-mb-8px">
+                  <span>Simple Race Laps (No Mandatory Pit) <strong id="simple-laps-val">3 Laps</strong></span>
+                  <input id="simple-laps-slider" type="range" min="3" max="50" step="1" value="3" />
+                </label>
+                <div id="simple-upgrades" class="upgrade-grid"></div>
+              </section>
+            </div>
+
+            <div class="mm-pane hidden" data-mm-pane="teams">
+              <section class="selector-section">
+                <div class="section-head">
+                  <h2>Select Constructor (11 Teams)</h2>
+                  <span class="hint"><kbd>←</kbd><kbd>→</kbd> cycle</span>
+                </div>
+                <div id="car-grid" class="car-grid"></div>
+                <div id="racer-slot-row" class="racer-slot-row hidden">
+                  <span>Choose Team Driver:</span>
+                  <div class="chip-row">
+                    <button id="btn-racer-1" type="button" class="mini-btn">Racer 1</button>
+                    <button id="btn-racer-2" type="button" class="mini-btn">Racer 2</button>
+                  </div>
+                </div>
+              </section>
+            </div>
+
+            <div class="mm-pane hidden" data-mm-pane="circuits">
+              <section id="track-selector-section" class="selector-section">
+                <div class="section-head">
+                  <h2>Select Racing Circuit</h2>
+                  <span class="hint"><kbd>↑</kbd><kbd>↓</kbd> cycle</span>
+                </div>
+                <div id="track-grid" class="track-grid"></div>
+              </section>
+              <section id="mm-calendar-section" class="selector-section u-mt-10px">
+                <div class="section-head">
+                  <h2>Season Calendar (Team, Driver &amp; Racing)</h2>
+                  <span id="mm-cal-badge" class="pill career">10 / 10 TRACKS</span>
+                </div>
+                <div class="chip-row u-fw-wrap-gap-6px-mb-8px">
+                  <button type="button" class="mini-btn" data-cal-preset="4">4 Tracks</button>
+                  <button type="button" class="mini-btn" data-cal-preset="6">6 Tracks</button>
+                  <button type="button" class="mini-btn" data-cal-preset="8">8 Tracks</button>
+                  <button type="button" class="mini-btn active" data-cal-preset="10">All 10</button>
+                  <button type="button" class="mini-btn secondary" data-cal-series="toggle">Pure Racing: Single Race</button>
+                </div>
+                <div id="mm-calendar-grid" class="cal-grid"></div>
+              </section>
+              <div id="career-season-note" class="career-note hidden">
+                <strong>World Championship:</strong> Race across your custom calendar and earn prize money to upgrade Aero, Powertrain &amp; Pit Crew!
+              </div>
+            </div>
+
+            <div class="mm-pane hidden" data-mm-pane="settings">
+              <section id="weekend-sessions-section" class="selector-section">
+                <div class="section-head">
+                  <h2>Weekend Sessions</h2>
+                  <div class="preset-btns">
+                    <button type="button" class="mini-btn" data-preset="full">Full Sprint</button>
+                    <button type="button" class="mini-btn" data-preset="standard">Standard</button>
+                    <button type="button" class="mini-btn" data-preset="race">Race Only</button>
+                  </div>
+                </div>
+                <div id="session-toggles" class="session-toggles"></div>
+              </section>
+
+              <section class="selector-section">
+                <div class="section-head">
+                  <h2>Weather, AI &amp; Race Distance</h2>
+                </div>
+                <div class="setup-row u-mb-8px">
+                  <span>Weather Forecast</span>
+                  <div id="weather-grid" class="chip-row"></div>
+                </div>
+                <div class="setup-row u-mt-8px">
+                  <span>AI Difficulty Level</span>
+                  <div id="ai-difficulty-grid" class="chip-row">
+                    <button type="button" class="mini-btn" data-ai-diff="easy">Easy (78%)</button>
+                    <button type="button" class="mini-btn selected" data-ai-diff="medium">Medium (90%)</button>
+                    <button type="button" class="mini-btn" data-ai-diff="hard">Hard (100%)</button>
+                    <button type="button" class="mini-btn" data-ai-diff="expert">Expert (108%)</button>
+                    <button type="button" class="mini-btn" data-ai-diff="legend">Legend (116%)</button>
+                  </div>
+                </div>
+                <div class="setup-row u-mt-6px">
+                  <span>AI Driving Mode</span>
+                  <div id="ai-aggression-grid" class="chip-row">
+                    <button type="button" class="mini-btn selected" data-ai-aggr="standard">Standard</button>
+                    <button type="button" class="mini-btn" data-ai-aggr="aggressive">Aggressive (Heavy Attack + Teammate Tow)</button>
+                  </div>
+                </div>
+                <label id="gp-laps-row" class="setup-row u-mt-10px">
+                  <span>Grand Prix Laps (Default) <strong id="gp-laps-val">20 Laps • 1.0x Prize</strong></span>
+                  <input id="gp-laps-slider" type="range" min="20" max="50" step="1" value="20" />
+                </label>
+              </section>
+
+              <section class="selector-section">
+                <div class="section-head">
+                  <h2>Universal Race Customization</h2>
+                  <button id="btn-custom-laps-auto" type="button" class="mini-btn">Reset Laps Auto</button>
+                </div>
+                <label class="setup-row u-mb-8px">
+                  <span>Custom Laps (Every Race / Mode) <strong id="custom-laps-val">Mode Default</strong></span>
+                  <input id="custom-laps-slider" type="range" min="1" max="50" step="1" value="5" />
+                </label>
+                <div class="chip-row rule-chips">
+                  <button type="button" class="mini-btn active" data-rule="mandatoryPit">Mandatory Pit: ON</button>
+                  <button type="button" class="mini-btn active" data-rule="safetyCar">Safety Car / Red Flag: ON</button>
+                  <button type="button" class="mini-btn active" data-rule="flagsEnabled">FIA Flags &amp; Penalties: ON</button>
+                  <button type="button" class="mini-btn" data-rule="marioMode">Mario Mode (No Flags): OFF</button>
+                </div>
+              </section>
+
+              <div id="strategy-banner" class="strategy-banner">
+                <strong>Team Strategy:</strong> <span id="strategy-text">Choose your starting tyre inside the TV Grid Briefing or Garage.</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="mm-footer">
+            <div class="mm-footer-tools">
+              <button id="btn-reset-save" type="button" class="mini-btn">Reset Save</button>
+              <span class="cheat-box">
+                <input id="cheat-code-input" type="text" placeholder="Cheat code (UNLIMITEDMONEY)" />
+                <button id="btn-apply-cheat" type="button" class="mini-btn">Apply</button>
+                <small id="cheat-status"></small>
+              </span>
+            </div>
+            <button id="btn-start" type="button" class="mm-start-btn">Start Grand Prix (Enter)</button>
+          </div>
+        </div>
+      </div>

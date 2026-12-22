@@ -1,0 +1,79 @@
+
+      <div id="hud-sc-banner" class="sc-banner hidden" role="alert" aria-live="assertive">
+        <span class="sc-badge">SC</span>
+        <span id="hud-sc-text">SAFETY CAR DEPLOYED — NO OVERTAKING</span>
+        <span id="hud-sc-timer" class="sc-timer">26s</span>
+      </div>
+
+      <div id="moment-toast" class="moment-toast hidden" role="status" aria-live="polite">
+        <span id="moment-tag" class="moment-tag">OVERTAKE</span>
+        <span id="moment-text">Clean overtake! +40 XP</span>
+      </div>
+
+      <aside id="timing-tower" class="timing-tower hidden" aria-label="Live Timing Tower">
+        <button id="timing-tower-toggle" type="button" class="tt-head">
+          <span class="tt-head-left">
+            <span>TIMING</span>
+            <span id="tt-meta" class="tt-meta">LAP 1/20</span>
+          </span>
+          <small id="tt-toggle-icon">▾</small>
+        </button>
+        <div id="timing-tower-rows" class="tt-rows"></div>
+        <div id="tt-fastest" class="tt-footer hidden"></div>
+        <div id="hud-teammate-pill" class="tt-teammate">TM: --</div>
+      </aside>
+
+      <div id="engineer-radio" class="engineer-radio hidden" role="status" aria-live="polite">
+        <div class="eng-head-row eng-drag-bar" id="engineer-drag-handle" title="Drag to move Race Engineer">
+          <span id="engineer-callsign" class="radio-tag">GP // RACE ENGINEER</span>
+          <div class="eng-win-controls">
+            <div class="eng-persona-row">
+              <button type="button" class="mini-btn active" data-eng-persona="gianpiero">1. GP</button>
+              <button type="button" class="mini-btn secondary" data-eng-persona="bonnington">2. Bono</button>
+            </div>
+            <button id="engineer-min-btn" type="button" class="eng-win-btn" title="Minimize">_</button>
+            <button id="engineer-close-btn" type="button" class="eng-win-btn" title="Close (E)">&times;</button>
+          </div>
+        </div>
+        <div class="eng-body">
+        <p id="engineer-msg">Press E to speak — say &ldquo;Box Box&rdquo; to pit immediately.</p>
+        <div class="eng-voice-row">
+          <button id="engineer-mic-btn" type="button" class="mini-btn eng-mic-btn" title="Voice Radio (Press E)">&#127908; Listen (E)</button>
+          <button id="engineer-test-voice-btn" type="button" class="mini-btn secondary" title="Test Engineer Voice">&#128266; Test Voice</button>
+          <button id="engineer-cache-btn" type="button" class="mini-btn secondary" title="Download &amp; cache offline Whisper model in browser">&#11015; Cache Voice</button>
+          <span id="engineer-heard" class="eng-heard">Voice-only • Say &ldquo;Box Box&rdquo;, &ldquo;Softs&rdquo;, &ldquo;Hammer Time&rdquo;</span>
+        </div>
+        <div class="engineer-quick-row eng-quick-grid">
+          <button type="button" class="mini-btn danger-chip" data-eng-quick="box box">Box Box</button>
+          <button type="button" class="mini-btn" data-eng-quick="stay out">Stay Out</button>
+          <button type="button" class="mini-btn" data-eng-quick="softs">Softs</button>
+          <button type="button" class="mini-btn" data-eng-quick="mediums">Mediums</button>
+          <button type="button" class="mini-btn" data-eng-quick="hards">Hards</button>
+          <button type="button" class="mini-btn" data-eng-quick="inters">Inters</button>
+          <button type="button" class="mini-btn" data-eng-quick="wets">Wets</button>
+          <button type="button" class="mini-btn" data-eng-quick="hammer time">Hammer Time</button>
+          <button type="button" class="mini-btn" data-eng-quick="balanced">Std Mode</button>
+          <button type="button" class="mini-btn" data-eng-quick="save tyres">Save Tyres</button>
+          <button type="button" class="mini-btn" data-eng-quick="repair wing">Repair Wing</button>
+          <button type="button" class="mini-btn" data-eng-quick="more wing">+Wing</button>
+          <button type="button" class="mini-btn" data-eng-quick="less wing">-Wing</button>
+          <button type="button" class="mini-btn" data-eng-quick="brake forward">Brake +F</button>
+          <button type="button" class="mini-btn" data-eng-quick="brake rear">Brake -R</button>
+          <button type="button" class="mini-btn" data-eng-quick="tires">Tyres?</button>
+          <button type="button" class="mini-btn" data-eng-quick="temps">Temps?</button>
+          <button type="button" class="mini-btn" data-eng-quick="fuel">Fuel?</button>
+          <button type="button" class="mini-btn" data-eng-quick="weather">Weather?</button>
+          <button type="button" class="mini-btn" data-eng-quick="gap">Gap?</button>
+          <button type="button" class="mini-btn" data-eng-quick="gap behind">Gap Behind</button>
+          <button type="button" class="mini-btn" data-eng-quick="laps left">Laps Left</button>
+          <button type="button" class="mini-btn" data-eng-quick="safety car">Flags / SC?</button>
+          <button type="button" class="mini-btn" data-eng-quick="best lap">Best Lap</button>
+          <button type="button" class="mini-btn" data-eng-quick="tow">Teammate Tow</button>
+          <button type="button" class="mini-btn" data-eng-quick="change camera">Camera</button>
+          <button type="button" class="mini-btn" data-eng-quick="leave me alone">Quiet</button>
+        </div>
+        </div>
+      </div>
+
+      <div id="mud-splash-overlay" class="mud-splash hidden" aria-hidden="true"></div>
+      <div id="speed-vignette" class="speed-vignette" aria-hidden="true"></div>
