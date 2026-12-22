@@ -107,7 +107,7 @@ async function main(): Promise<void> {
   });
 
   check("2. Groq model default & reasoning-tag stripping", () => {
-    assert.equal(client.modelName, "llama-3.3-70b-versatile");
+    assert.equal(client.modelName, "openai/gpt-oss-20b");
     assert.equal(stripReasoningTags("<think>hmm</think>Box this lap."), "Box this lap.");
   });
 

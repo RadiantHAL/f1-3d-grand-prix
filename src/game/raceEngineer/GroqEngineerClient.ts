@@ -212,7 +212,8 @@ export class GroqEngineerClient {
           model: this.cfg.model,
           stream: false,
           temperature: this.cfg.temperature,
-          max_tokens: 96,
+          max_tokens: 220,
+          reasoning_effort: this.cfg.model.includes("gpt-oss") ? "low" : undefined,
           messages: [
             { role: "system", content: opts.systemPrompt },
             { role: "user", content: opts.userPrompt },

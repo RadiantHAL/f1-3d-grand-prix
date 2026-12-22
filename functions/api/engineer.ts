@@ -18,7 +18,7 @@ const JSON_HEADERS = {
   "Access-Control-Allow-Headers": "Content-Type",
 };
 
-const DEFAULT_MODEL = "llama-3.3-70b-versatile";
+const DEFAULT_MODEL = "openai/gpt-oss-20b";
 
 function json(data: unknown, status = 200): Response {
   return new Response(JSON.stringify(data), { status, headers: JSON_HEADERS });
@@ -64,8 +64,8 @@ export async function onRequestPost(ctx: PagesContext): Promise<Response> {
     ? Math.max(0, Math.min(1.2, Number(body.temperature)))
     : 0.4;
   const maxTokens = Number.isFinite(Number(body.max_tokens))
-    ? Math.max(16, Math.min(256, Math.round(Number(body.max_tokens))))
-    : 96;
+    ? Math.max(16, Math.min(512, Math.round(Number(body.max_tokens))))
+    : 220;
 
   try {
     const res = await fetch("https://api.groq.com/openai/v1/chat/completions", {
@@ -79,6 +79,7 @@ export async function onRequestPost(ctx: PagesContext): Promise<Response> {
         messages,
         temperature,
         max_tokens: maxTokens,
+        reasoning_effort: model.includes("gpt-oss") ? "low" : undefined,
         stream: false,
       }),
     });

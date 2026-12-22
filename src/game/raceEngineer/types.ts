@@ -163,7 +163,7 @@ export interface GroqConfig {
 export const DEFAULT_GROQ_CONFIG: GroqConfig = {
   baseUrl: "https://api.groq.com/openai/v1",
   proxyUrl: "/api/engineer",
-  model: "llama-3.3-70b-versatile",
+  model: "openai/gpt-oss-20b",
   temperature: 0.4,
   timeoutMs: 10_000,
   telemetryIntervalMs: 1_500,
