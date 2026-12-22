@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import {
-  OllamaEngineerClient,
+  GroqEngineerClient,
   RaceEngineerService,
   RaceStrategyEngine,
   RadioQueueManager,
@@ -8,7 +8,7 @@ import {
   formatTelemetryForPrompt,
   getFlagRadioMessage,
   normalizeFlag,
-  stripThinkingTags,
+  stripReasoningTags,
   validateTelemetry,
   type EngineerTelemetrySnapshot,
 } from "../src/game/raceEngineer";
@@ -98,16 +98,17 @@ async function checkAsync(name: string, fn: () => Promise<void>): Promise<void> 
 }
 
 async function main(): Promise<void> {
-  const client = new OllamaEngineerClient();
-  const avail = await client.checkAvailability(1500);
-  check("1. Ollama connection probe returns structured status", () => {
+  const client = new GroqEngineerClient({ proxyUrl: "http://127.0.0.1:1/api/engineer" });
+  const avail = await client.checkAvailability(500);
+  check("1. Groq connection probe returns structured status", () => {
     assert.equal(typeof avail.connected, "boolean");
     assert.equal(typeof avail.modelAvailable, "boolean");
+    assert.equal(typeof avail.mode, "string");
   });
 
-  check("2. Qwen3:8b model check handles online or offline gracefully", () => {
-    assert.equal(client.modelName, "qwen3:8b");
-    assert.equal(stripThinkingTags("<think>hmm</think>Box this lap."), "Box this lap.");
+  check("2. Groq model default & reasoning-tag stripping", () => {
+    assert.equal(client.modelName, "llama-3.3-70b-versatile");
+    assert.equal(stripReasoningTags("<think>hmm</think>Box this lap."), "Box this lap.");
   });
 
   check("3. Telemetry validation rejects invalid data & preserves unavailable nulls", () => {
@@ -190,8 +191,11 @@ async function main(): Promise<void> {
     assert.equal(sawWarning, true);
   });
 
-  await checkAsync("11. AI timeout / unreachable Ollama handling never throws", async () => {
-    const badClient = new OllamaEngineerClient({ baseUrl: "http://127.0.0.1:1", timeoutMs: 300 });
+  await checkAsync("11. AI timeout / unreachable Groq handling never throws", async () => {
+    const badClient = new GroqEngineerClient({
+      proxyUrl: "http://127.0.0.1:1/api/engineer",
+      timeoutMs: 300,
+    });
     const res = await badClient.askStream({
       systemPrompt: "sys",
       userPrompt: "How are the tyres?",
@@ -225,8 +229,11 @@ async function main(): Promise<void> {
     assert.equal(ok2, false);
   });
 
-  await checkAsync("13. Fallback behaviour returns crisp message when Ollama unavailable", async () => {
-    const svc = new RaceEngineerService({ baseUrl: "http://127.0.0.1:1", timeoutMs: 250 });
+  await checkAsync("13. Fallback behaviour returns crisp message when Groq unavailable", async () => {
+    const svc = new RaceEngineerService({
+      proxyUrl: "http://127.0.0.1:1/api/engineer",
+      timeoutMs: 250,
+    });
     const msg = await svc.askDriverQuestion(
       "Should I box?",
       "gianpiero",
@@ -236,7 +243,7 @@ async function main(): Promise<void> {
     assert.equal(msg.text, "Stay out for now. Reassess next lap.");
   });
 
-  console.log(`\nALL PASSED (${passed} checks) | Ollama live=${avail.connected}, qwen3:8b=${avail.modelAvailable}`);
+  console.log(`\nALL PASSED (${passed} checks) | Groq mode=${avail.mode}, model=${client.modelName}`);
   process.exit(0);
 }
 

@@ -3,7 +3,7 @@ import {
   type EngineerPersona,
   type RadioVoiceConfig,
 } from "../RaceEngineerAI";
-import { OllamaEngineerClient } from "./OllamaEngineerClient";
+import { GroqEngineerClient } from "./GroqEngineerClient";
 import { RaceStrategyEngine } from "./RaceStrategyEngine";
 import {
   TelemetryAnalyzer,
@@ -11,12 +11,12 @@ import {
   validateTelemetry,
 } from "./TelemetryAnalyzer";
 import {
-  DEFAULT_OLLAMA_CONFIG,
+  DEFAULT_GROQ_CONFIG,
   type EngineerClientEvents,
   type EngineerServerEvents,
   type EngineerStatus,
   type EngineerTelemetrySnapshot,
-  type OllamaConfig,
+  type GroqConfig,
   type RadioMessage,
   type RadioPriority,
 } from "./types";
@@ -27,10 +27,10 @@ type Listener<T> = (payload: T) => void;
 export class RaceEngineerService {
   public readonly analyzer = new TelemetryAnalyzer();
   public readonly strategyEngine = new RaceStrategyEngine();
-  public readonly ollama: OllamaEngineerClient;
+  public readonly groq: GroqEngineerClient;
   public readonly radio = new RadioQueueManager();
 
-  private readonly cfg: OllamaConfig;
+  private readonly cfg: GroqConfig;
   private readonly listeners = new Map<string, Set<Listener<unknown>>>();
   private latestSnapshot: EngineerTelemetrySnapshot | null = null;
   private lastTelemetryEmitMs = 0;
@@ -39,9 +39,9 @@ export class RaceEngineerService {
   private wsConnected = false;
   private history: RadioMessage[] = [];
 
-  constructor(config?: Partial<OllamaConfig>) {
-    this.cfg = { ...DEFAULT_OLLAMA_CONFIG, ...(config ?? {}) };
-    this.ollama = new OllamaEngineerClient(this.cfg);
+  constructor(config?: Partial<GroqConfig>) {
+    this.cfg = { ...DEFAULT_GROQ_CONFIG, ...(config ?? {}) };
+    this.groq = new GroqEngineerClient(this.cfg);
   }
 
   public on<K extends keyof EngineerServerEvents>(
@@ -135,12 +135,13 @@ export class RaceEngineerService {
 
   public getStatus(): EngineerStatus {
     return {
-      ollamaConnected: this.ollama.connected,
-      modelAvailable: this.ollama.modelAvailable,
-      modelName: this.ollama.modelName,
+      groqConnected: this.groq.connected,
+      modelAvailable: this.groq.modelAvailable,
+      modelName: this.groq.modelName,
+      mode: this.groq.mode,
       thinking: this.thinking,
-      lastError: this.ollama.lastError,
-      lastLatencyMs: this.ollama.lastLatencyMs,
+      lastError: this.groq.lastError,
+      lastLatencyMs: this.groq.lastLatencyMs,
       wsConnected: this.wsConnected,
       muted: this.radio.isMuted,
       volume: this.radio.currentVolume,
@@ -165,8 +166,13 @@ export class RaceEngineerService {
     this.emitStatus();
   }
 
-  public async probeOllama(): Promise<EngineerStatus> {
-    await this.ollama.checkAvailability();
+  public setGroqApiKey(key: string): void {
+    this.groq.setApiKey(key);
+    this.emitStatus();
+  }
+
+  public async probeGroq(): Promise<EngineerStatus> {
+    await this.groq.checkAvailability();
     const st = this.getStatus();
     this.emit("engineer:status", st);
     return st;
@@ -258,7 +264,7 @@ export class RaceEngineerService {
     this.thinking = true;
     this.emitStatus();
 
-    const result = await this.ollama.askStream({
+    const result = await this.groq.askStream({
       systemPrompt,
       userPrompt: question,
       onToken: onPartial,
@@ -281,7 +287,7 @@ export class RaceEngineerService {
 
     const finalMsg: RadioMessage = {
       id: `eng-${Date.now()}`,
-      source: result.text ? "ollama" : "fallback",
+      source: result.text ? "groq" : "fallback",
       priority: strategy?.safetyNote ? "CRITICAL" : "NORMAL",
       persona,
       text: result.text ?? fallbackText,

@@ -129,7 +129,7 @@ export interface StrategyRecommendation {
 
 export interface RadioMessage {
   id: string;
-  source: "ollama" | "fallback" | "system";
+  source: "groq" | "fallback" | "system";
   priority: RadioPriority;
   persona: EngineerPersona;
   text: string;
@@ -138,9 +138,10 @@ export interface RadioMessage {
 }
 
 export interface EngineerStatus {
-  ollamaConnected: boolean;
+  groqConnected: boolean;
   modelAvailable: boolean;
   modelName: string;
+  mode: "proxy" | "direct" | "offline";
   thinking: boolean;
   lastError: string | null;
   lastLatencyMs: number | null;
@@ -149,21 +150,22 @@ export interface EngineerStatus {
   volume: number;
 }
 
-export interface OllamaConfig {
+export interface GroqConfig {
   baseUrl: string;
+  proxyUrl: string;
+  apiKey?: string;
   model: string;
   temperature: number;
-  numCtx: number;
   timeoutMs: number;
   telemetryIntervalMs: number;
 }
 
-export const DEFAULT_OLLAMA_CONFIG: OllamaConfig = {
-  baseUrl: "http://localhost:11434",
-  model: "qwen3:8b",
+export const DEFAULT_GROQ_CONFIG: GroqConfig = {
+  baseUrl: "https://api.groq.com/openai/v1",
+  proxyUrl: "/api/engineer",
+  model: "llama-3.3-70b-versatile",
   temperature: 0.4,
-  numCtx: 4096,
-  timeoutMs: 12_000,
+  timeoutMs: 10_000,
   telemetryIntervalMs: 1_500,
 };
 

@@ -50,7 +50,7 @@ class RacingActorCritic(nn.Module):
             nn.Tanh(),
             nn.Linear(hidden_size, 1),
         )
-        self.log_std = nn.Parameter(torch.full((action_dim,), -0.6))
+        self.log_std = nn.Parameter(torch.full((action_dim,), -0.85))
 
     def forward(self, obs: torch.Tensor) -> Tuple[torch.Tensor, torch.Tensor]:
         mean = self.actor_net(obs)

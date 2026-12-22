@@ -302,29 +302,34 @@ class RacingSimEnv:
 
         # Anti-exploit reward function
         reward = 0.0
-        reward += ds * 0.09  # forward progress along circuit
+        reward += ds * 0.10  # forward progress along circuit
         line_err = abs(self.lat) / max(self.half_width, 1.0)
-        reward += max(0.0, 0.08 * (1.0 - line_err))  # follow racing line
-        reward -= 0.05 * abs(steer - self.prev_steer)  # penalize twitchy steering
+        reward += max(-0.2, 0.22 * (1.0 - line_err * 1.1))  # follow racing line cleanly
+        reward -= 0.12 * abs(self.heading_err)  # align heading with track tangent
+        reward -= 0.04 * abs(steer - self.prev_steer)  # penalize twitchy steering
         reward -= 0.04 * slip_excess  # penalize excessive slide / tyre deg
         if brake > 0.5 and abs(self._sample_curvature(self.s + 60.0)) < 0.004 and self.speed < max_v * 0.65:
             reward -= 0.06  # unnecessary braking on straight
         if completed_lap:
-            reward += 18.0
+            reward += 25.0
         if overtook:
             reward += 6.0
         if off_track:
             self.offtrack_steps += 1
-            reward -= 0.35
+            reward -= 0.55
         if collided:
             reward -= 4.5
-        if abs(self.heading_err) > 1.25:
+        if abs(self.heading_err) > 1.1:
             reward -= 0.8
 
         done = False
         crashed = self.damage >= 0.99 or abs(self.lat) > self.half_width * 2.2
         finished = self.lap > self.total_laps
-        max_steps = 1200 if self.total_laps >= 3 else 700
+        # Gentle, realistic lap completion horizon so all categories (F1/GT/Rally/NASCAR) can finish
+        if self.total_laps >= 3:
+            max_steps = 3600
+        else:
+            max_steps = 1600
         if finished:
             reward += 25.0
             done = True

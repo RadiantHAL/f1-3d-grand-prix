@@ -361,7 +361,7 @@
           <div id="radio-tab-pane" class="radio-tab-pane chb-pane hidden" aria-label="Team Radio">
             <div class="rad-head-row">
               <span class="rad-title">TEAM RADIO</span>
-              <span id="rad-ai-status" class="rad-ai-pill offline" title="Local Ollama Qwen3:8B status">LOCAL</span>
+              <span id="rad-ai-status" class="rad-ai-pill offline" title="Groq AI Race Engineer status">LOCAL</span>
               <span id="rad-status-pill" class="rad-status-pill">STANDBY</span>
             </div>
             <div class="rad-persona-row">
@@ -377,8 +377,12 @@
               <small id="rad-heard">Standby &bull; Voice ready</small>
             </div>
             <div class="rad-ask-row">
-              <input id="rad-ask-input" type="text" placeholder="Ask engineer (Qwen3:8B)..." autocomplete="off" />
+              <input id="rad-ask-input" type="text" placeholder="Ask engineer (Groq)..." autocomplete="off" />
               <button id="rad-ask-btn" type="button" class="mini-btn">Ask</button>
+            </div>
+            <div class="rad-ask-row">
+              <input id="rad-groq-key-input" type="password" placeholder="Groq API key (local, optional)" autocomplete="off" />
+              <button id="rad-groq-key-btn" type="button" class="mini-btn secondary">Save</button>
             </div>
             <div id="rad-history" class="rad-history" aria-label="Recent radio messages"></div>
             <div class="rad-quick-grid">

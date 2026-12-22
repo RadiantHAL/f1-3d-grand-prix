@@ -6142,6 +6142,7 @@ body[data-hud-mode="immersive"] #hud-top .pm-top-row1 > :not(.pm-mode-switch) {
   border-left: 2px solid rgba(225, 6, 0, 0.5);
   background: rgba(255, 255, 255, 0.03);
 }
-.rad-history-item.ollama {
+.rad-history-item.ollama,
+.rad-history-item.groq {
   border-left-color: #32c878;
 }

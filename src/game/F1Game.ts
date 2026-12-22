@@ -9015,7 +9015,7 @@ export class F1Game implements Game3D {
       persona: this.engineerPersona,
     });
 
-    if (question && question.trim().length > 0 && this.engineerService.ollama.connected && this.engineerService.ollama.modelAvailable) {
+    if (question && question.trim().length > 0 && this.engineerService.groq.connected && this.engineerService.groq.modelAvailable) {
       const snap = this.buildEngineerTelemetry(p, pos, gapAheadSecs, gapBehindSecs);
       this.engineerService.pushTelemetry(snap, this.engineerPersona, {
         ...this.radioVoice,
@@ -9129,18 +9129,23 @@ export class F1Game implements Game3D {
     const muteBtn = document.getElementById("rad-mute-btn");
     const askInput = document.getElementById("rad-ask-input") as HTMLInputElement | null;
     const askBtn = document.getElementById("rad-ask-btn");
+    const keyInput = document.getElementById("rad-groq-key-input") as HTMLInputElement | null;
+    const keyBtn = document.getElementById("rad-groq-key-btn");
 
     const renderStatus = () => {
       if (!statusPill) return;
       const st = this.engineerService.getStatus();
-      statusPill.classList.toggle("online", st.ollamaConnected && st.modelAvailable && !st.thinking);
+      statusPill.classList.toggle("online", st.groqConnected && st.modelAvailable && !st.thinking);
       statusPill.classList.toggle("thinking", st.thinking);
-      statusPill.classList.toggle("offline", !(st.ollamaConnected && st.modelAvailable) && !st.thinking);
+      statusPill.classList.toggle("offline", !(st.groqConnected && st.modelAvailable) && !st.thinking);
       statusPill.textContent = st.thinking
         ? "THINKING"
-        : st.ollamaConnected && st.modelAvailable
-          ? "QWEN3:8B"
+        : st.groqConnected && st.modelAvailable
+          ? "GROQ"
           : "LOCAL";
+      statusPill.title = st.groqConnected
+        ? `Groq connected (${st.mode}: ${st.modelName})`
+        : "Offline fallback — configure GROQ_API_KEY on server or enter key below";
       if (muteBtn) muteBtn.textContent = st.muted ? "Unmute" : "Mute";
     };
 
@@ -9150,7 +9155,7 @@ export class F1Game implements Game3D {
       historyEl.innerHTML = items
         .map(
           (m) =>
-            `<div class="rad-history-item${m.source === "ollama" ? " ollama" : ""}" title="${m.text.replace(/"/g, "&quot;")}">${m.source === "ollama" ? "AI" : "RC"}: ${m.text}</div>`
+            `<div class="rad-history-item${m.source === "groq" ? " groq" : ""}" title="${m.text.replace(/"/g, "&quot;")}">${m.source === "groq" ? "AI" : "RC"}: ${m.text}</div>`
         )
         .join("");
     };
@@ -9182,7 +9187,19 @@ export class F1Game implements Game3D {
       if (ev.key === "Enter") submitAsk();
     });
 
-    void this.engineerService.probeOllama().then(renderStatus);
+    const saveGroqKey = () => {
+      const k = (keyInput?.value ?? "").trim();
+      this.engineerService.setGroqApiKey(k);
+      if (keyInput) keyInput.value = "";
+      renderStatus();
+    };
+    keyBtn?.addEventListener("click", saveGroqKey);
+    keyInput?.addEventListener("keydown", (ev) => {
+      ev.stopPropagation();
+      if (ev.key === "Enter") saveGroqKey();
+    });
+
+    void this.engineerService.probeGroq().then(renderStatus);
     renderStatus();
   }
 
