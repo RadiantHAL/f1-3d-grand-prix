@@ -1,0 +1,98 @@
+
+      <div id="overlay-mp-room" class="overlay hidden" role="dialog" aria-label="Multiplayer Waiting Room">
+        <div class="card lobby-card mp-room-page-card">
+          <div class="section-head">
+            <div>
+              <span class="mp-live-indicator"><span class="tv-live-dot"></span>LIVE AUTO-SYNC (EVERY 2s)</span>
+              <h2 class="u-mt-4px" id="mp-gather-title">Waiting Room</h2>
+            </div>
+            <span id="mp-gather-role-badge" class="pill career">HOST / ADMIN</span>
+          </div>
+
+          <div class="mp-room-banner">
+            <div>
+              <span class="mp-label">ROOM CODE</span>
+              <strong id="mp-page-code" class="mp-share-code">F1-XXXXXX</strong>
+            </div>
+            <span id="mp-gather-count-pill" class="pill flag-green">1 Human + 21 AI = 22 Grid</span>
+            <div class="u-d-flex-ai-center-gap-8px-fw-wrap">
+              <button id="mp-voice-chat-toggle" type="button" class="mini-btn secondary mp-voice-btn">🎤 Teammate Voice: OFF</button>
+              <button id="mp-page-copy-btn" type="button" class="mini-btn">Copy Invite</button>
+            </div>
+          </div>
+          <div id="mp-voice-status" class="hint u-mt-4px-ta-right">Voice Chat OFF — click to talk with teammates.</div>
+
+          <div class="mp-room-section">
+            <span class="mp-label">JOINED PLAYERS (AUTO-UPDATES WHEN FRIENDS JOIN)</span>
+            <div id="mp-gather-players" class="mp-gather-players"></div>
+          </div>
+
+          <div class="mp-room-section">
+            <span class="mp-label">STEP 1: PICK YOUR 2026 F1 DRIVER (22 DRIVERS &mdash; EXCLUSIVE) &rarr; STEP 2: CLICK OK</span>
+            <label class="setup-row u-mt-6px">
+              <span>2026 F1 Driver &amp; Team (No duplicates allowed)</span>
+              <select id="mp-room-team-select" class="mp-select"></select>
+            </label>
+            <div class="mp-ready-bar">
+              <span id="mp-page-ready-status" class="hint">Choose one of the 22 F1 drivers, then click OK to lock it in.</span>
+              <div class="u-d-flex-ai-center-gap-8px-fw-wrap">
+                <button id="mp-team-lock-btn" type="button" class="mini-btn secondary">Team Lock: OFF</button>
+                <button id="mp-page-ready-btn" type="button" class="mini-btn">OK — Lock In Pick</button>
+              </div>
+            </div>
+            <div id="mp-locked-teams-bar" class="chip-row u-mt-8px-fw-wrap-gap-6px"></div>
+          </div>
+
+          <div class="mp-gather-settings">
+            <div class="mp-gather-set-head">
+              <span class="mp-label">WEEKEND &amp; RACE SETTINGS</span>
+              <span id="mp-gather-lock-hint" class="hint">Only Admin can change these settings.</span>
+            </div>
+            <div class="mp-gather-grid">
+              <div class="mp-gather-row">
+                <span class="mp-glabel">Practice</span>
+                <div class="chip-row">
+                  <button type="button" class="mini-btn mp-adm-ctrl" data-mp-fp="0">Off</button>
+                  <button type="button" class="mini-btn mp-adm-ctrl" data-mp-fp="1">FP1</button>
+                  <button type="button" class="mini-btn mp-adm-ctrl" data-mp-fp="2">FP1–2</button>
+                  <button type="button" class="mini-btn mp-adm-ctrl" data-mp-fp="3">FP1–3</button>
+                </div>
+              </div>
+              <div class="mp-gather-row">
+                <span class="mp-glabel">Qualifying</span>
+                <div class="chip-row">
+                  <button type="button" class="mini-btn mp-adm-ctrl" data-mp-q="0">Off</button>
+                  <button type="button" class="mini-btn mp-adm-ctrl" data-mp-q="1">1× Q</button>
+                  <button type="button" class="mini-btn mp-adm-ctrl" data-mp-q="2">2× Q1–2</button>
+                  <button type="button" class="mini-btn mp-adm-ctrl" data-mp-q="3">3× Q1–3</button>
+                </div>
+              </div>
+              <div class="mp-gather-row">
+                <span class="mp-glabel">AI Level</span>
+                <div class="chip-row">
+                  <button type="button" class="mini-btn mp-adm-ctrl" data-mp-diff="easy">Easy</button>
+                  <button type="button" class="mini-btn mp-adm-ctrl" data-mp-diff="medium">Med</button>
+                  <button type="button" class="mini-btn mp-adm-ctrl" data-mp-diff="hard">Hard</button>
+                  <button type="button" class="mini-btn mp-adm-ctrl" data-mp-diff="expert">Exp</button>
+                  <button type="button" class="mini-btn mp-adm-ctrl" data-mp-diff="legend">Leg</button>
+                </div>
+              </div>
+              <div class="mp-gather-row">
+                <span class="mp-glabel">Format</span>
+                <div class="chip-row">
+                  <button id="mp-adm-sprint" type="button" class="mini-btn mp-adm-ctrl">Sprint: ON</button>
+                  <button id="mp-adm-form" type="button" class="mini-btn mp-adm-ctrl">SC Form: ON</button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="btn-row u-mt-jc-ai-gap-fw-44">
+            <button id="mp-page-leave-btn" type="button" class="btn secondary">← Leave Room</button>
+            <div class="u-d-flex-ai-center-gap-10px-fw-wrap">
+              <span id="mp-page-wait-note" class="hint hidden">Waiting for Host to launch...</span>
+              <button id="mp-page-launch-btn" type="button" class="btn primary">Launch Multiplayer Session →</button>
+            </div>
+          </div>
+        </div>
+      </div>

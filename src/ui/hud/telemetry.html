@@ -1,0 +1,33 @@
+
+      <canvas id="minimap" width="180" height="120" aria-label="Track minimap"></canvas>
+
+      <div id="broadcast-telemetry-pod" class="bcast-pod hidden" aria-live="off">
+        <div class="bcast-main-row">
+          <div class="bcast-side bcast-inputs">
+            <div class="bcast-bar-row"><span>THR</span><div class="bcast-mini-track"><div id="bcast-thr-fill" class="bcast-mini-fill thr"></div></div></div>
+            <div class="bcast-bar-row"><span>BRK</span><div class="bcast-mini-track"><div id="bcast-brk-fill" class="bcast-mini-fill brk"></div></div></div>
+            <span id="bcast-drs" class="bcast-drs f1-only">DRS</span>
+          </div>
+          <div class="bcast-core">
+            <div class="bcast-rpm-leds" id="bcast-rpm-leds" aria-hidden="true">
+              <span></span><span></span><span></span><span></span><span></span><span></span>
+              <span></span><span></span><span></span><span></span><span></span><span></span>
+            </div>
+            <div class="bcast-readouts">
+              <div class="bcast-speed-wrap">
+                <strong id="bcast-speed">0</strong>
+                <small>KM/H</small>
+              </div>
+              <div class="bcast-gear-box">
+                <small>G</small>
+                <strong id="bcast-gear">N</strong>
+              </div>
+            </div>
+          </div>
+          <div class="bcast-side bcast-ers f1-only">
+            <div class="bcast-ers-top"><span>ERS</span><strong id="bcast-ers-pct">100%</strong></div>
+            <div class="bcast-ers-track"><div id="bcast-ers-fill" class="bcast-ers-fill"></div></div>
+            <span id="bcast-ers-mode" class="bcast-ers-mode">MODE 2</span>
+          </div>
+        </div>
+      </div>

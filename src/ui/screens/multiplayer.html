@@ -1,0 +1,123 @@
+
+      <div id="overlay-multiplayer" class="overlay hidden">
+        <div class="card lobby-card mp-wide-card">
+          <div class="section-head">
+            <h2>MULTIPLAYER PADDOCK</h2>
+            <span id="mp-auth-badge" class="pill flag-green">ONLINE READY</span>
+          </div>
+          <p class="subtitle">Cross-Network Public &amp; Private Rooms &bull; Cloudflare D1 (SQLite) &bull; AI Backfill (2&ndash;22 Drivers)</p>
+
+          <div class="mp-driver-bar">
+            <label class="mp-driver-field" for="mp-driver-name">
+              <span class="mp-label">YOUR DRIVER NAME</span>
+              <input id="mp-driver-name" type="text" maxlength="20" placeholder="e.g. MaxV_33" autocomplete="off" />
+            </label>
+            <span id="mp-ws-status" class="hint mp-status-pill">Pick Host or Join below — no account password required.</span>
+          </div>
+
+          <div id="mp-lobby-panel" class="creator-panel u-mt-10px">
+            <div class="mp-two-col">
+              <div class="mp-block mp-col-card">
+                <span class="mp-label">1. CREATE &amp; HOST A ROOM</span>
+                <div class="chip-row u-m-6px_0_8px">
+                  <button id="mp-vis-public" type="button" class="mini-btn active">Public Room</button>
+                  <button id="mp-vis-private" type="button" class="mini-btn secondary">Private Room</button>
+                </div>
+                <div class="creator-grid u-grid-template-columns-1fr_1fr-gap-8px">
+                  <label class="setup-row">
+                    <span>Room Name</span>
+                    <input id="mp-room-name" type="text" maxlength="32" value="Sunday Grand Prix" />
+                  </label>
+                  <label class="setup-row">
+                    <span>Room Code</span>
+                    <div class="u-d-flex-gap-6px-ai-center">
+                      <input class="u-flex-1-min-width-86px" id="mp-room-code" type="text" maxlength="12" value="" placeholder="Auto-generated" />
+                      <button id="mp-btn-gen-code" type="button" class="mini-btn secondary" title="Generate random F1 room code">New</button>
+                    </div>
+                  </label>
+                </div>
+                <label class="setup-row u-mt-8px">
+                  <span>Password (for Private Rooms)</span>
+                  <input id="mp-room-pass" type="password" maxlength="20" placeholder="Optional — share with friends" />
+                </label>
+                <div class="u-mt-8px">
+                  <span class="mp-label">GAME MODE (F1 2026 ONLY)</span>
+                  <div class="chip-row u-fw-wrap-gap-6px-mt-4px">
+                    <button type="button" class="mini-btn active" data-mp-mode="gp_race">F1 Simple Racing</button>
+                    <button type="button" class="mini-btn secondary" data-mp-mode="team_career">F1 Team Career</button>
+                    <button type="button" class="mini-btn secondary" data-mp-mode="driver_only">F1 Driver Career</button>
+                  </div>
+                </div>
+                <label class="setup-row u-mt-8px">
+                  <span>Grid Size (2&ndash;22 Drivers): <strong id="mp-grid-size-val">22 Drivers (11 Teams)</strong></span>
+                  <input id="mp-grid-size" type="range" min="2" max="22" step="1" value="22" />
+                </label>
+                <label class="setup-row u-mt-6px">
+                  <span>Co-op Partner Name (Optional)</span>
+                  <input id="mp-partner-name" type="text" maxlength="20" placeholder="Friend name (AI if empty)" />
+                </label>
+                <button id="mp-btn-create" type="button" class="btn primary u-w-100-mt-10px">Create &amp; Open Waiting Room &rarr;</button>
+              </div>
+
+              <div class="mp-block mp-col-card">
+                <span class="mp-label">2. JOIN A ROOM</span>
+                <div class="mp-join-box u-mt-6px">
+                  <span class="mp-label">JOIN BY CODE &amp; PASSWORD</span>
+                  <div class="mp-join-stack">
+                    <input id="mp-join-code" type="text" maxlength="16" placeholder="ROOM CODE (e.g. F1-84K29X)" autocomplete="off" />
+                    <input id="mp-join-pass" type="password" maxlength="32" placeholder="Password (auto-joins when valid)" autocomplete="off" />
+                    <button id="mp-btn-join-private" type="button" class="mini-btn">Join Room</button>
+                  </div>
+                  <div id="mp-join-status" class="hint u-mt-6px">Enter the host's Room Code (and Password if private).</div>
+                </div>
+
+                <div class="mp-public-wrap u-mt-12px">
+                  <div class="u-d-flex-ai-center-jc-space_between-mb-4px">
+                    <span class="mp-label">PUBLIC ROOMS</span>
+                    <button id="mp-btn-refresh" type="button" class="mini-btn secondary u-p-3px_8px-fs-11px">Refresh</button>
+                  </div>
+                  <div id="mp-public-list" class="mp-public-list"></div>
+                </div>
+              </div>
+            </div>
+
+            <div id="mp-host-share-box" class="mp-share-box hidden">
+              <div class="mp-share-info">
+                <span class="mp-label">SHARE PRIVATE ROOM INVITE</span>
+                <strong id="mp-share-code-text" class="mp-share-code">F1-RANDOM</strong>
+                <span id="mp-share-pass-text" class="hint"></span>
+              </div>
+              <button id="mp-btn-copy-code" type="button" class="mini-btn">Copy Code</button>
+            </div>
+
+            <details class="mp-advanced-details">
+              <summary>Advanced Network Settings (Transport &amp; Optional Supabase)</summary>
+              <div class="creator-grid u-grid-template-columns-1fr_1fr-gap-8px-mt-8px">
+                <label class="setup-row">
+                  <span>Transport Protocol</span>
+                  <select id="mp-transport" class="mp-select">
+                    <option value="webrtc_p2p">WebRTC DataChannel (UDP P2P)</option>
+                    <option value="supabase_realtime">Supabase Realtime Broadcast</option>
+                    <option value="local_db">Local DB + BroadcastChannel</option>
+                  </select>
+                </label>
+                <label class="setup-row">
+                  <span>Supabase URL (optional)</span>
+                  <input id="mp-db-url" type="text" placeholder="https://xyz.supabase.co" />
+                </label>
+                <label class="setup-row">
+                  <span>Supabase Anon Key (optional)</span>
+                  <input id="mp-db-key" type="password" placeholder="eyJhbGciOi..." />
+                </label>
+              </div>
+              <p id="mp-partner-note" class="hint u-mt-6px">Multiplayer is F1 2026 only (22 drivers). Each player gets an exclusive driver seat.</p>
+            </details>
+          </div>
+
+          <div class="finish-actions u-mt-12px">
+            <button id="mp-btn-connect" type="button" class="hidden">Join by Room Code</button>
+            <button id="mp-btn-start-race" type="button" class="hidden">Launch Multiplayer Session</button>
+            <button id="mp-btn-close" type="button" class="secondary">Back to Menu</button>
+          </div>
+        </div>
+      </div>

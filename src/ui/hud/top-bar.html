@@ -1,0 +1,56 @@
+
+      <header id="hud-top" aria-live="polite">
+        <div class="hud-group pm-top-row1">
+          <span class="brand hud-clutter-hide">F1 3D GRAND PRIX</span>
+          <span id="hud-session" class="pill session">RACE</span>
+          <span id="hud-career-badge" class="pill career hidden">RND 1/6 &bull; $10M</span>
+          <span id="hud-weather-badge" class="pill muted">DRY</span>
+          <span id="hud-flag" class="pill flag-green">GREEN</span>
+          <span class="metric">CIRCUIT <strong id="hud-track-name">Autodromo Park</strong></span>
+          <span class="metric hud-clutter-hide">CAR <strong id="hud-car-name">SF-26 #16</strong></span>
+          <span class="metric">POS <strong id="hud-pos">P6/6</strong></span>
+          <span class="metric"><span id="hud-lap-label">LAP</span> <strong id="hud-lap">1/3</strong></span>
+          <span class="metric">TIME <strong id="hud-lap-time">00:00.00</strong></span>
+          <span class="metric">BEST <strong id="hud-best-lap">--:--.--</strong></span>
+          <span class="sectors">
+            <span id="hud-s1" class="sec-pill">S1</span>
+            <span id="hud-s2" class="sec-pill">S2</span>
+            <span id="hud-s3" class="sec-pill">S3</span>
+          </span>
+          <span id="hud-penalty" class="pill penalty hidden">+0s</span>
+          <span class="metric"><span id="hud-clock-label">RACE</span> <strong id="hud-race-time">00:00.00</strong></span>
+          <span id="hud-pit-req" class="pill pit-req hidden">PIT 0/1</span>
+          <span id="hud-box-pill" class="pill boost hidden">BOX THIS LAP</span>
+          <button id="hud-mk-item" type="button" class="mini-btn hidden" title="Activate Power-Up (F)">SLOT 1: --</button>
+          <button id="hud-mk-slot2" type="button" class="mini-btn secondary hidden" title="Swap Power-Up Slots (Q)">SLOT 2: --</button>
+          <span id="hud-mk-active" class="pill career hidden">ACTIVE</span>
+          <span id="hud-mk-warn" class="pill penalty hidden">⚠ INCOMING MISSILE!</span>
+          <span id="hud-slipstream" class="pill slipstream hidden">SLIPSTREAM</span>
+          <span id="hud-boost" class="pill boost hidden">BOOST</span>
+          <button id="hud-time-speed" type="button" class="mini-btn hidden" title="Cycle Practice / Qualifying Time Speed ([ / ])">SPEED 1×</button>
+          <div class="pm-mode-switch" role="group" aria-label="HUD Mode">
+            <button type="button" class="pm-mode-btn active" data-hud-mode-btn="pro">PRO</button>
+            <button type="button" class="pm-mode-btn" data-hud-mode-btn="casual">CASUAL</button>
+            <button type="button" class="pm-mode-btn" data-hud-mode-btn="immersive">IMM</button>
+          </div>
+        </div>
+        <div class="hud-group pm-top-row2">
+          <span id="hud-eng-temp" class="pm-chip">ENG 96°C</span>
+          <span id="hud-temp-badge" class="pm-chip">BRK 260°C</span>
+          <span id="hud-drs" class="pill muted f1-only">DRS</span>
+          <span id="hud-camera-badge" class="pm-chip">CAM: CHASE</span>
+        </div>
+        <div class="hidden" aria-hidden="true">
+          <strong id="hud-speed">0</strong>
+          <strong id="hud-gear">1</strong>
+          <div id="hud-rpm-fill"></div>
+          <div id="hud-ers-fill"></div>
+          <strong id="hud-ers-pct">100%</strong>
+          <button id="hud-ers-level" type="button">MODE 2</button>
+          <span id="hud-tire-badge" class="tire-dot">S</span>
+          <strong id="hud-tire-wear">100%</strong>
+          <small id="hud-next-tire">(NEXT: H)</small>
+          <small id="hud-tire-push">(NORMAL)</small>
+          <span id="hud-autosave" class="pill muted">SAVED</span>
+        </div>
+      </header>

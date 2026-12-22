@@ -1,0 +1,118 @@
+
+      <div id="overlay-garage" class="overlay garage-overlay hidden">
+        <div class="cockpit" id="cockpit">
+          <!-- halo + roll hoop with live session position strip -->
+          <div class="ck-halo">
+            <div class="ck-halo-text">
+              <h2 id="garage-title">TEAM GARAGE &amp; CAR SETUP</h2>
+              <p id="garage-subtitle" class="subtitle">Customize aero, drivetrain &amp; tires before rolling out</p>
+              <div class="ck-pos-strip">
+                <span id="ck-pos-badge" class="ck-pos-badge">P— / 22</span>
+                <span id="ck-best-lap" class="ck-stat-pill">BEST --:--.--</span>
+                <span id="ck-gap-pill" class="ck-stat-pill">GAP TO P1: —</span>
+                <span id="ck-clock-pill" class="ck-stat-pill">LEFT 18:00</span>
+                <span class="ck-speed-group" role="group" aria-label="Time Speed">
+                  <button type="button" class="ck-spd-btn active" data-time-speed="1">1×</button>
+                  <button type="button" class="ck-spd-btn" data-time-speed="2">2×</button>
+                  <button type="button" class="ck-spd-btn" data-time-speed="5">5×</button>
+                  <button type="button" class="ck-spd-btn" data-time-speed="10">10×</button>
+                  <button type="button" class="ck-spd-btn" data-time-speed="30">30×</button>
+                </span>
+              </div>
+            </div>
+          </div>
+          <div class="ck-pillar"></div>
+
+          <!-- left garage monitor: regional weather + live standing -->
+          <div class="ck-monitor ck-mon-l">
+            <div class="ck-mon-head">WEATHER REPORT <span id="ck-w-pill" class="ck-pill">DRY</span></div>
+            <div class="ck-w-main">
+              <span id="ck-w-icon" class="ck-w-icon">☀</span>
+              <div>
+                <div id="ck-w-note" class="ck-w-note">Track: Dry</div>
+                <div id="ck-w-fc" class="ck-w-fc">Forecast: Stable</div>
+              </div>
+            </div>
+            <div class="ck-mon-grid ck-w-grid">
+              <span>TRACK</span><b id="ck-w-track">34°C</b>
+              <span>AIR</span><b id="ck-w-air">26°C</b>
+              <span>BEST TYRE</span><b id="ck-w-tyre">Medium</b>
+              <span>RAIN</span><b id="ck-w-rain">0%</b>
+            </div>
+            <div id="ck-standing-note" class="ck-standing-note">Q1 &bull; SET A BANKER LAP</div>
+            <div class="ck-mon-sub" id="ck-team">—</div>
+          </div>
+
+          <!-- right garage monitor: engineer debrief & what to improve -->
+          <div class="ck-monitor ck-mon-r">
+            <div class="ck-mon-head">ENGINEER DEBRIEF <span id="ck-debrief-pill" class="ck-pill">LIVE</span></div>
+            <p id="garage-strategy" class="strategy-inline"></p>
+            <div class="ck-improve-title">WHAT TO IMPROVE</div>
+            <ul id="ck-improve-list" class="ck-improve-list"></ul>
+            <div class="ck-mon-grid ck-setup-strip">
+              <span>WING</span><b id="ck-m-df">5/10</b>
+              <span>BIAS</span><b id="ck-m-bb">56%</b>
+              <span>GEAR</span><b id="ck-m-gear">BAL</b>
+              <span>ERS</span><b id="ck-m-ers">2</b>
+              <span>TYRE</span><b id="ck-m-tyre">S</b>
+            </div>
+          </div>
+
+          <!-- steering wheel -->
+          <div class="ck-wheel">
+            <div class="ck-leds" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+            <div class="ck-wheel-body">
+              <div class="ck-btncol ck-btncol-l">
+                <button type="button" class="ck-key" id="ck-bb-minus" title="Brake bias -">BB-</button>
+                <button type="button" class="ck-key" id="ck-wing-minus" title="Wing -">W-</button>
+              </div>
+
+              <div class="ck-lcd">
+                <div class="ck-lcd-top">
+                  <span class="ck-gear">N</span>
+                  <span class="ck-lcd-team" id="ck-lcd-team"></span>
+                  <span class="ck-lcd-ers">ERS 100%</span>
+                </div>
+
+                <label class="setup-row ck-row">
+                  <span>Downforce (Wing) <strong id="setup-df-val">5 / 10</strong></span>
+                  <input id="setup-df" type="range" min="1" max="10" step="1" value="5" />
+                </label>
+                <label class="setup-row ck-row">
+                  <span>Brake Bias (Front) <strong id="setup-bb-val">56%</strong></span>
+                  <input id="setup-bb" type="range" min="52" max="62" step="1" value="56" />
+                </label>
+
+                <div class="ck-cols">
+                  <div class="setup-row ck-row">
+                    <span>Gear Ratio</span>
+                    <div id="setup-gear-btns" class="chip-row">
+                      <button type="button" class="mini-btn" data-gear="short">Short</button>
+                      <button type="button" class="mini-btn" data-gear="balanced">Bal</button>
+                      <button type="button" class="mini-btn" data-gear="tall">Tall</button>
+                    </div>
+                  </div>
+                  <div class="setup-row ck-row">
+                    <span>ERS Mode</span>
+                    <div id="setup-ers-btns" class="chip-row">
+                      <button type="button" class="mini-btn" data-ers="1">1</button>
+                      <button type="button" class="mini-btn" data-ers="2">2</button>
+                      <button type="button" class="mini-btn" data-ers="3">3</button>
+                    </div>
+                  </div>
+                </div>
+                <div class="setup-row ck-row">
+                  <span>Tire Compound</span>
+                  <div id="garage-tire-btns" class="chip-row"></div>
+                </div>
+              </div>
+
+              <div class="ck-btncol ck-btncol-r">
+                <button type="button" class="ck-key" id="ck-bb-plus" title="Brake bias +">BB+</button>
+                <button type="button" class="ck-key" id="ck-wing-plus" title="Wing +">W+</button>
+              </div>
+            </div>
+            <button id="btn-drive-out" type="button" class="ck-go">Drive Out of Garage (Enter)</button>
+          </div>
+        </div>
+      </div>

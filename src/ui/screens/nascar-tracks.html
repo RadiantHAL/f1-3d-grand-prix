@@ -1,0 +1,41 @@
+
+      <div id="overlay-nascar-tracks" class="overlay hidden" role="dialog" aria-label="NASCAR Real-World Circuits">
+        <div class="card lobby-card showroom-card nascar-card">
+          <div class="section-head">
+            <h2>NASCAR REAL-WORLD CIRCUIT COLLECTION</h2>
+            <span id="ns-count-badge" class="pill career">36 CIRCUITS</span>
+          </div>
+          <div id="ns-cat-tabs" class="sr-tabs ns-tabs"></div>
+          <div class="sr-layout ns-layout">
+            <div id="ns-grid" class="sr-grid ns-grid"></div>
+            <aside id="ns-detail" class="sr-detail ns-detail">
+              <div class="sr-detail-head">
+                <span id="ns-cat-pill" class="pill session">SUPERSPEEDWAY</span>
+                <h3 id="ns-track-title">Select a Circuit</h3>
+                <p id="ns-track-location" class="subtitle u-m-0">Choose any real-world NASCAR oval, road course, or dirt track.</p>
+              </div>
+              <div id="ns-preview-box" class="ns-preview-box" aria-label="Track Layout Preview"></div>
+              <div id="ns-stats" class="sr-stats"></div>
+              <div class="sr-cust-block">
+                <small class="sr-cust-label">WEATHER &amp; LIGHTING</small>
+                <div id="ns-weather-row" class="ns-weather-row">
+                  <button type="button" class="sr-tab active" data-ns-weather="day">Day</button>
+                  <button type="button" class="sr-tab" data-ns-weather="sunset">Sunset</button>
+                  <button type="button" class="sr-tab" data-ns-weather="night">Night</button>
+                  <button type="button" class="sr-tab" data-ns-weather="cloudy">Cloudy</button>
+                  <button type="button" class="sr-tab" data-ns-weather="rain">Rain</button>
+                </div>
+              </div>
+              <div class="sr-cust-block ns-lap-block">
+                <small class="sr-cust-label">RACE LAPS</small>
+                <input id="ns-laps-input" type="number" min="1" max="500" value="5" class="sr-num-input ns-laps-input" />
+              </div>
+              <div class="sr-actions">
+                <button id="ns-btn-race" type="button">Race This Circuit</button>
+                <button id="ns-btn-close" type="button" class="secondary">Close</button>
+              </div>
+              <p id="ns-status" class="hint u-m-6px_0_0"></p>
+            </aside>
+          </div>
+        </div>
+      </div>

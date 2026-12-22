@@ -1,0 +1,34 @@
+
+      <div id="overlay-redflag" class="overlay hidden" role="dialog" aria-label="Red Flag Suspension">
+        <div class="card redflag-card">
+          <div class="rf-badge">RED FLAG — RACE SUSPENDED</div>
+          <p id="rf-status-text" class="subtitle u-m-6px_0_10px">
+            All cars returned to pit lane. Overtaking prohibited.
+          </p>
+          <ol class="rf-steps">
+            <li id="rf-step-1" class="done">1. Drivers slowed down &amp; stopped racing</li>
+            <li id="rf-step-2" class="done">2. Overtaking prohibited</li>
+            <li id="rf-step-3" class="done">3. Cars stopped in designated pit-lane area</li>
+            <li id="rf-step-4" class="active">4. FIA work allowed — repairs &amp; tire change</li>
+            <li id="rf-step-5">5. Race Control assessing track safety</li>
+            <li id="rf-step-6">6. Standing restart or abandon race</li>
+          </ol>
+          <div class="setup-row u-m-10px_0">
+            <span>Select Restart Tires (Free FIA Change)</span>
+            <div id="rf-tire-btns" class="chip-row">
+              <button type="button" class="mini-btn" data-rf-tire="soft">Soft</button>
+              <button type="button" class="mini-btn" data-rf-tire="medium">Med</button>
+              <button type="button" class="mini-btn" data-rf-tire="hard">Hard</button>
+              <button type="button" class="mini-btn" data-rf-tire="inter">Inter</button>
+              <button type="button" class="mini-btn" data-rf-tire="wet">Wet</button>
+            </div>
+          </div>
+          <div id="rf-repair-note" class="rf-repair-note">
+            ✓ Front wing, rear wing &amp; suspension repaired under FIA Red Flag rules.
+          </div>
+          <div class="u-d-flex-gap-10px-jc-center-mt-12px">
+            <button id="btn-rf-restart" type="button" class="btn primary">Restart Race</button>
+            <button id="btn-rf-abandon" type="button" class="btn secondary">Abandon Race</button>
+          </div>
+        </div>
+      </div>
