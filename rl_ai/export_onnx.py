@@ -71,7 +71,24 @@ def main() -> None:
     out_dir = Path(args.out_dir) / args.category
     export_policy_to_onnx(policy, out_dir / "policy.onnx")
     export_policy_to_json(policy, args.category, args.version, out_dir / "policy_weights.json")
-    print(f"Exported ONNX + JSON policy for {args.category} ({args.version}) -> {out_dir}")
+
+    # Numerical parity check: PyTorch actor_net vs exported JSON weights
+    import numpy as np
+    test_obs = np.linspace(-0.5, 0.5, OBS_DIM, dtype=np.float32)
+    with torch.no_grad():
+        pt_out = policy.actor_net(torch.as_tensor(test_obs).unsqueeze(0)).squeeze(0).numpy()
+    jdata = json.loads((out_dir / "policy_weights.json").read_text(encoding="utf-8"))
+    cur = test_obs.copy()
+    for layer in jdata["layers"]:
+        if layer["type"] == "linear":
+            w = np.asarray(layer["weight"], dtype=np.float32)
+            b = np.asarray(layer["bias"], dtype=np.float32)
+            cur = w @ cur + b
+        elif layer["type"] == "tanh":
+            cur = np.tanh(cur)
+    max_diff = float(np.max(np.abs(pt_out - cur)))
+    assert max_diff < 1e-5, f"Parity check failed: max_diff={max_diff}"
+    print(f"Exported ONNX + JSON policy for {args.category} ({args.version}) -> {out_dir} | parity max_diff={max_diff:.2e}")
 
 
 if __name__ == "__main__":

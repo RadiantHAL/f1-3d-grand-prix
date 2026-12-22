@@ -8,6 +8,7 @@ from typing import Dict, List, Optional, Tuple
 import numpy as np
 
 from .config import ACTION_DIM, CURRICULUM_STAGES, OBS_DIM, VEHICLE_PROFILES, VehicleCategory
+from .personalities import get_personality
 
 
 @dataclass
@@ -30,9 +31,11 @@ class RacingSimEnv:
         category: VehicleCategory = "f1",
         stage_id: int = 1,
         seed: int = 42,
+        personality: str = "balanced",
     ) -> None:
         self.category = category
         self.profile = VEHICLE_PROFILES[category]
+        self.personality = get_personality(personality)
         self.rng = np.random.default_rng(seed)
         self.stage_id = max(1, min(len(CURRICULUM_STAGES), stage_id))
         self.stage = CURRICULUM_STAGES[self.stage_id - 1]
@@ -118,6 +121,7 @@ class RacingSimEnv:
         self.lap_time = 0.0
         self.best_lap_time = 999.0
         self.steps = 0
+        self.stall_steps = 0
         self.offtrack_steps = 0
         self.collision_count = 0
         self.overtake_count = 0
@@ -300,40 +304,47 @@ class RacingSimEnv:
             self.lap_time = 0.0
             self.lap += 1
 
-        # Anti-exploit reward function
+        # Anti-exploit reward function (zero free points for standing still!)
+        pw = self.personality
+        speed_ratio = self.speed / max(max_v, 1.0)
         reward = 0.0
-        reward += ds * 0.10  # forward progress along circuit
+        reward += ds * 0.22 * pw.progress_mult  # forward progress along circuit
         line_err = abs(self.lat) / max(self.half_width, 1.0)
-        reward += max(-0.2, 0.22 * (1.0 - line_err * 1.1))  # follow racing line cleanly
-        reward -= 0.12 * abs(self.heading_err)  # align heading with track tangent
-        reward -= 0.04 * abs(steer - self.prev_steer)  # penalize twitchy steering
-        reward -= 0.04 * slip_excess  # penalize excessive slide / tyre deg
+        # Gate lane-centering bonus by forward motion so parking cannot farm reward
+        if ds > 0.25:
+            reward += max(-0.15, 0.14 * (1.0 - line_err)) * speed_ratio * pw.line_mult
+        reward -= 0.08 * abs(self.heading_err)  # align heading with track tangent
+        reward -= 0.03 * abs(steer - self.prev_steer) * pw.smooth_penalty_mult
+        reward -= 0.04 * slip_excess * pw.slip_penalty_mult
+        if self.speed < 8.0:
+            self.stall_steps += 1
+            reward -= 0.45
+        else:
+            self.stall_steps = 0
         if brake > 0.5 and abs(self._sample_curvature(self.s + 60.0)) < 0.004 and self.speed < max_v * 0.65:
-            reward -= 0.06  # unnecessary braking on straight
+            reward -= 0.12  # unnecessary braking on straight
         if completed_lap:
-            reward += 25.0
+            reward += 45.0
         if overtook:
-            reward += 6.0
+            reward += 6.0 * pw.overtake_mult
         if off_track:
             self.offtrack_steps += 1
-            reward -= 0.55
+            reward -= 0.55 * pw.offtrack_penalty_mult
         if collided:
-            reward -= 4.5
+            reward -= 4.5 * pw.collision_penalty_mult
         if abs(self.heading_err) > 1.1:
             reward -= 0.8
 
         done = False
         crashed = self.damage >= 0.99 or abs(self.lat) > self.half_width * 2.2
+        stalled = self.stall_steps >= 80
         finished = self.lap > self.total_laps
         # Gentle, realistic lap completion horizon so all categories (F1/GT/Rally/NASCAR) can finish
-        if self.total_laps >= 3:
-            max_steps = 3600
-        else:
-            max_steps = 1600
+        max_steps = 3600 if self.total_laps >= 3 else 1600
         if finished:
-            reward += 25.0
+            reward += 60.0
             done = True
-        elif crashed:
+        elif crashed or stalled:
             reward -= 15.0
             done = True
         elif self.steps >= max_steps:
