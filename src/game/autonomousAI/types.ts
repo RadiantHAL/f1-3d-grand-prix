@@ -1,7 +1,12 @@
 export type AutonomousCategory = "f1" | "gt" | "rally" | "nascar";
 
-export const AUTONOMOUS_OBS_DIM = 42;
-export const AUTONOMOUS_ACTION_DIM = 4;
+/** Bump both numbers together whenever ObservationBuilder's layout changes. */
+export const AUTONOMOUS_SCHEMA_VERSION = 3;
+export const AUTONOMOUS_OBS_DIM = 58;
+/** steer, throttle, brake + 3 fuel-mode logits + 3 boost-mode logits */
+export const AUTONOMOUS_ACTION_DIM = 9;
+/** The policy picks new controls this often (3 frames); the game holds them in between. */
+export const AUTONOMOUS_DECISION_SECS = 0.05;
 
 export interface AutonomousLayerLinear {
   type: "linear";
@@ -13,7 +18,13 @@ export interface AutonomousLayerTanh {
   type: "tanh";
 }
 
-export type AutonomousLayer = AutonomousLayerLinear | AutonomousLayerTanh;
+/** tanh on the first `n` outputs; the rest (mode logits) pass through. */
+export interface AutonomousLayerTanhHead {
+  type: "tanh_head";
+  n: number;
+}
+
+export type AutonomousLayer = AutonomousLayerLinear | AutonomousLayerTanh | AutonomousLayerTanhHead;
 
 export interface AutonomousPolicyWeights {
   schemaVersion: number;
@@ -22,60 +33,6 @@ export interface AutonomousPolicyWeights {
   obsDim: number;
   actionDim: number;
   layers: AutonomousLayer[];
-}
-
-export interface AutonomousAction {
-  steer: number; // -1..1
-  throttle: number; // 0..1
-  brake: number; // 0..1
-  ersDeploy: number; // 0..1
-  source: "policy" | "fallback";
-  latencyMs: number;
-}
-
-export interface AutonomousObservationInput {
-  speedMs: number;
-  prevSpeedMs: number;
-  maxSpeedMs: number;
-  dt: number;
-  steer: number;
-  brake: number;
-  throttle: number;
-  gear: number;
-  headingErrRad: number;
-  lateralOffsetM: number;
-  trackHalfWidthM: number;
-  progress: number;
-  curvatures: [number, number, number, number];
-  elevDeltaM: number;
-  onAsphalt: boolean;
-  onKerb: boolean;
-  weather: "dry" | "damp" | "wet";
-  tyreTempsC: [number, number, number, number];
-  tyreWear01: number;
-  lap: number;
-  totalLaps: number;
-  lapTimeSecs: number;
-  gapAheadNorm: number;
-  latAheadNorm: number;
-  gapBehindNorm: number;
-  fuel01: number;
-  ers01: number;
-  engineTempC: number;
-  damage01: number;
-}
-
-export interface TrainingDashboardEntry {
-  iteration: number;
-  episodes: number;
-  steps: number;
-  stage: number;
-  stage_name: string;
-  avg_reward: number;
-  completion_rate: number;
-  best_lap_time: number;
-  avg_lap_time: number;
-  collision_rate: number;
-  offtrack_rate: number;
-  overtaking_success: number;
+  /** Tracks where headless evaluation beat the built-in AI with < 5% DNF. */
+  approvedTracks?: string[];
 }

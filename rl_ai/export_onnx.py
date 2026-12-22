@@ -1,94 +1,123 @@
-"""Export trained PyTorch policy weights to ONNX and browser-native JSON."""
+"""Export to policy.onnx + policy_weights.json and verify both in the real game code."""
 from __future__ import annotations
 
 import argparse
 import json
 from pathlib import Path
-from typing import Dict, List
 
+import numpy as np
 import torch
 
-from .config import ACTION_DIM, OBS_DIM, VehicleCategory
-from .ppo import RacingActorCritic
+from .config import ACTION_DIM, CATEGORIES, CONT_DIM, OBS_DIM, SCHEMA_VERSION, PPOConfig
+from .ppo import RacingActorCritic, TanhHead
+from .sim_env import Sim, build_sim
 
 
-def export_policy_to_json(policy: RacingActorCritic, category: VehicleCategory, version: str, out_path: Path) -> None:
-    layers: List[Dict[str, object]] = []
-    for mod in policy.actor_net:
+def weights_payload(model: RacingActorCritic, category: str, version: str) -> dict:
+    layers = []
+    for mod in model.actor_net:
         if isinstance(mod, torch.nn.Linear):
-            layers.append(
-                {
-                    "type": "linear",
-                    "weight": mod.weight.detach().cpu().tolist(),
-                    "bias": mod.bias.detach().cpu().tolist(),
-                }
-            )
-        elif isinstance(mod, torch.nn.Tanh):
+            layers.append({
+                "type": "linear",
+                "weight": [[round(v, 6) for v in row] for row in mod.weight.detach().tolist()],
+                "bias": [round(v, 6) for v in mod.bias.detach().tolist()],
+            })
+        elif isinstance(mod, TanhHead):
+            layers.append({"type": "tanh_head", "n": CONT_DIM})
+        else:
             layers.append({"type": "tanh"})
-
-    payload = {
-        "schemaVersion": 1,
-        "category": category,
-        "version": version,
-        "obsDim": OBS_DIM,
-        "actionDim": ACTION_DIM,
-        "layers": layers,
-    }
-    out_path.parent.mkdir(parents=True, exist_ok=True)
-    out_path.write_text(json.dumps(payload), encoding="utf-8")
+    return {"schemaVersion": SCHEMA_VERSION, "category": category, "version": version,
+            "obsDim": OBS_DIM, "actionDim": ACTION_DIM, "layers": layers, "approvedTracks": []}
 
 
-def export_policy_to_onnx(policy: RacingActorCritic, out_path: Path) -> None:
-    policy.eval()
-    dummy = torch.zeros(1, OBS_DIM, dtype=torch.float32)
-    out_path.parent.mkdir(parents=True, exist_ok=True)
+def export_onnx(model: RacingActorCritic, path: Path) -> None:
+    model.eval()
+    path.parent.mkdir(parents=True, exist_ok=True)
     torch.onnx.export(
-        policy.actor_net,
-        dummy,
-        str(out_path),
-        input_names=["observation"],
-        output_names=["action"],
+        model.actor_net, torch.zeros(1, OBS_DIM), str(path),
+        input_names=["observation"], output_names=["action"],
         dynamic_axes={"observation": {0: "batch"}, "action": {0: "batch"}},
-        opset_version=17,
-        dynamo=False,
+        opset_version=17, dynamo=False,
     )
 
 
-def main() -> None:
-    parser = argparse.ArgumentParser(description="Export trained Autonomous Racing AI checkpoint.")
-    parser.add_argument("--checkpoint", required=True, help="Path to .pt checkpoint")
-    parser.add_argument("--category", choices=["f1", "gt", "rally", "nascar"], default="f1")
-    parser.add_argument("--version", default="v1")
-    parser.add_argument("--out-dir", default="public/models/ai")
-    args = parser.parse_args()
+def verify_parity(model: RacingActorCritic, onnx_path: Path, payload: dict) -> float:
+    import onnxruntime as ort
 
-    ckpt = torch.load(args.checkpoint, map_location="cpu")
-    hidden = int(ckpt.get("hidden_size", 128))
-    policy = RacingActorCritic(OBS_DIM, ACTION_DIM, hidden_size=hidden)
-    policy.load_state_dict(ckpt["policy_state_dict"])
-    policy.eval()
-
-    out_dir = Path(args.out_dir) / args.category
-    export_policy_to_onnx(policy, out_dir / "policy.onnx")
-    export_policy_to_json(policy, args.category, args.version, out_dir / "policy_weights.json")
-
-    # Numerical parity check: PyTorch actor_net vs exported JSON weights
-    import numpy as np
-    test_obs = np.linspace(-0.5, 0.5, OBS_DIM, dtype=np.float32)
+    x = np.random.default_rng(0).uniform(-2, 2, (64, OBS_DIM)).astype(np.float32)
     with torch.no_grad():
-        pt_out = policy.actor_net(torch.as_tensor(test_obs).unsqueeze(0)).squeeze(0).numpy()
-    jdata = json.loads((out_dir / "policy_weights.json").read_text(encoding="utf-8"))
-    cur = test_obs.copy()
-    for layer in jdata["layers"]:
+        want = model.actor_net(torch.from_numpy(x)).numpy()
+    got = ort.InferenceSession(str(onnx_path), providers=["CPUExecutionProvider"]).run(["action"], {"observation": x})[0]
+    cur = x
+    for layer in payload["layers"]:
         if layer["type"] == "linear":
-            w = np.asarray(layer["weight"], dtype=np.float32)
-            b = np.asarray(layer["bias"], dtype=np.float32)
-            cur = w @ cur + b
+            cur = cur @ np.asarray(layer["weight"], np.float32).T + np.asarray(layer["bias"], np.float32)
         elif layer["type"] == "tanh":
             cur = np.tanh(cur)
-    max_diff = float(np.max(np.abs(pt_out - cur)))
-    assert max_diff < 1e-5, f"Parity check failed: max_diff={max_diff}"
-    print(f"Exported ONNX + JSON policy for {args.category} ({args.version}) -> {out_dir} | parity max_diff={max_diff:.2e}")
+        else:
+            cur = np.concatenate([np.tanh(cur[:, : layer["n"]]), cur[:, layer["n"]:]], axis=1)
+    diff = float(max(np.abs(got - want).max(), np.abs(cur - want).max()))
+    assert got.shape == (64, ACTION_DIM) and diff < 1e-4, f"Export parity failed: {diff}"
+    return diff
+
+
+def approve(game: dict, bench: dict, max_dnf: float) -> list:
+    """Tracks where the model is safe alone, quicker than the built-in AI, and no rougher
+    than it in a six-car field (one contact of slack, since the samples are small)."""
+    out = []
+    for track, r in game.items():
+        builtin = bench[track]["builtin"]
+        ai, base = r["race"], r["builtinRace"]
+        slack = 100.0 / max(1.0, ai["km"])
+        if (r["bestLap"] and (builtin is None or r["bestLap"] < builtin)
+                and r["soloCrashRate"] <= max_dnf
+                and ai["incidentsPer100km"] <= base["incidentsPer100km"] + slack
+                and ai["redFlagsPer100km"] <= base["redFlagsPer100km"] + slack
+                and ai["offRoadTimeShare"] <= base["offRoadTimeShare"] + 0.01):
+            out.append(track)
+    return out
+
+
+def main() -> None:
+    p = argparse.ArgumentParser(description="Export a trained policy.")
+    p.add_argument("--category", choices=CATEGORIES, default="f1")
+    p.add_argument("--checkpoint", default=None)
+    p.add_argument("--version", default="v3")
+    p.add_argument("--out-dir", default="public/models/ai")
+    args = p.parse_args()
+
+    model = RacingActorCritic(PPOConfig().hidden_size)
+    ckpt = args.checkpoint or f"rl_ai/models/{args.category}/best.pt"
+    if not Path(ckpt).exists():
+        ckpt = f"rl_ai/models/{args.category}/fallback.pt"
+        print(f"WARNING: no checkpoint passed the DNF gate; exporting {ckpt}.")
+    model.load_state_dict(torch.load(ckpt, map_location="cpu")["state_dict"])
+    out = Path(args.out_dir) / args.category
+    payload = weights_payload(model, args.category, args.version)
+    export_onnx(model, out / "policy.onnx")
+    diff = verify_parity(model, out / "policy.onnx", payload)
+
+    build_sim()
+    sim = Sim()
+    bench = sim.call("benchmark", category=args.category)["tracks"]
+    game = sim.call("gameEvaluate", category=args.category, weights=payload, tracks=[])["tracks"]
+    sim.close()
+    payload["approvedTracks"] = approve(game, bench, PPOConfig().max_dnf)
+    (out / "policy_weights.json").write_text(json.dumps(payload, separators=(",", ":")), encoding="utf-8")
+
+    report = {t: {**{k: v for k, v in r.items() if k != "trace"}, "builtinLap": bench[t]["builtin"],
+                  "expertLap": bench[t]["expert"], "approved": t in payload["approvedTracks"]}
+              for t, r in game.items()}
+    run_dir = Path("rl_ai/runs") / args.category
+    run_dir.mkdir(parents=True, exist_ok=True)
+    (run_dir / "game_eval.json").write_text(json.dumps(report, indent=1), encoding="utf-8")
+    for t, r in report.items():
+        ai, base = r["race"], r["builtinRace"]
+        print(f"{t:22s} lap={r['bestLap'] and round(r['bestLap'], 2)} builtin={r['builtinLap'] and round(r['builtinLap'], 2)} "
+              f"solo-crash={100 * r['soloCrashRate']:.0f}% | pack incidents/100km {ai['incidentsPer100km']:.1f} vs {base['incidentsPer100km']:.1f}, "
+              f"red {ai['redFlagsPer100km']:.1f} vs {base['redFlagsPer100km']:.1f}, off-road time "
+              f"{100 * ai['offRoadTimeShare']:.1f}% vs {100 * base['offRoadTimeShare']:.1f}% {'APPROVED' if r['approved'] else 'held back'}")
+    print(f"Exported {out} (parity max diff {diff:.1e}); approved on {len(payload['approvedTracks'])}/{len(report)} tracks")
 
 
 if __name__ == "__main__":

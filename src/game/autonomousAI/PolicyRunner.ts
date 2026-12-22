@@ -1,6 +1,7 @@
 import {
   AUTONOMOUS_ACTION_DIM,
   AUTONOMOUS_OBS_DIM,
+  AUTONOMOUS_SCHEMA_VERSION,
   type AutonomousCategory,
   type AutonomousPolicyWeights,
 } from "./types";
@@ -12,7 +13,7 @@ export function validatePolicyWeights(
     return { valid: false, weights: null, error: "Policy payload is not an object" };
   }
   const w = raw as Partial<AutonomousPolicyWeights>;
-  if (w.schemaVersion !== 1) {
+  if (w.schemaVersion !== AUTONOMOUS_SCHEMA_VERSION) {
     return { valid: false, weights: null, error: `Unsupported schemaVersion: ${String(w.schemaVersion)}` };
   }
   if (w.obsDim !== AUTONOMOUS_OBS_DIM || w.actionDim !== AUTONOMOUS_ACTION_DIM) {
@@ -33,7 +34,7 @@ export function validatePolicyWeights(
       if (layer.weight.length !== layer.bias.length) {
         return { valid: false, weights: null, error: "Linear layer weight/bias row mismatch" };
       }
-    } else if (layer.type !== "tanh") {
+    } else if (layer.type !== "tanh" && layer.type !== "tanh_head") {
       return { valid: false, weights: null, error: "Unsupported layer type" };
     }
   }
@@ -45,6 +46,11 @@ export class PolicyRunner {
 
   public hasPolicy(category: AutonomousCategory): boolean {
     return this.policies.has(category);
+  }
+
+  /** True only where evaluation showed this model is safe and quicker. */
+  public isApproved(category: AutonomousCategory, trackId: string): boolean {
+    return this.policies.get(category)?.approvedTracks?.includes(trackId) ?? false;
   }
 
   public getPolicyVersion(category: AutonomousCategory): string | null {
@@ -65,7 +71,7 @@ export class PolicyRunner {
     url = `/models/ai/${category}/policy_weights.json`
   ): Promise<{ ok: boolean; error: string | null }> {
     try {
-      const res = await fetch(url, { cache: "force-cache" });
+      const res = await fetch(url, { cache: "no-cache" });
       if (!res.ok) return { ok: false, error: `HTTP ${res.status}` };
       const json: unknown = await res.json();
       return this.loadWeights(json);
@@ -111,6 +117,10 @@ export class PolicyRunner {
         for (let i = 0; i < cur.length; i++) {
           out[i] = Math.tanh(cur[i]);
         }
+        cur = out;
+      } else {
+        const out = new Float32Array(cur);
+        for (let i = 0; i < layer.n; i++) out[i] = Math.tanh(cur[i]);
         cur = out;
       }
     }

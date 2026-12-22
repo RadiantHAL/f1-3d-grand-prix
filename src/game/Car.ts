@@ -10,6 +10,8 @@ import {
   AutonomousDriverController,
   type AutonomousCategory,
 } from "./autonomousAI";
+import { AUTONOMOUS_DECISION_SECS } from "./autonomousAI/types";
+import { newDriverState, type DriverState } from "./autonomousAI/decodeAction";
 
 export type TireCompound = "soft" | "medium" | "hard" | "inter" | "wet";
 export type TrackWeather = "dry" | "damp" | "wet";
@@ -328,6 +330,10 @@ export interface Controls {
   left: boolean;
   right: boolean;
   boost: boolean;
+  /** Analog inputs used by AI drivers; the on/off flags above are used when absent. */
+  steerAxis?: number; // -1..1, + = left
+  throttleAxis?: number; // 0..1
+  brakeAxis?: number; // 0..1
 }
 
 export interface SavedCarState {
@@ -374,6 +380,10 @@ export class Car extends Entity3D {
   public static async enableAutonomousPolicy(
     category: AutonomousCategory
   ): Promise<boolean> {
+    if (Car.autonomousController.runner.hasPolicy(category)) {
+      Car.useAutonomousPolicy = true;
+      return true;
+    }
     const res = await Car.autonomousController.runner.loadFromUrl(category);
     if (res.ok) {
       Car.useAutonomousPolicy = true;
@@ -392,6 +402,11 @@ export class Car extends Entity3D {
   private rig: F1CarRig;
   private steerAngle = 0;
   private smoothSteer = 0;
+  private policyHold = 0;
+  private policyControls: Controls | null = null;
+  private driverState: DriverState = newDriverState();
+  private setupBeforePolicy: { fuelMix: FuelMix; ersLevel: ErsLevel } | null = null;
+  private sessionLaps = 999;
   private wheelSpin = 0;
   private drsOpenAmount = 0;
 
@@ -1006,6 +1021,11 @@ export class Car extends Entity3D {
     this.syncTransform();
   }
 
+  /** Smoothed steering input, -1..1 (+ = left). */
+  public get steeringState(): number {
+    return this.smoothSteer;
+  }
+
   public hasErs(): boolean {
     return this.vehicleClass === "f1";
   }
@@ -1482,13 +1502,18 @@ export class Car extends Entity3D {
       boost: canBoost,
     };
 
+    // Trained drivers: Hard and above only, so easier settings keep their pace.
+    const offRoad = this.surface === "Gravel" || this.surface === "OffTrack" || this.surface === "Barrier";
     if (
       Car.useAutonomousPolicy &&
+      isHardPlus &&
+      !offRoad &&
       !this.pitRequested &&
       !this.inPitLane &&
       !this.pitting &&
       !safetyCarActive &&
-      !isTimedSession
+      !this.finished &&
+      weather === "dry"
     ) {
       const cat: AutonomousCategory =
         track.spec.id.startsWith("nascar_")
@@ -1498,57 +1523,36 @@ export class Car extends Entity3D {
             : this.vehicleClass === "gt"
               ? "gt"
               : "f1";
-      if (Car.autonomousController.runner.hasPolicy(cat)) {
-        const curPt = track.pointAtProgress(q.progress);
-        const lateralOffsetM = (this.x - q.closestX) * q.nx + (this.z - q.closestZ) * q.nz;
-        const catMaxSpeed =
-          cat === "f1" ? 96 : cat === "nascar" ? 91 : cat === "gt" ? 79 : 62;
+      // Spun or stopped cars are recovered by the built-in driver.
+      const fwd = Math3D.forwardFromYaw(this.yaw);
+      // Judged against the road here: further ahead it can point backwards in a hairpin.
+      const here = track.pointAtProgress(q.progress);
+      const aligned = fwd.x * here.tx + fwd.z * here.tz > 0;
+      if (Car.autonomousController.runner.isApproved(cat, track.spec.id) && aligned && this.speed > 4) {
+        if (this.policyHold > 0 && this.policyControls) return this.policyControls;
+        if (!this.setupBeforePolicy) {
+          this.setupBeforePolicy = { fuelMix: this.setup.fuelMix, ersLevel: this.setup.ersLevel };
+          this.driverState = newDriverState();
+          this.driverState.throttle = this.throttlePct / 100;
+        }
         const res = Car.autonomousController.computeAction(
           cat,
-          {
-            speedMs: Math.max(0, this.speed),
-            prevSpeedMs: Math.max(0, this.speed),
-            maxSpeedMs: catMaxSpeed,
-            dt: 0.05,
-            steer: this.smoothSteer,
-            brake: this.brakePct / 100,
-            throttle: this.throttlePct / 100,
-            gear: this.gear(),
-            headingErrRad: diff,
-            lateralOffsetM,
-            trackHalfWidthM: track.halfWidth,
-            progress: q.progress,
-            curvatures: [curPt.curvature, nearPt.curvature, midPt.curvature, farPt.curvature],
-            elevDeltaM: farPt.y - q.y,
-            onAsphalt: this.surface === "Asphalt",
-            onKerb: this.surface === "Kerb",
-            weather,
-            tyreTempsC: [
-              this.tireTemps.fl,
-              this.tireTemps.fr,
-              this.tireTemps.rl,
-              this.tireTemps.rr,
-            ],
-            tyreWear01: Math3D.clamp(this.tireWear / 100, 0, 1),
-            lap: Math.max(1, this.lap),
-            totalLaps: Math.max(1, totalLaps),
-            lapTimeSecs: this.lapTime,
-            gapAheadNorm: 0.8,
-            latAheadNorm: 0,
-            gapBehindNorm: 0.8,
-            fuel01: Math3D.clamp(this.fuel / 100, 0, 1),
-            ers01: Math3D.clamp(this.ers / 100, 0, 1),
-            engineTempC: this.engineTemp,
-            damage01: Math3D.clamp(
-              Math.max(this.frontWingDamage, this.rearWingDamage, this.suspensionDamage),
-              0,
-              1
-            ),
-          },
+          { car: this, track, others: otherCars, sessionMode: isTimedSession ? 1 : 0, weather, totalLaps: this.sessionLaps },
+          this.driverState,
           () => fallbackControls
         );
-        return res.controls;
+        if (res.source === "policy" && res.fuelMix && res.ersLevel) {
+          this.setup = { ...this.setup, fuelMix: res.fuelMix, ersLevel: res.ersLevel };
+          this.policyControls = res.controls;
+          this.policyHold = AUTONOMOUS_DECISION_SECS - 1e-6;
+          return res.controls;
+        }
       }
+    }
+    if (this.setupBeforePolicy) {
+      this.setup = { ...this.setup, ...this.setupBeforePolicy };
+      this.setupBeforePolicy = null;
+      this.policyControls = null;
     }
 
     return fallbackControls;
@@ -1568,6 +1572,8 @@ export class Car extends Entity3D {
     redFlagActive = false
   ): void {
     this.lastWeather = weather;
+    this.policyHold -= dt;
+    this.sessionLaps = totalLaps;
     const curGear = this.gear();
     if (curGear > this.prevGear && this.speed > 20) {
       this.shiftPopTimer = 0.11;
@@ -1879,7 +1885,11 @@ export class Car extends Entity3D {
       Math.min(12 * dt, 1)
     );
 
-    const effectiveThrottle = controls.throttle && !controls.brake;
+    // Braking cancels throttle for keyboard drivers; analog drivers send both amounts.
+    const effectiveThrottle =
+      controls.throttleAxis !== undefined ? controls.throttleAxis > 0 : controls.throttle && !controls.brake;
+    const throttleAmount = controls.throttleAxis ?? (effectiveThrottle ? 1 : 0);
+    const brakeAmount = controls.brakeAxis ?? (controls.brake ? 1 : 0);
 
     // ERS deployment legality check (disabled on GT & Rally cars; blocked in pits/off-track/neutralized on F1)
     const ersSpec = ERS_LEVELS[this.setup.ersLevel];
@@ -2099,7 +2109,7 @@ export class Car extends Entity3D {
       this.setup.fuelMix === "rich" ? 1.38 : this.setup.fuelMix === "lean" ? 0.68 : 1.0;
     if (!this.finished && effectiveThrottle && !this.inPitLane) {
       this.fuel = Math.max(
-        this.fuel - (2.4 / effectiveLapsForFuel) * fuelBurnRate * dt,
+        this.fuel - (2.4 / effectiveLapsForFuel) * fuelBurnRate * throttleAmount * dt,
         0
       );
     }
@@ -2179,10 +2189,10 @@ export class Car extends Entity3D {
       gearAccelMult;
 
     if (effectiveThrottle) {
-      forwardSpeed += accel * dt;
+      forwardSpeed += accel * throttleAmount * dt;
     }
     if (controls.brake) {
-      forwardSpeed -= (forwardSpeed > 2 ? 78 * brakeMult : 24) * dt;
+      forwardSpeed -= (forwardSpeed > 2 ? 78 * brakeMult : 24) * brakeAmount * dt;
     }
 
     const baseDrag =
@@ -2369,6 +2379,7 @@ export class Car extends Entity3D {
 }
 
 function steerInputVal(controls: Controls): number {
+  if (controls.steerAxis !== undefined) return controls.steerAxis;
   return (controls.left ? 1 : 0) - (controls.right ? 1 : 0);
 }
 

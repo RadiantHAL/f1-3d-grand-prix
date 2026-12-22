@@ -1,0 +1,25 @@
+{
+ "nascar_training_oval": {
+  "soloCrashRate": 0,
+  "bestLap": 18.750000000000096,
+  "race": {
+   "incidentsPer100km": 1.9086752549456472,
+   "redFlagsPer100km": 0,
+   "offRoadCarShare": 0.375,
+   "offRoadTimeShare": 0.0014349194593593778,
+   "km": 104.78471886811114,
+   "touches": 2
+  },
+  "builtinRace": {
+   "incidentsPer100km": 0,
+   "redFlagsPer100km": 0,
+   "offRoadCarShare": 0.875,
+   "offRoadTimeShare": 0.01090847373943097,
+   "km": 94.00412641624823,
+   "touches": 0
+  },
+  "builtinLap": 32.3999999999993,
+  "expertLap": 20.916666666666647,
+  "approved": false
+ }
+}

@@ -16,3 +16,9 @@ __pycache__/
 *.pyc
 blender/output_circuits/
 blender/output_models/
+rl_ai/.sim/
+rl_ai/laps/
+rl_ai/runs/*/tb/
+rl_ai/models/
+rl_ai/runs/*/metrics.json
+rl_ai/runs/*/failures.jsonl

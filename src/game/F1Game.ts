@@ -1,3 +1,5 @@
+import { LapRecorder } from "./autonomousAI/LapRecorder";
+import { mountRecorderPanel } from "./autonomousAI/recorderPanel";
 import * as THREE from "three";
 import gsap from "gsap";
 import { gameStore } from "./GameStore";
@@ -329,6 +331,9 @@ export class F1Game implements Game3D {
   private mpRoomPageOpen = false;
   private mpLocalReady = false;
   private mpTeamLockEnabled = false;
+  private readonly lapRecorder = new URLSearchParams(window.location.search).has("record")
+    ? new LapRecorder()
+    : null;
   private mpTelemetryAccum = 0;
   private mpTelemetryInFlight = false;
   private readonly mpRemotePeers = new Map<string, MpPeerTelemetry>();
@@ -712,6 +717,7 @@ export class F1Game implements Game3D {
   private minimapCtx = this.minimapCanvas.getContext("2d")!;
 
   constructor() {
+    if (this.lapRecorder) mountRecorderPanel(this.lapRecorder);
     this.buildLobbySelectors();
     this.buildSimpleCoinsControls();
     this.buildCreatorControls();
@@ -5444,6 +5450,8 @@ export class F1Game implements Game3D {
             ? "nascar"
             : "f1";
     this.raceControlManager.setCategory(rcCategory);
+    // Trained AI drivers: used only on tracks where the model passed evaluation.
+    void Car.enableAutonomousPolicy(rcCategory);
     this.prevOrder.clear();
     this.replay.reset();
     this.momentTimer = 0;
@@ -6619,6 +6627,20 @@ export class F1Game implements Game3D {
               scActive && !scRestartWindow,
               this.currentMeta().isTimed
             );
+        if (car.isPlayer) {
+          this.lapRecorder?.record(
+            dt,
+            {
+              car,
+              track: this.track,
+              others: this.cars,
+              sessionMode: this.currentMeta().isTimed ? 1 : 0,
+              weather: this.weather,
+              totalLaps: this.totalLaps,
+            },
+            ctrl
+          );
+        }
         car.update(
           dt,
           ctrl,
@@ -6638,6 +6660,7 @@ export class F1Game implements Game3D {
       for (const ev of collisions) {
         this.spawnSparks(ev.x, ev.z, ev.intensity, engine);
         if (ev.involvesPlayer) {
+          this.lapRecorder?.invalidate();
           this.lastCollisionTimer = 2.5;
           this.cameraRig.addShake(0.45 + ev.intensity * 0.55);
           this.sound.playImpact(ev.intensity);

@@ -1,165 +1,129 @@
-"""PyTorch PPO Actor-Critic with GAE, clipped objective, and reward normalization."""
+"""Actor-critic network and PPO update."""
 from __future__ import annotations
 
-from typing import Dict, List, Tuple
+from typing import Dict, Optional
 
 import numpy as np
 import torch
 import torch.nn as nn
-from torch.distributions import Normal
+from torch.distributions import Categorical, Normal
 
-from .config import PPOConfig
+from .config import ACTION_DIM, CONT_DIM, MODE_HEADS, OBS_DIM, PPOConfig
 
 
-class RunningMeanStd:
-    def __init__(self, shape: Tuple[int, ...] = ()) -> None:
-        self.mean = np.zeros(shape, dtype=np.float64)
-        self.var = np.ones(shape, dtype=np.float64)
-        self.count = 1e-4
+class TanhHead(nn.Module):
+    """Squashes the driving outputs and leaves the mode logits alone."""
 
-    def update(self, x: np.ndarray) -> None:
-        batch_mean = np.mean(x, axis=0)
-        batch_var = np.var(x, axis=0)
-        batch_count = x.shape[0]
-        delta = batch_mean - self.mean
-        tot = self.count + batch_count
-        new_mean = self.mean + delta * batch_count / tot
-        m_a = self.var * self.count
-        m_b = batch_var * batch_count
-        m2 = m_a + m_b + np.square(delta) * self.count * batch_count / tot
-        self.mean = new_mean
-        self.var = np.maximum(m2 / tot, 1e-6)
-        self.count = tot
+    def forward(self, x: torch.Tensor) -> torch.Tensor:
+        return torch.cat([torch.tanh(x[..., :CONT_DIM]), x[..., CONT_DIM:]], dim=-1)
+
+
+def _mlp(out: int, hidden: int, head: Optional[nn.Module]) -> nn.Sequential:
+    layers = [
+        nn.Linear(OBS_DIM, hidden), nn.Tanh(),
+        nn.Linear(hidden, hidden), nn.Tanh(),
+        nn.Linear(hidden, out),
+    ]
+    if head is not None:
+        layers.append(head)
+    return nn.Sequential(*layers)
 
 
 class RacingActorCritic(nn.Module):
-    def __init__(self, obs_dim: int, action_dim: int, hidden_size: int = 128) -> None:
+    """Gaussian steering and pedals plus two categorical mode switches."""
+
+    def __init__(self, hidden_size: int = 128) -> None:
         super().__init__()
-        self.actor_net = nn.Sequential(
-            nn.Linear(obs_dim, hidden_size),
-            nn.Tanh(),
-            nn.Linear(hidden_size, hidden_size),
-            nn.Tanh(),
-            nn.Linear(hidden_size, action_dim),
-            nn.Tanh(),
-        )
-        self.critic_net = nn.Sequential(
-            nn.Linear(obs_dim, hidden_size),
-            nn.Tanh(),
-            nn.Linear(hidden_size, hidden_size),
-            nn.Tanh(),
-            nn.Linear(hidden_size, 1),
-        )
-        self.log_std = nn.Parameter(torch.full((action_dim,), -0.85))
+        self.actor_net = _mlp(ACTION_DIM, hidden_size, TanhHead())
+        self.critic_net = _mlp(1, hidden_size, None)
+        self.log_std = nn.Parameter(torch.full((CONT_DIM,), -1.2))
+        self.log_std_max = -0.8  # lowered during training so exploration converges
 
-    def forward(self, obs: torch.Tensor) -> Tuple[torch.Tensor, torch.Tensor]:
-        mean = self.actor_net(obs)
-        value = self.critic_net(obs).squeeze(-1)
-        return mean, value
+    def dists(self, obs: torch.Tensor):
+        out = self.actor_net(obs)
+        std = torch.exp(torch.clamp(self.log_std, -2.5, self.log_std_max))
+        return Normal(out[..., :CONT_DIM], std), [Categorical(logits=out[..., a:b]) for a, b in MODE_HEADS]
 
-    def get_action(
-        self, obs: torch.Tensor, deterministic: bool = False
-    ) -> Tuple[torch.Tensor, torch.Tensor, torch.Tensor]:
-        mean, value = self.forward(obs)
-        if deterministic:
-            raw = mean
-            log_prob = torch.zeros(obs.shape[0], device=obs.device)
-        else:
-            std = torch.exp(torch.clamp(self.log_std, -3.0, 0.5))
-            dist = Normal(mean, std)
-            raw = dist.sample()
-            log_prob = dist.log_prob(raw).sum(dim=-1)
-        return raw, log_prob, value
+    def act(self, obs: torch.Tensor, explore: bool = True):
+        """Returns the stored action [3 continuous, fuel, boost], its log-probability
+        and the 9-value form the simulator takes."""
+        normal, cats = self.dists(obs)
+        cont = normal.sample() if explore else normal.mean
+        modes = [c.sample() if explore else c.logits.argmax(-1) for c in cats]
+        logp = normal.log_prob(cont).sum(-1) + sum(c.log_prob(m) for c, m in zip(cats, modes))
+        stored = torch.cat([cont] + [m[..., None].float() for m in modes], dim=-1)
+        env = torch.cat([cont] + [nn.functional.one_hot(m, 3).float() for m in modes], dim=-1)
+        return stored, logp, env
 
-    @staticmethod
-    def map_action(raw: np.ndarray) -> np.ndarray:
-        """Map actor outputs in [-1, 1] to safe driving controls."""
-        out = np.zeros(4, dtype=np.float32)
-        out[0] = float(np.clip(raw[0], -1.0, 1.0))  # steer
-        out[1] = float(np.clip((raw[1] + 1.0) * 0.5, 0.0, 1.0))  # throttle
-        out[2] = float(np.clip((raw[2] + 1.0) * 0.5, 0.0, 1.0))  # brake
-        out[3] = float(np.clip((raw[3] + 1.0) * 0.5, 0.0, 1.0))  # ers
-        return out
+    def evaluate(self, obs: torch.Tensor, act: torch.Tensor):
+        normal, cats = self.dists(obs)
+        logp = normal.log_prob(act[..., :CONT_DIM]).sum(-1)
+        entropy = normal.entropy().sum(-1)
+        for i, c in enumerate(cats):
+            logp = logp + c.log_prob(act[..., CONT_DIM + i].long())
+            entropy = entropy + c.entropy()
+        return logp, entropy
+
+    def value(self, obs: torch.Tensor) -> torch.Tensor:
+        return self.critic_net(obs).squeeze(-1)
 
 
-class PPOTrainer:
-    def __init__(self, cfg: PPOConfig, device: str = "cpu") -> None:
-        self.cfg = cfg
-        self.device = torch.device(device)
-        self.policy = RacingActorCritic(cfg.obs_dim, cfg.action_dim, cfg.hidden_size).to(self.device)
-        self.optimizer = torch.optim.Adam(self.policy.parameters(), lr=cfg.lr, eps=1e-5)
-        self.ret_rms = RunningMeanStd()
+def gae(rewards, values, dones, last_value, cfg: PPOConfig):
+    """rewards/values/dones are [horizon, envs]."""
+    adv = np.zeros_like(rewards)
+    running = np.zeros(rewards.shape[1], dtype=np.float32)
+    for t in reversed(range(rewards.shape[0])):
+        nxt = last_value if t == rewards.shape[0] - 1 else values[t + 1]
+        mask = 1.0 - dones[t]
+        delta = rewards[t] + cfg.gamma * nxt * mask - values[t]
+        running = delta + cfg.gamma * cfg.gae_lambda * mask * running
+        adv[t] = running
+    return adv, adv + values
 
-    def compute_gae(
-        self,
-        rewards: np.ndarray,
-        values: np.ndarray,
-        dones: np.ndarray,
-        last_value: float,
-    ) -> Tuple[np.ndarray, np.ndarray]:
-        n = len(rewards)
-        advantages = np.zeros(n, dtype=np.float32)
-        gae = 0.0
-        for t in reversed(range(n)):
-            next_val = last_value if t == n - 1 else values[t + 1]
-            mask = 1.0 - dones[t]
-            delta = rewards[t] + self.cfg.gamma * next_val * mask - values[t]
-            gae = delta + self.cfg.gamma * self.cfg.gae_lambda * mask * gae
-            advantages[t] = gae
-        returns = advantages + values
-        return advantages, returns
 
-    def update(
-        self,
-        obs: np.ndarray,
-        actions: np.ndarray,
-        old_log_probs: np.ndarray,
-        advantages: np.ndarray,
-        returns: np.ndarray,
-    ) -> Dict[str, float]:
-        adv = (advantages - advantages.mean()) / (advantages.std() + 1e-8)
-
-        obs_t = torch.as_tensor(obs, dtype=torch.float32, device=self.device)
-        act_t = torch.as_tensor(actions, dtype=torch.float32, device=self.device)
-        old_lp_t = torch.as_tensor(old_log_probs, dtype=torch.float32, device=self.device)
-        adv_t = torch.as_tensor(adv, dtype=torch.float32, device=self.device)
-        ret_t = torch.as_tensor(returns, dtype=torch.float32, device=self.device)
-
-        n = obs_t.shape[0]
-        pi_losses: List[float] = []
-        vf_losses: List[float] = []
-        entropies: List[float] = []
-
-        for _ in range(self.cfg.update_epochs):
-            perm = torch.randperm(n, device=self.device)
-            for start in range(0, n, self.cfg.batch_size):
-                idx = perm[start : start + self.cfg.batch_size]
-                mean, values = self.policy.forward(obs_t[idx])
-                std = torch.exp(torch.clamp(self.policy.log_std, -3.0, 0.5))
-                dist = Normal(mean, std)
-                new_lp = dist.log_prob(act_t[idx]).sum(dim=-1)
-                entropy = dist.entropy().sum(dim=-1).mean()
-
-                ratio = torch.exp(torch.clamp(new_lp - old_lp_t[idx], -10.0, 10.0))
-                s1 = ratio * adv_t[idx]
-                s2 = torch.clamp(ratio, 1.0 - self.cfg.clip_eps, 1.0 + self.cfg.clip_eps) * adv_t[idx]
-                pi_loss = -torch.min(s1, s2).mean()
-                vf_loss = nn.functional.mse_loss(values, ret_t[idx])
-                loss = pi_loss + self.cfg.vf_coef * vf_loss - self.cfg.ent_coef * entropy
-
-                if not torch.isfinite(loss):
-                    continue
-                self.optimizer.zero_grad()
-                loss.backward()
-                nn.utils.clip_grad_norm_(self.policy.parameters(), self.cfg.max_grad_norm)
-                self.optimizer.step()
-
-                pi_losses.append(float(pi_loss.item()))
-                vf_losses.append(float(vf_loss.item()))
-                entropies.append(float(entropy.item()))
-
-        return {
-            "pi_loss": float(np.mean(pi_losses)) if pi_losses else 0.0,
-            "vf_loss": float(np.mean(vf_losses)) if vf_losses else 0.0,
-            "entropy": float(np.mean(entropies)) if entropies else 0.0,
-        }
+def update(
+    model: RacingActorCritic,
+    optimizer: torch.optim.Optimizer,
+    batch: Dict[str, np.ndarray],
+    cfg: PPOConfig,
+    *,
+    train_actor: bool,
+    anchor: Optional[nn.Module],
+    anchor_coef: float,
+    ent_coef: float,
+) -> Dict[str, float]:
+    t = {k: torch.as_tensor(v, dtype=torch.float32) for k, v in batch.items()}
+    adv = (t["adv"] - t["adv"].mean()) / (t["adv"].std() + 1e-8)
+    n = t["obs"].shape[0]
+    stats = {"pi_loss": [], "vf_loss": [], "entropy": []}
+    for _ in range(cfg.update_epochs):
+        for idx in torch.randperm(n).split(cfg.minibatch_size):
+            obs = t["obs"][idx]
+            vf_loss = nn.functional.mse_loss(model.value(obs), t["ret"][idx])
+            logp, entropy = model.evaluate(obs, t["act"][idx])
+            entropy = entropy.mean()
+            loss = cfg.vf_coef * vf_loss
+            pi_loss = torch.zeros(())
+            if train_actor:
+                ratio = torch.exp(torch.clamp(logp - t["logp"][idx], -10, 10))
+                clipped = torch.clamp(ratio, 1 - cfg.clip_eps, 1 + cfg.clip_eps)
+                pi_loss = -torch.min(ratio * adv[idx], clipped * adv[idx]).mean()
+                loss = loss + pi_loss - ent_coef * entropy
+                if anchor is not None and anchor_coef > 0:
+                    with torch.no_grad():
+                        target = anchor(obs)
+                    out = model.actor_net(obs)
+                    keep = nn.functional.mse_loss(out[:, :CONT_DIM], target[:, :CONT_DIM])
+                    for a, b in MODE_HEADS:
+                        keep = keep + 0.1 * -(target[:, a:b].softmax(-1) * out[:, a:b].log_softmax(-1)).sum(-1).mean()
+                    loss = loss + anchor_coef * keep
+            if not torch.isfinite(loss):
+                continue
+            optimizer.zero_grad()
+            loss.backward()
+            nn.utils.clip_grad_norm_(model.parameters(), cfg.max_grad_norm)
+            optimizer.step()
+            stats["pi_loss"].append(pi_loss.item())
+            stats["vf_loss"].append(vf_loss.item())
+            stats["entropy"].append(entropy.item())
+    return {k: float(np.mean(v)) if v else 0.0 for k, v in stats.items()}

@@ -6159,3 +6159,18 @@ body[data-hud-mode="immersive"] #hud-top .pm-top-row1 > :not(.pm-mode-switch) {
 .rad-history-item.groq {
   border-left-color: #32c878;
 }
+
+/* Lap recorder for AI training (?record) */
+.lap-recorder-panel {
+  position: fixed;
+  left: 8px;
+  top: 50%;
+  z-index: 1000;
+  padding: 6px 10px;
+  border: 1px solid #ff303b;
+  border-radius: 6px;
+  background: rgba(10, 12, 18, 0.85);
+  color: #fff;
+  font: 600 12px Inter, system-ui, sans-serif;
+  cursor: pointer;
+}
