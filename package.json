@@ -16,7 +16,8 @@
     "test:engineer": "esbuild scripts/test-race-engineer.ts --bundle --platform=node --format=esm --outfile=/tmp/test-race-engineer.mjs --log-level=error && node /tmp/test-race-engineer.mjs",
     "test:autonomous": "esbuild scripts/test-autonomous-ai.ts --bundle --platform=node --format=esm --outfile=/tmp/test-autonomous-ai.mjs --log-level=error && node /tmp/test-autonomous-ai.mjs",
     "test:qwen": "esbuild scripts/test-qwen-ecosystem.ts --bundle --platform=node --format=esm --outfile=/tmp/test-qwen-ecosystem.mjs --log-level=error && node /tmp/test-qwen-ecosystem.mjs",
-    "test:weather": "esbuild scripts/test-weather.ts --bundle --platform=node --format=esm --outfile=/tmp/test-weather.mjs --log-level=error && node /tmp/test-weather.mjs"
+    "test:weather": "esbuild scripts/test-weather.ts --bundle --platform=node --format=esm --outfile=/tmp/test-weather.mjs --log-level=error && node /tmp/test-weather.mjs",
+    "test:hybrid": "esbuild scripts/test-hybrid-engineer.ts --bundle --platform=node --format=esm --outfile=/tmp/test-hybrid-engineer.mjs --log-level=error && node /tmp/test-hybrid-engineer.mjs"
   },
   "dependencies": {
     "gsap": "^3.15.1",

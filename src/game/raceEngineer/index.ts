@@ -5,3 +5,5 @@ export * from "./GroqEngineerClient";
 export * from "./RadioQueueManager";
 export * from "./RaceEngineerService";
 export * from "./MultiAgentCoordinator";
+export * from "./RacingTerminologyKB";
+export * from "./EngineerMemory";

@@ -4,7 +4,9 @@ import {
   type RadioVoiceConfig,
 } from "../RaceEngineerAI";
 import { GroqEngineerClient } from "./GroqEngineerClient";
+import { EngineerMemoryStore } from "./EngineerMemory";
 import { RaceStrategyEngine } from "./RaceStrategyEngine";
+import { RacingTerminologyKB } from "./RacingTerminologyKB";
 import {
   TelemetryAnalyzer,
   formatTelemetryForPrompt,
@@ -27,6 +29,8 @@ type Listener<T> = (payload: T) => void;
 export class RaceEngineerService {
   public readonly analyzer = new TelemetryAnalyzer();
   public readonly strategyEngine = new RaceStrategyEngine();
+  public readonly kb = new RacingTerminologyKB();
+  public readonly memory = new EngineerMemoryStore();
   public readonly groq: GroqEngineerClient;
   public readonly radio = new RadioQueueManager();
 
@@ -248,6 +252,31 @@ export class RaceEngineerService {
     const strategy = snap ? this.strategyEngine.compute(snap) : null;
     const profile = ENGINEER_PERSONAS[persona];
 
+    // Step 1: Local Racing Terminology KB check (answers definition questions with zero cloud API call)
+    const termMatch = this.kb.lookup(question);
+    if (termMatch.matched && termMatch.entry && this.kb.isDefinitionQuestion(question)) {
+      const kbMsg: RadioMessage = {
+        id: `kb-${Date.now()}`,
+        source: "system",
+        priority: "NORMAL",
+        persona,
+        text: `${termMatch.entry.definition} ${termMatch.entry.engineeringTip}`,
+        timestampMs: Date.now(),
+        question,
+      };
+      this.memory.recordMessage(kbMsg);
+      this.recordAndQueue(kbMsg, voiceCfg);
+      return kbMsg;
+    }
+
+    const memCtx = this.memory.buildContextSummary(3);
+    const termCtx =
+      termMatch.matched && termMatch.entry
+        ? `\nTERMINOLOGY (${termMatch.entry.term}): ${termMatch.entry.definition}`
+        : termMatch.unknownTerms.length > 0
+          ? `\nUNFAMILIAR ABBREVIATIONS: ${termMatch.unknownTerms.join(", ")} — briefly explain if relevant.`
+          : "";
+
     const systemPrompt = [
       `You are ${profile.name}, a calm, confident Formula 1 Race Engineer on team radio.`,
       `RULES:`,
@@ -255,6 +284,8 @@ export class RaceEngineerService {
       `- Use ONLY the exact telemetry numbers given below. If a field says "unavailable", do NOT invent a number.`,
       `- Never sound like a chatbot, never use markdown, never mention AI or models.`,
       `- Prioritise safety flags (Yellow/Double Yellow/SC/VSC/Red/Blue/Black) over normal strategy.`,
+      termCtx,
+      memCtx ? `\nRECENT RADIO:\n${memCtx}` : "",
       snap ? `\nLIVE TELEMETRY:\n${formatTelemetryForPrompt(snap)}` : "\nLIVE TELEMETRY: unavailable",
       strategy
         ? `\nSTRATEGY ENGINE:\nPitNow=${strategy.pitNow ? "YES" : "NO"} | RecCompound=${strategy.recommendedCompound.toUpperCase()} | EstLife=${strategy.estimatedRemainingLifeLaps} laps | Stops=${strategy.recommendedStops} | Window=${strategy.pitWindowStartLap ?? "n/a"}-${strategy.pitWindowEndLap ?? "n/a"} | Undercut=${strategy.undercutOpportunity ? "YES" : "NO"} | Summary="${strategy.summary}"`
@@ -294,6 +325,7 @@ export class RaceEngineerService {
       timestampMs: Date.now(),
       question,
     };
+    this.memory.recordMessage(finalMsg);
     this.recordAndQueue(finalMsg, voiceCfg);
     return finalMsg;
   }
