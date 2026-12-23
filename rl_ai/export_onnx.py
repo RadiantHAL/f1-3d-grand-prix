@@ -1,4 +1,4 @@
-"""Export to policy.onnx + policy_weights.json and verify both in the real game code."""
+"""Export to policy.onnx + policy_weights.bin/policy_meta.json and verify both in the real game code."""
 from __future__ import annotations
 
 import argparse
@@ -9,6 +9,7 @@ import numpy as np
 import torch
 
 from .config import ACTION_DIM, CATEGORIES, CONT_DIM, OBS_DIM, SCHEMA_VERSION, PPOConfig
+from .policy_binary import write_policy
 from .ppo import RacingActorCritic, TanhHead
 from .sim_env import Sim, build_sim
 
@@ -103,7 +104,7 @@ def main() -> None:
     game = sim.call("gameEvaluate", category=args.category, weights=payload, tracks=[])["tracks"]
     sim.close()
     payload["approvedTracks"] = approve(game, bench, PPOConfig().max_dnf)
-    (out / "policy_weights.json").write_text(json.dumps(payload, separators=(",", ":")), encoding="utf-8")
+    write_policy(payload, out)
 
     report = {t: {**{k: v for k, v in r.items() if k != "trace"}, "builtinLap": bench[t]["builtin"],
                   "expertLap": bench[t]["expert"], "approved": t in payload["approvedTracks"]}

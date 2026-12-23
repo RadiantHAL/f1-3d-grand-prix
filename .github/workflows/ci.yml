@@ -82,6 +82,9 @@ jobs:
       - name: Run Autonomous AI Tests
         run: npm run test:autonomous
 
+      - name: Run Policy Weight Tests
+        run: npm run test:policy
+
       - name: Run Qwen Ecosystem Tests
         run: npm run test:qwen
 
