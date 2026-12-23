@@ -44,7 +44,7 @@ export function buildObservationVector(
   state: DriverState
 ): { obs: Float32Array; valid: boolean; reason: string | null } {
   const { car, track, others, sessionMode, weather, totalLaps } = ctx;
-  const q = track.query(car.x, car.z);
+  const q = track.query(car.x, car.z, car.trackY);
   const line = getRacingLine(track);
   const hw = Math.max(1, track.halfWidth);
   const fwd = forwardFromYaw(car.yaw);

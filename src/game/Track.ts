@@ -138,8 +138,14 @@ export class Track {
       x * TRACK_WORLD_SCALE,
       z * TRACK_WORLD_SCALE,
     ]);
-    const subSteps = 64;
     const nCtrl = controlPoints.length;
+    // Hand-drawn layouts have a few far-apart points; surveyed ones have hundreds. Aim for ~3 m segments.
+    const spacing =
+      controlPoints.reduce((sum, [x, z], i) => {
+        const [bx, bz] = controlPoints[(i + 1) % nCtrl];
+        return sum + Math.hypot(bx - x, bz - z);
+      }, 0) / nCtrl;
+    const subSteps = nCtrl > 60 ? Math.max(2, Math.ceil(spacing / 3)) : 64;
     const raw: [number, number][] = [];
 
     for (let i = 0; i < nCtrl; i++) {
@@ -409,7 +415,11 @@ export class Track {
     return best;
   }
 
-  public query(x: number, z: number): TrackQuery {
+  /**
+   * Nearest point of the lap. Where the lap crosses itself, pass the caller's
+   * current height as `nearY` so it stays on its own deck.
+   */
+  public query(x: number, z: number, nearY?: number): TrackQuery {
     let bestIdx = 0;
     let bestD2 = Infinity;
 
@@ -417,7 +427,8 @@ export class Track {
       const pt = this.points[i];
       const dx = x - pt.x;
       const dz = z - pt.z;
-      const d2 = dx * dx + dz * dz;
+      let d2 = dx * dx + dz * dz;
+      if (this.spec.hasOverpass && nearY !== undefined && Math.abs(pt.y - nearY) > 4) d2 += 900;
       if (d2 < bestD2) {
         bestD2 = d2;
         bestIdx = i;
@@ -575,10 +586,34 @@ export class Track {
     return mesh;
   }
 
-  /** True if (x, z) lies on the road or kerb of a lower part of the lap than `y`. */
-  private coversLowerRoad(x: number, z: number, y: number): boolean {
-    const r = this.halfWidth + this.kerbWidth + 1;
-    return this.points.some((p, i) => i % 2 === 0 && p.y < y - 0.25 && (x - p.x) ** 2 + (z - p.z) ** 2 < r * r);
+  private cells?: Map<string, TrackPoint[]>;
+
+  /**
+   * True if road or kerb lies under (x, z) whose height, relative to `at`, passes
+   * `level`. Catches both other parts of the lap and the inside of tight corners.
+   */
+  private otherRoadAt(x: number, z: number, at: TrackPoint, level: (dy: number) => boolean): boolean {
+    const size = 32;
+    if (!this.cells) {
+      this.cells = new Map();
+      for (const p of this.points) {
+        const key = `${Math.floor(p.x / size)},${Math.floor(p.z / size)}`;
+        let list = this.cells.get(key);
+        if (!list) this.cells.set(key, (list = []));
+        list.push(p);
+      }
+    }
+    const r = this.halfWidth + this.kerbWidth - 0.1;
+    const cx = Math.floor(x / size);
+    const cz = Math.floor(z / size);
+    for (let dx = -1; dx <= 1; dx++) {
+      for (let dz = -1; dz <= 1; dz++) {
+        for (const p of this.cells.get(`${cx + dx},${cz + dz}`) ?? []) {
+          if ((x - p.x) ** 2 + (z - p.z) ** 2 < r * r && level(p.y - at.y)) return true;
+        }
+      }
+    }
+    return false;
   }
 
   /**
@@ -599,11 +634,17 @@ export class Track {
       const p1 = this.points[(i + 2) % n];
       for (const side of [-1, 1]) {
         if (side === -1 && this.pit.inZone(p0.progress)) continue;
-        for (const [o0, o1, y0, y1] of bands) {
+        for (const [o0, o1, y0, fixedY1] of bands) {
           const at = (p: TrackPoint, o: number, y: number): [number, number, number] =>
             [p.x + p.nx * o * side, p.y + y, p.z + p.nz * o * side];
           const [ox, , oz] = at(p0, o1, 0);
-          if (this.coversLowerRoad(ox, oz, p0.y)) break;
+          const onRoad = [o0, (o0 + o1) / 2, o1].some((o) => [p0, p1].some((p) => {
+            const [x, , z] = at(p, o, 0);
+            return this.otherRoadAt(x, z, p, (dy) => dy < 4);
+          }));
+          if (onRoad) break;
+          // The outer bank reaches down to the carved terrain, so raised sections never float.
+          const y1 = fixedY1 === -0.02 ? fixedY1 : Math.min(fixedY1, this.terrainMeshHeight(ox, oz) - p0.y - 0.5);
           const a = at(p0, o0, y0), b = at(p0, o1, y1), c = at(p1, o1, y1), d = at(p1, o0, y0);
           quads.push(side === 1
             ? { p0Left: a, p0Right: b, p1Right: c, p1Left: d, color }
@@ -613,6 +654,32 @@ export class Track {
     }
     const mesh = MeshBuilder.createRibbonMesh(quads, 0.94);
     mesh.name = "verge";
+    return mesh;
+  }
+
+  /** Underside and fascia of the road where it passes over another part of the lap. */
+  private buildFlyoverDeck(): THREE.Mesh {
+    const quads: RibbonQuad[] = [];
+    const n = this.points.length;
+    const w = this.barrierDist + 0.85;
+    for (let i = 0; i < n; i++) {
+      const p0 = this.points[i];
+      const p1 = this.points[(i + 1) % n];
+      const over = [-w, -w / 2, 0, w / 2, w].some((o) =>
+        this.otherRoadAt(p0.x + p0.nx * o, p0.z + p0.nz * o, p0, (dy) => dy < -4));
+      if (!over) continue;
+      const at = (p: TrackPoint, o: number, y: number): [number, number, number] =>
+        [p.x + p.nx * o, p.y + y, p.z + p.nz * o];
+      const face = (a: number, ay: number, b: number, by: number, color: number) =>
+        quads.push({ p0Left: at(p0, a, ay), p0Right: at(p0, b, by), p1Right: at(p1, b, by), p1Left: at(p1, a, ay), color });
+      face(-w, -1.2, w, -1.2, 0x475569);
+      face(-w, -0.02, -w, -1.2, 0x94a3b8);
+      face(w, -1.2, w, -0.02, 0x94a3b8);
+      face(-w, -0.05, w, -0.05, 0x3f4754);
+    }
+    const mesh = MeshBuilder.createRibbonMesh(quads, 0.8);
+    (mesh.material as THREE.MeshStandardMaterial).side = THREE.DoubleSide;
+    mesh.name = "flyover";
     return mesh;
   }
 
@@ -695,9 +762,16 @@ export class Track {
         }
       );
 
+      // Run-off and walls must not cross another stretch of the lap at the same level.
+      const blocked = (side: number, o: number) =>
+        [p0, p1].some((p) =>
+          this.otherRoadAt(p.x + p.nx * o * side, p.z + p.nz * o * side, p, (dy) => Math.abs(dy) < 4));
+
       // Sand / Gravel Traps on both sides (skip pit-lane side in pit zone)
-      const gravelCol = Math.floor(p0.arcLen / 3.5) % 2 === 0 ? 0xc2a375 : 0xb39262;
-      if (!inPitZone) {
+      const gravelCol = this.spec.streetCircuit
+        ? 0x4a515e
+        : Math.floor(p0.arcLen / 3.5) % 2 === 0 ? 0xc2a375 : 0xb39262;
+      if (!inPitZone && !blocked(-1, gravelOuter)) {
         gravelQuads.push({
           p0Left: [p0.x - p0.nx * gravelOuter, p0.y + 0.015, p0.z - p0.nz * gravelOuter],
           p0Right: [p0.x - p0.nx * kerbOuter, p0.y + 0.015, p0.z - p0.nz * kerbOuter],
@@ -706,7 +780,7 @@ export class Track {
           color: gravelCol,
         });
       }
-      gravelQuads.push({
+      if (!blocked(1, gravelOuter)) gravelQuads.push({
         p0Left: [p0.x + p0.nx * kerbOuter, p0.y + 0.015, p0.z + p0.nz * kerbOuter],
         p0Right: [p0.x + p0.nx * gravelOuter, p0.y + 0.015, p0.z + p0.nz * gravelOuter],
         p1Right: [p1.x + p1.nx * gravelOuter, p1.y + 0.015, p1.z + p1.nz * gravelOuter],
@@ -725,7 +799,7 @@ export class Track {
       const capCol = isCorner ? wallCol : 0xcbd5e1;
 
       for (const side of [-1, 1]) {
-        if (side === -1 && inPitZone) continue;
+        if ((side === -1 && inPitZone) || blocked(side, wallInner)) continue;
         const in0x = p0.x + p0.nx * wallInner * side;
         const in0z = p0.z + p0.nz * wallInner * side;
         const in1x = p1.x + p1.nx * wallInner * side;
@@ -774,6 +848,7 @@ export class Track {
       }
     }
 
+    if (this.spec.hasOverpass) group.add(this.buildFlyoverDeck());
     group.add(MeshBuilder.createRibbonMesh(gravelQuads, 0.96, 0.14));
     const roadMesh = MeshBuilder.createRibbonMesh(roadQuads, 0.84, 0.12);
     if (roadMesh.material instanceof THREE.MeshStandardMaterial && typeof document !== "undefined") {
@@ -812,6 +887,7 @@ export class Track {
     const walls = MeshBuilder.createRibbonMesh(wallQuads, 0.62, 0.15);
     // Both faces: one side of the lap was wound away from the road and showed only its cap.
     (walls.material as THREE.MeshStandardMaterial).side = THREE.DoubleSide;
+    walls.name = "walls";
     group.add(walls);
 
     // Pit entry road, pit lane, pit wall, exit road, markings and signage
@@ -1172,7 +1248,8 @@ export class Track {
           const tx = pt.x + pt.nx * lat;
           const tz = pt.z + pt.nz * lat;
           // Never place tyre stacks inside overlapping tight-hairpin asphalt or grandstands!
-          if (this.query(tx, tz).dist < this.barrierDist - 2.0) continue;
+          const tq = this.query(tx, tz);
+          if (tq.dist < this.barrierDist - 2.0 || Math.abs(this.pointAtProgress(tq.progress).y - pt.y) > 1.5) continue;
           if (gsAvoid(tx, tz)) continue;
           for (let h = 0; h < 3; h++) {
             tyreSpots.push({ x: tx, z: tz, y: pt.y + 0.3 + h * 0.58 });
@@ -1181,7 +1258,8 @@ export class Track {
           const lat = (this.barrierDist - 0.5) * side;
           const ax = pt.x + pt.nx * lat;
           const az = pt.z + pt.nz * lat;
-          if (this.query(ax, az).dist < this.barrierDist - 1.5) continue;
+          const aq = this.query(ax, az);
+          if (aq.dist < this.barrierDist - 1.5 || Math.abs(this.pointAtProgress(aq.progress).y - pt.y) > 1.5) continue;
           if (gsAvoid(ax, az)) continue;
           adSpots.push({
             x: ax,

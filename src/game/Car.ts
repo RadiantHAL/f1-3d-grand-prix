@@ -1235,7 +1235,7 @@ export class Car extends Entity3D {
     safetyCarActive = false,
     isTimedSession = false
   ): Controls {
-    const q = track.query(this.x, this.z);
+    const q = track.query(this.x, this.z, this.trackY);
     const speedFrac = Math3D.clamp(this.speed / 60, 0.25, 1.0);
     const lookahead = (q.progress + 0.016 + 0.018 * speedFrac) % 1;
     // Multi-horizon lookahead: spot sharp corners early (further ahead in damp/wet)
@@ -1336,7 +1336,7 @@ export class Car extends Entity3D {
           const rPlayer = pdx * right.x + pdz * right.z;
           if (fPlayer < -10 && fPlayer > -58 && maxCurv < 0.013) {
             // Pull directly onto player's line ahead to deliver a steady slipstream tow
-            const pQuery = track.query(player.x, player.z);
+            const pQuery = track.query(player.x, player.z, player.trackY);
             const pPt = track.pointAtProgress(pQuery.progress);
             const playerLat = (player.x - pPt.x) * pPt.nx + (player.z - pPt.z) * pPt.nz;
             laneOffset = Math3D.clamp(
@@ -1815,7 +1815,7 @@ export class Car extends Entity3D {
       return;
     }
 
-    const q = track.query(this.x, this.z);
+    const q = track.query(this.x, this.z, this.trackY);
     this.trackY = Math3D.lerp(this.trackY, q.y, Math.min(20 * dt, 1));
     this.trackSlope = Math3D.lerp(this.trackSlope, q.slope, Math.min(12 * dt, 1));
     this.surface = q.surface;
@@ -2259,7 +2259,7 @@ export class Car extends Entity3D {
     this.speed = forwardSpeed;
 
     // Sliding radial wall barrier containment (offset by half car width so bodywork never clips wall)
-    const postQ = track.query(this.x, this.z);
+    const postQ = track.query(this.x, this.z, this.trackY);
     const wallLimit = postQ.inPitLane
       ? Math.max(track.barrierDist - 1.05, track.halfWidth + PIT_CFG.laneOuterO + 0.8)
       : track.barrierDist - 1.05;

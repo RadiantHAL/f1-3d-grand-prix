@@ -36,7 +36,7 @@ export class AutonomousDriverController {
     if (!res.output) return give(res.error ?? "Inference failed");
     this.lastFallbackReason = null;
 
-    const q = ctx.track.query(ctx.car.x, ctx.car.z);
+    const q = ctx.track.query(ctx.car.x, ctx.car.z, ctx.car.trackY);
     const lateral = (ctx.car.x - q.closestX) * q.nx + (ctx.car.z - q.closestZ) * q.nz;
     const d = decodeAction(res.output, state, {
       lateralRatio: lateral / Math.max(1, ctx.track.halfWidth),

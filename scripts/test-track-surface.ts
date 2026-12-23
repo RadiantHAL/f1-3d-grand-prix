@@ -36,6 +36,27 @@ for (const spec of TRACK_PRESETS) {
   }
   check(worst < 0.01, `${spec.id}: ground stays below the road (highest ${worst.toFixed(2)} m)`);
 
+  // No barrier stands on the racing surface of any part of the lap.
+  const wallPos = (scene.getObjectByName("walls") as THREE.Mesh).geometry.getAttribute("position");
+  let blocking = 0;
+  for (let v = 0; v < wallPos.count; v += 2) {
+    const x = wallPos.getX(v), y = wallPos.getY(v), z = wallPos.getZ(v);
+    const r = track.halfWidth - 1;
+    if (track.points.some((p) => (x - p.x) ** 2 + (z - p.z) ** 2 < r * r && y > p.y + 0.1 && y < p.y + 3)) blocking++;
+  }
+  check(blocking === 0, `${spec.id}: no barrier on the road (${blocking} vertices)`);
+
+  // A car driving the centre line keeps its place in the lap, including over the flyover.
+  let height = track.pointAtProgress(0).y;
+  let jump = 0;
+  for (let s = 0; s < track.totalLen; s += 3) {
+    const p = track.pointAtProgress(s / track.totalLen);
+    const q = track.query(p.x, p.z, height);
+    height = q.y;
+    jump = Math.max(jump, Math.abs(((q.progress - p.progress + 1.5) % 1) - 0.5) * track.totalLen);
+  }
+  check(jump < 8, `${spec.id}: lap position is continuous (largest error ${jump.toFixed(1)} m)`);
+
   // 2. The Safety Car rides on the road all the way round.
   const car = new SafetyCar();
   car.deploy(track, 0, 9999);
