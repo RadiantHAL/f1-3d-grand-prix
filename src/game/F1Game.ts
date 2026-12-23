@@ -1905,7 +1905,25 @@ export class F1Game implements Game3D {
   ];
   private lapsByMode: Partial<Record<GameMode, number>> = {};
 
+  private leftMenu = false;
+
+  private inMenu(): boolean {
+    return (this.phase.kind === "title" || this.phase.kind === "career_hq") && !this.mpActiveRoom;
+  }
+
+  /** Drop missing, mistyped or outdated values so the default applies instead. */
+  private validPref(key: string, v: unknown): boolean {
+    const current = (this as unknown as Record<string, unknown>)[key];
+    if (v === undefined || v === null) return false;
+    if (key === "selectedCarId") return typeof v === "string" && getCarSpec(v as CarModelId)?.id === v;
+    if (key === "selectedTrackId") return v === "custom_creator" || getTrackPreset(v as TrackId)?.id === v;
+    if (key === "gpLaps" || key === "simpleLaps") return Number.isInteger(v) && (v as number) >= 1 && (v as number) <= 100;
+    return typeof v === typeof current;
+  }
+
   private savePrefs(): void {
+    // Resumed, multiplayer and special sessions must not overwrite the menu choices
+    if (!this.inMenu()) return;
     const self = this as unknown as Record<string, unknown>;
     try {
       localStorage.setItem(F1Game.PREFS_KEY, JSON.stringify(Object.fromEntries(F1Game.PREF_FIELDS.map((k) => [k, self[k]]))));
@@ -1919,12 +1937,12 @@ export class F1Game implements Game3D {
     this.syncRaceRulesUI();
   }
 
-  private restorePrefs(): void {
+  private loadPrefs(): void {
     try {
       const p = JSON.parse(localStorage.getItem(F1Game.PREFS_KEY) ?? "null") as Record<string, unknown> | null;
       if (p) {
         const self = this as unknown as Record<string, unknown>;
-        for (const k of F1Game.PREF_FIELDS) if (p[k] !== undefined && p[k] !== null) self[k] = p[k];
+        for (const k of F1Game.PREF_FIELDS) if (this.validPref(k, p[k])) self[k] = p[k];
         this.loadTrack(
           this.selectedTrackId === "custom_creator"
             ? buildCreatorTrackSpec(this.creatorProject)
@@ -1937,6 +1955,10 @@ export class F1Game implements Game3D {
     } catch {
       /* ignore a corrupt entry */
     }
+  }
+
+  private restorePrefs(): void {
+    this.loadPrefs();
     const lapSliders = ["custom-laps-slider", "career-laps-slider", "ws-laps-slider", this.gpLapsSlider.id, this.simpleLapsSlider.id];
     document.addEventListener("input", (e) => {
       const el = e.target as HTMLInputElement;
@@ -7988,6 +8010,11 @@ export class F1Game implements Game3D {
   }
 
   private updateOverlays(): void {
+    if (!this.inMenu()) this.leftMenu = true;
+    else if (this.leftMenu) {
+      this.leftMenu = false;
+      this.loadPrefs();
+    }
     this.overlayTitle.classList.toggle(
       "hidden",
       this.phase.kind !== "title" ||
