@@ -6462,17 +6462,10 @@ export class F1Game implements Game3D {
       }
       const scSpeed = 28; // ~100 km/h formation lap speed behind Safety Car
       const scDp = (scSpeed * dt) / Math.max(this.track.totalLen, 100);
-      this.safetyCar.progress = (this.safetyCar.progress + scDp) % 1;
       this.safetyCar.speed = scSpeed;
       this.safetyCar.timer = 999;
       this.formationLapProgress += scDp;
-      const scPt = this.track.pointAtProgress(this.safetyCar.progress);
-      this.safetyCar.x = scPt.x;
-      this.safetyCar.z = scPt.z;
-      this.safetyCar.yaw = Math.atan2(scPt.tx, scPt.tz);
-      this.safetyCar.group.position.set(scPt.x, 0, scPt.z);
-      this.safetyCar.group.rotation.y = this.safetyCar.yaw;
-      this.safetyCar.group.visible = true;
+      this.safetyCar.placeAt(this.track, this.safetyCar.progress + scDp);
 
       const playerControls: Controls = {
         throttle: input.isAnyHeld(["KeyW", "ArrowUp"]),
@@ -9680,15 +9673,8 @@ export class F1Game implements Game3D {
     });
     // Deploy Safety Car ahead of P1 for the entire formation lap
     this.safetyCar.deploy(this.track, 0.0, 9999);
-    this.safetyCar.progress = 0.015;
     this.safetyCar.speed = 28;
-    const scPt = this.track.pointAtProgress(this.safetyCar.progress);
-    this.safetyCar.x = scPt.x;
-    this.safetyCar.z = scPt.z;
-    this.safetyCar.yaw = Math.atan2(scPt.tx, scPt.tz);
-    this.safetyCar.group.position.set(scPt.x, 0, scPt.z);
-    this.safetyCar.group.rotation.y = this.safetyCar.yaw;
-    this.safetyCar.group.visible = true;
+    this.safetyCar.placeAt(this.track, 0.015);
 
     const fullLapSecs = Math.max(25, Math.ceil(this.track.totalLen / 25) + 10);
     this.phase = { kind: "formation", remaining: fullLapSecs };

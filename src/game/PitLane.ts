@@ -30,16 +30,44 @@ export const PIT_CFG = {
   garageCenterO: 17.6, // building centre: front face sits just behind the widened working lane
   wallHeight: 1.15,
   speedLimitKmh: 60,
+  // garage bays: one per team, plus race control / scrutineering at the exit end
+  bayPitch: 14.0,
+  teamBays: CAR_CATALOG.length,
+  totalBays: CAR_CATALOG.length + 1,
+  /** straight pit lane kept clear between each ramp and the outermost bay */
+  bayLeadM: 14,
   // ramps
-  entryStart: 0.912,
   entryLenM: 80,
-  exitEnd: 0.064,
   exitLenM: 70,
   fastLaneO: 4.8, // centre of the dedicated 3.2m Fast Lane (where drivers drive at 60 km/h)
   trackSideDriveO: -4.5, // where the pit drive line leaves/joins the racing surface
   rampInnerStartO: -6.6,
   rampOuterStartO: -2.4,
 } as const;
+
+/**
+ * Where the pit complex sits on a lap of `totalLen` metres. The bays are centred on
+ * the start line, so the zone has a fixed length in metres on every circuit.
+ * `entryStartU` is negative: metres before the line, as a fraction of the lap.
+ */
+export function pitLayout(totalLen: number): {
+  entryStartU: number;
+  exitEndU: number;
+  boxProgress: number[];
+  raceControlProgress: number;
+} {
+  const half = (PIT_CFG.totalBays * PIT_CFG.bayPitch) / 2 + PIT_CFG.bayLeadM;
+  const bays = Array.from({ length: PIT_CFG.totalBays }, (_, k) => {
+    const m = (k - (PIT_CFG.totalBays - 1) / 2) * PIT_CFG.bayPitch;
+    return (((m / totalLen) % 1) + 1) % 1;
+  });
+  return {
+    entryStartU: -(half + PIT_CFG.entryLenM) / totalLen,
+    exitEndU: (half + PIT_CFG.exitLenM) / totalLen,
+    boxProgress: bays.slice(0, PIT_CFG.teamBays),
+    raceControlProgress: bays[PIT_CFG.teamBays],
+  };
+}
 
 export interface PitTrackLike {
   readonly halfWidth: number;
@@ -85,11 +113,18 @@ export class PitLane {
   private readonly uX1: number;
   private exitLights: { red: THREE.MeshBasicMaterial[]; green: THREE.MeshBasicMaterial[] } = { red: [], green: [] };
 
-  constructor(private readonly track: PitTrackLike, public readonly boxProgress: readonly number[]) {
+  /** One pit box per team, in CAR_CATALOG order. */
+  public readonly boxProgress: readonly number[];
+  public readonly raceControlProgress: number;
+
+  constructor(private readonly track: PitTrackLike) {
     const L = track.totalLen;
-    this.uE0 = this.unwrap(PIT_CFG.entryStart);
+    const layout = pitLayout(L);
+    this.boxProgress = layout.boxProgress;
+    this.raceControlProgress = layout.raceControlProgress;
+    this.uE0 = layout.entryStartU;
     this.uE1 = this.uE0 + PIT_CFG.entryLenM / L;
-    this.uX1 = this.unwrap(PIT_CFG.exitEnd);
+    this.uX1 = layout.exitEndU;
     this.uX0 = this.uX1 - PIT_CFG.exitLenM / L;
     const wrap = (u: number): number => ((u % 1) + 1) % 1;
     this.entryStart = wrap(this.uE0);
@@ -425,7 +460,7 @@ export class PitLane {
         gantry.rotation.y = rotY;
         out.push(gantry);
       }
-      const pod = k === 0 || k === 5 ? cloneBlenderAsset("pit_wall_pod", hex) : null;
+      const pod = k === 0 || k === this.boxProgress.length - 1 ? cloneBlenderAsset("pit_wall_pod", hex) : null;
       if (pod) {
         const [x, , z] = this.P(pt, (PIT_CFG.wallInnerO + PIT_CFG.wallOuterO) / 2, PIT_CFG.wallHeight);
         pod.position.set(x, PIT_CFG.wallHeight, z);
@@ -727,7 +762,7 @@ export class PitLane {
     }
 
     // 2) pit building: dark architectural anthracite cladding & brushed-steel roller shutters
-    const garageHalf = 7.0 / L;
+    const garageHalf = PIT_CFG.bayPitch / 2 / L;
     const rel = (p: number): number => (((p - pa) % 1) + 1) % 1;
     const gaps = this.boxProgress.map((bp) => rel(bp)).filter((r) => r < span).sort((a, b) => a - b);
     let cursor = 0;
