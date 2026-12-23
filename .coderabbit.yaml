@@ -1,0 +1,70 @@
+# yaml-language-server: $schema=https://coderabbit.ai/integrations/schema.v2.json
+
+language: "en-US"
+
+tone_instructions: |
+  Act as a senior game-engineering reviewer.
+  Find genuine bugs, security issues and performance problems.
+  Prioritize correctness over code style.
+  Avoid unnecessary rewrites.
+
+reviews:
+  profile: "assertive"
+  request_changes_workflow: true
+  high_level_summary: true
+  review_status: true
+  poem: false
+
+  auto_review:
+    enabled: true
+    drafts: false
+
+  path_filters:
+    - "!node_modules/**"
+    - "!dist/**"
+    - "!coverage/**"
+    - "!*.lock"
+
+  path_instructions:
+    - path: "src/game/**"
+      instructions: |
+        Review vehicle physics, collisions, braking,
+        steering, acceleration and race simulation.
+
+    - path: "src/physics/**"
+      instructions: |
+        Check tire grip, suspension, aerodynamics,
+        downforce, drag and numerical stability.
+
+    - path: "src/ai/**"
+      instructions: |
+        Review AI racing lines, overtaking,
+        braking decisions and tyre strategy.
+
+    - path: "src/weather/**"
+      instructions: |
+        Check rain, track moisture, weather transitions,
+        tyre selection and wet-weather grip.
+
+    - path: "src/multiplayer/**"
+      instructions: |
+        Check synchronization, latency, race state,
+        server authority and multiplayer exploits.
+
+    - path: "src/**"
+      instructions: |
+        Check TypeScript safety, memory leaks,
+        performance and error handling.
+
+    - path: "src/**/*.tsx"
+      instructions: |
+        Review React state management, rendering,
+        UI synchronization and component lifecycle.
+
+    - path: "wrangler.toml"
+      instructions: |
+        Check Cloudflare Workers compatibility,
+        environment configuration and deployment safety.
+
+chat:
+  auto_reply: true
