@@ -5,7 +5,7 @@ import { Entity3D, MaterialLibrary, Math3D } from "../engine3d";
 import { type CarTeamSpec, type VehicleClass, VEHICLE_CLASS_SPECS } from "./CarCatalog";
 import { buildF1CarModel, type F1CarRig } from "./F1CarModel";
 import { type PowerupId } from "./PowerupSystem";
-import { type Surface, Track, type TrackQuery } from "./Track";
+import { type Surface, Track, type TrackQuery, gridSlotPosition } from "./Track";
 import { PIT_CFG } from "./PitLane";
 import { PIT_LIFT_M, PitStopSession, type PitEvent } from "./PitStopSession";
 import {
@@ -571,10 +571,7 @@ export class Car extends Entity3D {
     this.colorHex = team.primaryHex;
     this.aiPace = aiPaceForSlot(team.aiPace);
 
-    const row = Math.floor(gridSlot / 2);
-    const col = gridSlot % 2;
-    const backProgress = ((1.0 - 0.012 - row * 0.0085 - col * 0.0035) % 1 + 1) % 1;
-    const lateral = col === 0 ? -4.2 : 4.2;
+    const { progress: backProgress, lateral } = gridSlotPosition(gridSlot, track.totalLen);
     const pt = track.pointAtProgress(backProgress);
 
     this.x = pt.x + pt.nx * lateral;
@@ -1237,12 +1234,14 @@ export class Car extends Entity3D {
   ): Controls {
     const q = track.query(this.x, this.z, this.trackY);
     const speedFrac = Math3D.clamp(this.speed / 60, 0.25, 1.0);
-    const lookahead = (q.progress + 0.016 + 0.018 * speedFrac) % 1;
+    // A long aim point cuts across tight corners and drags the car off line.
+    const aimM = 14 + 30 * speedFrac;
+    const lookahead = (q.progress + track.lapFraction(aimM)) % 1;
     // Multi-horizon lookahead: spot sharp corners early (further ahead in damp/wet)
-    const wetPad = weather === "wet" ? 0.018 : weather === "damp" ? 0.009 : 0;
-    const nearPt = track.pointAtProgress((q.progress + 0.022 + wetPad * 0.4) % 1);
-    const midPt = track.pointAtProgress((q.progress + 0.050 + wetPad * 0.7) % 1);
-    const farPt = track.pointAtProgress((q.progress + 0.088 + wetPad) % 1);
+    const wetPad = weather === "wet" ? 45 : weather === "damp" ? 22 : 0; // metres
+    const nearPt = track.pointAtProgress((q.progress + track.lapFraction(55 + wetPad * 0.4)) % 1);
+    const midPt = track.pointAtProgress((q.progress + track.lapFraction(125 + wetPad * 0.7)) % 1);
+    const farPt = track.pointAtProgress((q.progress + track.lapFraction(220 + wetPad)) % 1);
     const target = track.pointAtProgress(lookahead);
     const maxCurv = Math.max(
       Math.abs(nearPt.curvature),
@@ -1475,7 +1474,7 @@ export class Car extends Entity3D {
         : prePitEntry
           ? Math.max(18, 26 * (distToPitEntry / 120) + 14)
           : Math.max(
-              weather === "wet" ? 16 : 19.5,
+              track.spec.streetCircuit ? 13 : weather === "wet" ? 16 : 19.5,
               baseStraightSpeed *
                 pace *
                 this.aiDifficultyMult *
@@ -2285,7 +2284,7 @@ export class Car extends Entity3D {
     }
 
     // Two-sided solid pit-lane wall containment (between main straight and pit lane)
-    if (postQ.progress >= 0.948 || postQ.progress <= 0.03) {
+    if (track.pit.edges(postQ.progress).wallThickness > 0.6) {
       const signedDist = (this.x - postQ.closestX) * postQ.nx + (this.z - postQ.closestZ) * postQ.nz;
       const wallCenter = -(track.halfWidth + 2.65);
       const halfThick = 1.25;

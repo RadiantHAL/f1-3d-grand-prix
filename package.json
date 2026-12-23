@@ -20,7 +20,8 @@
     "test:weather": "esbuild scripts/test-weather.ts --bundle --platform=node --format=esm --outfile=/tmp/test-weather.mjs --log-level=error && node /tmp/test-weather.mjs",
     "test:hybrid": "esbuild scripts/test-hybrid-engineer.ts --bundle --platform=node --format=esm --outfile=/tmp/test-hybrid-engineer.mjs --log-level=error && node /tmp/test-hybrid-engineer.mjs",
     "test:policy": "esbuild scripts/test-policy-binary.ts --bundle --platform=node --format=esm --outfile=/tmp/test-policy-binary.mjs --log-level=error && node /tmp/test-policy-binary.mjs",
-    "test:surface": "esbuild scripts/test-track-surface.ts --bundle --platform=node --format=esm --outfile=/tmp/test-surface.mjs --log-level=error --banner:js=\"import{createRequire}from'module';const require=createRequire(import.meta.url);\" && node /tmp/test-surface.mjs"
+    "test:surface": "esbuild scripts/test-track-surface.ts --bundle --platform=node --format=esm --outfile=/tmp/test-surface.mjs --log-level=error --banner:js=\"import{createRequire}from'module';const require=createRequire(import.meta.url);\" && node /tmp/test-surface.mjs",
+    "test:ai-laps": "esbuild scripts/test-ai-laps.ts --bundle --platform=node --format=esm --outfile=/tmp/test-ai-laps.mjs --log-level=error --banner:js=\"import{createRequire}from'module';const require=createRequire(import.meta.url);\" && node /tmp/test-ai-laps.mjs"
   },
   "dependencies": {
     "gsap": "^3.15.1",

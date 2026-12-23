@@ -125,7 +125,7 @@ import {
   weatherPresetToTrackWeather,
 } from "./CreatorTypes";
 import { SaveManager } from "./SaveManager";
-import { Track } from "./Track";
+import { Track, gridSlotPosition } from "./Track";
 import { PIT_CFG } from "./PitLane";
 import {
   buildCreatorTrackSpec,
@@ -1808,7 +1808,7 @@ export class F1Game implements Game3D {
     ctx.beginPath();
     let pitStarted = false;
     for (const pt of tempTrack.points) {
-      if (pt.progress >= 0.94 || pt.progress <= 0.045) {
+      if (tempTrack.pit.inZone(pt.progress)) {
         const [px, py] = toPx(pt.x - pt.nx * (preset.halfWidth + 5.2), pt.z - pt.nz * (preset.halfWidth + 5.2));
         if (!pitStarted) {
           ctx.moveTo(px, py);
@@ -6489,7 +6489,7 @@ export class F1Game implements Game3D {
         const car = this.cars[i];
         const scGap = gapAheadToSC(car.totalProgress);
         // Hard rule: NO car can overtake the Safety Car during formation lap
-        const blockedBySC = scGap < 0.012;
+        const blockedBySC = scGap < this.track.lapFraction(30);
         if (car.isPlayer) {
           const ctrl: Controls = {
             ...playerControls,
@@ -6497,7 +6497,7 @@ export class F1Game implements Game3D {
             brake: playerControls.brake || blockedBySC || car.speed > 31,
           };
           car.update(dt, ctrl, this.track, this.totalLaps, this.formationTime, this.cars, i, this.weather, true, true, false);
-          if (scGap < 0.006 && car.speed > scSpeed * 0.85) {
+          if (scGap < this.track.lapFraction(15) && car.speed > scSpeed * 0.85) {
             car.speed = scSpeed * 0.85;
           }
           const weave = playerControls.left || playerControls.right ? 1 : 0.3;
@@ -6510,8 +6510,8 @@ export class F1Game implements Game3D {
           // Curvature check ahead: NEVER overwrite corner steering with raw weaving!
           const curProg = ((car.totalProgress % 1) + 1) % 1;
           const s0 = this.track.pointAtProgress(curProg);
-          const s1 = this.track.pointAtProgress((curProg + 0.015) % 1);
-          const s2 = this.track.pointAtProgress((curProg + 0.03) % 1);
+          const s1 = this.track.pointAtProgress((curProg + this.track.lapFraction(38)) % 1);
+          const s2 = this.track.pointAtProgress((curProg + this.track.lapFraction(75)) % 1);
           const inCorner =
             Math.max(Math.abs(s0.curvature), Math.abs(s1.curvature), Math.abs(s2.curvature)) > 0.008;
 
@@ -6519,7 +6519,7 @@ export class F1Game implements Game3D {
 
           // Maintain safe longitudinal gap behind car directly ahead
           let tooClose = blockedBySC;
-          let veryClose = scGap < 0.008;
+          let veryClose = scGap < this.track.lapFraction(20);
           if (i > 0) {
             const ahead = this.cars[i - 1];
             const dist = Math.hypot(ahead.x - car.x, ahead.z - car.z);
@@ -9438,10 +9438,7 @@ export class F1Game implements Game3D {
     const order = sortStandings(this.cars);
     order.forEach((carIdx, gridSlot) => {
       const car = this.cars[carIdx];
-      const row = Math.floor(gridSlot / 2);
-      const col = gridSlot % 2;
-      const lat = col === 0 ? -4.2 : 4.2;
-      const prog = (((1.0 - 0.014 - row * 0.015) % 1) + 1) % 1;
+      const { progress: prog, lateral: lat } = gridSlotPosition(gridSlot, this.track.totalLen);
       const pt = this.track.pointAtProgress(prog);
       car.x = pt.x + pt.nx * lat;
       car.z = pt.z + pt.nz * lat;

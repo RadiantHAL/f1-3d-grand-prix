@@ -173,7 +173,7 @@ export class SafetyCar {
     this.inThisLap = false;
     this.timer = durationSec;
     this.duration = durationSec;
-    this.progress = ((leaderProgress % 1) + 1 + 0.032) % 1;
+    this.progress = ((leaderProgress % 1) + 1 + track.lapFraction(80)) % 1;
     this.speed = 34;
     this.group.visible = true;
 
@@ -214,7 +214,7 @@ export class SafetyCar {
     if (gap < -0.5) gap += 1;
     if (gap > 0.5) gap -= 1;
 
-    const targetSpeed = gap > 0.055 ? 29 : gap < 0.015 ? 41 : 34.5;
+    const targetSpeed = gap > track.lapFraction(140) ? 29 : gap < track.lapFraction(38) ? 41 : 34.5;
     this.speed += (targetSpeed - this.speed) * Math.min(2.5 * dt, 1);
 
     const dp = (this.speed * dt) / Math.max(track.totalLen, 100);
