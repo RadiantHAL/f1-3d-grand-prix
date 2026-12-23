@@ -3,7 +3,8 @@
 
 interface Env {
   GROQ_API_KEY?: string;
-  GROQ_MODEL?: string;
+  GROQ_MODEL?: string; // fast model
+  GROQ_DEEP_MODEL?: string;
 }
 
 interface PagesContext {
@@ -19,6 +20,19 @@ const JSON_HEADERS = {
 };
 
 const DEFAULT_MODEL = "openai/gpt-oss-20b";
+const DEEP_MODEL = "qwen/qwen3.8-27b";
+const DEEP_TIMEOUT_MS = 2500;
+const FAST_TIMEOUT_MS = 6000;
+
+const ROUTINE = /\b(gap|interval|lap count|what lap|laps? (left|remaining)|position|status|radio check|hello|thanks|copy)\b/i;
+const DEEP = /\b(strategy|weather|rain|forecast|tyres?|tires?|compound|pit|box|undercut|overcut|stint|degradation|cliff|double.?stack|why|should (i|we))\b/i;
+
+/** Routine wins only when nothing strategic is also asked. */
+export function routeIntent(question: string): "fast" | "deep" {
+  if (DEEP.test(question)) return "deep";
+  if (ROUTINE.test(question)) return "fast";
+  return question.trim().split(/\s+/).length > 14 ? "deep" : "fast";
+}
 
 function json(data: unknown, status = 200): Response {
   return new Response(JSON.stringify(data), { status, headers: JSON_HEADERS });
@@ -56,10 +70,11 @@ export async function onRequestPost(ctx: PagesContext): Promise<Response> {
     return json({ error: "messages array required" }, 400);
   }
 
-  const model =
-    typeof body.model === "string" && body.model.trim().length > 0
-      ? body.model.trim()
-      : (ctx.env.GROQ_MODEL ?? DEFAULT_MODEL).trim() || DEFAULT_MODEL;
+  // The server picks the model from intent; client-sent model names are ignored.
+  const last = [...(messages as Array<{ role?: string; content?: unknown }>)].reverse().find((m) => m?.role === "user");
+  const fast = (ctx.env.GROQ_MODEL ?? "").trim() || DEFAULT_MODEL;
+  const deep = (ctx.env.GROQ_DEEP_MODEL ?? "").trim() || DEEP_MODEL;
+  const models = routeIntent(String(last?.content ?? "")) === "deep" ? [deep, fast] : [fast];
   const temperature = Number.isFinite(Number(body.temperature))
     ? Math.max(0, Math.min(1.2, Number(body.temperature)))
     : 0.4;
@@ -67,28 +82,29 @@ export async function onRequestPost(ctx: PagesContext): Promise<Response> {
     ? Math.max(16, Math.min(512, Math.round(Number(body.max_tokens))))
     : 220;
 
-  try {
-    const res = await fetch("https://api.groq.com/openai/v1/chat/completions", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        Authorization: `Bearer ${apiKey}`,
-      },
-      body: JSON.stringify({
-        model,
-        messages,
-        temperature,
-        max_tokens: maxTokens,
-        reasoning_effort: model.includes("gpt-oss") ? "low" : undefined,
-        stream: false,
-      }),
-    });
-    const text = await res.text();
-    return new Response(text, { status: res.status, headers: JSON_HEADERS });
-  } catch (err) {
-    return json(
-      { error: err instanceof Error ? err.message : "Groq upstream error" },
-      502
-    );
+  let failure = "Groq upstream error";
+  for (const [n, model] of models.entries()) {
+    const isLast = n === models.length - 1;
+    try {
+      const res = await fetch("https://api.groq.com/openai/v1/chat/completions", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${apiKey}` },
+        signal: AbortSignal.timeout(isLast ? FAST_TIMEOUT_MS : DEEP_TIMEOUT_MS),
+        body: JSON.stringify({
+          model,
+          messages,
+          temperature,
+          max_tokens: maxTokens,
+          reasoning_effort: model.includes("gpt-oss") ? "low" : model.includes("qwen") ? "none" : undefined,
+          stream: false,
+        }),
+      });
+      const text = await res.text();
+      if (!res.ok && !isLast) continue;
+      return new Response(text, { status: res.status, headers: JSON_HEADERS });
+    } catch (err) {
+      failure = err instanceof Error ? err.message : failure;
+    }
   }
+  return json({ error: failure }, 502);
 }

@@ -1,5 +1,5 @@
-import fs from "node:fs";
-import path from "node:path";
+import fs from 'node:fs';
+import path from 'node:path';
 import { NASCAR_TRACK_CATALOG, type NascarCategory } from "../game/NascarTrackCatalog";
 import { TrackValidationSystem } from "./TrackValidationSystem";
 

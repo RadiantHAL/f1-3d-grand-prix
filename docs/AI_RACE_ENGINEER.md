@@ -19,3 +19,21 @@ Replaced the local Ollama / Qwen3:8B race engineer integration with **Groq** (`o
 ```bash
 npm run test:engineer
 ```
+# 1. Check working tree
+git status
+
+# 2. Pull latest changes
+git pull
+
+# 3. Apply team mode patch
+git apply ~/Downloads/team-mode.patch
+
+# 4. Verify patch changes
+git status
+git diff --check
+
+# 5. Build the project
+npm run build
+
+# 6. Start development server
+npm run dev

@@ -545,6 +545,8 @@ export class Car extends Entity3D {
   public aiDifficultyMult = 0.9;
   public aiMode: AiMode = "balanced";
   public teammateTow = false; // radio "tow" request
+  public teamOrder: "push" | "conserve" | null = null;
+  public yieldSecs = 0; // "let me pass" countdown
   public waitingInGarage = false;
   public garageReleaseDelay = 0;
   public trackY = 0;
@@ -1418,6 +1420,7 @@ export class Car extends Entity3D {
           // 4. Firm defensive blocking when a faster rival closes on a straight
           else if (
             craft.block > 0 &&
+            this.yieldSecs <= 0 &&
             f < -2.5 &&
             f > -22 &&
             other.speed > this.speed + 1.5 &&
@@ -1480,15 +1483,23 @@ export class Car extends Entity3D {
                 Math3D.clamp(compoundGrip * wearPace, 0.68, 1.08) *
                 (1 - cornerDropFrac * curveSeverity)
             );
-    const targetSpeed = Math.min(rawTargetSpeed, scCap, towSpeedCap);
+    if (this.teamOrder) {
+      const push = this.teamOrder === "push";
+      this.setup = { ...this.setup, fuelMix: push ? "rich" : "lean", ersLevel: push ? 3 : 1 };
+    }
+    const yielding = this.yieldSecs > 0;
+    const targetSpeed = Math.min(rawTargetSpeed, scCap, towSpeedCap) * (yielding ? 0.86 : 1);
     const canBoost =
       this.hasErs() &&
       !safetyCarActive &&
       !this.finished &&
       !this.pitRequested &&
-      this.ers > craft.ers &&
+      !yielding &&
+      this.teamOrder !== "conserve" &&
+      this.ers > (this.teamOrder === "push" ? 8 : craft.ers) &&
       Math.abs(diff) < 0.14 &&
-      (q.isDrsZone || (attackingRival && craft !== RACECRAFT.clean && maxCurv < 0.01));
+      (q.isDrsZone || (attackingRival && craft !== RACECRAFT.clean && maxCurv < 0.01) ||
+        (this.teamOrder === "push" && maxCurv < 0.01));
 
     const fallbackControls: Controls = {
       throttle: this.speed < targetSpeed,
@@ -1505,6 +1516,7 @@ export class Car extends Entity3D {
       isHardPlus &&
       !offRoad &&
       !fighting && // battles use the AI Mode rules
+      !this.teamOrder && this.yieldSecs <= 0 && // team orders override the policy
       !this.pitRequested &&
       !this.inPitLane &&
       !this.pitting &&

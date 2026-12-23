@@ -1851,6 +1851,50 @@ export class F1Game implements Game3D {
     return `Dry 1-Stop: Start on SOFT for grip, pit on Lap ${pitLap} for HARD (or MEDIUM) to the finish.`;
   }
 
+  private teamOrderBar: HTMLDivElement | null = null;
+
+  private aiTeammate(): Car | null {
+    const p = this.cars[this.playerIdx];
+    if (!p || this.gameMode !== "team_career" || this.mpActiveRoom || this.phase.kind !== "active") return null;
+    return this.cars.find((c, i) => i !== this.playerIdx && c.team.id === p.team.id && !c.finished) ?? null;
+  }
+
+  private issueTeamOrder(n: number) {
+    const tm = this.aiTeammate();
+    if (!tm) return;
+    if (n === 1 || n === 2) {
+      tm.teamOrder = n === 1 ? "push" : "conserve";
+      tm.yieldSecs = 0;
+    } else if (n === 3) {
+      tm.pitRequested = true;
+      tm.nextTireCompound = pickTyre(this.weather, this.totalLaps, this.totalLaps - tm.completedLaps);
+    } else {
+      tm.yieldSecs = 10;
+    }
+    this.announceRadio(`Teammate: ${["push now", "save fuel and ERS", "box this lap", "let me through"][n - 1]}.`);
+  }
+
+  private updateTeamOrders(dt: number) {
+    const tm = this.aiTeammate();
+    if (!this.teamOrderBar && tm) {
+      const bar = document.createElement("div");
+      bar.style.cssText =
+        "position:fixed;left:50%;transform:translateX(-50%);top:calc(env(safe-area-inset-top,0px) + 64px);display:flex;gap:6px;z-index:30";
+      ["Push", "Conserve", "Box", "Let me pass"].forEach((label, i) => {
+        const b = document.createElement("button");
+        b.type = "button";
+        b.className = "mini-btn";
+        b.textContent = `⇧${i + 1} ${label}`;
+        b.addEventListener("click", () => this.issueTeamOrder(i + 1));
+        bar.appendChild(b);
+      });
+      document.body.appendChild(bar);
+      this.teamOrderBar = bar;
+    }
+    if (this.teamOrderBar) this.teamOrderBar.style.display = tm ? "flex" : "none";
+    if (tm && !this.paused) tm.yieldSecs = Math.max(0, tm.yieldSecs - dt);
+  }
+
   private rollWeatherIfRandom(): void {
     if (this.weatherMode !== "random") {
       this.weather = this.weatherMode;
@@ -6019,7 +6063,13 @@ export class F1Game implements Game3D {
       }
     }
 
-    if (this.vehicleClass === "f1") {
+    this.updateTeamOrders(dt);
+    const shift = input.isHeld("ShiftLeft") || input.isHeld("ShiftRight");
+    if (shift) {
+      for (const n of [1, 2, 3, 4]) if (input.wasPressed(`Digit${n}`)) this.issueTeamOrder(n);
+    }
+
+    if (this.vehicleClass === "f1" && !shift) {
       if (input.wasPressed("Digit1")) {
         this.playerSetup.ersLevel = 1;
         this.syncSetupUI();
