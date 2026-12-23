@@ -27,9 +27,12 @@
     "zustand": "^5.1.0"
   },
   "devDependencies": {
+    "@gltf-transform/core": "^4.5.1",
+    "@gltf-transform/extensions": "^4.5.1",
     "@types/howler": "^2.2.13",
     "@types/node": "^26.6.12",
     "@types/three": "^0.172.0",
+    "draco3dgltf": "^1.5.9",
     "typescript": "^5.7.3",
     "vite": "^6.1.0"
   }
