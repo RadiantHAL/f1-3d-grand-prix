@@ -3,9 +3,7 @@ import { MaterialLibrary, MeshBuilder, type RibbonQuad } from "../engine3d";
 import { cloneBlenderAsset } from "./BlenderAssets";
 import { CAR_CATALOG } from "./CarCatalog";
 import { TRACK_PRESETS, type TrackSpec } from "./TrackPresets";
-import { PitLane, PIT_CFG } from "./PitLane";
-
-const TEAM_PIT_PROGRESS = [0.96, 0.973, 0.986, 0.999, 0.012, 0.025] as const;
+import { pitLayout, PitLane, PIT_CFG } from "./PitLane";
 
 export type Surface = "Asphalt" | "Kerb" | "Gravel" | "OffTrack" | "Barrier";
 
@@ -49,11 +47,35 @@ export interface TrackQuery {
   inPitLane: boolean;
 }
 
-function sampleElevation(progress: number, profile?: [number, number][]): number {
+const PIT_FLAT_MARGIN_M = 20;
+/** Terrain grid spacing around the circuit, and out towards the horizon. */
+const TERRAIN_CELL_M = 6;
+const TERRAIN_FAR_CELL_M = 40;
+
+/** Grid lines: fine between lo and hi, coarse for `margin` metres beyond. */
+function terrainAxis(lo: number, hi: number, margin: number): number[] {
+  const out: number[] = [];
+  const add = (from: number, to: number, cell: number): void => {
+    const n = Math.max(1, Math.ceil((to - from) / cell));
+    for (let i = 0; i < n; i++) out.push(from + ((to - from) * i) / n);
+  };
+  add(lo - margin, lo - 50, TERRAIN_FAR_CELL_M);
+  add(lo - 50, hi + 50, TERRAIN_CELL_M);
+  add(hi + 50, hi + margin, TERRAIN_FAR_CELL_M);
+  out.push(hi + margin);
+  return out;
+}
+
+function sampleElevation(progress: number, totalLen: number, profile?: [number, number][]): number {
   if (!profile || profile.length < 2) return 0;
   const p = ((progress % 1) + 1) % 1;
-  // Pin elevation strictly to 0 inside the pit-lane complex so pit stops & garages stay flush
-  if (p >= 0.905 || p <= 0.072) return 0;
+  // The pit complex is flat so boxes and garages stay flush; ease into it to avoid a step.
+  const u = p >= 0.5 ? p - 1 : p;
+  const { entryStartU, exitEndU } = pitLayout(totalLen);
+  const outsideM = Math.max(entryStartU - u, u - exitEndU) * totalLen - PIT_FLAT_MARGIN_M;
+  if (outsideM <= 0) return 0;
+  const ease = Math.min(outsideM / 90, 1);
+  const flat = ease * ease * (3 - 2 * ease);
   for (let i = 0; i < profile.length - 1; i++) {
     const [p0, h0] = profile[i];
     const [p1, h1] = profile[i + 1];
@@ -61,7 +83,7 @@ function sampleElevation(progress: number, profile?: [number, number][]): number
       const span = Math.max(p1 - p0, 1e-6);
       const t = (p - p0) / span;
       const smooth = 0.5 - 0.5 * Math.cos(t * Math.PI);
-      return h0 + (h1 - h0) * smooth;
+      return (h0 + (h1 - h0) * smooth) * flat;
     }
   }
   return 0;
@@ -178,7 +200,7 @@ export class Track {
       this.points.push({
         x: curr[0],
         z: curr[1],
-        y: sampleElevation(arcLens[i] / totalLen, spec.elevationProfile),
+        y: sampleElevation(arcLens[i] / totalLen, totalLen, spec.elevationProfile),
         slope: 0,
         tx,
         tz,
@@ -217,7 +239,7 @@ export class Track {
     this.maxX = maxX;
     this.minZ = minZ;
     this.maxZ = maxZ;
-    this.pit = new PitLane(this, TEAM_PIT_PROGRESS);
+    this.pit = new PitLane(this);
   }
 
   public isDrsProgress(progress: number): boolean {
@@ -231,8 +253,13 @@ export class Track {
     return idx >= 0 ? idx : 0;
   }
 
+  private pitBoxProgress(teamIndex: number): number {
+    const boxes = this.pit.boxProgress;
+    return boxes[((teamIndex % boxes.length) + boxes.length) % boxes.length];
+  }
+
   public getPitBoxPose(teamIndex = 0): { x: number; z: number; yaw: number; progress: number } {
-    const prog = TEAM_PIT_PROGRESS[((teamIndex % TEAM_PIT_PROGRESS.length) + TEAM_PIT_PROGRESS.length) % TEAM_PIT_PROGRESS.length];
+    const prog = this.pitBoxProgress(teamIndex);
     const pt = this.pointAtProgress(prog);
     const pitOffset = -(this.halfWidth + PIT_CFG.boxCenterO);
     return {
@@ -251,7 +278,7 @@ export class Track {
       return Math.hypot(x - pose.x, z - pose.z) < 4.2;
     }
     const pitOffset = -(this.halfWidth + PIT_CFG.boxCenterO);
-    for (const p of TEAM_PIT_PROGRESS) {
+    for (const p of this.pit.boxProgress) {
       const pt = this.pointAtProgress(p);
       const bx = pt.x + pt.nx * pitOffset;
       const bz = pt.z + pt.nz * pitOffset;
@@ -263,7 +290,7 @@ export class Track {
   }
 
   public getGaragePose(teamIndex = 0): { x: number; z: number; yaw: number } {
-    const prog = TEAM_PIT_PROGRESS[((teamIndex % TEAM_PIT_PROGRESS.length) + TEAM_PIT_PROGRESS.length) % TEAM_PIT_PROGRESS.length];
+    const prog = this.pitBoxProgress(teamIndex);
     const pt = this.pointAtProgress(prog);
     const garageOffset = -(this.halfWidth + PIT_CFG.laneOuterO + 1.8);
     // Face outward toward the pit lane (+nx, +nz)
@@ -476,16 +503,27 @@ export class Track {
     return { y: bestY - 0.14 + smooth * (ridge * amp + outerLift), dist };
   }
 
+  /**
+   * Height of a terrain mesh vertex. Near any part of the road it sits below the
+   * lowest road within reach, where reach covers the corridor plus one grid cell,
+   * so no triangle spanning the corridor can rise through it.
+   */
+  private terrainMeshHeight(x: number, z: number): number {
+    const reach = Math.max(this.barrierDist, this.halfWidth + PIT_CFG.garageCenterO) + 3 + TERRAIN_CELL_M * Math.SQRT2;
+    let lowest = Infinity;
+    for (let i = 0; i < this.points.length; i += 2) {
+      const p = this.points[i];
+      if (p.y < lowest && (x - p.x) ** 2 + (z - p.z) ** 2 <= reach * reach) lowest = p.y;
+    }
+    const open = this.terrainHeightAt(x, z).y;
+    return lowest === Infinity ? open : Math.min(open, lowest - 0.3);
+  }
+
   private buildTerrainMesh(): THREE.Mesh {
-    const segs = 96;
     const margin = 560;
-    const x0 = this.minX - margin;
-    const x1 = this.maxX + margin;
-    const z0 = this.minZ - margin;
-    const z1 = this.maxZ + margin;
-    const w = x1 - x0;
-    const d = z1 - z0;
-    const vertCount = (segs + 1) * (segs + 1);
+    const xs = terrainAxis(this.minX, this.maxX, margin);
+    const zs = terrainAxis(this.minZ, this.maxZ, margin);
+    const vertCount = xs.length * zs.length;
     const pos = new Float32Array(vertCount * 3);
     const col = new Float32Array(vertCount * 3);
     const baseCol = new THREE.Color(this.spec.groundColor);
@@ -494,11 +532,9 @@ export class Track {
     const tmp = new THREE.Color();
 
     let vi = 0;
-    for (let iz = 0; iz <= segs; iz++) {
-      const z = z0 + (iz / segs) * d;
-      for (let ix = 0; ix <= segs; ix++) {
-        const x = x0 + (ix / segs) * w;
-        const h = this.terrainHeightAt(x, z);
+    for (const z of zs) {
+      for (const x of xs) {
+        const h = { y: this.terrainMeshHeight(x, z) };
         pos[vi * 3] = x;
         pos[vi * 3 + 1] = h.y;
         pos[vi * 3 + 2] = z;
@@ -513,11 +549,11 @@ export class Track {
     }
 
     const idx: number[] = [];
-    for (let iz = 0; iz < segs; iz++) {
-      for (let ix = 0; ix < segs; ix++) {
-        const a = iz * (segs + 1) + ix;
+    for (let iz = 0; iz < zs.length - 1; iz++) {
+      for (let ix = 0; ix < xs.length - 1; ix++) {
+        const a = iz * xs.length + ix;
         const b = a + 1;
-        const c = a + segs + 1;
+        const c = a + xs.length;
         const d2 = c + 1;
         idx.push(a, c, b, b, c, d2);
       }
@@ -535,12 +571,55 @@ export class Track {
     });
     const mesh = new THREE.Mesh(geo, mat);
     mesh.receiveShadow = true;
+    mesh.name = "terrain";
+    return mesh;
+  }
+
+  /** True if (x, z) lies on the road or kerb of a lower part of the lap than `y`. */
+  private coversLowerRoad(x: number, z: number, y: number): boolean {
+    const r = this.halfWidth + this.kerbWidth + 1;
+    return this.points.some((p, i) => i % 2 === 0 && p.y < y - 0.25 && (x - p.x) ** 2 + (z - p.z) ** 2 < r * r);
+  }
+
+  /**
+   * Grass at road height between the gravel and the wall, then a bank down to the
+   * terrain, which is carved below the whole corridor.
+   */
+  private buildVerges(): THREE.Mesh {
+    const quads: RibbonQuad[] = [];
+    const color = new THREE.Color(this.spec.groundColor).getHex();
+    const inner = Math.min(this.halfWidth + this.kerbWidth + 5.8, this.barrierDist - 0.4);
+    const bands: [number, number, number, number][] = [
+      [inner, this.barrierDist + 0.85, -0.02, -0.02],
+      [this.barrierDist + 0.85, this.barrierDist + 4.5, -0.02, -2.6],
+    ];
+    const n = this.points.length;
+    for (let i = 0; i < n; i += 2) {
+      const p0 = this.points[i];
+      const p1 = this.points[(i + 2) % n];
+      for (const side of [-1, 1]) {
+        if (side === -1 && this.pit.inZone(p0.progress)) continue;
+        for (const [o0, o1, y0, y1] of bands) {
+          const at = (p: TrackPoint, o: number, y: number): [number, number, number] =>
+            [p.x + p.nx * o * side, p.y + y, p.z + p.nz * o * side];
+          const [ox, , oz] = at(p0, o1, 0);
+          if (this.coversLowerRoad(ox, oz, p0.y)) break;
+          const a = at(p0, o0, y0), b = at(p0, o1, y1), c = at(p1, o1, y1), d = at(p1, o0, y0);
+          quads.push(side === 1
+            ? { p0Left: a, p0Right: b, p1Right: c, p1Left: d, color }
+            : { p0Left: b, p0Right: a, p1Right: d, p1Left: c, color });
+        }
+      }
+    }
+    const mesh = MeshBuilder.createRibbonMesh(quads, 0.94);
+    mesh.name = "verge";
     return mesh;
   }
 
   public buildSceneObjects(mats: MaterialLibrary): THREE.Group {
     const group = new THREE.Group();
     group.add(this.buildTerrainMesh());
+    group.add(this.buildVerges());
 
     const n = this.points.length;
     const roadQuads: RibbonQuad[] = [];
@@ -730,7 +809,10 @@ export class Track {
     }
     group.add(roadMesh);
     group.add(MeshBuilder.createRibbonMesh(kerbQuads, 0.72, 0.18));
-    group.add(MeshBuilder.createRibbonMesh(wallQuads, 0.62, 0.15));
+    const walls = MeshBuilder.createRibbonMesh(wallQuads, 0.62, 0.15);
+    // Both faces: one side of the lap was wound away from the road and showed only its cap.
+    (walls.material as THREE.MeshStandardMaterial).side = THREE.DoubleSide;
+    group.add(walls);
 
     // Pit entry road, pit lane, pit wall, exit road, markings and signage
     group.add(this.pit.build(mats));
@@ -743,9 +825,9 @@ export class Track {
     const tireStackMat = mats.standard(0x111318, 0.85, 0.05);
 
     const hasPitGantry = cloneBlenderAsset("pit_gantry") !== null;
-    for (let tIdx = 0; tIdx < TEAM_PIT_PROGRESS.length; tIdx++) {
+    for (let tIdx = 0; tIdx < this.pit.boxProgress.length; tIdx++) {
       const team = CAR_CATALOG[tIdx];
-      const prog = TEAM_PIT_PROGRESS[tIdx];
+      const prog = this.pit.boxProgress[tIdx];
       const pitBoxPt = this.pointAtProgress(prog);
       const teamMat = mats.standard(team.primaryHex, 0.35, 0.2);
 

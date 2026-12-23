@@ -10,6 +10,7 @@ export class SafetyCar {
   public progress = 0;
   public speed = 0;
   public x = 0;
+  public y = 0;
   public z = 0;
   public yaw = 0;
 
@@ -21,6 +22,7 @@ export class SafetyCar {
 
   constructor() {
     this.group.visible = false;
+    this.group.rotation.order = "YXZ"; // yaw first, then pitch with the gradient
 
     const bodyMat = new THREE.MeshStandardMaterial({
       color: 0xcbd2db,
@@ -175,11 +177,7 @@ export class SafetyCar {
     this.speed = 34;
     this.group.visible = true;
 
-    const pt = track.pointAtProgress(this.progress);
-    this.x = pt.x;
-    this.z = pt.z;
-    this.yaw = Math.atan2(pt.tx, pt.tz);
-    this.syncTransform();
+    this.placeAt(track, this.progress);
   }
 
   public recall(): void {
@@ -222,10 +220,7 @@ export class SafetyCar {
     const dp = (this.speed * dt) / Math.max(track.totalLen, 100);
     this.progress = (this.progress + dp) % 1;
 
-    const pt = track.pointAtProgress(this.progress);
-    this.x = pt.x;
-    this.z = pt.z;
-    this.yaw = Math.atan2(pt.tx, pt.tz);
+    this.placeAt(track, this.progress);
 
     // Spin wheels
     const wheelDelta = (this.speed / 0.36) * dt;
@@ -246,12 +241,19 @@ export class SafetyCar {
     }
     this.brakeLightMat.color.setHex(targetSpeed < 31 ? 0xff0022 : 0x990011);
 
-    this.syncTransform();
     return { justEnteredInLap, justRecalled: false };
   }
 
-  private syncTransform(): void {
-    this.group.position.set(this.x, 0, this.z);
-    this.group.rotation.y = this.yaw;
+  /** Puts the car on the road surface at `progress`, facing along the lap. */
+  public placeAt(track: Track, progress: number): void {
+    this.progress = Number.isFinite(progress) ? ((progress % 1) + 1) % 1 : 0;
+    const pt = track.pointAtProgress(this.progress);
+    this.x = pt.x;
+    this.y = pt.y + 0.02; // road ribbon height
+    this.z = pt.z;
+    this.yaw = Math.atan2(pt.tx, pt.tz);
+    this.group.position.set(this.x, this.y, this.z);
+    this.group.rotation.set(-Math.atan(pt.slope), this.yaw, 0);
+    this.group.visible = this.active;
   }
 }

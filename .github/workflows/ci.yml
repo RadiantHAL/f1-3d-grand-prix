@@ -85,6 +85,9 @@ jobs:
       - name: Run Policy Weight Tests
         run: npm run test:policy
 
+      - name: Run Track Surface Tests
+        run: npm run test:surface
+
       - name: Run Qwen Ecosystem Tests
         run: npm run test:qwen
 
