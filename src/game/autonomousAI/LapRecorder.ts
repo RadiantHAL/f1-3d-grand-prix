@@ -53,7 +53,7 @@ export class LapRecorder {
       }
       this.window = {
         o: Array.from(built.obs, (x) => Math.round(x * 1e4) / 1e4),
-        dist: Math.round(track.query(car.x, car.z).progress * track.totalLen),
+        dist: Math.round(track.query(car.x, car.z, car.trackY).progress * track.totalLen),
         speed: Math.round(car.speed * 100) / 100,
         sum: new Array<number>(9).fill(0),
         frames: 0,
