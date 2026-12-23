@@ -136,7 +136,42 @@ export function computeTyreWeatherPhysics(
   };
 }
 
+type Spell = [WeatherCondition, number]; // condition, seconds
+
+/** RANDOM mode storm cells: fake-out shower, cloudburst, slick/inter crossover. */
+const PATTERNS: Spell[][] = [
+  [["overcast", 30], ["moderate_rain", 45], ["sunny", 100]],
+  [["overcast", 18], ["heavy_rain", 60], ["overcast", 60]],
+  [["light_rain", 22], ["overcast", 25], ["light_rain", 22], ["partly_cloudy", 70]],
+  [["partly_cloudy", 70], ["sunny", 60]],
+];
+
+/** Race-scale seconds behind the +5/+10/+15 forecast slots. */
+export const FORECAST_SECS = { 5: 30, 10: 60, 15: 90 } as const;
+
+export type SurfaceWeather = "dry" | "damp" | "wet";
+
+/** Hysteresis stops tyre calls flapping around a threshold. */
+export function surfaceFromWetness(w: number, prev: SurfaceWeather): SurfaceWeather {
+  if (w > 0.65 || (prev === "wet" && w > 0.55)) return "wet";
+  if (w > 0.22 || (prev !== "dry" && w > 0.15)) return "damp";
+  return "dry";
+}
+
+export function racingLineWetness(s: WeatherState): number {
+  return s.sectors.reduce((sum, x) => sum + 1 - x.racingLineDryness, 0) / s.sectors.length;
+}
+
 export class DynamicWeatherEngine {
+  private queue: Spell[] = [];
+
+  private fillQueue(): void {
+    while (this.queue.reduce((t, [, d]) => t + d, 0) < 180) {
+      const p = PATTERNS[Math.floor(this.rng() * PATTERNS.length)];
+      this.queue.push(...p.map(([c, d]): Spell => [c, d * (0.75 + this.rng() * 0.5)]));
+    }
+  }
+
   private cfg: WeatherConfig;
   private rng: () => number;
   private state: WeatherState;
@@ -293,9 +328,19 @@ export class DynamicWeatherEngine {
     if (this.cfg.mode !== "FIXED") {
       s.eventRemainingSecs -= dt;
       if (s.eventRemainingSecs <= 0) {
-        s.targetCondition = this.pickNextCondition(s.condition);
-        s.condition = s.targetCondition;
-        s.eventRemainingSecs = this.rollEventDuration();
+        if (this.cfg.mode === "RANDOM") {
+          // Occasional cell shift: the queued storm changes, so old forecasts can miss
+          if (this.rng() < 0.2) this.queue = [];
+          this.fillQueue();
+          const [next, secs] = this.queue.shift()!;
+          s.condition = s.targetCondition = next;
+          s.eventRemainingSecs = secs;
+          this.fillQueue();
+        } else {
+          s.targetCondition = this.pickNextCondition(s.condition);
+          s.condition = s.targetCondition;
+          s.eventRemainingSecs = this.rollEventDuration();
+        }
         this.refreshForecast();
       }
     }
@@ -336,7 +381,9 @@ export class DynamicWeatherEngine {
             1
           );
         }
-        sec.racingLineDryness = clamp(1 - sec.wetness * 0.9, 0, 1);
+        // Ease toward the rain-soaked value so a restarting shower never snaps
+        const gap = 1 - sec.wetness * 0.9 - sec.racingLineDryness;
+        sec.racingLineDryness = clamp(sec.racingLineDryness + clamp(gap, -0.03 * dt, 0.03 * dt), 0, 1);
       } else {
         const evap =
           (0.006 + Math.max(0, s.trackTempC - 14) * 0.00035 + trafficDry) *
@@ -344,7 +391,7 @@ export class DynamicWeatherEngine {
           dt;
         sec.wetness = clamp(sec.wetness - evap, 0, 1);
         sec.standingWater = clamp(sec.standingWater - evap * 1.6, 0, 1);
-        sec.racingLineDryness = clamp(sec.racingLineDryness + evap * 1.4, 0, 1);
+        sec.racingLineDryness = clamp(sec.racingLineDryness + evap * 2, 0, 1);
       }
       sumWet += sec.wetness;
     }
@@ -361,6 +408,24 @@ export class DynamicWeatherEngine {
     }
     const horizons: Array<5 | 10 | 15> = [5, 10, 15];
     const rainBase = TARGET_RAIN[this.state.condition];
+    if (this.cfg.mode === "RANDOM") {
+      this.fillQueue();
+      this.state.forecast = horizons.map((mins, idx) => {
+        let t = FORECAST_SECS[mins] - this.state.eventRemainingSecs;
+        let cond = this.state.condition;
+        for (let i = 0; t > 0 && i < this.queue.length; i++) {
+          cond = this.queue[i][0];
+          t -= this.queue[i][1];
+        }
+        return {
+          horizonMins: mins,
+          predictedCondition: cond,
+          rainProbabilityPct: Math.round(clamp(TARGET_RAIN[cond] > 0.1 ? 0.55 + TARGET_RAIN[cond] * 0.4 : 0.12, 0, 0.95) * 100),
+          confidencePct: 78 - idx * 17,
+        };
+      });
+      return this.state.forecast;
+    }
     const entries: WeatherForecastEntry[] = horizons.map((mins, idx) => {
       const uncertainty = 0.08 + idx * 0.14;
       const noise = (this.rng() - 0.5) * uncertainty;

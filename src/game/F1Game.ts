@@ -1,3 +1,4 @@
+import { DynamicWeatherEngine, FORECAST_SECS, racingLineWetness, surfaceFromWetness } from "./weather/DynamicWeatherEngine";
 import { AI_MODES, isAiMode, type AiMode } from "./AiMode";
 import { pickTyre } from "./TyreStrategy";
 import { LapRecorder } from "./autonomousAI/LapRecorder";
@@ -103,7 +104,7 @@ import {
   type MpTransportMode,
   type MpVisibility,
 } from "./MultiplayerBackend";
-import { getRegionalClimate, rollRegionalWeather } from "./RegionalWeather";
+import { getRegionalClimate, } from "./RegionalWeather";
 import {
   ENGINEER_PERSONAS,
   type EngineerPersona,
@@ -397,6 +398,7 @@ export class F1Game implements Game3D {
   });
   private rainPoints: THREE.Points | null = null;
   private weatherShiftTimer = 0;
+  private wx: DynamicWeatherEngine | null = null;
   private mkLiquids: Array<{
     kind: "oil" | "water" | "goo" | "ice" | "foam" | "tar";
     mesh: THREE.Mesh;
@@ -1856,7 +1858,8 @@ export class F1Game implements Game3D {
       this.weather = this.weatherMode;
       return;
     }
-    this.weather = rollRegionalWeather(this.selectedTrackId);
+    this.wx = new DynamicWeatherEngine(this.selectedTrackId, { mode: "RANDOM", seed: Date.now() >>> 0 });
+    this.weather = surfaceFromWetness(racingLineWetness(this.wx.getState()), "dry");
   }
 
   private launchSelectedMode(): void {
@@ -7783,33 +7786,28 @@ export class F1Game implements Game3D {
   }
 
   private updateWeatherAndRain(dt: number, engine: Engine3D): void {
-    // Dynamic weather transitions driven by the circuit's regional climate
-    if (this.phase.kind === "active" && this.weatherMode === "random") {
-      const climate = getRegionalClimate(this.track.spec.id);
+    // RANDOM mode: the engine is the single source of truth (the host owns it in multiplayer)
+    const owner = !this.mpActiveRoom || this.mpIsHost;
+    const live = this.weatherMode === "random" && owner;
+    if (live && this.phase.kind === "active" && !this.paused) {
+      this.wx ??= new DynamicWeatherEngine(this.track.spec.id, { mode: "RANDOM", seed: Date.now() >>> 0 });
+      const state = this.wx.update(dt, this.cars.length);
       this.weatherShiftTimer += dt;
-      if (this.weatherShiftTimer >= climate.shiftIntervalSecs) {
+      if (this.weatherShiftTimer >= 5) {
         this.weatherShiftTimer = 0;
-        this.weather = rollRegionalWeather(this.track.spec.id);
-        // Recommend tire for weather change without overwriting a player's manual selection back to hard
-        const recommended: TireCompound =
-          this.weather === "wet" ? "wet" : this.weather === "damp" ? "inter" : "medium";
+        this.wx.refreshForecast();
+      }
+      const next = surfaceFromWetness(racingLineWetness(state), this.weather);
+      if (next !== this.weather) {
+        this.weather = next;
+        const rec: TireCompound = next === "wet" ? "wet" : next === "damp" ? "inter" : "medium";
         if (!this.playerChosePitTire) {
-          this.nextPitTire = recommended;
-          const pCar = this.cars[this.playerIdx];
-          if (pCar) pCar.nextTireCompound = recommended;
-        } else if (this.weather === "wet" || this.weather === "damp") {
-          const pCar = this.cars[this.playerIdx];
-          const drySelected =
-            this.nextPitTire === "soft" ||
-            this.nextPitTire === "medium" ||
-            this.nextPitTire === "hard";
-          if (pCar && drySelected) {
-            this.announceRadio(
-              `Weather shifted to ${this.weather.toUpperCase()} — recommend switching next stop to ${TIRE_SPECS[recommended].label}s.`
-            );
-          }
+          this.nextPitTire = rec;
+          const p = this.cars[this.playerIdx];
+          if (p) p.nextTireCompound = rec;
         }
-        if (this.weather === "wet" && this.mkLiquids.length < 4) {
+        this.announceRadio(`Track is now ${next.toUpperCase()} — ${TIRE_SPECS[rec].label}s are the call.`);
+        if (next === "wet" && this.mkLiquids.length < 4) {
           for (const prog of [0.18, 0.55]) {
             const pt = this.track.pointAtProgress(prog);
             this.spawnLiquidPool("water", pt.x, pt.z, 6.2, 35);
@@ -7817,15 +7815,20 @@ export class F1Game implements Game3D {
         }
       }
     }
+    const wxState = live ? this.wx?.getState() : undefined;
+    const wetness = wxState ? racingLineWetness(wxState) : null;
+    for (const c of this.cars) c.wetness = wetness;
 
     if (!this.rainPoints) return;
-    const raining = this.weather === "damp" || this.weather === "wet";
+    const rain = wxState ? wxState.rainIntensity : this.weather === "wet" ? 1 : this.weather === "damp" ? 0.45 : 0;
+    const raining = rain > 0.05;
     this.rainPoints.visible = raining;
     if (!raining) return;
 
     this.rainPoints.position.set(engine.camera.position.x, 0, engine.camera.position.z);
     const pos = this.rainPoints.geometry.getAttribute("position") as THREE.BufferAttribute;
-    const fallSpeed = this.weather === "wet" ? 48 : 28;
+    const fallSpeed = 24 + 24 * rain;
+    this.rainPoints.geometry.setDrawRange(0, Math.ceil(pos.count * Math.min(1, rain)));
     for (let i = 0; i < pos.count; i++) {
       let y = pos.getY(i) - fallSpeed * dt;
       if (y < 0) y = 42;
@@ -8257,10 +8260,12 @@ export class F1Game implements Game3D {
         this.elSwSurfaceNote.textContent = "Track: Wet • Aquaplane Risk";
       }
       const climate = getRegionalClimate(this.track.spec.id);
-      if (this.weatherMode === "random") {
-        const secsLeft = Math.max(1, Math.ceil(climate.shiftIntervalSecs - this.weatherShiftTimer));
-        const rainPct = Math.round((climate.dampChance + climate.wetChance) * 100);
-        this.elSwForecast.textContent = `${climate.climateLabel} • ${rainPct}% rain (~${secsLeft}s)`;
+      const wx = this.weatherMode === "random" ? this.wx?.getState() : undefined;
+      if (wx) {
+        const slots = wx.forecast.map(
+          (f) => `+${FORECAST_SECS[f.horizonMins]}s ${f.rainProbabilityPct > 50 ? "🌧" : "☁"} ${f.rainProbabilityPct}% (${f.confidencePct}% sure)`
+        );
+        this.elSwForecast.textContent = `Rain ${Math.round(wx.rainIntensity * 100)}% • TRK ${Math.round(wx.trackTempC)}° AIR ${Math.round(wx.airTempC)}° • ${slots.join(" · ")}`;
       } else {
         this.elSwForecast.textContent = `${climate.regionName} • Fixed`;
       }
