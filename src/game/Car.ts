@@ -1,3 +1,4 @@
+import { pitDecision, switchThreshold } from "./TyreStrategy";
 import * as THREE from "three";
 import { Entity3D, MaterialLibrary, Math3D } from "../engine3d";
 import { type CarTeamSpec, type VehicleClass, VEHICLE_CLASS_SPECS } from "./CarCatalog";
@@ -36,10 +37,10 @@ export const TIRE_SPECS: Record<TireCompound, TireSpec> = {
     short: "S",
     colorHex: 0xe11d48,
     cssColor: "#ef4444",
-    dryGrip: 1.14,
+    dryGrip: 1.12,
     dampGrip: 0.76,
     wetGrip: 0.55,
-    wearRate: 2.1,
+    wearRate: 1.8,
     speedMult: 1.03,
   },
   medium: {
@@ -51,7 +52,7 @@ export const TIRE_SPECS: Record<TireCompound, TireSpec> = {
     dryGrip: 1.06,
     dampGrip: 0.74,
     wetGrip: 0.53,
-    wearRate: 1.35,
+    wearRate: 1.15,
     speedMult: 1.01,
   },
   hard: {
@@ -60,10 +61,10 @@ export const TIRE_SPECS: Record<TireCompound, TireSpec> = {
     short: "H",
     colorHex: 0xf8fafc,
     cssColor: "#f8fafc",
-    dryGrip: 0.99,
+    dryGrip: 1.0,
     dampGrip: 0.72,
     wetGrip: 0.52,
-    wearRate: 0.78,
+    wearRate: 0.7,
     speedMult: 0.99,
   },
   inter: {
@@ -73,9 +74,9 @@ export const TIRE_SPECS: Record<TireCompound, TireSpec> = {
     colorHex: 0x22c55e,
     cssColor: "#22c55e",
     dryGrip: 0.92,
-    dampGrip: 1.08,
-    wetGrip: 0.88,
-    wearRate: 1.25,
+    dampGrip: 1.05,
+    wetGrip: 0.8,
+    wearRate: 1.15,
     speedMult: 0.98,
   },
   wet: {
@@ -85,9 +86,9 @@ export const TIRE_SPECS: Record<TireCompound, TireSpec> = {
     colorHex: 0x3b82f6,
     cssColor: "#3b82f6",
     dryGrip: 0.84,
-    dampGrip: 0.94,
-    wetGrip: 1.12,
-    wearRate: 1.1,
+    dampGrip: 0.9,
+    wetGrip: 1.0,
+    wearRate: 0.8,
     speedMult: 0.96,
   },
 };
@@ -1250,28 +1251,19 @@ export class Car extends Entity3D {
     const attackIntensity = (isHardPlus ? 1.0 : 0.45) + (isAggressive ? 0.65 : 0);
 
     // AI tire wear & weather strategy: box when tires wear down or weather mismatches compound
-    if (
-      !this.finished &&
-      !this.pitting &&
-      this.pitCooldown <= 0 &&
-      totalLaps > 1 &&
-      this.lap < totalLaps &&
-      this.totalProgress > 0.25
-    ) {
-      const wrongWet = weather === "wet" && this.tireCompound !== "wet";
-      const wrongDamp = weather === "damp" && this.tireCompound !== "inter";
-      const wrongDry =
-        weather === "dry" && (this.tireCompound === "wet" || this.tireCompound === "inter");
-      if (this.tireWear < 45 || wrongWet || wrongDamp || wrongDry) {
+    if (!this.finished && !this.pitting && this.pitCooldown <= 0 && totalLaps > 1 && this.totalProgress > 0.25) {
+      const next = pitDecision({
+        compound: this.tireCompound,
+        wearLeft: this.tireWear,
+        weather,
+        totalLaps,
+        lapsLeft: totalLaps - this.lap + 1,
+        threshold: switchThreshold(this.name),
+        qualifying: isTimedSession,
+      });
+      if (next) {
         this.pitRequested = true;
-        this.nextTireCompound =
-          weather === "wet"
-            ? "wet"
-            : weather === "damp"
-              ? "inter"
-              : this.lap + 2 >= totalLaps
-                ? "soft"
-                : "hard";
+        this.nextTireCompound = next;
       }
     }
 
@@ -1842,7 +1834,7 @@ export class Car extends Entity3D {
           : weather === "damp" && isDryPick
             ? "inter"
             : weather === "dry" && !isDryPick
-              ? "hard"
+              ? "soft"
               : this.nextTireCompound;
       this.startPitStop(smartTire, track);
       return;

@@ -1,3 +1,4 @@
+import { pickTyre } from "./TyreStrategy";
 import { LapRecorder } from "./autonomousAI/LapRecorder";
 import { mountRecorderPanel } from "./autonomousAI/recorderPanel";
 import * as THREE from "three";
@@ -2085,16 +2086,7 @@ export class F1Game implements Game3D {
         entry.isPlayer && this.gameMode === "creator"
           ? playerSpec
           : getCarSpec(entry.teamId);
-      const aiTire: TireCompound =
-        this.weather === "wet"
-          ? "wet"
-          : this.weather === "damp"
-            ? "inter"
-            : slot % 3 === 0
-              ? "soft"
-              : slot % 3 === 1
-                ? "medium"
-                : "hard";
+      const aiTire = pickTyre(this.weather, this.totalLaps, this.totalLaps, this.currentMeta().isTimed);
       const car = new Car(
         entry.name,
         entry.isPlayer,
@@ -6605,14 +6597,12 @@ export class F1Game implements Game3D {
           !car.pitting &&
           car.completedLaps >= Math.floor(this.totalLaps * 0.5)
         ) {
+          const lapsLeft = this.totalLaps - car.completedLaps;
+          // Mandatory stop: switch to the fastest unused dry compound.
           const targetTire: TireCompound =
-            this.weather === "wet"
-              ? "wet"
-              : this.weather === "damp"
-                ? "inter"
-                : car.tireCompound === "soft"
-                  ? "hard"
-                  : "soft";
+            this.weather === "dry" && this.raceRules.mandatoryPit
+              ? car.tireCompound === "soft" ? "medium" : "soft"
+              : pickTyre(this.weather, this.totalLaps, lapsLeft);
           car.startPitStop(targetTire, this.track);
         }
 
