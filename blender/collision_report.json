@@ -1,0 +1,362 @@
+[
+ {
+  "id": "monaco",
+  "path": "public/models/tracks/f1/monaco/monaco_collision.glb",
+  "bytesBefore": 545544,
+  "bytesAfter": 14564,
+  "trisBefore": 7784,
+  "trisAfter": 5628,
+  "maxErrorM": 0.052
+ },
+ {
+  "id": "monza",
+  "path": "public/models/tracks/f1/monza/monza_collision.glb",
+  "bytesBefore": 670832,
+  "bytesAfter": 12072,
+  "trisBefore": 10136,
+  "trisAfter": 5054,
+  "maxErrorM": 0.049
+ },
+ {
+  "id": "ouninpohja",
+  "path": "public/models/tracks/rally/finland/ouninpohja/ouninpohja_collision.glb",
+  "bytesBefore": 86484,
+  "bytesAfter": 5692,
+  "trisBefore": 1212,
+  "trisAfter": 474,
+  "maxErrorM": 0.05
+ },
+ {
+  "id": "spa_francorchamps",
+  "path": "public/models/tracks/f1/spa_francorchamps/spa_francorchamps_collision.glb",
+  "bytesBefore": 841200,
+  "bytesAfter": 17080,
+  "trisBefore": 12264,
+  "trisAfter": 7084,
+  "maxErrorM": 0.05
+ },
+ {
+  "id": "daytona_speedway",
+  "path": "public/models/tracks/nascar/superspeedways/daytona_speedway/daytona_speedway_collision.glb",
+  "bytesBefore": 185104,
+  "bytesAfter": 7580,
+  "trisBefore": 2800,
+  "trisAfter": 2800,
+  "maxErrorM": 0.001
+ },
+ {
+  "id": "talladega_superspeedway",
+  "path": "public/models/tracks/nascar/superspeedways/talladega_superspeedway/talladega_superspeedway_collision.glb",
+  "bytesBefore": 187104,
+  "bytesAfter": 7540,
+  "trisBefore": 2800,
+  "trisAfter": 2800,
+  "maxErrorM": 0.002
+ },
+ {
+  "id": "indianapolis_oval",
+  "path": "public/models/tracks/nascar/superspeedways/indianapolis_oval/indianapolis_oval_collision.glb",
+  "bytesBefore": 175408,
+  "bytesAfter": 8112,
+  "trisBefore": 2800,
+  "trisAfter": 2800,
+  "maxErrorM": 0.125
+ },
+ {
+  "id": "pocono_raceway",
+  "path": "public/models/tracks/nascar/superspeedways/pocono_raceway/pocono_raceway_collision.glb",
+  "bytesBefore": 197180,
+  "bytesAfter": 7916,
+  "trisBefore": 2800,
+  "trisAfter": 2800,
+  "maxErrorM": 0.001
+ },
+ {
+  "id": "charlotte_oval",
+  "path": "public/models/tracks/nascar/intermediate/charlotte_oval/charlotte_oval_collision.glb",
+  "bytesBefore": 190756,
+  "bytesAfter": 7672,
+  "trisBefore": 2800,
+  "trisAfter": 2702,
+  "maxErrorM": 0.046
+ },
+ {
+  "id": "las_vegas_oval",
+  "path": "public/models/tracks/nascar/intermediate/las_vegas_oval/las_vegas_oval_collision.glb",
+  "bytesBefore": 189544,
+  "bytesAfter": 7696,
+  "trisBefore": 2800,
+  "trisAfter": 2772,
+  "maxErrorM": 0.03
+ },
+ {
+  "id": "kansas_speedway",
+  "path": "public/models/tracks/nascar/intermediate/kansas_speedway/kansas_speedway_collision.glb",
+  "bytesBefore": 191272,
+  "bytesAfter": 7648,
+  "trisBefore": 2800,
+  "trisAfter": 2744,
+  "maxErrorM": 0.03
+ },
+ {
+  "id": "texas_motor_speedway",
+  "path": "public/models/tracks/nascar/intermediate/texas_motor_speedway/texas_motor_speedway_collision.glb",
+  "bytesBefore": 189404,
+  "bytesAfter": 7652,
+  "trisBefore": 2800,
+  "trisAfter": 2702,
+  "maxErrorM": 0.046
+ },
+ {
+  "id": "michigan_speedway",
+  "path": "public/models/tracks/nascar/intermediate/michigan_speedway/michigan_speedway_collision.glb",
+  "bytesBefore": 190872,
+  "bytesAfter": 7512,
+  "trisBefore": 2800,
+  "trisAfter": 2800,
+  "maxErrorM": 0.001
+ },
+ {
+  "id": "homestead_miami",
+  "path": "public/models/tracks/nascar/intermediate/homestead_miami/homestead_miami_collision.glb",
+  "bytesBefore": 187608,
+  "bytesAfter": 7592,
+  "trisBefore": 2800,
+  "trisAfter": 2800,
+  "maxErrorM": 0.0
+ },
+ {
+  "id": "atlanta_speedway",
+  "path": "public/models/tracks/nascar/intermediate/atlanta_speedway/atlanta_speedway_collision.glb",
+  "bytesBefore": 190312,
+  "bytesAfter": 7576,
+  "trisBefore": 2800,
+  "trisAfter": 2702,
+  "maxErrorM": 0.047
+ },
+ {
+  "id": "auto_club_speedway",
+  "path": "public/models/tracks/nascar/intermediate/auto_club_speedway/auto_club_speedway_collision.glb",
+  "bytesBefore": 187296,
+  "bytesAfter": 7508,
+  "trisBefore": 2800,
+  "trisAfter": 2800,
+  "maxErrorM": 0.0
+ },
+ {
+  "id": "nashville_superspeedway",
+  "path": "public/models/tracks/nascar/intermediate/nashville_superspeedway/nashville_superspeedway_collision.glb",
+  "bytesBefore": 188952,
+  "bytesAfter": 7580,
+  "trisBefore": 2800,
+  "trisAfter": 2800,
+  "maxErrorM": 0.0
+ },
+ {
+  "id": "darlington_raceway",
+  "path": "public/models/tracks/nascar/intermediate/darlington_raceway/darlington_raceway_collision.glb",
+  "bytesBefore": 188476,
+  "bytesAfter": 7744,
+  "trisBefore": 2800,
+  "trisAfter": 2800,
+  "maxErrorM": 0.006
+ },
+ {
+  "id": "bristol_motor_speedway",
+  "path": "public/models/tracks/nascar/short_tracks/bristol_motor_speedway/bristol_motor_speedway_collision.glb",
+  "bytesBefore": 198220,
+  "bytesAfter": 7800,
+  "trisBefore": 2800,
+  "trisAfter": 2800,
+  "maxErrorM": 0.0
+ },
+ {
+  "id": "martinsville_speedway",
+  "path": "public/models/tracks/nascar/short_tracks/martinsville_speedway/martinsville_speedway_collision.glb",
+  "bytesBefore": 188736,
+  "bytesAfter": 7160,
+  "trisBefore": 2800,
+  "trisAfter": 2296,
+  "maxErrorM": 0.047
+ },
+ {
+  "id": "richmond_raceway",
+  "path": "public/models/tracks/nascar/short_tracks/richmond_raceway/richmond_raceway_collision.glb",
+  "bytesBefore": 191524,
+  "bytesAfter": 7692,
+  "trisBefore": 2800,
+  "trisAfter": 2800,
+  "maxErrorM": 0.0
+ },
+ {
+  "id": "iowa_speedway",
+  "path": "public/models/tracks/nascar/short_tracks/iowa_speedway/iowa_speedway_collision.glb",
+  "bytesBefore": 192092,
+  "bytesAfter": 7676,
+  "trisBefore": 2800,
+  "trisAfter": 2800,
+  "maxErrorM": 0.0
+ },
+ {
+  "id": "north_wilkesboro",
+  "path": "public/models/tracks/nascar/short_tracks/north_wilkesboro/north_wilkesboro_collision.glb",
+  "bytesBefore": 198812,
+  "bytesAfter": 7728,
+  "trisBefore": 2800,
+  "trisAfter": 2800,
+  "maxErrorM": 0.0
+ },
+ {
+  "id": "phoenix_raceway",
+  "path": "public/models/tracks/nascar/short_tracks/phoenix_raceway/phoenix_raceway_collision.glb",
+  "bytesBefore": 193172,
+  "bytesAfter": 7652,
+  "trisBefore": 2800,
+  "trisAfter": 2758,
+  "maxErrorM": 0.05
+ },
+ {
+  "id": "new_hampshire_oval",
+  "path": "public/models/tracks/nascar/short_tracks/new_hampshire_oval/new_hampshire_oval_collision.glb",
+  "bytesBefore": 192904,
+  "bytesAfter": 7544,
+  "trisBefore": 2800,
+  "trisAfter": 2800,
+  "maxErrorM": 0.0
+ },
+ {
+  "id": "wwt_raceway_gateway",
+  "path": "public/models/tracks/nascar/short_tracks/wwt_raceway_gateway/wwt_raceway_gateway_collision.glb",
+  "bytesBefore": 185440,
+  "bytesAfter": 7768,
+  "trisBefore": 2800,
+  "trisAfter": 2800,
+  "maxErrorM": 0.005
+ },
+ {
+  "id": "watkins_glen_nascar",
+  "path": "public/models/tracks/nascar/road_courses/watkins_glen_nascar/watkins_glen_nascar_collision.glb",
+  "bytesBefore": 196552,
+  "bytesAfter": 7800,
+  "trisBefore": 2772,
+  "trisAfter": 2716,
+  "maxErrorM": 0.04
+ },
+ {
+  "id": "cota_nascar",
+  "path": "public/models/tracks/nascar/road_courses/cota_nascar/cota_nascar_collision.glb",
+  "bytesBefore": 190744,
+  "bytesAfter": 8120,
+  "trisBefore": 2688,
+  "trisAfter": 2688,
+  "maxErrorM": 0.026
+ },
+ {
+  "id": "sonoma_raceway",
+  "path": "public/models/tracks/nascar/road_courses/sonoma_raceway/sonoma_raceway_collision.glb",
+  "bytesBefore": 196876,
+  "bytesAfter": 7872,
+  "trisBefore": 2772,
+  "trisAfter": 2674,
+  "maxErrorM": 0.049
+ },
+ {
+  "id": "chicago_street",
+  "path": "public/models/tracks/nascar/road_courses/chicago_street/chicago_street_collision.glb",
+  "bytesBefore": 189232,
+  "bytesAfter": 8320,
+  "trisBefore": 2800,
+  "trisAfter": 2744,
+  "maxErrorM": 0.041
+ },
+ {
+  "id": "charlotte_roval",
+  "path": "public/models/tracks/nascar/road_courses/charlotte_roval/charlotte_roval_collision.glb",
+  "bytesBefore": 196896,
+  "bytesAfter": 8040,
+  "trisBefore": 2772,
+  "trisAfter": 2744,
+  "maxErrorM": 0.043
+ },
+ {
+  "id": "indy_road_course",
+  "path": "public/models/tracks/nascar/road_courses/indy_road_course/indy_road_course_collision.glb",
+  "bytesBefore": 187916,
+  "bytesAfter": 8116,
+  "trisBefore": 2772,
+  "trisAfter": 2730,
+  "maxErrorM": 0.043
+ },
+ {
+  "id": "daytona_road_course",
+  "path": "public/models/tracks/nascar/road_courses/daytona_road_course/daytona_road_course_collision.glb",
+  "bytesBefore": 189144,
+  "bytesAfter": 7920,
+  "trisBefore": 2772,
+  "trisAfter": 2772,
+  "maxErrorM": 0.019
+ },
+ {
+  "id": "road_america",
+  "path": "public/models/tracks/nascar/road_courses/road_america/road_america_collision.glb",
+  "bytesBefore": 190916,
+  "bytesAfter": 8032,
+  "trisBefore": 2688,
+  "trisAfter": 2688,
+  "maxErrorM": 0.03
+ },
+ {
+  "id": "portland_raceway",
+  "path": "public/models/tracks/nascar/road_courses/portland_raceway/portland_raceway_collision.glb",
+  "bytesBefore": 185740,
+  "bytesAfter": 7820,
+  "trisBefore": 2772,
+  "trisAfter": 2730,
+  "maxErrorM": 0.033
+ },
+ {
+  "id": "mosport_ctmp",
+  "path": "public/models/tracks/nascar/road_courses/mosport_ctmp/mosport_ctmp_collision.glb",
+  "bytesBefore": 198776,
+  "bytesAfter": 7784,
+  "trisBefore": 2800,
+  "trisAfter": 2730,
+  "maxErrorM": 0.049
+ },
+ {
+  "id": "eldora_speedway",
+  "path": "public/models/tracks/nascar/dirt_ovals/eldora_speedway/eldora_speedway_collision.glb",
+  "bytesBefore": 198520,
+  "bytesAfter": 7320,
+  "trisBefore": 2800,
+  "trisAfter": 2464,
+  "maxErrorM": 0.05
+ },
+ {
+  "id": "bristol_dirt",
+  "path": "public/models/tracks/nascar/dirt_ovals/bristol_dirt/bristol_dirt_collision.glb",
+  "bytesBefore": 196900,
+  "bytesAfter": 7832,
+  "trisBefore": 2800,
+  "trisAfter": 2800,
+  "maxErrorM": 0.0
+ },
+ {
+  "id": "knoxville_raceway",
+  "path": "public/models/tracks/nascar/dirt_ovals/knoxville_raceway/knoxville_raceway_collision.glb",
+  "bytesBefore": 196476,
+  "bytesAfter": 7360,
+  "trisBefore": 2800,
+  "trisAfter": 2492,
+  "maxErrorM": 0.05
+ },
+ {
+  "id": "lucas_oil_speedway",
+  "path": "public/models/tracks/nascar/dirt_ovals/lucas_oil_speedway/lucas_oil_speedway_collision.glb",
+  "bytesBefore": 197764,
+  "bytesAfter": 7260,
+  "trisBefore": 2800,
+  "trisAfter": 2380,
+  "maxErrorM": 0.04
+ }
+]
