@@ -1,8 +1,4 @@
-<<<<<<< HEAD
 import { AI_MODES, isAiMode, type AiMode } from "./AiMode";
-||||||| parent of 76bf908 (feat: implement AI tyre strategy system)
-=======
->>>>>>> 76bf908 (feat: implement AI tyre strategy system)
 import { pickTyre } from "./TyreStrategy";
 import { LapRecorder } from "./autonomousAI/LapRecorder";
 import { mountRecorderPanel } from "./autonomousAI/recorderPanel";

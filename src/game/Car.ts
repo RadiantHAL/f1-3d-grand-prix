@@ -1,8 +1,4 @@
-<<<<<<< HEAD
 import { RACECRAFT, resolveAiMode, type AiMode } from "./AiMode";
-||||||| parent of 76bf908 (feat: implement AI tyre strategy system)
-=======
->>>>>>> 76bf908 (feat: implement AI tyre strategy system)
 import { pitDecision, switchThreshold } from "./TyreStrategy";
 import * as THREE from "three";
 import { Entity3D, MaterialLibrary, Math3D } from "../engine3d";
