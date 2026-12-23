@@ -5,7 +5,7 @@
             <h2>WEEKEND SETUP</h2>
             <span id="ws-track-pill" class="pill career">AUTODROMO PARK</span>
           </div>
-          <p class="subtitle">Configure AI difficulty, Free Practice (FP1–FP3), Qualifying format, durations, Sprint &amp; Formation Lap before the weekend starts.</p>
+          <p class="subtitle">Configure AI difficulty and mode, Free Practice (FP1–FP3), Qualifying format, durations, Sprint &amp; Formation Lap before the weekend starts.</p>
 
           <div class="ws-grid">
             <div class="ws-row">
@@ -19,6 +19,16 @@
               </div>
             </div>
 
+            <div class="ws-row">
+              <span class="ws-label">AI Mode</span>
+              <div class="chip-row">
+                <button type="button" class="mini-btn" data-ai-mode="clean">Clean</button>
+                <button type="button" class="mini-btn" data-ai-mode="balanced">Balanced</button>
+                <button type="button" class="mini-btn" data-ai-mode="aggressive">Aggressive</button>
+                <button type="button" class="mini-btn" data-ai-mode="adaptive">Adaptive</button>
+              </div>
+              <small class="ai-mode-desc" data-ai-mode-desc style="flex-basis:100%;text-align:right"></small>
+            </div>
             <div class="ws-row">
               <span class="ws-label">Free Practice</span>
               <div id="ws-fp-count-btns" class="chip-row">

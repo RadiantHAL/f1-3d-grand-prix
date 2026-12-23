@@ -964,6 +964,9 @@ export class F1Game implements Game3D {
     });
     document.getElementById("btn-reset-save")?.addEventListener("click", () => {
       SaveManager.clear();
+      localStorage.removeItem(F1Game.PREFS_KEY);
+      this.lapsByMode = {};
+      this.raceRules.customLaps = null;
       this.gameMode = "simple_race";
       this.vehicleClass = "f1";
       this.selectedCarId = "rossa";
@@ -1057,6 +1060,7 @@ export class F1Game implements Game3D {
         this.mmResumeBanner?.classList.remove("hidden");
       }
     }
+    this.restorePrefs();
     this.updateOverlays();
   }
 
@@ -1539,10 +1543,6 @@ export class F1Game implements Game3D {
     };
     customLapsSlider?.addEventListener("input", () => onLapInput(customLapsSlider.value));
     careerLapsSlider?.addEventListener("input", () => onLapInput(careerLapsSlider.value));
-    document.getElementById("btn-custom-laps-auto")?.addEventListener("click", () => {
-      this.raceRules.customLaps = null;
-      this.syncRaceRulesUI();
-    });
     document.querySelectorAll<HTMLElement>("[data-rule]").forEach((btn) => {
       btn.addEventListener("click", () => {
         const key = btn.dataset.rule as "mandatoryPit" | "safetyCar" | "flagsEnabled" | "marioMode";
@@ -1837,7 +1837,7 @@ export class F1Game implements Game3D {
     const laps = this.phase.kind === "title" ? this.gpLaps : this.totalLaps;
     const pitLap = Math.max(1, Math.min(Math.max(1, laps - 1), Math.round(laps * 0.45)));
     if (this.weatherMode === "random" && this.phase.kind === "title") {
-      return `Random Weather active — prepare Dry (Soft → Hard, Lap ${pitLap}) or Wet/Inter crossover strategy.`;
+      return `Random Weather active — prepare Dry (Soft → Medium, Lap ${pitLap}) or Wet/Inter crossover strategy.`;
     }
     if (this.weather === "wet") {
       return `Heavy Rain: Start on WET tires, watch for drying line to INTER around Lap ${pitLap}.`;
@@ -1848,7 +1848,7 @@ export class F1Game implements Game3D {
     if (laps <= 3) {
       return `Sprint (${laps} Laps): Start on SOFT for peak launch grip; no-stop to the flag, or switch to MEDIUM if deg spikes.`;
     }
-    return `Dry 1-Stop: Start on SOFT for grip, pit on Lap ${pitLap} for HARD (or MEDIUM) to the finish.`;
+    return `Dry 1-Stop: Start on SOFT for grip, pit on Lap ${pitLap} for MEDIUM to the finish.`;
   }
 
   private teamOrderBar: HTMLDivElement | null = null;
@@ -1893,6 +1893,69 @@ export class F1Game implements Game3D {
     }
     if (this.teamOrderBar) this.teamOrderBar.style.display = tm ? "flex" : "none";
     if (tm && !this.paused) tm.yieldSecs = Math.max(0, tm.yieldSecs - dt);
+  }
+
+  /** Menu choices survive reloads, independently of the race autosave. */
+  private static readonly PREFS_KEY = "f1_3d_gp_prefs_v1";
+  private static readonly PREF_FIELDS = [
+    "gameMode", "vehicleClass", "selectedCarId", "selectedRacerSlot", "selectedTrackId", "selectedTire",
+    "weatherMode", "aiDifficulty", "aiMode", "gpLaps", "simpleLaps", "lapsByMode", "raceRules",
+    "playerSetup", "enabledSessions", "practiceCount", "practiceDurationMins", "qualiCount",
+    "qualiDurationMins", "racingLineVisible",
+  ];
+  private lapsByMode: Partial<Record<GameMode, number>> = {};
+
+  private savePrefs(): void {
+    const self = this as unknown as Record<string, unknown>;
+    try {
+      localStorage.setItem(F1Game.PREFS_KEY, JSON.stringify(Object.fromEntries(F1Game.PREF_FIELDS.map((k) => [k, self[k]]))));
+    } catch {
+      /* storage unavailable */
+    }
+  }
+
+  private applyModeLaps(): void {
+    if (!this.mpActiveRoom) this.raceRules.customLaps = this.lapsByMode[this.gameMode] ?? null;
+    this.syncRaceRulesUI();
+  }
+
+  private restorePrefs(): void {
+    try {
+      const p = JSON.parse(localStorage.getItem(F1Game.PREFS_KEY) ?? "null") as Record<string, unknown> | null;
+      if (p) {
+        const self = this as unknown as Record<string, unknown>;
+        for (const k of F1Game.PREF_FIELDS) if (p[k] !== undefined && p[k] !== null) self[k] = p[k];
+        this.loadTrack(
+          this.selectedTrackId === "custom_creator"
+            ? buildCreatorTrackSpec(this.creatorProject)
+            : getTrackPreset(this.selectedTrackId)
+        );
+        this.applyModeLaps();
+        this.syncSelectorHighlights();
+        this.syncSetupUI();
+      }
+    } catch {
+      /* ignore a corrupt entry */
+    }
+    const lapSliders = ["custom-laps-slider", "career-laps-slider", "ws-laps-slider", this.gpLapsSlider.id, this.simpleLapsSlider.id];
+    document.addEventListener("input", (e) => {
+      const el = e.target as HTMLInputElement;
+      if (lapSliders.includes(el.id) && !this.mpActiveRoom) {
+        const laps = Math.max(1, Number(el.value) || 1);
+        this.lapsByMode[this.gameMode] = laps;
+        if (this.gameMode === "simple_race") this.simpleLaps = Math.max(3, laps);
+        else this.gpLaps = laps;
+        this.applyModeLaps();
+      }
+      this.savePrefs();
+    });
+    document.addEventListener("click", () =>
+      setTimeout(() => {
+        if (this.phase.kind === "title") this.applyModeLaps();
+        this.savePrefs();
+      }, 0)
+    );
+    window.addEventListener("beforeunload", () => this.savePrefs());
   }
 
   private rollWeatherIfRandom(): void {
@@ -3635,17 +3698,49 @@ export class F1Game implements Game3D {
     // Cheat code: UNLIMITEDMONEY (or HESOYAM / F1RICH)
     const cheatInput = document.getElementById("cheat-code-input") as HTMLInputElement | null;
     const cheatStatus = document.getElementById("cheat-status");
+    const MONEY_BACKUP = "f1_3d_gp_money_backup_v1";
+    // Write money straight into the save too: autosave is paused while a resume is pending
+    const storeMoney = () => {
+      const money = {
+        unlimitedMoney: this.unlimitedMoney,
+        racingCoins: this.racingCoins,
+        careerBudget: this.careerBudget,
+      };
+      const saved = SaveManager.load();
+      if (saved) SaveManager.save({ ...saved, ...money });
+      if (this.pendingSavedGame) Object.assign(this.pendingSavedGame, money);
+      this.syncSelectorHighlights();
+      this.syncCreatorUI();
+      this.autoSave();
+    };
     const applyCheat = () => {
       const code = (cheatInput?.value ?? "").trim().toUpperCase();
       if (code === "UNLIMITEDMONEY" || code === "HESOYAM" || code === "F1RICH") {
+        if (!this.unlimitedMoney) {
+          localStorage.setItem(
+            MONEY_BACKUP,
+            JSON.stringify([this.racingCoins, this.careerBudget, this.creatorProject.team.budgetMillions])
+          );
+        }
         this.unlimitedMoney = true;
         this.careerBudget = 999999;
         this.racingCoins = 999999;
         this.creatorProject.team.budgetMillions = 999999;
         if (cheatStatus) cheatStatus.textContent = "UNLIMITED MONEY ACTIVE!";
-        this.syncSelectorHighlights();
-        this.syncCreatorUI();
-        this.autoSave();
+        storeMoney();
+      } else if (code === "NOMONEY") {
+        // Undo: restore the balances from before the cheat
+        const [coins, budget, creatorBudget] = JSON.parse(
+          localStorage.getItem(MONEY_BACKUP) ?? "[0, 10, null]"
+        ) as [number, number, number | null];
+        this.unlimitedMoney = false;
+        this.racingCoins = coins >= 999999 ? 0 : coins;
+        this.careerBudget = budget >= 999999 ? 10 : budget;
+        this.creatorProject.team.budgetMillions =
+          creatorBudget ?? defaultCreatorProject().team.budgetMillions;
+        localStorage.removeItem(MONEY_BACKUP);
+        if (cheatStatus) cheatStatus.textContent = "UNLIMITED MONEY OFF";
+        storeMoney();
       } else if (cheatStatus) {
         cheatStatus.textContent = "Unknown code";
       }
@@ -5515,6 +5610,10 @@ export class F1Game implements Game3D {
         (session === "quali_q2" || session === "quali_q3") && this.qNextEntries
           ? this.qNextEntries
           : null;
+      if (this.gameMode !== "creator") {
+        this.selectedTire = pickTyre(this.weather, this.totalLaps, this.totalLaps, true);
+        this.nextPitTire = this.weather === "dry" ? "medium" : this.selectedTire;
+      }
       this.spawnGrid(initialEntries, false);
       if (this.gameMode === "time_trial" || this.gameMode === "free_roam") {
         // Solo hotlap / free roam: keep only player car on track
@@ -5573,6 +5672,10 @@ export class F1Game implements Game3D {
         session === "sprint_race"
           ? this.sprintGridEntries
           : this.gpGridEntries ?? this.sprintGridEntries;
+      if (this.gameMode !== "creator") {
+        this.selectedTire = pickTyre(this.weather, this.totalLaps, this.totalLaps, true);
+        this.nextPitTire = this.weather === "dry" ? "medium" : this.selectedTire;
+      }
       this.spawnGrid(gridOrder, false);
       this.lastGridOrderForFormation = gridOrder;
       if (this.engine) {

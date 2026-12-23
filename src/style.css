@@ -6179,3 +6179,38 @@ body[data-hud-mode="immersive"] #hud-top .pm-top-row1 > :not(.pm-mode-switch) {
 .ai-card .ai-row { border-top: 1px solid rgba(255, 255, 255, 0.08); margin-top: 8px; padding-top: 8px; }
 .ai-card .chip-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(84px, 1fr)); gap: 6px; width: 100%; }
 .ai-mode-desc { display: block; margin-top: 6px; opacity: 0.6; }
+
+/* AI selectors: override the global red .active style; red only for Aggressive and Legend */
+button.mini-btn[data-ai-mode="clean"].active,
+button.mini-btn[data-ai-mode="clean"].selected { border-color: rgb(45,212,191) !important; background: rgba(45,212,191, 0.22) !important; }
+button.mini-btn[data-ai-mode="balanced"].active,
+button.mini-btn[data-ai-mode="balanced"].selected { border-color: rgb(56,189,248) !important; background: rgba(56,189,248, 0.22) !important; }
+button.mini-btn[data-ai-mode="aggressive"].active,
+button.mini-btn[data-ai-mode="aggressive"].selected { border-color: rgb(255,48,59) !important; background: rgba(255,48,59, 0.22) !important; }
+button.mini-btn[data-ai-mode="adaptive"].active,
+button.mini-btn[data-ai-mode="adaptive"].selected { border-color: rgb(245,158,11) !important; background: rgba(245,158,11, 0.22) !important; }
+button.mini-btn[data-ai-diff="easy"].active,
+button.mini-btn[data-ai-diff="easy"].selected { border-color: rgb(250,204,21) !important; background: rgba(250,204,21, 0.22) !important; }
+button.mini-btn[data-ai-diff="medium"].active,
+button.mini-btn[data-ai-diff="medium"].selected { border-color: rgb(250,204,21) !important; background: rgba(250,204,21, 0.22) !important; }
+button.mini-btn[data-ai-diff="hard"].active,
+button.mini-btn[data-ai-diff="hard"].selected { border-color: rgb(250,204,21) !important; background: rgba(250,204,21, 0.22) !important; }
+button.mini-btn[data-ai-diff="expert"].active,
+button.mini-btn[data-ai-diff="expert"].selected { border-color: rgb(250,204,21) !important; background: rgba(250,204,21, 0.22) !important; }
+button.mini-btn[data-ws-diff="easy"].active,
+button.mini-btn[data-ws-diff="easy"].selected { border-color: rgb(250,204,21) !important; background: rgba(250,204,21, 0.22) !important; }
+button.mini-btn[data-ws-diff="medium"].active,
+button.mini-btn[data-ws-diff="medium"].selected { border-color: rgb(250,204,21) !important; background: rgba(250,204,21, 0.22) !important; }
+button.mini-btn[data-ws-diff="hard"].active,
+button.mini-btn[data-ws-diff="hard"].selected { border-color: rgb(250,204,21) !important; background: rgba(250,204,21, 0.22) !important; }
+button.mini-btn[data-ws-diff="expert"].active,
+button.mini-btn[data-ws-diff="expert"].selected { border-color: rgb(250,204,21) !important; background: rgba(250,204,21, 0.22) !important; }
+button.mini-btn[data-mp-diff="easy"].active,
+button.mini-btn[data-mp-diff="easy"].selected { border-color: rgb(250,204,21) !important; background: rgba(250,204,21, 0.22) !important; }
+button.mini-btn[data-mp-diff="medium"].active,
+button.mini-btn[data-mp-diff="medium"].selected { border-color: rgb(250,204,21) !important; background: rgba(250,204,21, 0.22) !important; }
+button.mini-btn[data-mp-diff="hard"].active,
+button.mini-btn[data-mp-diff="hard"].selected { border-color: rgb(250,204,21) !important; background: rgba(250,204,21, 0.22) !important; }
+button.mini-btn[data-mp-diff="expert"].active,
+button.mini-btn[data-mp-diff="expert"].selected { border-color: rgb(250,204,21) !important; background: rgba(250,204,21, 0.22) !important; }
+.ws-row:has([data-ai-mode]) { flex-wrap: wrap; }
