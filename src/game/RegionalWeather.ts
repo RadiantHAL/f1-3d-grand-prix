@@ -134,6 +134,18 @@ export const REGIONAL_CLIMATES: Record<string, RegionalClimate> = {
     shiftIntervalSecs: 28,
     forecastNote: "Brisk coastal wind off the North Sea with passing showers.",
   },
+  marina_bay: {
+    regionName: "Marina Bay, Singapore",
+    climateLabel: "Tropical Night",
+    realLengthKm: 4.94,
+    dryChance: 0.6,
+    dampChance: 0.2,
+    wetChance: 0.2,
+    trackTempC: { dry: 34, damp: 28, wet: 26 },
+    airTempC: { dry: 30, damp: 27, wet: 25 },
+    shiftIntervalSecs: 30,
+    forecastNote: "Humid night air; tropical downpours can arrive quickly.",
+  },
 };
 
 const DEFAULT_CLIMATE: RegionalClimate = {
