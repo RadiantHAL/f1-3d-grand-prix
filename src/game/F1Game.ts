@@ -2034,6 +2034,9 @@ export class F1Game implements Game3D {
       sakura_alps: 53, // 5.807 km * 53 = 307.8 km
       silver_moor: 52, // 5.891 km * 52 = 306.3 km
       inter_hills: 71, // 4.309 km * 71 = 305.9 km
+      spa_francorchamps: 44, // 7.004 km * 44 = 308.2 km
+      red_bull_ring: 71, // 4.318 km * 71 = 306.5 km
+      marina_bay: 62, // 4.928 km * 62 = 305.5 km
     };
     const known = fiaLapsByTrack[this.track.spec.id];
     if (known) return known;
@@ -5709,14 +5712,19 @@ export class F1Game implements Game3D {
 
     if (meta.isTimed) {
       this.totalLaps = 999;
+      // Long circuits need room for an out-lap and a flying lap, whatever length was picked.
+      const minSecs = Math.ceil((this.track.totalLen / 40) * 2.5);
       this.sessionTimeLeft =
         this.gameMode === "free_roam"
           ? 3600
-          : this.gameMode === "time_trial"
-            ? 180
-            : session === "practice"
-              ? this.practiceDurationMins * 60
-              : this.qualiDurationMins * 60;
+          : Math.max(
+              minSecs,
+              this.gameMode === "time_trial"
+                ? 180
+                : session === "practice"
+                  ? this.practiceDurationMins * 60
+                  : this.qualiDurationMins * 60
+            );
       const initialEntries =
         (session === "quali_q2" || session === "quali_q3") && this.qNextEntries
           ? this.qNextEntries
