@@ -3,13 +3,14 @@
 // Used because some Blender builds (including the bpy pip module) ship without Draco
 // and silently export uncompressed meshes.
 import { NodeIO } from "@gltf-transform/core";
-import { KHRDracoMeshCompression } from "@gltf-transform/extensions";
+import { ALL_EXTENSIONS, KHRDracoMeshCompression } from "@gltf-transform/extensions";
 import draco3d from "draco3dgltf";
 
 const args = process.argv.slice(2);
 const bits = Number(args.find((a) => a.startsWith("--bits="))?.slice(7) ?? 18);
 const io = new NodeIO()
-  .registerExtensions([KHRDracoMeshCompression])
+  // Register every extension, or gltf-transform drops the ones it does not know on write.
+  .registerExtensions(ALL_EXTENSIONS)
   .registerDependencies({
     "draco3d.encoder": await draco3d.createEncoderModule(),
     "draco3d.decoder": await draco3d.createDecoderModule(),
