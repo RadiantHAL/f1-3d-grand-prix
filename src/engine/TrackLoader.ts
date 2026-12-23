@@ -1,8 +1,12 @@
 import * as THREE from "three";
+import { makeDoubleSided } from "./TrackCollision";
+import { DRACOLoader } from "three/examples/jsm/loaders/DRACOLoader.js";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { TrackChunks, type TrackChunkDescriptor } from "./TrackChunks";
 import { TrackCollision } from "./TrackCollision";
 import { createInstancedPropGroup, type PropInstanceRecord } from "./TrackInstances";
+
+const draco = new DRACOLoader().setDecoderPath("/draco/gltf/");
 
 export interface TrackMeta {
   id: string;
@@ -48,12 +52,15 @@ export async function loadTrackPackage(
   propsBase = "/models/props"
 ): Promise<LoadedTrack> {
   const loader = new GLTFLoader();
+  // Collision meshes are Draco-compressed (blender/compress_glb.mjs).
+  loader.setDRACOLoader(draco);
   const metaRes = await fetch(`${baseUrl}/${trackId}_meta.json`);
   if (!metaRes.ok) throw new Error(`Missing track metadata: ${baseUrl}/${trackId}_meta.json`);
   const meta = (await metaRes.json()) as TrackMeta;
 
   const colGltf = await loader.loadAsync(`${baseUrl}/${trackId}_collision.glb`);
   colGltf.scene.visible = false;
+  makeDoubleSided(colGltf.scene);
   scene.add(colGltf.scene);
   const collision = new TrackCollision(colGltf.scene);
 

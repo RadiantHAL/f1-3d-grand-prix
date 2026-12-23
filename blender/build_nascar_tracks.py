@@ -34,7 +34,7 @@ from barrier_engine import build_barriers
 from collision_engine import build_circuit_collision
 from config import ROOT_DIR, TRACKS_OUT_DIR, blender_to_three
 from geometry_engine import build_ribbon
-from glb_exporter import export_glb
+from glb_exporter import export_collision_glb, export_glb
 from kerb_engine import build_kerbs
 from materials_track import build_track_materials
 from nascar_specs import NASCAR_CIRCUITS, NascarCircuitSpec, generate_nascar_samples
@@ -53,8 +53,7 @@ def _clear_scene() -> None:
     bpy.context.scene.unit_settings.scale_length = 1.0
 
 
-def _build_and_validate_circuit(spec: NascarCircuitSpec) -> dict:
-    _clear_scene()
+def circuit_frames(spec: NascarCircuitSpec) -> list:
     raw_dicts = generate_nascar_samples(spec, n_samples=200)
     raw_rows = [
         [
@@ -74,8 +73,18 @@ def _build_and_validate_circuit(spec: NascarCircuitSpec) -> dict:
         for d in raw_dicts
     ]
     frames = compute_frames(raw_rows, True)
+    return frames
+
+
+def circuit_runoff(spec: NascarCircuitSpec) -> float:
+    return 10.0 if spec.category != "short_tracks" else 6.0
+
+
+def _build_and_validate_circuit(spec: NascarCircuitSpec) -> dict:
+    _clear_scene()
+    frames = circuit_frames(spec)
     biome = "ardennes_forest" if spec.surface != "dirt" else "finland_forest"
-    runoff = 10.0 if spec.category != "short_tracks" else 6.0
+    runoff = circuit_runoff(spec)
     pit_spec = {
         "side": "left",
         "entryProgress": 0.91,
@@ -120,7 +129,7 @@ def _build_and_validate_circuit(spec: NascarCircuitSpec) -> dict:
 
     col_objs = build_circuit_collision(frames, runoff, True, mats)
     col_glb = out_dir / f"{spec.id}_collision.glb"
-    export_glb(col_objs, col_glb, try_draco=False)
+    export_collision_glb(col_objs, col_glb)
 
     # Generate metadata & prop instances
     instances = build_instances(frames, data, True)
@@ -178,7 +187,7 @@ def _build_and_validate_circuit(spec: NascarCircuitSpec) -> dict:
     vis_mb = round(os.path.getsize(vis_glb) / (1024.0 * 1024.0), 4)
     col_mb = round(os.path.getsize(col_glb) / (1024.0 * 1024.0), 4)
     length_ok = err_pct <= 2.0
-    size_ok = vis_mb > 0.005 and vis_mb < 12.0 and col_mb > 0.001
+    size_ok = vis_mb > 0.005 and vis_mb < 12.0 and col_mb > 0.0005
 
     status = "PASS" if (has_road and length_ok and size_ok) else "FAIL"
     validation = {
