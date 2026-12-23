@@ -115,6 +115,16 @@ function catmullRom(
   return [x, z];
 }
 
+export const GRID_SLOTS = 22;
+
+/** Grid slot: two staggered columns behind the start line, spaced in metres. */
+export function gridSlotPosition(slot: number, totalLen: number): { progress: number; lateral: number } {
+  const row = Math.floor(slot / 2);
+  const col = slot % 2;
+  const backM = 30 + row * 20 + col * 9;
+  return { progress: (((1 - backM / totalLen) % 1) + 1) % 1, lateral: col === 0 ? -4.2 : 4.2 };
+}
+
 export class Track {
   public readonly spec: TrackSpec;
   public readonly points: TrackPoint[] = [];
@@ -248,6 +258,11 @@ export class Track {
     this.minZ = minZ;
     this.maxZ = maxZ;
     this.pit = new PitLane(this);
+  }
+
+  /** A distance along the lap as a fraction of it, so spacings keep their size on long circuits. */
+  public lapFraction(metres: number): number {
+    return metres / this.totalLen;
   }
 
   public isDrsProgress(progress: number): boolean {
@@ -711,7 +726,7 @@ export class Track {
       const p0 = this.points[i];
       const p1 = this.points[(i + 1) % n];
 
-      const isStartLine = p0.progress < 0.007 || p0.progress > 0.993;
+      const isStartLine = p0.arcLen < 8 || p0.arcLen > this.totalLen - 8;
       const isDrs = this.isDrsProgress(p0.progress);
 
       roadQuads.push({
@@ -1134,7 +1149,7 @@ export class Track {
       const h = lenM * 0.5;
       const P = (lat: number, along: number): [number, number, number] => [
         pt.x + pt.nx * lat + pt.tx * along,
-        y,
+        pt.y + y + pt.slope * along,
         pt.z + pt.nz * lat + pt.tz * along,
       ];
       quads.push({
@@ -1162,16 +1177,12 @@ export class Track {
       strip(rowShift, 0.9, -roadW + s * sqW, -roadW + (s + 1) * sqW, col, 0.044);
     }
 
-    // Starting grid boxes (matches Car grid placement: 2 columns, staggered rows)
-    for (let slot = 0; slot < 12; slot++) {
-      const row = Math.floor(slot / 2);
-      const col = slot % 2;
-      const lat = col === 0 ? -4.2 : 4.2;
-      const p = (((1.0 - 0.014 - row * 0.015) % 1) + 1) % 1;
-      const front = p + 2.6 / this.totalLen;
-      strip(front, 0.28, lat - 1.25, lat + 1.25, 0xf8fafc);
-      strip(p + 0.4 / this.totalLen, 4.2, lat - 1.3, lat - 1.18, 0xf8fafc);
-      strip(p + 0.4 / this.totalLen, 4.2, lat + 1.18, lat + 1.3, 0xf8fafc);
+    // Starting grid boxes, one behind each car's grid slot
+    for (let slot = 0; slot < GRID_SLOTS; slot++) {
+      const { progress: p, lateral: lat } = gridSlotPosition(slot, this.totalLen);
+      strip(p + this.lapFraction(2.6), 0.28, lat - 1.25, lat + 1.25, 0xf8fafc);
+      strip(p + this.lapFraction(0.4), 4.2, lat - 1.3, lat - 1.18, 0xf8fafc);
+      strip(p + this.lapFraction(0.4), 4.2, lat + 1.18, lat + 1.3, 0xf8fafc);
     }
 
     // Sector lines (yellow S1/S2, blue S2/S3) and DRS activation lines (green)

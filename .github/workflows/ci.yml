@@ -88,6 +88,9 @@ jobs:
       - name: Run Track Surface Tests
         run: npm run test:surface
 
+      - name: Run AI Lap Tests
+        run: npm run test:ai-laps
+
       - name: Run Qwen Ecosystem Tests
         run: npm run test:qwen
 
