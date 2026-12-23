@@ -1,4 +1,4 @@
-name: F1 Game CI
+name: CI
 
 on:
   push:
@@ -7,10 +7,18 @@ on:
     branches: [main]
   workflow_dispatch:
 
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
-  test:
-    name: Build and Test
+  validate:
+    name: TypeScript Validation
     runs-on: ubuntu-latest
+    timeout-minutes: 10
 
     steps:
       - name: Checkout repository
@@ -19,20 +27,69 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: 24
+          node-version: 22
           cache: npm
 
       - name: Install dependencies
         run: npm ci
 
-      - name: TypeScript validation
+      - name: TypeScript check
         run: npx tsc --noEmit
 
-      - name: Test AI tyre strategy
+      - name: Production build
+        run: npm run build
+
+  racing-tests:
+    name: Racing Systems Tests
+    runs-on: ubuntu-latest
+    needs: validate
+    timeout-minutes: 20
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Run Pitstop Tests
+        run: npm run test:pitstop
+
+      - name: Run Voice Tests
+        run: npm run test:voice
+
+      - name: Run Track Tests
+        run: npm run test:tracks
+
+      - name: Run Vehicle Tests
+        run: npm run test:vehicles
+
+      - name: Run NASCAR Tests
+        run: npm run test:nascar
+
+      - name: Run Race Control Tests
+        run: npm run test:racecontrol
+
+      - name: Run Race Engineer Tests
+        run: npm run test:engineer
+
+      - name: Run Autonomous AI Tests
+        run: npm run test:autonomous
+
+      - name: Run Qwen Ecosystem Tests
+        run: npm run test:qwen
+
+      - name: Run Tyre Strategy Tests
         run: npm run test:tyres
 
-      - name: Test weather system
+      - name: Run Weather Tests
         run: npm run test:weather
 
-      - name: Production build
-        run: npx vite build
+      - name: Run Hybrid AI Tests
+        run: npm run test:hybrid
