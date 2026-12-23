@@ -10,8 +10,8 @@ export const AUTONOMOUS_DECISION_SECS = 0.05;
 
 export interface AutonomousLayerLinear {
   type: "linear";
-  weight: number[][];
-  bias: number[];
+  weight: ArrayLike<number>[];
+  bias: ArrayLike<number>;
 }
 
 export interface AutonomousLayerTanh {

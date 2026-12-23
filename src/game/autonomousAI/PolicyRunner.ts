@@ -5,6 +5,9 @@ import {
   type AutonomousCategory,
   type AutonomousPolicyWeights,
 } from "./types";
+import { decodePolicyBinary } from "./policyBinary";
+
+const isVector = (v: unknown): boolean => Array.isArray(v) || v instanceof Float32Array;
 
 export function validatePolicyWeights(
   raw: unknown
@@ -28,7 +31,7 @@ export function validatePolicyWeights(
   }
   for (const layer of w.layers) {
     if (layer.type === "linear") {
-      if (!Array.isArray(layer.weight) || !Array.isArray(layer.bias)) {
+      if (!Array.isArray(layer.weight) || !isVector(layer.bias)) {
         return { valid: false, weights: null, error: "Linear layer missing weight or bias" };
       }
       if (layer.weight.length !== layer.bias.length) {
@@ -68,13 +71,17 @@ export class PolicyRunner {
 
   public async loadFromUrl(
     category: AutonomousCategory,
-    url = `/models/ai/${category}/policy_weights.json`
+    baseUrl = `/models/ai/${category}`
   ): Promise<{ ok: boolean; error: string | null }> {
     try {
-      const res = await fetch(url, { cache: "no-cache" });
-      if (!res.ok) return { ok: false, error: `HTTP ${res.status}` };
-      const json: unknown = await res.json();
-      return this.loadWeights(json);
+      // Revalidate both files so a retrained .bin is never paired with stale metadata.
+      const [metaRes, binRes] = await Promise.all([
+        fetch(`${baseUrl}/policy_meta.json`, { cache: "no-cache" }),
+        fetch(`${baseUrl}/policy_weights.bin`, { cache: "no-cache" }),
+      ]);
+      if (!metaRes.ok) return { ok: false, error: `HTTP ${metaRes.status}` };
+      if (!binRes.ok) return { ok: false, error: `HTTP ${binRes.status}` };
+      return this.loadWeights(decodePolicyBinary(await metaRes.json(), await binRes.arrayBuffer()));
     } catch (err) {
       return {
         ok: false,

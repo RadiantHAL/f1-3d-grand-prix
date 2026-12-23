@@ -16,7 +16,7 @@ python3 -m rl_ai.demos --category f1
 python3 -m rl_ai.bc    --category f1
 python3 -m rl_ai.train --category f1
 
-# 3. Export policy.onnx + policy_weights.json and check them through the game's own AI code.
+# 3. Export policy.onnx + policy_weights.bin and check them through the game's own AI code.
 python3 -m rl_ai.export_onnx --category f1
 ```
 
@@ -32,7 +32,7 @@ Human laps, when present, replace the scripted ones for cloning and become the l
   keep a following distance, leave room alongside, and save fuel when a race tank is short.
 - Fuel modes: lean, standard, rich. Boost modes: off, deploy (ERS level 2), overtake (ERS level 3).
 
-The game reads `policy_weights.json`; `policy.onnx` is the same network for other tools.
+The game reads `policy_weights.bin` + `policy_meta.json`; `policy.onnx` is the same network for other tools.
 
 ## When the game uses a model
 
