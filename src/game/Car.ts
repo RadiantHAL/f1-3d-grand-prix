@@ -544,7 +544,6 @@ export class Car extends Entity3D {
   public readonly aiLaneOffset: number;
   public aiDifficultyMult = 0.9;
   public aiMode: AiMode = "balanced";
-  public wetness: number | null = null; // live surface wetness, null = preset weather
   public teammateTow = false; // radio "tow" request
   public waitingInGarage = false;
   public garageReleaseDelay = 0;
@@ -1958,19 +1957,12 @@ export class Car extends Entity3D {
     // Tire wear calculation: scaled to race lap count; pushing hard degrades softs further
     const tireSpec = TIRE_SPECS[this.tireCompound];
     const wearFactor = 0.68 + 0.32 * (this.tireWear / 100);
-    const presetGrip =
+    const weatherGrip =
       weather === "dry"
         ? tireSpec.dryGrip
         : weather === "damp"
           ? tireSpec.dampGrip
           : tireSpec.wetGrip;
-    const w = this.wetness;
-    const weatherGrip =
-      w === null
-        ? presetGrip
-        : w <= 0.5
-          ? tireSpec.dryGrip + (tireSpec.dampGrip - tireSpec.dryGrip) * w * 2
-          : tireSpec.dampGrip + (tireSpec.wetGrip - tireSpec.dampGrip) * (w - 0.5) * 2;
 
     const steerMag = Math.abs(steerInputVal(controls));
     const wearResult = calculateTireWearDelta(
@@ -1979,12 +1971,7 @@ export class Car extends Entity3D {
       this.boosting,
       effectiveThrottle,
       this.surface,
-      // Rain tyres overheat on a dry track
-      tireSpec.wearRate *
-        ((this.tireCompound === "inter" || this.tireCompound === "wet") &&
-        (this.wetness !== null ? this.wetness < 0.15 : weather === "dry")
-          ? 3
-          : 1),
+      tireSpec.wearRate,
       getEffectivePitLevel(this.upgrades),
       dt,
       this.tireCompound,
