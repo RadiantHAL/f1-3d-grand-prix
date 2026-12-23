@@ -49,18 +49,20 @@ export interface TrackQuery {
 
 const PIT_FLAT_MARGIN_M = 20;
 /** Terrain grid spacing around the circuit, and out towards the horizon. */
+/** Finest terrain cell; long circuits use larger ones to keep the grid near TERRAIN_NEAR_VERTS. */
 const TERRAIN_CELL_M = 6;
+const TERRAIN_NEAR_VERTS = 32000;
 const TERRAIN_FAR_CELL_M = 40;
 
 /** Grid lines: fine between lo and hi, coarse for `margin` metres beyond. */
-function terrainAxis(lo: number, hi: number, margin: number): number[] {
+function terrainAxis(lo: number, hi: number, margin: number, cell: number): number[] {
   const out: number[] = [];
   const add = (from: number, to: number, cell: number): void => {
     const n = Math.max(1, Math.ceil((to - from) / cell));
     for (let i = 0; i < n; i++) out.push(from + ((to - from) * i) / n);
   };
   add(lo - margin, lo - 50, TERRAIN_FAR_CELL_M);
-  add(lo - 50, hi + 50, TERRAIN_CELL_M);
+  add(lo - 50, hi + 50, cell);
   add(hi + 50, hi + margin, TERRAIN_FAR_CELL_M);
   out.push(hi + margin);
   return out;
@@ -520,7 +522,7 @@ export class Track {
    * so no triangle spanning the corridor can rise through it.
    */
   private terrainMeshHeight(x: number, z: number): number {
-    const reach = Math.max(this.barrierDist, this.halfWidth + PIT_CFG.garageCenterO) + 3 + TERRAIN_CELL_M * Math.SQRT2;
+    const reach = Math.max(this.barrierDist, this.halfWidth + PIT_CFG.garageCenterO) + 3 + this.terrainCell() * Math.SQRT2;
     let lowest = Infinity;
     for (let i = 0; i < this.points.length; i += 2) {
       const p = this.points[i];
@@ -530,10 +532,15 @@ export class Track {
     return lowest === Infinity ? open : Math.min(open, lowest - 0.3);
   }
 
+  private terrainCell(): number {
+    const area = (this.maxX - this.minX + 100) * (this.maxZ - this.minZ + 100);
+    return Math.max(TERRAIN_CELL_M, Math.min(12, Math.sqrt(area / TERRAIN_NEAR_VERTS)));
+  }
+
   private buildTerrainMesh(): THREE.Mesh {
     const margin = 560;
-    const xs = terrainAxis(this.minX, this.maxX, margin);
-    const zs = terrainAxis(this.minZ, this.maxZ, margin);
+    const xs = terrainAxis(this.minX, this.maxX, margin, this.terrainCell());
+    const zs = terrainAxis(this.minZ, this.maxZ, margin, this.terrainCell());
     const vertCount = xs.length * zs.length;
     const pos = new Float32Array(vertCount * 3);
     const col = new Float32Array(vertCount * 3);
