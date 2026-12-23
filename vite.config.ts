@@ -26,6 +26,7 @@ function htmlIncludes(): Plugin {
 export default defineConfig({
   plugins: [htmlIncludes()],
   build: {
+    chunkSizeWarningLimit: 850,
     rollupOptions: {
       output: {
         manualChunks: {

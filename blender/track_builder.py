@@ -20,7 +20,7 @@ from chunk_streaming import build_chunked_stage  # noqa: E402
 from collision_engine import build_circuit_collision  # noqa: E402
 from config import TRACK_DATA_DIR, blender_to_three, default_output_dir  # noqa: E402
 from geometry_engine import build_ribbon  # noqa: E402
-from glb_exporter import export_glb  # noqa: E402
+from glb_exporter import export_collision_glb, export_glb  # noqa: E402
 from kerb_engine import build_kerbs  # noqa: E402
 from materials_track import build_track_materials  # noqa: E402
 from pitlane_engine import build_pitlane  # noqa: E402
@@ -129,7 +129,7 @@ def main():
 
     export_glb(visual_objs, out_dir / f"{data['id']}.glb", try_draco=True)
     col_objs = build_circuit_collision(frames, runoff, closed, mats)
-    export_glb(col_objs, out_dir / f"{data['id']}_collision.glb", try_draco=False)
+    export_collision_glb(col_objs, out_dir / f"{data['id']}_collision.glb")
     write_metadata(frames, data, instances, pit_meta, out_dir)
     print(f"[OK] Built circuit {data['id']} ({len(frames)} samples, {len(instances)} instances) -> {out_dir}")
 

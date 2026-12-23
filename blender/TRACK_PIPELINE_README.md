@@ -6,3 +6,16 @@
 Notes: manifest lengths/night flags/pit sides are from memory - verify. GT circuits with sameAs reuse the F1 centreline (no alternate GT configurations yet).
 Auto-detected corners are unnamed; sectors are thirds; DRS = two longest straights; widths/pit geometry are assumptions (see dataQuality in each JSON).
 Missing vs spec: rally stages (need DEM terrain pipeline), night lighting/weather, texture maps, LOD, instancing, Blender source files.
+
+## Build targets
+
+`blender/build_all.py` is the one entry point for every asset build. Run
+`python3 blender/build_all.py --help` for the targets (circuits, props, pitstop,
+garage, tracks, nascar, collision, vehicles). Superseded scripts are in
+`blender/archive/`.
+
+## Vehicle specs
+
+Edit `blender/specs/{f1,gt,endurance,rally}.json`. Each entry has a `phase` (the
+`--phase` group in `build_vehicles.py`). `vehicle_config.py` defines the fields and
+their defaults and loads these files.

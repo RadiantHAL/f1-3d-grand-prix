@@ -8,6 +8,17 @@ export interface GroundHit {
   meshName: string;
 }
 
+/**
+ * Collision GLBs carry no materials, so three.js would give them a single-sided one
+ * and rays from above would pass through the road (its faces are wound downwards).
+ */
+export function makeDoubleSided(root: THREE.Object3D): void {
+  root.traverse((obj) => {
+    const mesh = obj as THREE.Mesh;
+    if (mesh.isMesh) (mesh.material as THREE.Material).side = THREE.DoubleSide;
+  });
+}
+
 export class TrackCollision {
   private readonly raycaster = new THREE.Raycaster();
   private readonly down = new THREE.Vector3(0, -1, 0);

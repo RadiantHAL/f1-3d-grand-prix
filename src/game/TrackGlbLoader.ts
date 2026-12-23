@@ -1,5 +1,9 @@
 import * as THREE from "three";
+import { makeDoubleSided } from "../engine/TrackCollision";
+import { DRACOLoader } from "three/examples/jsm/loaders/DRACOLoader.js";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
+
+const draco = new DRACOLoader().setDecoderPath("/draco/gltf/");
 
 export interface TrackGridSlot {
   slot?: number;
@@ -150,6 +154,8 @@ export async function loadTrackGlb(
   propsBase = "/models/props"
 ): Promise<LoadedTrackGlb> {
   const loader = new GLTFLoader();
+  // Collision meshes are Draco-compressed (blender/compress_glb.mjs).
+  loader.setDRACOLoader(draco);
 
   const metaUrl = `${base}/${id}_meta.json`;
   const legacyMetaUrl = `${base}/${id}.json`;
@@ -165,6 +171,7 @@ export async function loadTrackGlb(
 
   const col = await loader.loadAsync(`${base}/${id}_collision.glb`);
   col.scene.visible = false;
+  makeDoubleSided(col.scene);
   scene.add(col.scene);
 
   const visual = new THREE.Group();

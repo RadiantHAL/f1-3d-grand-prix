@@ -1,9 +1,10 @@
 """Spatial 1 km chunk segmentation and GLB export for long endurance and rally stages."""
 import math
 from pathlib import Path
+from collision_engine import simplify_frames
 from config import blender_to_three
 from geometry_engine import build_ribbon
-from glb_exporter import export_glb
+from glb_exporter import export_collision_glb, export_glb
 
 
 def build_chunked_stage(frames: list[dict], runoff: float, chunk_m: float, out_dir: Path, mats: dict, track_id: str) -> list[dict]:
@@ -32,8 +33,9 @@ def build_chunked_stage(frames: list[dict], runoff: float, chunk_m: float, out_d
         ]
         fname = f"chunk_{out_idx:02d}.glb"
         export_glb(c_objs, out_dir / fname, try_draco=True)
+        col_frames = simplify_frames(frames[i_start:i_end], 1.5, False)
         col_objs.append(
-            build_ribbon(frames, lambda f: f["wl"] + 1.5, lambda f: -(f["wr"] + 1.5), 0.0, 0.0, False, mats["Track_Collision"], f"Track_Collision_C{out_idx:02d}", 0.1, i_start, i_end)
+            build_ribbon(col_frames, lambda f: f["wl"] + 1.5, lambda f: -(f["wr"] + 1.5), 0.0, 0.0, False, mats["Track_Collision"], f"Track_Collision_C{out_idx:02d}", 0.1)
         )
 
         mid = frames[(i_start + i_end) // 2]
@@ -46,5 +48,5 @@ def build_chunked_stage(frames: list[dict], runoff: float, chunk_m: float, out_d
         })
         out_idx += 1
 
-    export_glb(col_objs, out_dir / f"{track_id}_collision.glb", try_draco=False)
+    export_collision_glb(col_objs, out_dir / f"{track_id}_collision.glb")
     return chunks
