@@ -1,3 +1,5 @@
+import { RACECRAFT, resolveAiMode, type AiMode } from "./AiMode";
+import { pitDecision, switchThreshold } from "./TyreStrategy";
 import * as THREE from "three";
 import { Entity3D, MaterialLibrary, Math3D } from "../engine3d";
 import { type CarTeamSpec, type VehicleClass, VEHICLE_CLASS_SPECS } from "./CarCatalog";
@@ -36,10 +38,10 @@ export const TIRE_SPECS: Record<TireCompound, TireSpec> = {
     short: "S",
     colorHex: 0xe11d48,
     cssColor: "#ef4444",
-    dryGrip: 1.14,
+    dryGrip: 1.12,
     dampGrip: 0.76,
     wetGrip: 0.55,
-    wearRate: 2.1,
+    wearRate: 1.8,
     speedMult: 1.03,
   },
   medium: {
@@ -51,7 +53,7 @@ export const TIRE_SPECS: Record<TireCompound, TireSpec> = {
     dryGrip: 1.06,
     dampGrip: 0.74,
     wetGrip: 0.53,
-    wearRate: 1.35,
+    wearRate: 1.15,
     speedMult: 1.01,
   },
   hard: {
@@ -60,10 +62,10 @@ export const TIRE_SPECS: Record<TireCompound, TireSpec> = {
     short: "H",
     colorHex: 0xf8fafc,
     cssColor: "#f8fafc",
-    dryGrip: 0.99,
+    dryGrip: 1.0,
     dampGrip: 0.72,
     wetGrip: 0.52,
-    wearRate: 0.78,
+    wearRate: 0.7,
     speedMult: 0.99,
   },
   inter: {
@@ -73,9 +75,9 @@ export const TIRE_SPECS: Record<TireCompound, TireSpec> = {
     colorHex: 0x22c55e,
     cssColor: "#22c55e",
     dryGrip: 0.92,
-    dampGrip: 1.08,
-    wetGrip: 0.88,
-    wearRate: 1.25,
+    dampGrip: 1.05,
+    wetGrip: 0.8,
+    wearRate: 1.15,
     speedMult: 0.98,
   },
   wet: {
@@ -85,9 +87,9 @@ export const TIRE_SPECS: Record<TireCompound, TireSpec> = {
     colorHex: 0x3b82f6,
     cssColor: "#3b82f6",
     dryGrip: 0.84,
-    dampGrip: 0.94,
-    wetGrip: 1.12,
-    wearRate: 1.1,
+    dampGrip: 0.9,
+    wetGrip: 1.0,
+    wearRate: 0.8,
     speedMult: 0.96,
   },
 };
@@ -541,7 +543,8 @@ export class Car extends Entity3D {
   public readonly aiPace: number;
   public readonly aiLaneOffset: number;
   public aiDifficultyMult = 0.9;
-  public aiAggression: "standard" | "aggressive" = "standard";
+  public aiMode: AiMode = "balanced";
+  public teammateTow = false; // radio "tow" request
   public waitingInGarage = false;
   public garageReleaseDelay = 0;
   public trackY = 0;
@@ -1246,32 +1249,29 @@ export class Car extends Entity3D {
     );
 
     const isHardPlus = this.aiDifficultyMult >= 1.0;
-    const isAggressive = this.aiAggression === "aggressive";
-    const attackIntensity = (isHardPlus ? 1.0 : 0.45) + (isAggressive ? 0.65 : 0);
+    let position = 1;
+    let fighting = false;
+    for (const o of otherCars) {
+      if (o === this) continue;
+      if (o.totalProgress > this.totalProgress) position++;
+      if (Math.hypot(o.x - this.x, o.z - this.z) < 20) fighting = true;
+    }
+    const craft = RACECRAFT[resolveAiMode(this.aiMode, { timed: isTimedSession, lap: this.lap, totalLaps, position, fighting })];
 
     // AI tire wear & weather strategy: box when tires wear down or weather mismatches compound
-    if (
-      !this.finished &&
-      !this.pitting &&
-      this.pitCooldown <= 0 &&
-      totalLaps > 1 &&
-      this.lap < totalLaps &&
-      this.totalProgress > 0.25
-    ) {
-      const wrongWet = weather === "wet" && this.tireCompound !== "wet";
-      const wrongDamp = weather === "damp" && this.tireCompound !== "inter";
-      const wrongDry =
-        weather === "dry" && (this.tireCompound === "wet" || this.tireCompound === "inter");
-      if (this.tireWear < 45 || wrongWet || wrongDamp || wrongDry) {
+    if (!this.finished && !this.pitting && this.pitCooldown <= 0 && totalLaps > 1 && this.totalProgress > 0.25) {
+      const next = pitDecision({
+        compound: this.tireCompound,
+        wearLeft: this.tireWear,
+        weather,
+        totalLaps,
+        lapsLeft: totalLaps - this.lap + 1,
+        threshold: switchThreshold(this.name),
+        qualifying: isTimedSession,
+      });
+      if (next) {
         this.pitRequested = true;
-        this.nextTireCompound =
-          weather === "wet"
-            ? "wet"
-            : weather === "damp"
-              ? "inter"
-              : this.lap + 2 >= totalLaps
-                ? "soft"
-                : "hard";
+        this.nextTireCompound = next;
       }
     }
 
@@ -1325,7 +1325,7 @@ export class Car extends Entity3D {
       const right = Math3D.rightFromYaw(this.yaw);
 
       // Teammate Slipstream Tow during Qualifying & Free Practice when Aggressive Mode is active
-      if (isTimedSession && isAggressive && !this.isPlayer) {
+      if (isTimedSession && this.teammateTow && !this.isPlayer) {
         const player = otherCars.find((c) => c.isPlayer);
         if (player && player.team.id === this.team.id && !player.pitting) {
           const pdx = player.x - this.x;
@@ -1383,32 +1383,30 @@ export class Car extends Entity3D {
             break;
           }
           // 1. Wheel-to-wheel side-by-side collision avoidance
-          else if (Math.abs(f) <= 3.6 && Math.abs(r) < 3.9) {
-            const avoid = r >= 0 ? -3.4 : 3.4;
+          else if (Math.abs(f) <= 3.6 && Math.abs(r) < craft.room + 0.5) {
+            const avoid = r >= 0 ? -craft.room : craft.room;
             laneOffset = Math3D.clamp(
               laneOffset + avoid,
               -track.halfWidth + 3.4,
               track.halfWidth - 3.4
             );
           }
-          // 2. Slipstream hunt on straights (widened window when Hard+ or Aggressive)
-          else if (
-            f >= (attackIntensity >= 1.0 ? 11 : 14) &&
-            f < (attackIntensity >= 1.0 ? 34 : 26) &&
-            Math.abs(r) < 5.6 &&
-            maxCurv < 0.011
-          ) {
-            const tuckGain = attackIntensity >= 1.0 ? 0.62 : 0.45;
+          // 2. Slipstream on straights: every mode uses the tow
+          else if (f >= craft.pullOut && f < 34 && Math.abs(r) < 5.6 && maxCurv < 0.011) {
             laneOffset = Math3D.clamp(
-              laneOffset + Math3D.clamp(r * tuckGain, -3.4, 3.4),
+              laneOffset + Math3D.clamp(r * 0.55, -3.4, 3.4),
               -track.halfWidth + 3.4,
               track.halfWidth - 3.4
             );
             attackingRival = true;
           }
-          // 3. Aggressive overtake pull-out (wider & sharper dive on Hard+ / Aggressive)
-          else if (f > 0 && f < (attackIntensity >= 1.0 ? 17 : 14) && Math.abs(r) < 4.0) {
-            const push = r >= 0 ? -5.1 : 5.1;
+          // 3. Pull out to pass; aggressive drivers dive for the inside
+          else if (
+            f > 0 && f < craft.pullOut && Math.abs(r) < 4.0 &&
+            (this.speed > other.speed + craft.closing || f < 8)
+          ) {
+            const dive = craft === RACECRAFT.aggressive && maxCurv >= 0.008;
+            const push = dive ? apexSign * 5.1 : r >= 0 ? -5.1 : 5.1;
             laneOffset = Math3D.clamp(
               laneOffset + push,
               -track.halfWidth + 3.2,
@@ -1419,15 +1417,15 @@ export class Car extends Entity3D {
           }
           // 4. Firm defensive blocking when a faster rival closes on a straight
           else if (
-            (isHardPlus || isAggressive) &&
+            craft.block > 0 &&
             f < -2.5 &&
             f > -22 &&
             other.speed > this.speed + 1.5 &&
             Math.abs(r) < 4.8 &&
             maxCurv < 0.011
           ) {
-            const blockGain = isHardPlus && isAggressive ? 0.56 : 0.40;
-            const block = Math3D.clamp(r * blockGain, -3.2, 3.2);
+            const inside = craft === RACECRAFT.aggressive ? apexSign * 1.2 : 0;
+            const block = Math3D.clamp(r * craft.block + inside, -3.2, 3.2);
             laneOffset = Math3D.clamp(
               laneOffset + block,
               -track.halfWidth + 3.8,
@@ -1457,7 +1455,7 @@ export class Car extends Entity3D {
     const weatherPaceMult = weather === "wet" ? 0.72 : weather === "damp" ? 0.86 : 1.0;
     const baseStraightSpeed = 57.5;
     // Later braking on Hard/Expert/Legend or Aggressive Mode when attacking
-    const attackBrakeTrim = (isHardPlus || isAggressive) && attackingRival ? 0.05 : 0;
+    const attackBrakeTrim = attackingRival || craft.brakeTrim < 0 ? craft.brakeTrim : 0;
     const cornerDropFrac = Math3D.clamp(
       0.66 - (this.aiDifficultyMult - 0.9) * 0.14 - attackBrakeTrim,
       0.38,
@@ -1483,20 +1481,18 @@ export class Car extends Entity3D {
                 (1 - cornerDropFrac * curveSeverity)
             );
     const targetSpeed = Math.min(rawTargetSpeed, scCap, towSpeedCap);
-    const ersThresh =
-      isHardPlus && isAggressive ? 12 : isHardPlus || isAggressive ? 20 : 45;
     const canBoost =
       this.hasErs() &&
       !safetyCarActive &&
       !this.finished &&
       !this.pitRequested &&
-      this.ers > ersThresh &&
+      this.ers > craft.ers &&
       Math.abs(diff) < 0.14 &&
-      (q.isDrsZone || (attackingRival && (isHardPlus || isAggressive) && maxCurv < 0.01));
+      (q.isDrsZone || (attackingRival && craft !== RACECRAFT.clean && maxCurv < 0.01));
 
     const fallbackControls: Controls = {
       throttle: this.speed < targetSpeed,
-      brake: this.speed > targetSpeed + (safetyCarActive ? 3.5 : 4.8),
+      brake: this.speed > targetSpeed + (safetyCarActive ? 3.5 : craft.brakeMargin),
       left: diff > 0.035,
       right: diff < -0.035,
       boost: canBoost,
@@ -1508,6 +1504,7 @@ export class Car extends Entity3D {
       Car.useAutonomousPolicy &&
       isHardPlus &&
       !offRoad &&
+      !fighting && // battles use the AI Mode rules
       !this.pitRequested &&
       !this.inPitLane &&
       !this.pitting &&
@@ -1842,7 +1839,7 @@ export class Car extends Entity3D {
           : weather === "damp" && isDryPick
             ? "inter"
             : weather === "dry" && !isDryPick
-              ? "hard"
+              ? "soft"
               : this.nextTireCompound;
       this.startPitStop(smartTire, track);
       return;

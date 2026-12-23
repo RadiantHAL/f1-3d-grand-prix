@@ -31,6 +31,7 @@ export interface SavedGameState {
   weather: TrackWeather;
   gpLaps: number;
   simpleLaps: number;
+  aiMode?: "clean" | "balanced" | "aggressive" | "adaptive";
   aiDifficulty?: "easy" | "medium" | "hard" | "expert" | "legend";
   vehicleClass?: VehicleClass;
   racingCoins: number;

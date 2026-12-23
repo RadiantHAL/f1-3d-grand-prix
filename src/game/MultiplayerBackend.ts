@@ -6,6 +6,7 @@ export interface MpRoomSettings {
   practiceCount: 0 | 1 | 2 | 3;
   qualiCount: 0 | 1 | 2 | 3;
   aiDifficulty: string;
+  aiMode?: string;
   sprintEnabled: boolean;
   formationLapEnabled: boolean;
   weatherMode: string;

@@ -6174,3 +6174,8 @@ body[data-hud-mode="immersive"] #hud-top .pm-top-row1 > :not(.pm-mode-switch) {
   font: 600 12px Inter, system-ui, sans-serif;
   cursor: pointer;
 }
+
+.ai-card { background: rgba(0, 0, 0, 0.35); border-radius: 12px; padding: 10px 12px; margin-top: 8px; }
+.ai-card .ai-row { border-top: 1px solid rgba(255, 255, 255, 0.08); margin-top: 8px; padding-top: 8px; }
+.ai-card .chip-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(84px, 1fr)); gap: 6px; width: 100%; }
+.ai-mode-desc { display: block; margin-top: 6px; opacity: 0.6; }

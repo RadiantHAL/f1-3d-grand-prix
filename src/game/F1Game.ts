@@ -1,3 +1,5 @@
+import { AI_MODES, isAiMode, type AiMode } from "./AiMode";
+import { pickTyre } from "./TyreStrategy";
 import { LapRecorder } from "./autonomousAI/LapRecorder";
 import { mountRecorderPanel } from "./autonomousAI/recorderPanel";
 import * as THREE from "three";
@@ -428,7 +430,8 @@ export class F1Game implements Game3D {
   private gpLaps = 20;
   private simpleLaps = 3;
   private aiDifficulty: AiDifficulty = "medium";
-  private aiAggression: "standard" | "aggressive" = "standard";
+  private aiMode: AiMode = "balanced";
+  private teammateTow = false;
   private raceRules: {
     customLaps: number | null;
     mandatoryPit: boolean;
@@ -1401,20 +1404,16 @@ export class F1Game implements Game3D {
       });
     });
 
-    document.querySelectorAll<HTMLElement>("[data-ai-aggr]").forEach((btn) => {
+    document.querySelectorAll<HTMLElement>("[data-ai-mode]").forEach((btn) => {
       btn.addEventListener("click", () => {
-        this.aiAggression = btn.dataset.aiAggr === "aggressive" ? "aggressive" : "standard";
-        for (const c of this.cars) {
-          c.aiAggression = this.aiAggression;
-        }
+        const m = btn.dataset.aiMode;
+        const room = this.mpActiveRoom;
+        const me = (this.mpUser ?? "Driver").trim().toLowerCase();
+        if (!isAiMode(m) || (room && !this.mpIsHost && room.host.toLowerCase() !== me)) return;
+        this.aiMode = m;
+        for (const c of this.cars) c.aiMode = m;
         this.syncSelectorHighlights();
-        if (this.phase.kind !== "title") {
-          this.announceRadio(
-            this.aiAggression === "aggressive"
-              ? "Aggressive AI active — teammate will give you a slipstream tow in Practice & Qualifying!"
-              : "Standard AI driving mode restored."
-          );
-        }
+        this.autoSave();
       });
     });
 
@@ -1952,20 +1951,20 @@ export class F1Game implements Game3D {
       const active = el.dataset.aiDiff === this.aiDifficulty;
       el.classList.toggle("selected", active);
       el.classList.toggle("active", active);
-      el.style.borderColor = active ? "#facc15" : "";
-      el.style.background = active ? "rgba(250, 204, 21, 0.18)" : "";
+      const red = el.dataset.aiDiff === "legend";
+      el.style.borderColor = active ? (red ? "#ff303b" : "#facc15") : "";
+      el.style.background = active ? (red ? "rgba(255, 48, 59, 0.2)" : "rgba(250, 204, 21, 0.18)") : "";
     });
-    document.querySelectorAll<HTMLElement>("[data-ai-aggr]").forEach((el) => {
-      const active = el.dataset.aiAggr === this.aiAggression;
-      const isAggro = this.aiAggression === "aggressive";
-      el.classList.toggle("selected", active);
+    document.querySelectorAll<HTMLElement>("[data-ai-mode]").forEach((el) => {
+      const m = el.dataset.aiMode as AiMode;
+      const active = m === this.aiMode;
       el.classList.toggle("active", active);
-      el.style.borderColor = active ? (isAggro ? "#ff303b" : "#00d9ff") : "";
-      el.style.background = active
-        ? isAggro
-          ? "rgba(255, 48, 59, 0.2)"
-          : "rgba(0, 217, 255, 0.16)"
-        : "";
+      el.classList.toggle("selected", active);
+      el.style.borderColor = active ? AI_MODES[m].color : "";
+      el.style.background = active ? `${AI_MODES[m].color}33` : "";
+    });
+    document.querySelectorAll<HTMLElement>("[data-ai-mode-desc]").forEach((el) => {
+      el.textContent = AI_MODES[this.aiMode].desc;
     });
     this.carGridEl.querySelectorAll<HTMLElement>(".car-option").forEach((el) => {
       el.classList.toggle("selected", el.dataset.carId === this.selectedCarId);
@@ -2085,16 +2084,7 @@ export class F1Game implements Game3D {
         entry.isPlayer && this.gameMode === "creator"
           ? playerSpec
           : getCarSpec(entry.teamId);
-      const aiTire: TireCompound =
-        this.weather === "wet"
-          ? "wet"
-          : this.weather === "damp"
-            ? "inter"
-            : slot % 3 === 0
-              ? "soft"
-              : slot % 3 === 1
-                ? "medium"
-                : "hard";
+      const aiTire = pickTyre(this.weather, this.totalLaps, this.totalLaps, this.currentMeta().isTimed);
       const car = new Car(
         entry.name,
         entry.isPlayer,
@@ -2111,7 +2101,8 @@ export class F1Game implements Game3D {
         this.gameMode === "creator"
           ? this.creatorProject.driver.aiDifficulty
           : AI_DIFFICULTY_MULT[this.aiDifficulty];
-      car.aiAggression = this.aiAggression;
+      car.aiMode = this.aiMode;
+      car.teammateTow = this.teammateTow;
       car.physics =
         this.gameMode === "creator"
           ? {
@@ -3917,6 +3908,7 @@ export class F1Game implements Game3D {
       practiceCount: this.practiceCount,
       qualiCount: this.qualiCount,
       aiDifficulty: this.aiDifficulty,
+      aiMode: this.aiMode,
       sprintEnabled: !!(this.enabledSessions.sprint_quali && this.enabledSessions.sprint_race),
       formationLapEnabled: this.formationLapEnabled,
       weatherMode: this.weatherMode,
@@ -3935,6 +3927,7 @@ export class F1Game implements Game3D {
       if (s.aiDifficulty in AI_DIFFICULTY_MULT) {
         this.aiDifficulty = s.aiDifficulty as AiDifficulty;
       }
+      if (isAiMode(s.aiMode)) this.aiMode = s.aiMode;
       if (typeof s.sprintEnabled === "boolean") {
         this.enabledSessions.sprint_quali = s.sprintEnabled;
         this.enabledSessions.sprint_race = s.sprintEnabled;
@@ -4461,6 +4454,7 @@ export class F1Game implements Game3D {
       document.querySelectorAll<HTMLElement>("[data-mp-diff]").forEach((b) => {
         b.classList.toggle("active", b.dataset.mpDiff === this.aiDifficulty);
       });
+      this.syncSelectorHighlights();
       const sprintOn = !!(this.enabledSessions.sprint_quali && this.enabledSessions.sprint_race);
       const spBtn = document.getElementById("mp-adm-sprint");
       if (spBtn) {
@@ -5588,6 +5582,7 @@ export class F1Game implements Game3D {
       gpLaps: this.gpLaps,
       simpleLaps: this.simpleLaps,
       aiDifficulty: this.aiDifficulty,
+      aiMode: this.aiMode,
       racingCoins: this.racingCoins,
       unlimitedMoney: this.unlimitedMoney,
       simpleUpgrades: { ...this.simpleUpgrades },
@@ -5638,6 +5633,7 @@ export class F1Game implements Game3D {
     this.gpLaps = s.gpLaps;
     this.simpleLaps = Math.max(3, s.simpleLaps ?? 3);
     this.aiDifficulty = s.aiDifficulty ?? "medium";
+    this.aiMode = isAiMode(s.aiMode) ? s.aiMode : "balanced";
     this.unlimitedMoney = !!s.unlimitedMoney;
     this.racingCoins = this.unlimitedMoney ? 999999 : (s.racingCoins ?? 0);
     this.simpleUpgrades = { ...defaultTeamUpgrades(), ...(s.simpleUpgrades ?? {}) };
@@ -6605,14 +6601,12 @@ export class F1Game implements Game3D {
           !car.pitting &&
           car.completedLaps >= Math.floor(this.totalLaps * 0.5)
         ) {
+          const lapsLeft = this.totalLaps - car.completedLaps;
+          // Mandatory stop: switch to the fastest unused dry compound.
           const targetTire: TireCompound =
-            this.weather === "wet"
-              ? "wet"
-              : this.weather === "damp"
-                ? "inter"
-                : car.tireCompound === "soft"
-                  ? "hard"
-                  : "soft";
+            this.weather === "dry" && this.raceRules.mandatoryPit
+              ? car.tireCompound === "soft" ? "medium" : "soft"
+              : pickTyre(this.weather, this.totalLaps, lapsLeft);
           car.startPitStop(targetTire, this.track);
         }
 
@@ -8975,7 +8969,8 @@ export class F1Game implements Game3D {
         return;
       }
       if (cmd.action === "tow") {
-        this.aiAggression = "aggressive";
+        this.teammateTow = true;
+        for (const c of this.cars) c.teammateTow = true;
         this.announceRadio(RaceEngineerAI.confirmAction(cmd, this.engineerPersona));
         return;
       }

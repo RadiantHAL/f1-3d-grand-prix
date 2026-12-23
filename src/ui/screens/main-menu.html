@@ -174,7 +174,8 @@
                   <span>Weather Forecast</span>
                   <div id="weather-grid" class="chip-row"></div>
                 </div>
-                <div class="setup-row u-mt-8px">
+                <div class="ai-card">
+                <div class="setup-row">
                   <span>AI Difficulty Level</span>
                   <div id="ai-difficulty-grid" class="chip-row">
                     <button type="button" class="mini-btn" data-ai-diff="easy">Easy (78%)</button>
@@ -184,12 +185,16 @@
                     <button type="button" class="mini-btn" data-ai-diff="legend">Legend (116%)</button>
                   </div>
                 </div>
-                <div class="setup-row u-mt-6px">
-                  <span>AI Driving Mode</span>
-                  <div id="ai-aggression-grid" class="chip-row">
-                    <button type="button" class="mini-btn selected" data-ai-aggr="standard">Standard</button>
-                    <button type="button" class="mini-btn" data-ai-aggr="aggressive">Aggressive (Heavy Attack + Teammate Tow)</button>
+                <div class="setup-row ai-row">
+                  <span>AI Mode</span>
+                  <div class="chip-row">
+                    <button type="button" class="mini-btn" data-ai-mode="clean">Clean</button>
+                    <button type="button" class="mini-btn" data-ai-mode="balanced">Balanced</button>
+                    <button type="button" class="mini-btn" data-ai-mode="aggressive">Aggressive</button>
+                    <button type="button" class="mini-btn" data-ai-mode="adaptive">Adaptive</button>
                   </div>
+                </div>
+                <small class="ai-mode-desc" data-ai-mode-desc></small>
                 </div>
                 <label id="gp-laps-row" class="setup-row u-mt-10px">
                   <span>Grand Prix Laps (Default) <strong id="gp-laps-val">20 Laps • 1.0x Prize</strong></span>
