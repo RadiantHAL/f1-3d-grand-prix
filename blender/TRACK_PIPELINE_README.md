@@ -19,3 +19,15 @@ garage, tracks, nascar, collision, vehicles). Superseded scripts are in
 Edit `blender/specs/{f1,gt,endurance,rally}.json`. Each entry has a `phase` (the
 `--phase` group in `build_vehicles.py`). `vehicle_config.py` defines the fields and
 their defaults and loads these files.
+
+## Grand Prix circuits in the game
+
+The game builds its circuits in TypeScript; it does not load track `.glb` files.
+
+- Layouts: `scripts/gen-circuits.py` turns `scripts/data/f1-circuits.geojson` (MIT, see
+  the licence beside it) into `src/game/circuitData.ts`.
+- Scenery: `src/game/Track.ts` and `src/game/trackside.ts`.
+- Checks: `npm run test:surface` (ground, barriers, Safety Car, pit boxes) and
+  `npm run test:ai-laps` (the built-in driver can lap every circuit).
+- Blender previews: `node scripts/export-preview.mjs [trackId ...]` writes
+  `blender/previews/<name>_full.blend`. Needs Playwright with Chromium and `pip install bpy`.

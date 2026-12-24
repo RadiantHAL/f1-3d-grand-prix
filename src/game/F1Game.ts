@@ -6465,8 +6465,8 @@ export class F1Game implements Game3D {
       this.formationTime += dt;
       // Keep the Safety Car leading at controlled formation pace (1 full lap)
       if (!this.safetyCar.active) {
-        this.safetyCar.deploy(this.track, 0.02, 9999);
-        this.safetyCar.progress = 0.02;
+        this.safetyCar.deploy(this.track, 0, 9999);
+        this.safetyCar.progress = this.track.lapFraction(50);
       }
       const scSpeed = 28; // ~100 km/h formation lap speed behind Safety Car
       const scDp = (scSpeed * dt) / Math.max(this.track.totalLen, 100);
@@ -9673,13 +9673,13 @@ export class F1Game implements Game3D {
       if (!c.isPlayer) c.setTireCompound(idx % 2 === 0 && this.weather === "dry" ? "soft" : aiTire);
       c.tireTemps = { fl: 62, fr: 62, rl: 62, rr: 62 };
       c.tireTemp = 62;
-      const startProg = (((0.985 - idx * gapProg) % 1) + 1) % 1;
+      const startProg = (((1 - this.track.lapFraction(35) - idx * gapProg) % 1) + 1) % 1;
       c.setRollingStart(startProg, 20, this.track);
     });
     // Deploy Safety Car ahead of P1 for the entire formation lap
     this.safetyCar.deploy(this.track, 0.0, 9999);
     this.safetyCar.speed = 28;
-    this.safetyCar.placeAt(this.track, 0.015);
+    this.safetyCar.placeAt(this.track, this.track.lapFraction(35));
 
     const fullLapSecs = Math.max(25, Math.ceil(this.track.totalLen / 25) + 10);
     this.phase = { kind: "formation", remaining: fullLapSecs };
