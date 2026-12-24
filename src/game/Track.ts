@@ -2,6 +2,7 @@ import * as THREE from "three";
 import { MaterialLibrary, MeshBuilder, type RibbonQuad } from "../engine3d";
 import { cloneBlenderAsset } from "./BlenderAssets";
 import { CAR_CATALOG } from "./CarCatalog";
+import { buildTrackside } from "./trackside";
 import { TRACK_PRESETS, type TrackSpec } from "./TrackPresets";
 import { pitLayout, PitLane, PIT_CFG } from "./PitLane";
 
@@ -516,6 +517,7 @@ export class Track {
       }
     }
     const dist = Math.sqrt(bestD2);
+    if (this.spec.scenery === "coastal_harbor" && this.isCalendarCircuit() && z > this.seaEdgeZ()) return { y: -6, dist };
     const pad = this.barrierDist + 7.0;
     if (dist <= pad) {
       return { y: bestY - 0.14, dist };
@@ -1087,21 +1089,22 @@ export class Track {
     group.add(gantry);
 
     // Trackside catch-fence posts along the wall barrier (skip pit-lane opening)
-    const postMat = mats.standard(0x64748b, 0.5, 0.5);
+    const postSpots: Array<[number, number, number]> = [];
     for (let i = 0; i < n; i += 16) {
       const pt = this.points[i];
       const inPitZone = this.pit.inZone(pt.progress);
       for (const side of [-1, 1]) {
         if (side === -1 && inPitZone) continue;
-        group.add(
-          MeshBuilder.createBox(0.22, 2.2, 0.22, postMat, [
-            pt.x + pt.nx * (this.barrierDist + 0.45) * side,
-            pt.y + 1.1,
-            pt.z + pt.nz * (this.barrierDist + 0.45) * side,
-          ])
-        );
+        const lat = (this.barrierDist + 0.45) * side;
+        postSpots.push([pt.x + pt.nx * lat, pt.y + 1.1, pt.z + pt.nz * lat]);
       }
     }
+    const posts = new THREE.InstancedMesh(
+      new THREE.BoxGeometry(0.22, 2.2, 0.22), mats.standard(0x64748b, 0.5, 0.5), postSpots.length);
+    const postMatrix = new THREE.Matrix4();
+    postSpots.forEach((p, i) => posts.setMatrixAt(i, postMatrix.makeTranslation(...p)));
+    posts.computeBoundingSphere();
+    group.add(posts);
 
     // Main-straight 3D Grandstands (opposite pit lane side)
     this.addGrandstand(group, 0.04, 1, mats);
@@ -1124,6 +1127,9 @@ export class Track {
         this.buildSakuraHighlandsScenery(group, mats);
         break;
     }
+    // Night-city scenery (skyline, floodlights) is part of the trackside dressing.
+    // NASCAR venues keep their original look.
+    if (this.isCalendarCircuit()) group.add(buildTrackside(this));
 
     return group;
   }
@@ -1521,9 +1527,21 @@ export class Track {
     group.add(arch);
   }
 
+  /** True for the Grand Prix calendar; NASCAR venues keep their original look. */
+  private isCalendarCircuit(): boolean {
+    return TRACK_PRESETS.some((t) => t.id === this.spec.id);
+  }
+
+  private seaEdgeZ(): number {
+    if (!this.isCalendarCircuit()) return 146;
+    return this.maxZ + this.barrierDist + 40;
+  }
+
   private buildCoastalHarborScenery(group: THREE.Group, mats: MaterialLibrary): void {
-    // Shimmering Mediterranean ocean beyond z = 145
-    const waterGeo = new THREE.PlaneGeometry(1200, 460);
+    // Sea beyond the southern edge of the circuit
+    const seaZ = this.seaEdgeZ();
+    const midX = (this.minX + this.maxX) / 2;
+    const waterGeo = new THREE.PlaneGeometry(this.maxX - this.minX + 1100, 520);
     const waterMat = new THREE.MeshStandardMaterial({
       color: 0x0369a1,
       roughness: 0.18,
@@ -1531,13 +1549,13 @@ export class Track {
     });
     const water = new THREE.Mesh(waterGeo, waterMat);
     water.rotation.x = -Math.PI / 2;
-    water.position.set(0, -0.02, 375);
+    water.position.set(midX, -1.0, seaZ + 260);
     water.receiveShadow = true;
     group.add(water);
 
     // Harbor seawall promenade
     group.add(
-      MeshBuilder.createBox(900, 1.4, 4, mats.standard(0xcbd5e1, 0.7, 0.1), [0, 0.65, 146])
+      MeshBuilder.createBox(this.maxX - this.minX + 900, 3.0, 4, mats.standard(0xcbd5e1, 0.7, 0.1), [midX, -0.8, seaZ])
     );
 
     // 5 Luxury 3D Yachts anchored in the bay
@@ -1545,11 +1563,11 @@ export class Track {
     const deckMat = mats.standard(0x92400e, 0.7, 0.05);
     const cabinMat = mats.standard(0x0f172a, 0.15, 0.7);
     for (let yIdx = 0; yIdx < 5; yIdx++) {
-      const yx = -160 + yIdx * 82;
-      const yz = 175 + (yIdx % 2) * 28;
+      const yx = midX - 164 + yIdx * 82;
+      const yz = seaZ + 30 + (yIdx % 2) * 28;
       if (this.query(yx, yz).dist < this.barrierDist + 10) continue;
       const yacht = new THREE.Group();
-      yacht.position.set(yx, 0, yz);
+      yacht.position.set(yx, -1.0, yz);
       yacht.rotation.y = (yIdx % 2 === 0 ? 1 : -1) * 0.35;
       yacht.add(
         MeshBuilder.createBox(18, 2.2, 5.2, hullMat, [0, 1.0, 0]),
@@ -1571,7 +1589,7 @@ export class Track {
         const bx = pt.x + pt.nx * (this.barrierDist + 18) * side;
         const bz = pt.z + pt.nz * (this.barrierDist + 18) * side;
         if (nearStructure && nearStructure(bx, bz)) continue;
-        if (bz < 138 && this.query(bx, bz).dist > this.barrierDist + 11) {
+        if (bz < seaZ - 8 && this.query(bx, bz).dist > this.barrierDist + 11) {
           const h = 10 + ((i * 3) % 14);
           const by = this.terrainHeightAt(bx, bz).y;
           const col = buildingColors[(i / 20) % buildingColors.length];
@@ -1653,11 +1671,15 @@ export class Track {
     // Distant 3D mountain ring
     const mtnMat = mats.standard(0x475569, 0.95, 0.0);
     const snowMat = mats.standard(0xf8fafc, 0.8, 0.0);
+    // The ring encircles the whole circuit, however large it is.
+    const midX = (this.minX + this.maxX) / 2;
+    const midZ = (this.minZ + this.maxZ) / 2;
+    const ring = Math.max(415, Math.hypot(this.maxX - this.minX, this.maxZ - this.minZ) / 2 + 260);
     for (let k = 0; k < 18; k++) {
       const angle = (k / 18) * Math.PI * 2;
-      const rad = 415 + (k % 3) * 28;
-      const mx = Math.cos(angle) * rad;
-      const mz = Math.sin(angle) * rad;
+      const rad = ring + (k % 3) * 28;
+      const mx = midX + Math.cos(angle) * rad;
+      const mz = midZ + Math.sin(angle) * rad;
       const h = 65 + (k % 4) * 22;
       group.add(
         MeshBuilder.createCone(52, h, 6, mtnMat, [mx, h * 0.5, mz], 0, false),
