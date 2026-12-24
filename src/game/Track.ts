@@ -549,6 +549,16 @@ export class Track {
     return lowest === Infinity ? open : Math.min(open, lowest - 0.3);
   }
 
+  /** Height of the rendered ground away from the road; scenery stands on this. */
+  public groundAt(x: number, z: number): number {
+    return this.isCalendarCircuit() ? this.terrainMeshHeight(x, z) : this.getTerrainHeight(x, z);
+  }
+
+  /** Base height for a prop beside the road: calendar circuits seat it on the terrain. */
+  private seat(x: number, z: number, roadY: number): number {
+    return this.isCalendarCircuit() ? Math.min(roadY, this.groundAt(x, z)) : roadY;
+  }
+
   private terrainCell(): number {
     const area = (this.maxX - this.minX + 100) * (this.maxZ - this.minZ + 100);
     return Math.max(TERRAIN_CELL_M, Math.min(12, Math.sqrt(area / TERRAIN_NEAR_VERTS)));
@@ -616,7 +626,10 @@ export class Track {
    * True if road or kerb lies under (x, z) whose height, relative to `at`, passes
    * `level`. Catches both other parts of the lap and the inside of tight corners.
    */
-  private otherRoadAt(x: number, z: number, at: TrackPoint, level: (dy: number) => boolean): boolean {
+  private otherRoadAt(
+    x: number, z: number, at: TrackPoint, level: (dy: number) => boolean,
+    r = this.halfWidth + this.kerbWidth - 0.1
+  ): boolean {
     const size = 32;
     if (!this.cells) {
       this.cells = new Map();
@@ -627,7 +640,6 @@ export class Track {
         list.push(p);
       }
     }
-    const r = this.halfWidth + this.kerbWidth - 0.1;
     const cx = Math.floor(x / size);
     const cz = Math.floor(z / size);
     for (let dx = -1; dx <= 1; dx++) {
@@ -648,9 +660,11 @@ export class Track {
     const quads: RibbonQuad[] = [];
     const color = new THREE.Color(this.spec.groundColor).getHex();
     const inner = Math.min(this.halfWidth + this.kerbWidth + 5.8, this.barrierDist - 0.4);
+    // Calendar circuits keep a level apron behind the wall so posts, flags and huts stand on it.
+    const apron = this.isCalendarCircuit() ? 4.0 : 0;
     const bands: [number, number, number, number][] = [
-      [inner, this.barrierDist + 0.85, -0.02, -0.02],
-      [this.barrierDist + 0.85, this.barrierDist + 4.5, -0.02, -2.6],
+      [inner, this.barrierDist + 0.85 + apron, -0.02, -0.02],
+      [this.barrierDist + 0.85 + apron, this.barrierDist + 4.5 + apron, -0.02, -2.6],
     ];
     const n = this.points.length;
     for (let i = 0; i < n; i += 2) {
@@ -723,12 +737,14 @@ export class Track {
     const wallInner = this.barrierDist;
     const wallOuter = this.barrierDist + 0.85;
     const wallH = 1.45;
+    const calendar = this.isCalendarCircuit();
 
     for (let i = 0; i < n; i++) {
       const p0 = this.points[i];
       const p1 = this.points[(i + 1) % n];
 
-      const isStartLine = p0.arcLen < 8 || p0.arcLen > this.totalLen - 8;
+      // Calendar circuits paint a real chequered line instead (buildFinishLine).
+      const isStartLine = !calendar && (p0.arcLen < 8 || p0.arcLen > this.totalLen - 8);
       const isDrs = this.isDrsProgress(p0.progress);
 
       roadQuads.push({
@@ -749,7 +765,13 @@ export class Track {
         Math.floor(p0.arcLen / 4.5) % 2 === 0
           ? this.spec.kerbColorA
           : this.spec.kerbColorB;
-      if (!inPitZone) {
+      // Inside very tight corners, a kerb or edge line must not fold onto the asphalt.
+      const onAsphalt = (side: number): boolean => calendar && [p0, p1].some((p) => {
+        const o = (roadW + kerbOuter) / 2;
+        return this.otherRoadAt(p.x + p.nx * o * side, p.z + p.nz * o * side, p, (dy) => Math.abs(dy) < 4, roadW - 0.6);
+      });
+
+      if (!inPitZone && !onAsphalt(-1)) {
         kerbQuads.push(
           {
             p0Left: [p0.x - p0.nx * kerbOuter, p0.y + 0.03, p0.z - p0.nz * kerbOuter],
@@ -768,7 +790,7 @@ export class Track {
           }
         );
       }
-      kerbQuads.push(
+      if (!onAsphalt(1)) kerbQuads.push(
         {
           p0Left: [p0.x + p0.nx * roadW, p0.y + 0.03, p0.z + p0.nz * roadW],
           p0Right: [p0.x + p0.nx * kerbOuter, p0.y + 0.03, p0.z + p0.nz * kerbOuter],
@@ -994,9 +1016,9 @@ export class Track {
       if (drsGlb) {
         const dpt = this.pointAtProgress(start);
         drsGlb.position.set(
-          dpt.x + dpt.nx * (this.barrierDist + 1.8),
+          dpt.x + dpt.nx * (this.barrierDist + (this.isCalendarCircuit() ? 4.8 : 1.8)),
           dpt.y,
-          dpt.z + dpt.nz * (this.barrierDist + 1.8)
+          dpt.z + dpt.nz * (this.barrierDist + (this.isCalendarCircuit() ? 4.8 : 1.8))
         );
         drsGlb.rotation.y = Math.atan2(-dpt.tz, dpt.tx);
         drsGlb.name = "drs_board";
@@ -1014,7 +1036,7 @@ export class Track {
         const offset = this.barrierDist + 14.5;
         const gx = gpt.x + gpt.nx * offset;
         const gz = gpt.z + gpt.nz * offset;
-        gsGlb.position.set(gx, gpt.y, gz);
+        gsGlb.position.set(gx, this.seat(gx, gz, gpt.y), gz);
         gsGlb.rotation.y = Math.atan2(-gpt.tz, gpt.tx) + Math.PI;
         gsGlb.userData.propKind = "grandstand";
         grandstandPositions.push({ x: gx, z: gz });
@@ -1029,11 +1051,9 @@ export class Track {
         const fpt = this.pointAtProgress(flProg);
         const side = flProg === 0.0 ? 1 : -1;
         const offset = this.barrierDist + 9.0;
-        flGlb.position.set(
-          fpt.x + fpt.nx * offset * side,
-          fpt.y,
-          fpt.z + fpt.nz * offset * side
-        );
+        const lx = fpt.x + fpt.nx * offset * side;
+        const lz = fpt.z + fpt.nz * offset * side;
+        flGlb.position.set(lx, this.seat(lx, lz, fpt.y), lz);
         flGlb.rotation.y = Math.atan2(-fpt.tz, fpt.tx);
         flGlb.name = "floodlight_tower";
         group.add(flGlb);
@@ -1044,18 +1064,22 @@ export class Track {
     // (skipping per-corner tyre_wall.glb clones saves ~300k–400k triangles per circuit in browser)
 
     // Debris catch fences along the start/finish main straight (outer side)
-    for (let fp = 0.01; fp <= 0.09; fp += 0.016) {
-      const cf = cloneBlenderAsset("catch_fence");
-      if (cf) {
-        const fpt = this.pointAtProgress(fp);
-        cf.position.set(
-          fpt.x + fpt.nx * (this.barrierDist + 1.2),
-          fpt.y,
-          fpt.z + fpt.nz * (this.barrierDist + 1.2)
-        );
-        cf.rotation.y = Math.atan2(fpt.tx, fpt.tz);
-        cf.name = "catch_fence";
-        group.add(cf);
+    if (this.isCalendarCircuit()) {
+      this.addCatchFenceRun(group);
+    } else {
+      for (let fp = 0.01; fp <= 0.09; fp += 0.016) {
+        const cf = cloneBlenderAsset("catch_fence");
+        if (cf) {
+          const fpt = this.pointAtProgress(fp);
+          cf.position.set(
+            fpt.x + fpt.nx * (this.barrierDist + 1.2),
+            fpt.y,
+            fpt.z + fpt.nz * (this.barrierDist + 1.2)
+          );
+          cf.rotation.y = Math.atan2(fpt.tx, fpt.tz);
+          cf.name = "catch_fence";
+          group.add(cf);
+        }
       }
     }
 
@@ -1087,8 +1111,10 @@ export class Track {
 
     const pillarMat = mats.standard(0xe2e8f0, 0.4, 0.4);
     const bannerMat = mats.standard(this.spec.gantryBannerColor, 0.4, 0.1);
-    const blenderGantry = cloneBlenderAsset("track_gantry", this.spec.gantryBannerColor);
-    if (blenderGantry) {
+    const blenderGantry = calendar ? null : cloneBlenderAsset("track_gantry", this.spec.gantryBannerColor);
+    if (calendar) {
+      // replaced by the track-sized start-light gantry below
+    } else if (blenderGantry) {
       gantry.add(blenderGantry);
     } else {
       gantry.add(
@@ -1098,7 +1124,7 @@ export class Track {
       );
     }
     gantry.name = "start_gantry";
-    group.add(gantry);
+    group.add(calendar ? this.buildStartGantry(mats) : gantry);
 
     // Trackside catch-fence posts along the wall barrier (skip pit-lane opening)
     const postSpots: Array<[number, number, number]> = [];
@@ -1108,6 +1134,9 @@ export class Track {
       for (const side of [-1, 1]) {
         if (side === -1 && inPitZone) continue;
         const lat = (this.barrierDist + 0.45) * side;
+        // no post where the barrier itself is left out because another stretch passes there
+        if (this.isCalendarCircuit() &&
+          this.otherRoadAt(pt.x + pt.nx * lat, pt.z + pt.nz * lat, pt, (dy) => dy < 4)) continue;
         postSpots.push([pt.x + pt.nx * lat, pt.y + 1.1, pt.z + pt.nz * lat]);
       }
     }
@@ -1147,6 +1176,146 @@ export class Track {
     return group;
   }
 
+  /** Chequered band across the whole asphalt at lap distance 0, with a white border each side. */
+  private buildFinishLine(): THREE.Mesh {
+    const half = this.halfWidth - 0.8;
+    const cols = Math.round((half * 2) / 1.15);
+    const cell = (half * 2) / cols;
+    const rows = 3;
+    const border = 0.35;
+    const quads: RibbonQuad[] = [];
+    // Built from track samples along its length, so it follows any slope or bend and stays flush.
+    const band = (from: number, to: number, latA: number, latB: number, color: number) => {
+      const P = (m: number, lat: number): [number, number, number] => {
+        const p = this.pointAtProgress(this.lapFraction(m));
+        return [p.x + p.nx * lat, p.y + 0.05, p.z + p.nz * lat];
+      };
+      quads.push({ p0Left: P(from, latA), p0Right: P(from, latB), p1Right: P(to, latB), p1Left: P(to, latA), color });
+    };
+    const start = -(rows * cell) / 2;
+    for (let r = 0; r < rows; r++) {
+      for (let c = 0; c < cols; c++) {
+        band(start + r * cell, start + (r + 1) * cell, -half + c * cell, -half + (c + 1) * cell,
+          (r + c) % 2 === 0 ? 0xffffff : 0x050608);
+      }
+    }
+    band(start - border, start, -half, half, 0xffffff);
+    band(-start, -start + border, -half, half, 0xffffff);
+    const mesh = MeshBuilder.createRibbonMesh(quads, 0.7);
+    const material = mesh.material as THREE.MeshStandardMaterial;
+    material.polygonOffset = true;
+    material.polygonOffsetFactor = -4;
+    material.polygonOffsetUnits = -4;
+    mesh.name = "finish_line";
+    return mesh;
+  }
+
+  /** Metres past the finish line where the start-light gantry stands (ahead of pole). */
+  private static readonly GANTRY_AT_M = 6;
+  private startLamps: THREE.MeshBasicMaterial[] = [];
+
+  /** Lights the first `count` of the five start-light pods (0 = lights out). */
+  public setStartLights(count: number): void {
+    this.startLamps.forEach((m, i) => m.color.setHex(i < count ? 0xff1a1a : 0x3a0a0a));
+  }
+
+  /**
+   * Overhead truss on two pillars: one behind the wall and catch fence, one inside the
+   * pit wall (between the track and the pit lane), with five light pods facing the grid.
+   */
+  private buildStartGantry(mats: MaterialLibrary): THREE.Group {
+    const gantry = new THREE.Group();
+    const p = this.pointAtProgress(this.lapFraction(Track.GANTRY_AT_M));
+    gantry.position.set(p.x, p.y, p.z);
+    gantry.rotation.y = Math.atan2(-p.tz, p.tx); // local x = direction of travel, z = lateral
+
+    const steel = mats.standard(0xb8c2cc, 0.4, 0.6);
+    const concrete = mats.standard(0x94a3b8, 0.9, 0.05);
+    const black = mats.standard(0x0b0d11, 0.6, 0.2);
+    const banner = mats.standard(this.spec.gantryBannerColor, 0.5, 0.1);
+    const zOuter = this.barrierDist + 3.0;
+    const zPit = -(this.halfWidth + (PIT_CFG.wallInnerO + PIT_CFG.wallOuterO) / 2);
+    const bottom = 7.6, top = 9.2, depth = 0.7;
+    const add = (w: number, h: number, d: number, m: THREE.Material, x: number, y: number, z: number) =>
+      gantry.add(MeshBuilder.createBox(w, h, d, m, [x, y, z]));
+
+    add(1.6, 0.5, 1.6, concrete, 0, 0.25, zOuter);
+    add(0.9, top, 0.9, steel, 0, top / 2, zOuter);
+    // Slim enough to stay within the 1.2 m pit wall, clear of both the road and the lane.
+    add(1.3, 1.3, 1.1, concrete, 0, 0.65, zPit);
+    add(0.7, top, 0.7, steel, 0, top / 2, zPit);
+
+    const span = zOuter - zPit;
+    const mid = (zOuter + zPit) / 2;
+    const bays = Math.ceil(span / 3);
+    const bay = span / bays;
+    const diagonal = Math.hypot(bay, top - bottom);
+    for (const x of [-depth, depth]) {
+      add(0.22, 0.22, span, steel, x, bottom, mid);
+      add(0.22, 0.22, span, steel, x, top, mid);
+      for (let i = 0; i <= bays; i++) add(0.16, top - bottom, 0.16, steel, x, (top + bottom) / 2, zPit + i * bay);
+      for (let i = 0; i < bays; i++) {
+        const brace = MeshBuilder.createBox(0.1, 0.1, diagonal, steel, [x, (top + bottom) / 2, zPit + (i + 0.5) * bay]);
+        brace.rotation.x = (i % 2 ? 1 : -1) * Math.atan2(top - bottom, bay);
+        gantry.add(brace);
+      }
+    }
+    for (let i = 0; i <= bays; i++) {
+      add(depth * 2, 0.14, 0.14, steel, 0, bottom, zPit + i * bay);
+      add(depth * 2, 0.14, 0.14, steel, 0, top, zPit + i * bay);
+    }
+    add(0.12, 1.3, this.halfWidth * 1.5, banner, -depth - 0.18, top + 0.55, 0);
+
+    this.startLamps = [];
+    const lamp = new THREE.CircleGeometry(0.36, 20);
+    const dark = new THREE.MeshBasicMaterial({ color: 0x1a1d24 });
+    for (let pod = 0; pod < 5; pod++) {
+      const z = (pod - 2) * 2.1;
+      add(0.5, 2.3, 1.15, black, -depth - 0.1, bottom - 1.05, z);
+      const red = new THREE.MeshBasicMaterial({ color: 0xff1a1a });
+      this.startLamps.push(red);
+      [dark, dark, red, red].forEach((m, row) => {
+        const disc = new THREE.Mesh(lamp, m);
+        disc.position.set(-depth - 0.36, bottom - 0.25 - row * 0.54, z);
+        disc.scale.setScalar(0.66);
+        disc.rotation.y = -Math.PI / 2; // face the grid (-x)
+        gantry.add(disc);
+      });
+    }
+    gantry.name = "start_gantry";
+    return gantry;
+  }
+
+  /** Continuous debris fence behind the outer wall of the main straight, one draw call per part. */
+  private addCatchFenceRun(group: THREE.Group): void {
+    const source = cloneBlenderAsset("catch_fence");
+    if (!source) return;
+    source.updateMatrixWorld(true);
+    const panel = 10.2;
+    const frames: THREE.Matrix4[] = [];
+    const dummy = new THREE.Object3D();
+    for (let m = 14; m <= this.totalLen * 0.09; m += panel) {
+      const p = this.pointAtProgress(this.lapFraction(m));
+      const o = this.barrierDist + 1.3;
+      const x = p.x + p.nx * o, z = p.z + p.nz * o;
+      if (this.otherRoadAt(x, z, p, (dy) => Math.abs(dy) < 4)) continue;
+      dummy.position.set(x, p.y, z);
+      dummy.rotation.set(0, Math.atan2(-p.tz, p.tx), 0); // the panel's long side is its local x
+      dummy.updateMatrix();
+      frames.push(dummy.matrix.clone());
+    }
+    const run = new THREE.Group();
+    run.name = "catch_fence";
+    source.traverse((child) => {
+      if (!(child instanceof THREE.Mesh)) return;
+      const part = new THREE.InstancedMesh(child.geometry, child.material, frames.length);
+      frames.forEach((f, i) => part.setMatrixAt(i, f.clone().multiply(child.matrixWorld)));
+      part.computeBoundingSphere();
+      run.add(part);
+    });
+    group.add(run);
+  }
+
   /**
    * Racing-circuit furniture: start grid boxes, checkered start line, sector & DRS lines,
    * braking-distance boards, tyre barriers in tight corners and team advertising hoardings.
@@ -1180,8 +1349,10 @@ export class Track {
       });
     };
 
-    // Checkered start/finish line (2 rows of alternating squares)
-    const squares = 14;
+    if (this.isCalendarCircuit()) group.add(this.buildFinishLine());
+
+    // Checkered start/finish line (2 rows of alternating squares); NASCAR venues only
+    const squares = this.isCalendarCircuit() ? 0 : 14;
     const sqW = (roadW * 2) / squares;
     for (let row = 0; row < 2; row++) {
       for (let s = 0; s < squares; s++) {
@@ -1208,6 +1379,8 @@ export class Track {
     strip(0.333, 0.6, -roadW, roadW, 0xfacc15);
     strip(0.667, 0.6, -roadW, roadW, 0x38bdf8);
     for (const [start] of this.spec.drsZones) {
+      const fromLine = Math.min(start, 1 - start) * this.totalLen;
+      if (this.isCalendarCircuit() && fromLine < 5) continue; // hidden under the finish line
       strip(start, 0.55, -roadW, roadW, 0x22c55e);
     }
 
@@ -1254,7 +1427,7 @@ export class Track {
         boardSpots.length
       );
       boardSpots.forEach((b, idx) => {
-        dummy.position.set(b.x, b.y + 1.0, b.z);
+        dummy.position.set(b.x, b.y + (this.isCalendarCircuit() ? 0.75 : 1.0), b.z);
         dummy.rotation.set(0, b.yaw, 0);
         dummy.updateMatrix();
         boardMesh.setMatrixAt(idx, dummy.matrix);
@@ -1336,12 +1509,13 @@ export class Track {
     }
     if (adSpots.length > 0) {
       const adMesh = new THREE.InstancedMesh(
-        new THREE.BoxGeometry(0.14, 1.6, 8.0),
+        // local x runs along the track (a.yaw), so the long side must be x
+        this.isCalendarCircuit() ? new THREE.BoxGeometry(8.0, 1.6, 0.14) : new THREE.BoxGeometry(0.14, 1.6, 8.0),
         new THREE.MeshStandardMaterial({ roughness: 0.45, metalness: 0.1 }),
         adSpots.length
       );
       adSpots.forEach((a, idx) => {
-        dummy.position.set(a.x, a.y + 1.0, a.z);
+        dummy.position.set(a.x, a.y + (this.isCalendarCircuit() ? 0.8 : 1.0), a.z);
         dummy.rotation.set(0, a.yaw, 0);
         dummy.updateMatrix();
         adMesh.setMatrixAt(idx, dummy.matrix);
@@ -1393,7 +1567,7 @@ export class Track {
     if (this.query(gx, gz).dist < this.barrierDist + 7) return;
 
     const stand = new THREE.Group();
-    stand.position.set(gx, 0, gz);
+    stand.position.set(gx, this.isCalendarCircuit() ? this.seat(gx, gz, pt.y) : 0, gz);
     stand.rotation.y = Math.atan2(-pt.tz, pt.tx);
 
     const concreteMat = mats.standard(0x64748b, 0.85, 0.1);
@@ -1426,7 +1600,7 @@ export class Track {
         const tz = pt.z + pt.nz * dist * side;
         if (nearStructure && nearStructure(tx, tz)) continue;
         if (this.query(tx, tz).dist > this.barrierDist + 8) {
-          const ty = this.terrainHeightAt(tx, tz).y;
+          const ty = this.isCalendarCircuit() ? this.groundAt(tx, tz) : this.terrainHeightAt(tx, tz).y;
           const scale = 0.88 + ((i * 11 + (side > 0 ? 3 : 0)) % 5) * 0.08;
           placements.push({ x: tx, y: ty, z: tz, scale });
         }
@@ -1490,13 +1664,13 @@ export class Track {
       const lx = pt.x + pt.nx * (this.barrierDist + 5) * side;
       const lz = pt.z + pt.nz * (this.barrierDist + 5) * side;
       if ((!nearStructure || !nearStructure(lx, lz)) && this.query(lx, lz).dist > this.barrierDist + 3) {
-        lamps.push({ x: lx, y: this.terrainHeightAt(lx, lz).y, z: lz });
+        lamps.push({ x: lx, y: this.groundAt(lx, lz), z: lz });
       }
 
       const px = pt.x - pt.nx * (this.barrierDist + 14) * side;
       const pz = pt.z - pt.nz * (this.barrierDist + 14) * side;
       if ((!nearStructure || !nearStructure(px, pz)) && this.query(px, pz).dist > this.barrierDist + 8) {
-        palms.push({ x: px, y: this.terrainHeightAt(px, pz).y, z: pz });
+        palms.push({ x: px, y: this.groundAt(px, pz), z: pz });
       }
     }
 
@@ -1610,7 +1784,7 @@ export class Track {
         if (nearStructure && nearStructure(bx, bz)) continue;
         if (bz < seaZ - 8 && this.query(bx, bz).dist > this.barrierDist + 11) {
           const h = 10 + ((i * 3) % 14);
-          const by = this.terrainHeightAt(bx, bz).y;
+          const by = this.groundAt(bx, bz);
           const col = buildingColors[(i / 20) % buildingColors.length];
           const b = MeshBuilder.createBox(11, h, 11, mats.standard(col, 0.75, 0.05), [bx, by + h * 0.5, bz]);
           b.userData.propKind = "building";
@@ -1641,7 +1815,7 @@ export class Track {
         const tz = pt.z + pt.nz * dist * side;
         if (nearStructure && nearStructure(tx, tz)) continue;
         if (this.query(tx, tz).dist > this.barrierDist + 8) {
-          const ty = this.terrainHeightAt(tx, tz).y;
+          const ty = this.isCalendarCircuit() ? this.groundAt(tx, tz) : this.terrainHeightAt(tx, tz).y;
           const isSakura = (i / 14 + (side > 0 ? 1 : 0)) % 2 === 0;
           if (isSakura) sakuras.push({ x: tx, y: ty, z: tz });
           else pines.push({ x: tx, y: ty, z: tz });

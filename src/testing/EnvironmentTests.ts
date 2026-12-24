@@ -91,12 +91,8 @@ export function runEnvironmentTests(track: Track, root: THREE.Group): Environmen
   let clippingProps = 0;
   let roadIntrusionProps = 0;
 
-  const getGroundY = (x: number, z: number): number => {
-    if (typeof (track as unknown as { getTerrainHeight?: (x: number, z: number) => number }).getTerrainHeight === "function") {
-      return (track as unknown as { getTerrainHeight: (x: number, z: number) => number }).getTerrainHeight(x, z);
-    }
-    return track.query(x, z).y;
-  };
+  // Measure against the ground that is actually rendered, which is what a prop can float above.
+  const getGroundY = (x: number, z: number): number => track.groundAt(x, z);
 
   for (const prop of props) {
     if (!Number.isFinite(prop.x) || !Number.isFinite(prop.y) || !Number.isFinite(prop.z)) {
