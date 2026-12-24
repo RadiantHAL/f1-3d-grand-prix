@@ -2,7 +2,7 @@ import * as THREE from "three";
 import { DRACOLoader } from "three/examples/jsm/loaders/DRACOLoader.js";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { type CarModelId, type CarTeamSpec, type VehicleClass } from "./CarCatalog";
-import { type F1CarRig, addF1RearKit, createBrakeGlowMat } from "./F1CarModel";
+import { type F1CarRig, addF1RearKit } from "./F1CarModel";
 
 export type BlenderModelKey =
   | "pit_garage"
@@ -632,9 +632,7 @@ function upgradeF1Rear(root: THREE.Group, rig: F1CarRig): F1CarRig {
   });
   if (!coverMat || !carbonMat) return rig; // unfamiliar layout: leave it as exported
 
-  const brakeGlowMat = createBrakeGlowMat();
-  addF1RearKit(root, coverMat, carbonMat, carbonMat, rig.wheels, brakeGlowMat);
-  rig.brakeGlowMat = brakeGlowMat;
+  addF1RearKit(root, coverMat, carbonMat, carbonMat);
 
   // The exported nodes are unnamed, so find the flap by its position and give it a hinge
   let blade: THREE.Mesh | undefined;

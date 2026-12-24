@@ -567,25 +567,12 @@ function buildGtOrRallyModel(
   };
 }
 
-export function createBrakeGlowMat(): THREE.MeshStandardMaterial {
-  return new THREE.MeshStandardMaterial({
-    color: 0x000000,
-    emissive: 0xff5a1f,
-    emissiveIntensity: 0,
-    blending: THREE.AdditiveBlending,
-    transparent: true,
-    depthWrite: false,
-  });
-}
-
-/** Sculpted cover, louvres, rear aero and brake rings, shared by the code-built and GLB F1 cars. */
+/** Sculpted cover, louvres, and rear aero, shared by the code-built and GLB F1 cars. */
 export function addF1RearKit(
   root: THREE.Object3D,
   coverMat: THREE.Material,
   carbonMat: THREE.Material,
-  intakeMat: THREE.Material,
-  wheels: THREE.Object3D[],
-  brakeGlowMat: THREE.Material
+  intakeMat: THREE.Material
 ): void {
   // Coke-bottle cover: full behind the airbox, pinched tight over the gearbox
   const engineCover = buildLoftedCarMesh(
@@ -616,13 +603,6 @@ export function addF1RearKit(
     MeshBuilder.createBox(0.18, 0.028, 1.12, carbonMat, [-2.3, 0.64, 0], false)
   );
 
-  // 10. Carbon brake glow rings; additive, so invisible when cold
-  const ringGeo = new THREE.TorusGeometry(0.17, 0.022, 6, 24);
-  wheels.forEach((wheel, n) => {
-    const ring = new THREE.Mesh(ringGeo, brakeGlowMat);
-    ring.position.z = (n % 2 === 0 ? -1 : 1) * ((n < 2 ? 0.17 : 0.22) + 0.04);
-    wheel.add(ring);
-  });
 }
 
 export function buildF1CarModel(
@@ -1172,8 +1152,7 @@ export function buildF1CarModel(
     root.add(MeshBuilder.createBox(0.22, 0.035, rwSpan - 0.3, secondaryMat, [-2.14, 0.56, 0], false));
   }
 
-  const brakeGlowMat = createBrakeGlowMat();
-  addF1RearKit(root, coverMat, carbonMat, intakeMat, [flWheel, frWheel, rlWheel, rrWheel], brakeGlowMat);
+  addF1RearKit(root, coverMat, carbonMat, intakeMat);
 
   return {
     frontLeftSteer,
@@ -1184,6 +1163,5 @@ export function buildF1CarModel(
     flame,
     tireRingMat,
     rainLightMat,
-    brakeGlowMat,
   };
 }
