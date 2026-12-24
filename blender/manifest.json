@@ -9,7 +9,8 @@
    "lengthMeters": 3337,
    "osmName": "Monaco|Monte.?Carlo",
    "nightRacing": false,
-   "pitSide": "right"
+   "pitSide": "right",
+   "gameTrackId": "monte_azur"
   },
   {
    "id": "silverstone",
@@ -19,7 +20,8 @@
    "lengthMeters": 5891,
    "osmName": "Silverstone",
    "nightRacing": false,
-   "pitSide": "right"
+   "pitSide": "right",
+   "gameTrackId": "silver_moor"
   },
   {
    "id": "spa_francorchamps",
@@ -29,7 +31,8 @@
    "lengthMeters": 7004,
    "osmName": "Spa.?Francorchamps",
    "nightRacing": false,
-   "pitSide": "right"
+   "pitSide": "right",
+   "gameTrackId": "spa_francorchamps"
   },
   {
    "id": "monza",
@@ -39,7 +42,8 @@
    "lengthMeters": 5793,
    "osmName": "Monza",
    "nightRacing": false,
-   "pitSide": "right"
+   "pitSide": "right",
+   "gameTrackId": "monza_park"
   },
   {
    "id": "suzuka",
@@ -49,7 +53,8 @@
    "lengthMeters": 5807,
    "osmName": "Suzuka",
    "nightRacing": false,
-   "pitSide": "right"
+   "pitSide": "right",
+   "gameTrackId": "sakura_alps"
   },
   {
    "id": "barcelona_catalunya",
@@ -119,7 +124,8 @@
    "lengthMeters": 4940,
    "osmName": "Marina Bay",
    "nightRacing": true,
-   "pitSide": "right"
+   "pitSide": "right",
+   "gameTrackId": "marina_bay"
   },
   {
    "id": "yas_marina",
@@ -189,7 +195,8 @@
    "lengthMeters": 4318,
    "osmName": "Red Bull Ring|Spielberg",
    "nightRacing": false,
-   "pitSide": "right"
+   "pitSide": "right",
+   "gameTrackId": "red_bull_ring"
   },
   {
    "id": "hungaroring",
@@ -219,7 +226,8 @@
    "lengthMeters": 4309,
    "osmName": "Interlagos|Jos. Carlos Pace",
    "nightRacing": false,
-   "pitSide": "right"
+   "pitSide": "right",
+   "gameTrackId": "inter_hills"
   },
   {
    "id": "mexico_city",
@@ -257,7 +265,7 @@
    "country": "Germany",
    "category": "gt",
    "lengthMeters": 5148,
-   "osmName": "GP.?Strecke|N\u00fcrburgring",
+   "osmName": "GP.?Strecke|Nürburgring",
    "nightRacing": false,
    "pitSide": "right"
   },

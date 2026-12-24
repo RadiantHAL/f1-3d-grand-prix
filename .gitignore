@@ -23,3 +23,4 @@ rl_ai/models/
 rl_ai/runs/*/metrics.json
 rl_ai/runs/*/failures.jsonl
 exports/
+blender/previews/

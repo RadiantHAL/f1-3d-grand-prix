@@ -873,7 +873,9 @@ export class Track {
     }
 
     if (this.spec.hasOverpass) group.add(this.buildFlyoverDeck());
-    group.add(MeshBuilder.createRibbonMesh(gravelQuads, 0.96, 0.14));
+    const gravelMesh = MeshBuilder.createRibbonMesh(gravelQuads, 0.96, 0.14);
+    gravelMesh.name = "gravel";
+    group.add(gravelMesh);
     const roadMesh = MeshBuilder.createRibbonMesh(roadQuads, 0.84, 0.12);
     if (roadMesh.material instanceof THREE.MeshStandardMaterial && typeof document !== "undefined") {
       const c = document.createElement("canvas");
@@ -906,8 +908,11 @@ export class Track {
         roadMesh.material.metalness = 0.04;
       }
     }
+    roadMesh.name = "road";
     group.add(roadMesh);
-    group.add(MeshBuilder.createRibbonMesh(kerbQuads, 0.72, 0.18));
+    const kerbMesh = MeshBuilder.createRibbonMesh(kerbQuads, 0.72, 0.18);
+    kerbMesh.name = "kerbs";
+    group.add(kerbMesh);
     const walls = MeshBuilder.createRibbonMesh(wallQuads, 0.62, 0.15);
     // Both faces: one side of the lap was wound away from the road and showed only its cap.
     (walls.material as THREE.MeshStandardMaterial).side = THREE.DoubleSide;
@@ -968,6 +973,7 @@ export class Track {
           MeshBuilder.createCylinder(0.36, 0.36, 1.2, 12, tireStackMat, [3.8, 0.6, 1.6])
         );
       }
+      garage.name = "pit_garage";
       group.add(garage);
 
       // Upgraded Blender Pit-Stop Suite: sample pit equipment on 2 key boxes to keep WebGL draw calls low
@@ -977,6 +983,7 @@ export class Track {
         const eqOff = -(this.halfWidth + 9.2);
         peq.position.set(ept.x + ept.nx * eqOff, 0, ept.z + ept.nz * eqOff);
         peq.rotation.y = Math.atan2(-ept.tz, ept.tx);
+        peq.name = "pit_equipment";
         group.add(peq);
       }
     }
@@ -992,6 +999,7 @@ export class Track {
           dpt.z + dpt.nz * (this.barrierDist + 1.8)
         );
         drsGlb.rotation.y = Math.atan2(-dpt.tz, dpt.tx);
+        drsGlb.name = "drs_board";
         group.add(drsGlb);
       }
     }
@@ -1010,6 +1018,7 @@ export class Track {
         gsGlb.rotation.y = Math.atan2(-gpt.tz, gpt.tx) + Math.PI;
         gsGlb.userData.propKind = "grandstand";
         grandstandPositions.push({ x: gx, z: gz });
+        gsGlb.name = "grandstand";
         group.add(gsGlb);
       }
     }
@@ -1026,6 +1035,7 @@ export class Track {
           fpt.z + fpt.nz * offset * side
         );
         flGlb.rotation.y = Math.atan2(-fpt.tz, fpt.tx);
+        flGlb.name = "floodlight_tower";
         group.add(flGlb);
       }
     }
@@ -1044,6 +1054,7 @@ export class Track {
           fpt.z + fpt.nz * (this.barrierDist + 1.2)
         );
         cf.rotation.y = Math.atan2(fpt.tx, fpt.tz);
+        cf.name = "catch_fence";
         group.add(cf);
       }
     }
@@ -1086,6 +1097,7 @@ export class Track {
         MeshBuilder.createBox(1.4, 1.8, (this.halfWidth + 1.4) * 2, bannerMat, [0, 6.8, 0])
       );
     }
+    gantry.name = "start_gantry";
     group.add(gantry);
 
     // Trackside catch-fence posts along the wall barrier (skip pit-lane opening)
@@ -1104,6 +1116,7 @@ export class Track {
     const postMatrix = new THREE.Matrix4();
     postSpots.forEach((p, i) => posts.setMatrixAt(i, postMatrix.makeTranslation(...p)));
     posts.computeBoundingSphere();
+    posts.name = "fence_posts";
     group.add(posts);
 
     // Main-straight 3D Grandstands (opposite pit lane side)
@@ -1199,7 +1212,9 @@ export class Track {
     }
 
     if (quads.length > 0) {
-      group.add(MeshBuilder.createRibbonMesh(quads, 0.7));
+      const markings = MeshBuilder.createRibbonMesh(quads, 0.7);
+      markings.name = "markings";
+      group.add(markings);
     }
 
     const dummy = new THREE.Object3D();
@@ -1247,6 +1262,7 @@ export class Track {
       });
       boardMesh.instanceMatrix.needsUpdate = true;
       if (boardMesh.instanceColor) boardMesh.instanceColor.needsUpdate = true;
+      boardMesh.name = "brake_boards";
       group.add(boardMesh);
     }
 
@@ -1315,6 +1331,7 @@ export class Track {
       });
       tyreMesh.instanceMatrix.needsUpdate = true;
       if (tyreMesh.instanceColor) tyreMesh.instanceColor.needsUpdate = true;
+      tyreMesh.name = "tyre_barriers";
       group.add(tyreMesh);
     }
     if (adSpots.length > 0) {
@@ -1332,6 +1349,7 @@ export class Track {
       });
       adMesh.instanceMatrix.needsUpdate = true;
       if (adMesh.instanceColor) adMesh.instanceColor.needsUpdate = true;
+      adMesh.name = "ad_boards";
       group.add(adMesh);
     }
   }
@@ -1387,6 +1405,7 @@ export class Track {
       MeshBuilder.createBox(27, 2.2, 5.5, seatMat, [0, 3.8, side * 1.4]),
       MeshBuilder.createBox(29, 0.5, 10.5, roofMat, [0, 7.6, side * 0.4])
     );
+    stand.name = "grandstand";
     group.add(stand);
   }
 

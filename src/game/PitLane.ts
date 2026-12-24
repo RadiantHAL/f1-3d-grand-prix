@@ -289,7 +289,7 @@ export class PitLane {
 
   public build(mats: MaterialLibrary): THREE.Group {
     const group = new THREE.Group();
-    group.name = "PitLane";
+    group.name = "pit_complex";
     const apron: RibbonQuad[] = [];
     const lane: RibbonQuad[] = [];
     const paint: RibbonQuad[] = [];
