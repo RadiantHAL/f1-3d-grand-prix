@@ -57,6 +57,7 @@ export interface SavedGameState {
   careerRdLog?: string[];
   seasonCalendar?: TrackId[];
   careerSprintRounds?: TrackId[];
+  careerDuo?: import("../ui/careerDuo").Duo;
   careerRoundCommitted?: boolean;
   racingSeriesEnabled?: boolean;
   careerPoints: Array<[CarModelId, number]>;
@@ -90,6 +91,7 @@ export interface CareerProfileSlot {
   careerRdLog?: string[];
   seasonCalendar?: TrackId[];
   careerSprintRounds?: TrackId[];
+  careerDuo?: import("../ui/careerDuo").Duo;
   careerPoints: Array<[CarModelId, number]>;
   constructorPoints: Array<[CarModelId, number]>;
   updatedAt: number;

@@ -1,6 +1,9 @@
 import { AI_MODES, isAiMode, type AiMode } from "./AiMode";
 import { pickTyre } from "./TyreStrategy";
 import { pickSprintRounds } from "./SprintCalendar";
+import { newDuo, renderDuo, scoreDuo } from "../ui/careerDuo";
+import { AGENTS, afterRace, applyRoster, offSeason, puPenalty, renderTeam, type Roster } from "../ui/team";
+import { paySponsors, renderSponsors } from "../ui/sponsors";
 import { LapRecorder } from "./autonomousAI/LapRecorder";
 import { mountRecorderPanel } from "./autonomousAI/recorderPanel";
 import * as THREE from "three";
@@ -302,6 +305,8 @@ export class F1Game implements Game3D {
   private nextPitTire: TireCompound = "hard";
   private playerSetup: CarSetup = defaultCarSetup();
   private careerRound = 0;
+  private careerDuo = newDuo();
+  private nextRoster: Roster = {};
   /** True once the finished weekend has already advanced careerRound. */
   private careerRoundCommitted = false;
   private pitExitBoostUsed = false;
@@ -2005,7 +2010,14 @@ export class F1Game implements Game3D {
     if (this.gameMode === "creator") {
       this.openCreatorStudio();
     } else if (this.gameMode === "team_career" || this.gameMode === "driver_only") {
-      this.startCareerSeason();
+      // Resume a season in progress; restarting here sent players back to Round 1's track.
+      // "New" on the profile screen still starts over.
+      const save = SaveManager.loadCareerSlots()[this.selectedProfileSlot - 1];
+      if (save.occupied && save.gameMode === this.gameMode && save.careerRound > 0) {
+        this.loadProfileSlot(this.selectedProfileSlot, false);
+      } else {
+        this.startCareerSeason();
+      }
     } else if (this.gameMode === "time_trial" || this.gameMode === "free_roam") {
       this.rollWeatherIfRandom();
       this.startWeekend();
@@ -2864,6 +2876,8 @@ export class F1Game implements Game3D {
   private startCareerSeason(): void {
     this.careerRound = 0;
     this.careerSprintRounds = null;
+    this.careerDuo = { ...newDuo(), roster: this.nextRoster };
+    this.nextRoster = {};
     this.careerBudget = 10.0;
     this.careerUpgrades = defaultTeamUpgrades();
     this.careerPendingUpgrades = [];
@@ -3027,6 +3041,7 @@ export class F1Game implements Game3D {
   private openCareerHq(): void {
     this.careerRoundCommitted = false;
     if (this.careerRound >= this.getActiveCalendar().length) {
+      this.nextRoster = offSeason(this.careerDuo.roster);
       this.startCareerSeason();
       return;
     }
@@ -3070,6 +3085,7 @@ export class F1Game implements Game3D {
       careerRdLog: [...this.careerRdLog],
       seasonCalendar: [...this.seasonCalendar],
       careerSprintRounds: [...this.getSprintRounds()],
+      careerDuo: { ...this.careerDuo },
       careerPoints: Array.from(this.careerPoints.entries()),
       constructorPoints: Array.from(this.constructorPoints.entries()),
       updatedAt: Date.now(),
@@ -3186,16 +3202,17 @@ export class F1Game implements Game3D {
       key: RdPartKey;
       title: string;
       focus: string;
+      what: string;
       cost: number;
     }> = [
-      { key: "frontWing", title: "Front Wing Aero", focus: "Apex Turn-In", cost: 2.2 },
-      { key: "rearWing", title: "Rear Wing & Diffuser", focus: "High-Speed Grip", cost: 2.3 },
-      { key: "floor", title: "Venturi Floor", focus: "Downforce Seal", cost: 2.8 },
-      { key: "ice", title: "ICE Power Unit", focus: "Top Speed", cost: 2.8 },
-      { key: "ersBattery", title: "MGU-K / ERS Pack", focus: "Electric Deploy", cost: 2.4 },
-      { key: "chassis", title: "Chassis Tub", focus: "Weight & Agility", cost: 2.6 },
-      { key: "cooling", title: "Brake & Tyre Cooling", focus: "Thermal Life", cost: 1.9 },
-      { key: "pitCrew", title: "Pit Crew & Guns", focus: "Stop Speed", cost: 1.8 },
+      { key: "frontWing", title: "Front Wing Aero", focus: "Apex Turn-In", cost: 2.2, what: "More aero grip from the front wing, for sharper turn-in." },
+      { key: "rearWing", title: "Rear Wing & Diffuser", focus: "High-Speed Grip", cost: 2.3, what: "More rear downforce, for stability and corner-exit grip." },
+      { key: "floor", title: "Venturi Floor", focus: "Downforce Seal", cost: 2.8, what: "Biggest aero gain per level. Helps fast sweeps." },
+      { key: "ice", title: "ICE Power Unit", focus: "Top Speed", cost: 2.8, what: "Biggest engine-side gain per level: more power." },
+      { key: "ersBattery", title: "MGU-K / ERS Pack", focus: "Electric Deploy", cost: 2.4, what: "Adds power from the hybrid system." },
+      { key: "chassis", title: "Chassis Tub", focus: "Weight & Agility", cost: 2.6, what: "A small gain to both power and grip." },
+      { key: "cooling", title: "Brake & Tyre Cooling", focus: "Thermal Life", cost: 1.9, what: "Speeds up pit service slightly. No tyre-wear effect yet." },
+      { key: "pitCrew", title: "Pit Crew & Guns", focus: "Stop Speed", cost: 1.8, what: "Shortens pit stops. The main pit-time upgrade." },
     ];
 
     this.careerUpgradesEl.innerHTML = "";
@@ -3220,6 +3237,7 @@ export class F1Game implements Game3D {
             <small>${u.focus}</small>
           </div>
         </div>
+        <p class="rd-what">${u.what}</p>
         ${renderTierPips(lv, Boolean(inFlight))}
         <div class="rd-bar-track rd-part-track" title="Upgrade progress">
           <div class="rd-bar-fill" style="width:${curPct}%;background:${lv >= 4 ? "#fbbf24" : lv >= 3 ? "#21d58b" : "#00d9ff"};"></div>
@@ -3289,6 +3307,18 @@ export class F1Game implements Game3D {
     }
 
     const playerSpec = getCarSpec(this.selectedCarId);
+    renderSponsors(this.careerDuo, (bonus) => {
+      this.careerBudget += bonus;
+      this.saveActiveCareerProfile();
+      this.renderCareerHq();
+    });
+    applyRoster(this.careerDuo.roster, this.selectedCarId);
+    renderTeam(this.careerDuo, this.selectedCarId, this.careerBudget, (cost) => {
+      this.careerBudget -= cost;
+      this.saveActiveCareerProfile();
+      this.renderCareerHq();
+    });
+    renderDuo(this.careerDuo, playerSpec, this.selectedRacerSlot, this.careerPoints.get(playerSpec.id) ?? 0);
     const sorted = [...CAR_CATALOG].sort(
       (a, b) => (this.constructorPoints.get(b.id) ?? 0) - (this.constructorPoints.get(a.id) ?? 0)
     );
@@ -5464,6 +5494,7 @@ export class F1Game implements Game3D {
       this.seasonCalendar = [...data.seasonCalendar];
     }
     this.careerSprintRounds = data.careerSprintRounds ? [...data.careerSprintRounds] : null;
+    this.careerDuo = { ...newDuo(), ...data.careerDuo };
     this.careerPoints = new Map(data.careerPoints);
     this.constructorPoints = new Map(data.constructorPoints);
     this.openCareerHq();
@@ -5577,6 +5608,7 @@ export class F1Game implements Game3D {
 
   private startWeekend(): void {
     this.careerRoundCommitted = false;
+    applyRoster(this.isCareerWeekend() ? this.careerDuo.roster : {}, this.selectedCarId);
     this.playerChosePitTire = false;
     this.mpHostAiSnapshot.clear();
     const buildCustomQueue = (): SessionType[] => {
@@ -5844,6 +5876,7 @@ export class F1Game implements Game3D {
       seasonCalendar: [...this.seasonCalendar],
       careerSprintRounds: this.careerSprintRounds ? [...this.careerSprintRounds] : undefined,
       careerRoundCommitted: this.careerRoundCommitted,
+      careerDuo: { ...this.careerDuo },
       racingSeriesEnabled: this.racingSeriesEnabled,
       careerPoints: Array.from(this.careerPoints.entries()),
       constructorPoints: Array.from(this.constructorPoints.entries()),
@@ -5899,6 +5932,7 @@ export class F1Game implements Game3D {
       this.seasonCalendar = [...s.seasonCalendar];
     }
     this.careerSprintRounds = s.careerSprintRounds ? [...s.careerSprintRounds] : null;
+    this.careerDuo = { ...newDuo(), ...s.careerDuo };
     this.careerRoundCommitted = Boolean(s.careerRoundCommitted);
     this.racingSeriesEnabled = Boolean(s.racingSeriesEnabled);
     this.careerPoints = new Map(s.careerPoints);
@@ -6093,8 +6127,27 @@ export class F1Game implements Game3D {
         this.missedMandatoryPit = true;
       }
 
+      if (session === "gp_race" && this.isCareerWeekend()) {
+        for (const c of this.cars) {
+          if (c.team.id === this.selectedCarId) c.penaltySeconds += puPenalty(this.careerDuo.team, c.isPlayer ? 0 : 1);
+        }
+      }
       const order = sortStandings(this.cars);
       const table = session === "sprint_race" ? SPRINT_POINTS : GP_POINTS;
+      if (this.isCareerWeekend()) {
+        const mine = order.findIndex((i) => this.cars[i].isPlayer);
+        const mate = order.findIndex((i) => !this.cars[i].isPlayer && this.cars[i].team.id === this.selectedCarId);
+        scoreDuo(this.careerDuo, mine, mate, table, session === "gp_race" ? this.careerRound + 1 : null);
+        if (session === "gp_race" && mine >= 0 && mate >= 0) {
+          const best = this.cars[order[mine]].bestLap;
+          const fastest = best !== null && this.cars.every((c) => c.bestLap === null || c.bestLap >= best);
+          const t = this.careerDuo.team;
+          const salary = AGENTS.find((a) => a[0] === this.careerDuo.roster[this.selectedCarId])?.[2] ?? 0.3;
+          this.careerBudget -= salary * (t.left ? 1 : 2);
+          afterRace(t, mine + 1, mate + 1);
+          this.careerBudget += paySponsors(this.careerDuo, { me: mine + 1, mate: mate + 1, fastest });
+        }
+      }
       order.forEach((idx, pos) => {
         const car = this.cars[idx];
         const id = car.team.id;
@@ -8090,7 +8143,7 @@ export class F1Game implements Game3D {
 
   private updateOverlays(): void {
     if (!this.inMenu()) this.leftMenu = true;
-    else if (this.leftMenu) {
+    else if (this.leftMenu && this.phase.kind === "title") {
       this.leftMenu = false;
       this.loadPrefs();
     }
