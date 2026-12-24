@@ -20,3 +20,19 @@
   #overlay-career .rd-upgrade-grid, #overlay-career .rd-engine-grid, #overlay-career .hub-cal { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
   #overlay-career .hub-top .section-head { flex-wrap: wrap; }
 }
+
+#overlay-career .hub-duo { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 12px; font-variant-numeric: tabular-nums; }
+#overlay-career .duo-card { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 12px; background: #0b0e14; border: 1px solid #293241; border-top: 3px solid var(--livery); }
+#overlay-career .duo-num { font-size: 2.4rem; font-style: italic; line-height: 1; color: var(--livery); }
+#overlay-career .duo-card small { display: block; color: #929baa; }
+#overlay-career .duo-card dl { display: grid; grid-template-columns: auto auto; gap: 2px 10px; margin: 0 0 0 auto; }
+#overlay-career .duo-card dt { color: #929baa; }
+#overlay-career .duo-card dd { margin: 0; text-align: right; font-weight: 700; }
+#overlay-career .duo-h2h { grid-column: 1 / -1; display: grid; gap: 4px; font-size: .8rem; color: #929baa; }
+#overlay-career .duo-h2h i { height: 6px; background: linear-gradient(90deg, var(--livery) var(--share), #293241 var(--share)); }
+@media (max-width: 560px) { #overlay-career .hub-duo { grid-template-columns: 1fr; } }
+#overlay-career .rd-what { margin: 6px 0; font-size: .76rem; line-height: 1.4; color: #b8c0cc; }
+#overlay-career .deal { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 8px 12px; margin-bottom: 6px; background: #0b0e14; border: 1px solid #293241; }
+#overlay-career .deal.on { border-color: #2fbf71; }
+#overlay-career .deal p { margin: 2px 0 0; font-size: .78rem; color: #929baa; }
+#overlay-career .deal button:disabled { opacity: .45; }
