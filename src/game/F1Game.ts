@@ -1,5 +1,6 @@
 import { AI_MODES, isAiMode, type AiMode } from "./AiMode";
 import { pickTyre } from "./TyreStrategy";
+import { pickSprintRounds } from "./SprintCalendar";
 import { LapRecorder } from "./autonomousAI/LapRecorder";
 import { mountRecorderPanel } from "./autonomousAI/recorderPanel";
 import * as THREE from "three";
@@ -301,6 +302,12 @@ export class F1Game implements Game3D {
   private nextPitTire: TireCompound = "hard";
   private playerSetup: CarSetup = defaultCarSetup();
   private careerRound = 0;
+  /** True once the finished weekend has already advanced careerRound. */
+  private careerRoundCommitted = false;
+  private pitExitBoostUsed = false;
+  /** Session clock value at which the boost gives up; null when not boosting. */
+  private pitExitClockFloor: number | null = null;
+  private careerSprintRounds: TrackId[] | null = null;
   private seasonCalendar: TrackId[] = TRACK_PRESETS.map((t) => t.id);
   private racingSeriesEnabled = false;
   private careerBudget = 10.0;
@@ -1132,16 +1139,19 @@ export class F1Game implements Game3D {
       this.garageLookY += ((0.5 - e.clientY / window.innerHeight) * 2 - this.garageLookY) * 0.15;
     });
     this.setupDfInput.addEventListener("input", () => {
+      if (this.isSetupLocked()) return this.syncSetupUI();
       this.playerSetup.downforce = Number(this.setupDfInput.value);
       this.syncSetupUI();
     });
     this.setupBbInput.addEventListener("input", () => {
+      if (this.isSetupLocked()) return this.syncSetupUI();
       this.playerSetup.brakeBias = Number(this.setupBbInput.value);
       this.syncSetupUI();
     });
 
     document.querySelectorAll<HTMLElement>("[data-gear]").forEach((btn) => {
       btn.addEventListener("click", () => {
+        if (this.isSetupLocked()) return;
         this.playerSetup.gearBias = btn.dataset.gear as CarSetup["gearBias"];
         this.syncSetupUI();
       });
@@ -2850,6 +2860,7 @@ export class F1Game implements Game3D {
 
   private startCareerSeason(): void {
     this.careerRound = 0;
+    this.careerSprintRounds = null;
     this.careerBudget = 10.0;
     this.careerUpgrades = defaultTeamUpgrades();
     this.careerPendingUpgrades = [];
@@ -2901,6 +2912,29 @@ export class F1Game implements Game3D {
     u.pitLevel = Math.min(4, Math.round(((u.pitCrew ?? 0) + (u.cooling ?? 0)) / 2));
   }
 
+  private isCareerMode(): boolean {
+    return this.gameMode === "team_career" || this.gameMode === "driver_only";
+  }
+
+  /** A weekend that counts for the career: not multiplayer, and on the calendar's current track. */
+  private isCareerWeekend(): boolean {
+    const spec = this.getActiveCalendar()[this.displayRoundIdx()];
+    return this.isCareerMode() && !this.mpActiveRoom && spec?.id === this.selectedTrackId;
+  }
+
+  /** Round to show on screen: the one just raced until the player leaves the results. */
+  private displayRoundIdx(): number {
+    return this.careerRoundCommitted ? this.careerRound - 1 : this.careerRound;
+  }
+
+  private getSprintRounds(): TrackId[] {
+    this.careerSprintRounds ??= pickSprintRounds(
+      this.getActiveCalendar().map((t) => t.id),
+      this.careerRound
+    );
+    return this.careerSprintRounds;
+  }
+
   private getActiveCalendar(): TrackSpec[] {
     const map = new Map(TRACK_PRESETS.map((t) => [t.id, t]));
     const list: TrackSpec[] = [];
@@ -2915,6 +2949,7 @@ export class F1Game implements Game3D {
     const clamped = Math.max(1, Math.min(TRACK_PRESETS.length, count));
     this.seasonCalendar = TRACK_PRESETS.slice(0, clamped).map((t) => t.id);
     if (this.careerRound >= clamped) this.careerRound = clamped - 1;
+    if (this.careerRound === 0) this.careerSprintRounds = null;
     this.renderCalendarCustomizers();
     if (this.phase.kind === "career_hq") this.renderCareerHq();
     this.autoSave();
@@ -2932,6 +2967,7 @@ export class F1Game implements Game3D {
     }
     const cal = this.getActiveCalendar();
     if (this.careerRound >= cal.length) this.careerRound = cal.length - 1;
+    if (this.careerRound === 0) this.careerSprintRounds = null;
     this.renderCalendarCustomizers();
     if (this.phase.kind === "career_hq") this.renderCareerHq();
     this.autoSave();
@@ -2969,7 +3005,7 @@ export class F1Game implements Game3D {
         btn.type = "button";
         btn.className = `cal-chip${on ? " on" : " off"}`;
         btn.innerHTML = `
-          <span class="cal-round-tag">${on ? `R${roundIdx + 1}` : "OFF"}</span>
+          <span class="cal-round-tag">${on ? `R${roundIdx + 1}` : "OFF"}${on && this.isCareerMode() && this.getSprintRounds().includes(spec.id) ? " SPRINT" : ""}</span>
           <span class="cal-chip-meta">
             <strong>${spec.name}</strong>
             <small>${spec.country}</small>
@@ -2986,9 +3022,14 @@ export class F1Game implements Game3D {
   }
 
   private openCareerHq(): void {
+    this.careerRoundCommitted = false;
+    if (this.careerRound >= this.getActiveCalendar().length) {
+      this.startCareerSeason();
+      return;
+    }
+    this.getSprintRounds();
     this.resolvePendingCareerUpgrades();
     const cal = this.getActiveCalendar();
-    if (this.careerRound >= cal.length) this.careerRound = 0;
     const roundPreset = cal[this.careerRound] ?? cal[0];
     this.selectedTrackId = roundPreset.id;
     this.rollWeatherIfRandom();
@@ -3006,7 +3047,7 @@ export class F1Game implements Game3D {
     const calLen = this.getActiveCalendar().length;
     const progressPct = Math.min(
       100,
-      Math.round(((this.careerRound + (this.phase.kind === "finished" ? 1 : 0)) / calLen) * 100)
+      Math.round(((this.displayRoundIdx() + (this.phase.kind === "finished" ? 1 : 0)) / calLen) * 100)
     );
     SaveManager.saveCareerSlot(this.selectedProfileSlot, {
       slot: this.selectedProfileSlot,
@@ -3025,6 +3066,7 @@ export class F1Game implements Game3D {
       careerPendingUpgrades: this.careerPendingUpgrades.map((x) => ({ ...x })),
       careerRdLog: [...this.careerRdLog],
       seasonCalendar: [...this.seasonCalendar],
+      careerSprintRounds: [...this.getSprintRounds()],
       careerPoints: Array.from(this.careerPoints.entries()),
       constructorPoints: Array.from(this.constructorPoints.entries()),
       updatedAt: Date.now(),
@@ -3032,6 +3074,10 @@ export class F1Game implements Game3D {
   }
 
   private startCareerRound(): void {
+    const cal = this.getActiveCalendar();
+    const spec = cal[this.careerRound] ?? cal[0];
+    this.selectedTrackId = spec.id;
+    this.loadTrack(spec);
     this.startWeekend();
   }
 
@@ -3044,7 +3090,7 @@ export class F1Game implements Game3D {
         : this.isMarioModeActive()
           ? "MARIO CHAMPIONSHIP"
           : "TEAM + DRIVER CAREER";
-    this.careerHqTitle.textContent = `${modeLabel} — ROUND ${this.careerRound + 1} / ${cal.length}`;
+    this.careerHqTitle.textContent = `${modeLabel} — ROUND ${this.careerRound + 1} / ${cal.length}${this.getSprintRounds().includes(preset.id) ? " · SPRINT" : ""}`;
     this.careerBudgetPill.textContent = `BUDGET: $${this.careerBudget.toFixed(1)}M`;
     this.careerBudgetPill.classList.toggle("hidden", this.gameMode !== "team_career");
     document.getElementById("career-rd-section")?.classList.toggle("hidden", this.gameMode !== "team_career");
@@ -5414,6 +5460,7 @@ export class F1Game implements Game3D {
     if (Array.isArray(data.seasonCalendar) && data.seasonCalendar.length > 0) {
       this.seasonCalendar = [...data.seasonCalendar];
     }
+    this.careerSprintRounds = data.careerSprintRounds ? [...data.careerSprintRounds] : null;
     this.careerPoints = new Map(data.careerPoints);
     this.constructorPoints = new Map(data.constructorPoints);
     this.openCareerHq();
@@ -5526,6 +5573,7 @@ export class F1Game implements Game3D {
   }
 
   private startWeekend(): void {
+    this.careerRoundCommitted = false;
     this.playerChosePitTire = false;
     this.mpHostAiSnapshot.clear();
     const buildCustomQueue = (): SessionType[] => {
@@ -5533,8 +5581,10 @@ export class F1Game implements Game3D {
       for (let i = 0; i < this.practiceCount; i++) {
         q.push("practice");
       }
-      if (this.enabledSessions.sprint_quali) q.push("sprint_quali");
-      if (this.enabledSessions.sprint_race) q.push("sprint_race");
+      const career = this.isCareerWeekend();
+      const sprintRound = career && this.getSprintRounds().includes(this.selectedTrackId);
+      if (career ? sprintRound : this.enabledSessions.sprint_quali) q.push("sprint_quali");
+      if (career ? sprintRound : this.enabledSessions.sprint_race) q.push("sprint_race");
       if (this.qualiCount === 1) q.push("quali");
       else if (this.qualiCount === 2) q.push("quali_q1", "quali_q2");
       else if (this.qualiCount === 3) q.push("quali_q1", "quali_q2", "quali_q3");
@@ -5583,8 +5633,15 @@ export class F1Game implements Game3D {
     this.setSessionTimeScale(next);
   }
 
+  private isSetupLocked(): boolean {
+    const sq = this.weekendQueue.indexOf("sprint_quali");
+    return this.phase.kind === "garage" && this.isCareerWeekend() && sq >= 0 && this.sessionIdx > sq;
+  }
+
   private beginCurrentSession(): void {
     this.setSessionTimeScale(1);
+    this.pitExitBoostUsed = false;
+    this.pitExitClockFloor = null;
     const session = this.currentSession();
     const meta = this.currentMeta();
     this.pointsAwardedThisSession = false;
@@ -5675,6 +5732,9 @@ export class F1Game implements Game3D {
       this.garageStrategy.textContent = `Team Strategy (${this.weather.toUpperCase()}): ${this.buildTeamStrategyText()}`;
       this.syncSetupUI();
       this.phase = { kind: "garage" };
+      if (this.isSetupLocked()) {
+        this.garageSubtitle.textContent = "Parc fermé: wing, brake bias and gearing are locked";
+      }
     } else {
       this.totalLaps =
         session === "sprint_race"
@@ -5774,6 +5834,8 @@ export class F1Game implements Game3D {
       careerPendingUpgrades: this.careerPendingUpgrades.map((x) => ({ ...x })),
       careerRdLog: [...this.careerRdLog],
       seasonCalendar: [...this.seasonCalendar],
+      careerSprintRounds: this.careerSprintRounds ? [...this.careerSprintRounds] : undefined,
+      careerRoundCommitted: this.careerRoundCommitted,
       racingSeriesEnabled: this.racingSeriesEnabled,
       careerPoints: Array.from(this.careerPoints.entries()),
       constructorPoints: Array.from(this.constructorPoints.entries()),
@@ -5828,6 +5890,8 @@ export class F1Game implements Game3D {
     if (Array.isArray(s.seasonCalendar) && s.seasonCalendar.length > 0) {
       this.seasonCalendar = [...s.seasonCalendar];
     }
+    this.careerSprintRounds = s.careerSprintRounds ? [...s.careerSprintRounds] : null;
+    this.careerRoundCommitted = Boolean(s.careerRoundCommitted);
     this.racingSeriesEnabled = Boolean(s.racingSeriesEnabled);
     this.careerPoints = new Map(s.careerPoints);
     this.constructorPoints = new Map(s.constructorPoints ?? []);
@@ -5897,6 +5961,13 @@ export class F1Game implements Game3D {
     const p = this.cars[this.playerIdx];
     p.setup = { ...this.playerSetup };
     p.exitGarage(this.track);
+    this.setSessionTimeScale(1);
+    if (this.currentMeta().isTimed && !this.pitExitBoostUsed && !this.mpActiveRoom) {
+      this.pitExitBoostUsed = true;
+      // never burn more than a quarter of the remaining session
+      this.pitExitClockFloor = this.sessionTimeLeft * 0.75;
+      this.setSessionTimeScale(30);
+    }
     if (this.engine) {
       this.cameraRig.snap(this.engine.camera, p.x, p.z, p.yaw);
     }
@@ -6059,9 +6130,16 @@ export class F1Game implements Game3D {
       this.pointsAwardedThisSession = true;
     }
 
+    // Outside the race-only branch: a weekend can also end on a qualifying session
+    if (this.isCareerWeekend() && !this.careerRoundCommitted && this.sessionIdx + 1 >= this.weekendQueue.length) {
+      this.careerRound += 1; // equal to calendar length means season complete
+      this.careerRoundCommitted = true;
+    }
+
     this.phase = { kind: "finished" };
     this.populateFinishTable();
     this.updateOverlays();
+    if (this.careerRoundCommitted) this.saveActiveCareerProfile();
     this.autoSave();
   }
 
@@ -6070,24 +6148,14 @@ export class F1Game implements Game3D {
     if (this.sessionIdx + 1 < this.weekendQueue.length) {
       this.sessionIdx += 1;
       this.beginCurrentSession();
-    } else if (this.gameMode === "team_career") {
-      if (this.careerRound + 1 < cal.length) {
-        this.careerRound += 1;
-        this.openCareerHq();
-      } else {
-        this.startCareerSeason();
+    } else if (this.isCareerMode() && !this.mpActiveRoom) {
+      if (!this.isCareerWeekend()) {
+        this.returnToMenu(); // one-off race such as NASCAR
+        return;
       }
-    } else if (this.gameMode === "driver_only") {
-      if (this.careerRound + 1 < cal.length) {
-        this.careerRound += 1;
-        const roundPreset = cal[this.careerRound] ?? cal[0];
-        this.selectedTrackId = roundPreset.id;
-        this.rollWeatherIfRandom();
-        this.loadTrack(roundPreset);
-        this.startWeekend();
-      } else {
-        this.startCareerSeason();
-      }
+      // saves made before this fix can sit on the results screen without having advanced
+      if (!this.careerRoundCommitted) this.careerRound += 1;
+      this.openCareerHq();
     } else if (this.gameMode === "simple_race" && this.racingSeriesEnabled && cal.length > 1) {
       this.careerRound = (this.careerRound + 1) % cal.length;
       const roundPreset = cal[this.careerRound] ?? cal[0];
@@ -6102,6 +6170,7 @@ export class F1Game implements Game3D {
   }
 
   private restartCurrentSession(): void {
+    if (this.careerRoundCommitted) return;
     this.paused = false;
     this.mudSplashOverlay.classList.add("hidden");
     this.beginCurrentSession();
@@ -6603,6 +6672,13 @@ export class F1Game implements Game3D {
         if (input.wasPressed("BracketRight")) this.cycleSessionTimeScale(1);
         if (input.wasPressed("BracketLeft")) this.cycleSessionTimeScale(-1);
         this.sessionTimeLeft = Math.max(this.sessionTimeLeft - dt * this.sessionTimeScale, 0);
+        if (this.pitExitClockFloor !== null) {
+          const me = this.cars[this.playerIdx];
+          if ((!me.pitting && !me.inPitLane) || this.sessionTimeLeft <= this.pitExitClockFloor) {
+            this.pitExitClockFloor = null;
+            this.setSessionTimeScale(1);
+          }
+        }
       }
       if (this.vscTimer > 0) {
         this.vscTimer = Math.max(this.vscTimer - dt, 0);
@@ -8090,11 +8166,11 @@ export class F1Game implements Game3D {
                 ? "Sets the starting grid for Grand Prix Race"
                 : !hasNext
             ? this.gameMode === "team_career"
-              ? this.careerRound + 1 < this.getActiveCalendar().length
-                ? `Round ${this.careerRound + 1} Complete! Prize: +$${this.lastPrizeEarned.toFixed(1)}M${penaltyNote}`
+              ? this.displayRoundIdx() + 1 < this.getActiveCalendar().length
+                ? `Round ${this.displayRoundIdx() + 1} Complete! Prize: +$${this.lastPrizeEarned.toFixed(1)}M${penaltyNote}`
                 : `SEASON FINALE COMPLETE! Prize: +$${this.lastPrizeEarned.toFixed(1)}M${penaltyNote}`
               : this.gameMode === "driver_only"
-                ? `Driver Round ${this.careerRound + 1}/${this.getActiveCalendar().length} Complete!${penaltyNote}`
+                ? `Driver Round ${this.displayRoundIdx() + 1}/${this.getActiveCalendar().length} Complete!${penaltyNote}`
                 : this.gameMode === "simple_race"
                   ? `Simple Race Complete! +${this.lastCoinsEarned} 🪙 Coins Earned (Total: ${this.racingCoins} 🪙)`
                   : `Weekend Complete!${penaltyNote}`
@@ -8105,7 +8181,7 @@ export class F1Game implements Game3D {
     const isMpGuestFinish = Boolean(this.mpActiveRoom && !this.mpIsHost);
     (this.btnNextSession as HTMLButtonElement).disabled = isMpGuestFinish;
     const btnRestart = document.getElementById("btn-restart") as HTMLButtonElement | null;
-    if (btnRestart) btnRestart.disabled = isMpGuestFinish;
+    if (btnRestart) btnRestart.disabled = isMpGuestFinish || this.careerRoundCommitted;
     const btnMenu = document.getElementById("btn-menu") as HTMLButtonElement | null;
     if (btnMenu) btnMenu.disabled = isMpGuestFinish;
     this.btnNextSession.textContent = isMpGuestFinish
@@ -8113,18 +8189,22 @@ export class F1Game implements Game3D {
       : nextMeta
         ? `Next: ${nextMeta.label} (Enter)`
         : this.gameMode === "team_career"
-          ? this.careerRound + 1 < calLen
-            ? `Career HQ: Round ${this.careerRound + 2} (Enter)`
+          ? this.displayRoundIdx() + 1 < calLen
+            ? `Career HQ: Round ${this.displayRoundIdx() + 2} (Enter)`
             : "New Season (Enter)"
           : this.gameMode === "driver_only"
-            ? this.careerRound + 1 < calLen
-              ? `Next Round ${this.careerRound + 2} (Enter)`
+            ? this.displayRoundIdx() + 1 < calLen
+              ? `Next Round ${this.displayRoundIdx() + 2} (Enter)`
               : "New Driver Season (Enter)"
             : this.gameMode === "simple_race" && this.racingSeriesEnabled && calLen > 1
-              ? this.careerRound + 1 < calLen
-                ? `Next Series Track ${this.careerRound + 2}/${calLen} (Enter)`
+              ? this.displayRoundIdx() + 1 < calLen
+                ? `Next Series Track ${this.displayRoundIdx() + 2}/${calLen} (Enter)`
                 : "Restart Series (Enter)"
               : "New Weekend (Enter)";
+
+    if (!hasNext && this.isCareerMode() && !this.mpActiveRoom && !this.isCareerWeekend()) {
+      this.btnNextSession.textContent = "Main Menu (Enter)";
+    }
 
     const order = meta.isTimed
       ? sortQualifyingStandings(this.cars)
@@ -8180,10 +8260,10 @@ export class F1Game implements Game3D {
       const calLen = this.getActiveCalendar().length;
       this.elCareerBadge.textContent =
         this.gameMode === "team_career"
-          ? `RND ${this.careerRound + 1}/${calLen} • $${this.careerBudget.toFixed(1)}M`
+          ? `RND ${this.displayRoundIdx() + 1}/${calLen} • $${this.careerBudget.toFixed(1)}M`
           : this.gameMode === "driver_only"
-            ? `RND ${this.careerRound + 1}/${calLen} (DRIVER)`
-            : `SERIES ${this.careerRound + 1}/${calLen}`;
+            ? `RND ${this.displayRoundIdx() + 1}/${calLen} (DRIVER)`
+            : `SERIES ${this.displayRoundIdx() + 1}/${calLen}`;
     }
     this.elWeatherBadge.textContent = this.weather.toUpperCase();
     this.elWeatherBadge.className = `pill ${this.weather === "wet" ? "session" : this.weather === "damp" ? "slipstream" : "muted"}`;
