@@ -1200,7 +1200,7 @@ export class Car extends Entity3D {
       w.rotation.z = this.wheelSpin;
     }
     // Wide, dramatic black-wing DRS slot opening
-    this.rig.drsFlap.rotation.z = (this.vehicleClass === "f1" ? 0.5 : -0.68) * this.drsOpenAmount;
+    this.rig.drsFlap.rotation.z = (this.rig.drsOpenAngle ?? -0.68) * this.drsOpenAmount;
   }
 
   public displayKmh(): number {
