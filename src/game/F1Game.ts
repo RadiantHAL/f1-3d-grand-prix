@@ -6654,9 +6654,11 @@ export class F1Game implements Game3D {
       const lit = rem > 2.4 ? 1 : rem > 1.8 ? 2 : rem > 1.2 ? 3 : rem > 0.6 ? 4 : 5;
       if (lit !== this.lastLightLit) {
         this.lastLightLit = lit;
+        this.track.setStartLights(lit);
         this.sound.playBeep(520, 0.1, 0.08);
       }
       if (this.phase.remaining <= 0) {
+        this.track.setStartLights(0); // lights out
         this.sound.playBeep(880, 0.22, 0.11);
         this.phase = { kind: "active" };
       }

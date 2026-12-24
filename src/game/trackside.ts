@@ -133,11 +133,14 @@ export function buildTrackside(track: Track): THREE.Group {
   /** A spot `offset` metres to `side` of the centre line. */
   const spot = (metres: number, side: number, offset: number): Item & { p: TrackPoint } => {
     const p = at(metres);
+    const x = p.x + p.nx * offset * side;
+    const z = p.z + p.nz * offset * side;
     return {
       p,
-      x: p.x + p.nx * offset * side,
-      y: p.y,
-      z: p.z + p.nz * offset * side,
+      x,
+      // past the level apron, stand on the terrain instead of hanging at road height
+      y: offset > wall + 4.8 ? Math.min(p.y, track.groundAt(x, z)) : p.y,
+      z,
       yaw: Math.atan2(-p.tz, p.tx),
     };
   };
@@ -247,7 +250,7 @@ export function buildTrackside(track: Track): THREE.Group {
     // Serrated exit kerb on the outside
     for (let m = c.end; m <= c.end + 24; m += 1.6) {
       const s = spot(m, -c.inside, kerb - 0.45);
-      if (!pitSide(m, -c.inside)) teeth.push({ ...s, y: s.y + 0.05 });
+      if (!pitSide(m, -c.inside) && clear(s.x, s.z, kerb - 0.6)) teeth.push({ ...s, y: s.y + 0.05 });
     }
     if (c.angle > 1.5) {
       for (const m of [c.apex - 14, c.apex + 14]) {
@@ -313,7 +316,8 @@ export function buildTrackside(track: Track): THREE.Group {
   const flagColors = [0xdc2626, 0xf8fafc, 0x16a34a, 0xfacc15, 0x2563eb];
   for (let m = -120, i = 0; m <= 160; m += 14, i++) {
     const s = spot(m, 1, wall + 3.5);
-    if (!clear(s.x, s.z, wall + 2)) continue;
+    // none in front of the start gantry's outer pillar
+    if (Math.abs(m - 6) < 9 || !clear(s.x, s.z, wall + 2)) continue;
     poles.push({ ...s, y: s.y + 3.5, sy: 1.45 });
     flags.push({ ...spot(m + 1.2, 1, wall + 3.5), y: s.y + 6.2, color: flagColors[i % flagColors.length] });
   }
@@ -356,26 +360,27 @@ export function buildTrackside(track: Track): THREE.Group {
     }
     if (tiers.some((t) => Math.hypot(t.x - centre.x, t.z - centre.z) < 34)) return;
     const p = centre.p;
+    const base = centre.y;
     const out = (o: number): [number, number] => [centre.x + p.nx * o * side, centre.z + p.nz * o * side];
     for (let row = 0; row < 5; row++) {
       const [x, z] = out(-4 + row * 2);
-      tiers.push({ x, z, y: p.y + (row + 1) * 0.5, yaw: centre.yaw, sy: row + 1 });
+      tiers.push({ x, z, y: base + (row + 1) * 0.5, yaw: centre.yaw, sy: row + 1 });
       for (let k = 0; k < 34; k++) {
         if (rand() < 0.18) continue;
         const a = -half + 0.6 + k * 0.87;
         crowd.push({
           x: x + p.tx * a,
           z: z + p.tz * a,
-          y: p.y + (row + 1) + 0.45,
+          y: base + (row + 1) + 0.45,
           color: shirts[Math.floor(rand() * shirts.length)],
         });
       }
     }
     const [rx, rz] = out(1);
-    roofs.push({ x: rx, z: rz, y: p.y + 9.2, yaw: centre.yaw, color: spec.kerbColorA });
+    roofs.push({ x: rx, z: rz, y: base + 9.2, yaw: centre.yaw, color: spec.kerbColorA });
     for (const a of [-half, -half / 3, half / 3, half]) {
       const [x, z] = out(5.2);
-      roofPosts.push({ x: x + p.tx * a, z: z + p.tz * a, y: p.y + 4.6 });
+      roofPosts.push({ x: x + p.tx * a, z: z + p.tz * a, y: base + 4.6 });
     }
   };
   standAt(-70, 1);
@@ -467,7 +472,7 @@ export function buildTrackside(track: Track): THREE.Group {
         const s = spot(m, side, wall + 6 + rand() * 9);
         if (!clear(s.x, s.z, wall + 4)) continue;
         const scale = 0.6 + rand() * 0.9;
-        const y = track.getTerrainHeight(s.x, s.z);
+        const y = track.groundAt(s.x, s.z);
         if (rand() < (sandy ? 0.6 : 0.16)) rocks.push({ ...s, y: y + 0.3 * scale, yaw: rand() * 6, sx: scale, sy: scale * 0.6, sz: scale });
         else bushes.push({ ...s, y: y + 0.6 * scale, sx: scale, sy: scale * 0.8, sz: scale });
       }
