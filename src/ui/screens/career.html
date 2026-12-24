@@ -1,22 +1,17 @@
 
       <div id="overlay-career" class="overlay hidden">
-        <div class="card lobby-card">
+        <div class="card lobby-card hub">
+          <header class="hub-top">
           <div class="section-head">
             <h2 id="career-hq-title">CAREER HQ — ROUND 1 / 4</h2>
             <span id="career-budget-pill" class="pill career">BUDGET: $10.0M</span>
+            <button type="button" class="mini-btn" data-hub-settings>⚙️ Season Settings</button>
           </div>
           <p id="career-next-track" class="subtitle">Next Circuit: Autodromo Nazionale Monza (Italy)</p>
-          <div id="career-driver-stats" class="career-stats-strip"></div>
-
-          <section id="career-custom-section" class="selector-section">
-            <div class="section-head">
-              <h2>Career Format &amp; Round Customization</h2>
-            </div>
-            <div class="chip-row u-mb-8px">
-              <button type="button" class="mini-btn" data-career-type="team_career">Team + Driver Career</button>
-              <button type="button" class="mini-btn" data-career-type="driver_only">Pure Driver Career</button>
-              <button type="button" class="mini-btn" data-career-type="mario_kart">Mario Career (No Flags)</button>
-            </div>
+          </header>
+          <nav class="hub-tabs"><button type="button" class="hub-tab active" data-hub-tab="overview">Overview</button><button type="button" class="hub-tab" data-hub-tab="car">Car &amp; R&amp;D</button><button type="button" class="hub-tab" data-hub-tab="team">Drivers &amp; Sponsors</button><button type="button" class="hub-tab" data-hub-tab="season">Standings &amp; Calendar</button></nav>
+          <div class="hub-body">
+          <div class="hub-pane" data-hub-pane="overview">
             <div class="setup-row u-mb-6px">
               <span>Round Weather</span>
               <div class="chip-row">
@@ -30,28 +25,10 @@
               <span>Round Laps <strong id="career-laps-val">Mode Default</strong></span>
               <input id="career-laps-slider" type="range" min="1" max="50" step="1" value="5" />
             </label>
-            <div class="chip-row rule-chips">
-              <button type="button" class="mini-btn active" data-rule="mandatoryPit">Mandatory Pit: ON</button>
-              <button type="button" class="mini-btn active" data-rule="safetyCar">Safety Car / Red Flag: ON</button>
-              <button type="button" class="mini-btn active" data-rule="flagsEnabled">FIA Flags &amp; Penalties: ON</button>
-              <button type="button" class="mini-btn" data-rule="marioMode">Mario Mode (No Flags): OFF</button>
-            </div>
-            <div class="cal-hq-wrap">
-              <div class="section-head u-mt-10px">
-                <span class="rd-subhead u-m-0">SEASON CALENDAR &amp; TRACK SELECTION</span>
-                <span id="career-cal-badge" class="pill career">11 / 11 TRACKS</span>
-              </div>
-              <div class="chip-row u-fw-wrap-gap-6px-m-6px_0_8px">
-                <button type="button" class="mini-btn" data-cal-preset="4">4 Tracks</button>
-                <button type="button" class="mini-btn" data-cal-preset="6">6 Tracks</button>
-                <button type="button" class="mini-btn" data-cal-preset="8">8 Tracks</button>
-                <button type="button" class="mini-btn active" data-cal-preset="11">All 11</button>
-                <button type="button" class="mini-btn secondary" data-cal-series="toggle">Pure Racing: Single Race</button>
-              </div>
-              <div id="career-calendar-grid" class="cal-grid"></div>
-            </div>
-          </section>
-
+            <div class="rd-subhead">FACTORY DELIVERY TIMELINE</div>
+            <div id="career-rd-pipeline" class="rd-pipeline"></div>
+          </div>
+          <div class="hub-pane hidden" data-hub-pane="car">
           <section id="career-rd-section" class="selector-section">
             <div class="section-head">
               <h2>Team R&amp;D Department &amp; Power Unit Supplier</h2>
@@ -60,13 +37,17 @@
             <div id="career-rd-blueprint" class="rd-blueprint"></div>
             <div class="rd-subhead">POWER UNIT SUPPLIER</div>
             <div id="career-engine-list" class="rd-engine-grid"></div>
-            <div class="rd-subhead">FACTORY DELIVERY TIMELINE</div>
-            <div id="career-rd-pipeline" class="rd-pipeline"></div>
             <div id="career-rd-log" class="rd-log"></div>
             <div class="rd-subhead">CAR &amp; FACILITY DEPARTMENTS</div>
             <div id="career-upgrades" class="upgrade-grid rd-upgrade-grid"></div>
           </section>
 
+          </div>
+          <div class="hub-pane hidden" data-hub-pane="team">
+          <div id="career-driver-stats" class="career-stats-strip"></div>
+          <p class="hint">Driver contracts and sponsors are not built yet.</p>
+          </div>
+          <div class="hub-pane hidden" data-hub-pane="season">
           <section class="selector-section">
             <div class="section-head">
               <h2>Driver Championship Standings</h2>
@@ -84,6 +65,43 @@
             </table>
           </section>
 
+          <div class="rd-subhead">SEASON CALENDAR</div>
+          <div id="hub-calendar" class="hub-cal"></div>
+          </div>
+          </div>
+          <div class="hub-modal hidden">
+          <section id="career-custom-section" class="selector-section">
+            <div class="section-head">
+              <button type="button" class="mini-btn" data-hub-close>Close</button>
+              <h2>Season Settings</h2>
+            </div>
+            <div class="chip-row u-mb-8px">
+              <button type="button" class="mini-btn" data-career-type="team_career">Team + Driver Career</button>
+              <button type="button" class="mini-btn" data-career-type="driver_only">Pure Driver Career</button>
+              <button type="button" class="mini-btn" data-career-type="mario_kart">Mario Career (No Flags)</button>
+            </div>
+            <div class="chip-row rule-chips">
+              <button type="button" class="mini-btn active" data-rule="mandatoryPit">Mandatory Pit: ON</button>
+              <button type="button" class="mini-btn active" data-rule="safetyCar">Safety Car / Red Flag: ON</button>
+              <button type="button" class="mini-btn active" data-rule="flagsEnabled">FIA Flags &amp; Penalties: ON</button>
+            </div>
+            <div class="cal-hq-wrap">
+              <div class="section-head u-mt-10px">
+                <span class="rd-subhead u-m-0">SEASON CALENDAR &amp; TRACK SELECTION</span>
+                <span id="career-cal-badge" class="pill career">11 / 11 TRACKS</span>
+              </div>
+              <div class="chip-row u-fw-wrap-gap-6px-m-6px_0_8px">
+                <button type="button" class="mini-btn" data-cal-preset="4">4 Tracks</button>
+                <button type="button" class="mini-btn" data-cal-preset="6">6 Tracks</button>
+                <button type="button" class="mini-btn" data-cal-preset="8">8 Tracks</button>
+                <button type="button" class="mini-btn active" data-cal-preset="11">All 11</button>
+                <button type="button" class="mini-btn secondary" data-cal-series="toggle">Pure Racing: Single Race</button>
+              </div>
+              <div id="career-calendar-grid" class="cal-grid"></div>
+            </div>
+          </section>
+
+          </div>
           <div class="finish-actions">
             <button id="btn-career-start" type="button">Start Round 1 Weekend (Enter)</button>
             <button id="btn-career-menu" class="secondary" type="button">Main Menu (M)</button>

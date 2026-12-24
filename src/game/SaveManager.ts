@@ -56,6 +56,8 @@ export interface SavedGameState {
   careerPendingUpgrades?: PendingUpgrade[];
   careerRdLog?: string[];
   seasonCalendar?: TrackId[];
+  careerSprintRounds?: TrackId[];
+  careerRoundCommitted?: boolean;
   racingSeriesEnabled?: boolean;
   careerPoints: Array<[CarModelId, number]>;
   constructorPoints: Array<[CarModelId, number]>;
@@ -87,6 +89,7 @@ export interface CareerProfileSlot {
   careerPendingUpgrades?: PendingUpgrade[];
   careerRdLog?: string[];
   seasonCalendar?: TrackId[];
+  careerSprintRounds?: TrackId[];
   careerPoints: Array<[CarModelId, number]>;
   constructorPoints: Array<[CarModelId, number]>;
   updatedAt: number;

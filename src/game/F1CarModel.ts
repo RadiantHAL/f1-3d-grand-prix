@@ -4,6 +4,7 @@ import { buildBlenderCarRig } from "./BlenderAssets";
 import { type CarTeamSpec, type VehicleClass } from "./CarCatalog";
 
 export interface F1CarRig {
+  drsOpenAngle?: number; // flap rotation when open; differs between code-built and GLB rigs
   frontLeftSteer: THREE.Group;
   frontRightSteer: THREE.Group;
   wheels: THREE.Group[];
@@ -566,6 +567,44 @@ function buildGtOrRallyModel(
   };
 }
 
+/** Sculpted cover, louvres, and rear aero, shared by the code-built and GLB F1 cars. */
+export function addF1RearKit(
+  root: THREE.Object3D,
+  coverMat: THREE.Material,
+  carbonMat: THREE.Material,
+  intakeMat: THREE.Material
+): void {
+  // Coke-bottle cover: full behind the airbox, pinched tight over the gearbox
+  const engineCover = buildLoftedCarMesh(
+    [
+      { x: -2.2, y0: 0.36, yB: 0.46, yT: 0.52, w0: 0.06, wB: 0.07, wT: 0.04, crown: 0.01 },
+      { x: -1.65, y0: 0.26, yB: 0.47, yT: 0.58, w0: 0.14, wB: 0.12, wT: 0.06, crown: 0.02 },
+      { x: -1.05, y0: 0.24, yB: 0.5, yT: 0.69, w0: 0.34, wB: 0.27, wT: 0.11, crown: 0.03 },
+      { x: -0.3, y0: 0.24, yB: 0.57, yT: 0.78, w0: 0.38, wB: 0.33, wT: 0.17, crown: 0.03 },
+    ],
+    coverMat,
+    6
+  );
+  // Cooling louvres along each flank
+  for (const side of [-1, 1]) {
+    for (let n = 0; n < 4; n++) {
+      const x = -0.75 - n * 0.16;
+      const gill = MeshBuilder.createBox(0.05, 0.11, 0.012, intakeMat, [x, 0.5 - n * 0.008, side * (0.305 - n * 0.033)], false);
+      gill.rotation.z = -0.35;
+      gill.rotation.y = -side * 0.2;
+      root.add(gill);
+    }
+  }
+  root.add(engineCover);
+
+  // 9. Rear aero: actuator pod, and lower beam element
+  root.add(
+    MeshBuilder.createBox(0.2, 0.07, 0.09, carbonMat, [-2.32, 1.07, 0], false),
+    MeshBuilder.createBox(0.18, 0.028, 1.12, carbonMat, [-2.3, 0.64, 0], false)
+  );
+
+}
+
 export function buildF1CarModel(
   root: THREE.Group,
   spec: CarTeamSpec,
@@ -592,7 +631,7 @@ export function buildF1CarModel(
     0.25
   );
   const visorMat = mats.standard(0x0f172a, 0.1, 0.9);
-  const rainLightMat = new THREE.MeshBasicMaterial({ color: 0xff1e1e });
+  const rainLightMat = new THREE.MeshStandardMaterial({ color: 0x3a0505, emissive: 0xff1e1e, emissiveIntensity: 0.5 });
   const decalMat = getNumberDecalMaterial(spec);
 
   // 1. Carbon-fiber ground-effect floor & diffuser
@@ -867,9 +906,6 @@ export function buildF1CarModel(
 
   // 4. Engine Cover, Airbox Intake, T-Cam & Shark Fin
   const coverMat = spec.id === "silver_arrow" || spec.id === "rossa" ? carbonMat : primaryMat;
-  const engineCover = MeshBuilder.createBox(1.45, 0.42, 0.5, coverMat, [-1.05, 0.54, 0]);
-  engineCover.rotation.z = 0.12;
-
   const airboxWidth = spec.id === "enstone" ? 0.46 : spec.id === "silver_arrow" ? 0.4 : 0.32;
   const airboxMat = spec.id === "apex_rb" ? accentMat : primaryMat;
   const airbox = MeshBuilder.createBox(0.55, 0.28, airboxWidth, airboxMat, [-0.38, 0.78, 0]);
@@ -891,7 +927,6 @@ export function buildF1CarModel(
   );
 
   root.add(
-    engineCover,
     airbox,
     airboxHole,
     MeshBuilder.createBox(0.06, 0.16, 0.06, carbonMat, [-0.32, 0.98, 0]),
@@ -1009,7 +1044,7 @@ export function buildF1CarModel(
   }
 
   const drsFlap = new THREE.Group();
-  drsFlap.position.set(-2.32, 1.08, 0);
+  drsFlap.position.set(-2.43, 1.1, 0); // trailing-edge hinge
   // Black carbon-fiber DRS wing blade that visibly opens flat when DRS activates
   const drsBlackMat = mats.standard(0x111318, 0.32, 0.45);
   const drsBlade = MeshBuilder.createBox(
@@ -1017,9 +1052,9 @@ export function buildF1CarModel(
     0.055,
     rwSpan - 0.06,
     drsBlackMat,
-    [0, 0, 0]
+    [0.12, -0.066, 0]
   );
-  drsBlade.rotation.z = 0.46;
+  drsBlade.rotation.z = -0.5;
   drsFlap.add(drsBlade);
   root.add(drsFlap);
 
@@ -1117,12 +1152,16 @@ export function buildF1CarModel(
     root.add(MeshBuilder.createBox(0.22, 0.035, rwSpan - 0.3, secondaryMat, [-2.14, 0.56, 0], false));
   }
 
+  addF1RearKit(root, coverMat, carbonMat, intakeMat);
+
   return {
     frontLeftSteer,
     frontRightSteer,
     wheels: [flWheel, frWheel, rlWheel, rrWheel],
     drsFlap,
+    drsOpenAngle: 0.5,
     flame,
     tireRingMat,
+    rainLightMat,
   };
 }

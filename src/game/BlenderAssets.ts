@@ -2,7 +2,7 @@ import * as THREE from "three";
 import { DRACOLoader } from "three/examples/jsm/loaders/DRACOLoader.js";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { type CarModelId, type CarTeamSpec, type VehicleClass } from "./CarCatalog";
-import { type F1CarRig } from "./F1CarModel";
+import { type F1CarRig, addF1RearKit } from "./F1CarModel";
 
 export type BlenderModelKey =
   | "pit_garage"
@@ -154,8 +154,8 @@ export function preloadBlenderAssets(onReady?: () => void): void {
 
   const vehicleLoads: Array<{ cacheKey: string; url: string }> = [];
   for (const vid of UNIQUE_VEHICLE_IDS) {
-    vehicleLoads.push({ cacheKey: `f1_${vid}_lod0`, url: `/models/vehicles/f1/${vid}_lod0.glb` });
-    vehicleLoads.push({ cacheKey: `f1_${vid}_lod1`, url: `/models/vehicles/f1/${vid}_lod1.glb` });
+    vehicleLoads.push({ cacheKey: `f1_${vid}_lod0`, url: "/models/vehicles/f1/custom_f1_lod0.glb" });
+    vehicleLoads.push({ cacheKey: `f1_${vid}_lod1`, url: "/models/vehicles/f1/custom_f1_lod1.glb" });
   }
   // Background-preload flagship GT3 & Rally GLBs so class switches render 1:1 vehicles seamlessly
   const secondaryLoads: Array<{ cacheKey: string; url: string }> = [];
@@ -397,6 +397,7 @@ function build2025F1Rig(
     frontRightSteer,
     wheels,
     drsFlap,
+    drsOpenAngle: drsFlap.userData.openAngle as number | undefined,
     flame,
     tireRingMat,
     brakeGlowMat,
@@ -613,6 +614,47 @@ function buildNormalizedF1Rig(
   };
 }
 
+/** F1 only: apply the rear kit and the trailing-edge DRS hinge to the normalized GLB. */
+function upgradeF1Rear(root: THREE.Group, rig: F1CarRig): F1CarRig {
+  root.updateMatrixWorld(true);
+  let coverMat: THREE.Material | undefined;
+  let carbonMat: THREE.Material | undefined;
+  const at = new THREE.Vector3();
+  root.traverse((obj) => {
+    if (!(obj instanceof THREE.Mesh) || Array.isArray(obj.material)) return;
+    root.worldToLocal(obj.getWorldPosition(at));
+    if (Math.abs(at.x + 1.05) < 0.02 && Math.abs(at.y - 0.54) < 0.02 && Math.abs(at.z) < 0.02) {
+      coverMat = obj.material;
+      obj.visible = false; // the old box cover
+    } else if (Math.abs(at.x + 2.22) < 0.02 && Math.abs(at.y - 0.92) < 0.02) {
+      carbonMat = obj.material; // rear main plane
+    }
+  });
+  if (!coverMat || !carbonMat) return rig; // unfamiliar layout: leave it as exported
+
+  addF1RearKit(root, coverMat, carbonMat, carbonMat);
+
+  // The exported nodes are unnamed, so find the flap by its position and give it a hinge
+  let blade: THREE.Mesh | undefined;
+  root.traverse((obj) => {
+    if (blade || !(obj instanceof THREE.Mesh)) return;
+    root.worldToLocal(obj.getWorldPosition(at));
+    if (Math.abs(at.x + 2.32) < 0.02 && Math.abs(at.y - 1.08) < 0.02 && Math.abs(at.z) < 0.02) blade = obj;
+  });
+  if (blade) {
+    const hinge = new THREE.Group();
+    hinge.name = "DRS_Flap";
+    hinge.position.set(-2.43, 1.1, 0);
+    root.add(hinge);
+    hinge.add(blade);
+    blade.position.set(0.12, -0.066, 0);
+    blade.rotation.set(0, 0, -0.5);
+    rig.drsFlap = hinge;
+    rig.drsOpenAngle = 0.5;
+  }
+  return rig;
+}
+
 export function buildBlenderCarRig(
   root: THREE.Group,
   vehicleClass: VehicleClass,
@@ -622,7 +664,7 @@ export function buildBlenderCarRig(
   if (vehicleQualityMode === "normal") {
     if (vehicleClass === "f1") {
       const normSrc = vehicleCache.get(`f1norm_${spec.id}`);
-      if (normSrc) return buildNormalizedF1Rig(root, normSrc, spec);
+      if (normSrc) return upgradeF1Rear(root, buildNormalizedF1Rig(root, normSrc, spec));
     } else if (vehicleClass === "gt") {
       const normSrc = vehicleCache.get(`gtnorm_${spec.id}`);
       if (normSrc) return buildNormalizedF1Rig(root, normSrc, spec);
