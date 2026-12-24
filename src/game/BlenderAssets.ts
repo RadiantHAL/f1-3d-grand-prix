@@ -154,8 +154,8 @@ export function preloadBlenderAssets(onReady?: () => void): void {
 
   const vehicleLoads: Array<{ cacheKey: string; url: string }> = [];
   for (const vid of UNIQUE_VEHICLE_IDS) {
-    vehicleLoads.push({ cacheKey: `f1_${vid}_lod0`, url: `/models/vehicles/f1/${vid}_lod0.glb` });
-    vehicleLoads.push({ cacheKey: `f1_${vid}_lod1`, url: `/models/vehicles/f1/${vid}_lod1.glb` });
+    vehicleLoads.push({ cacheKey: `f1_${vid}_lod0`, url: "/models/vehicles/f1/custom_f1_lod0.glb" });
+    vehicleLoads.push({ cacheKey: `f1_${vid}_lod1`, url: "/models/vehicles/f1/custom_f1_lod1.glb" });
   }
   // Background-preload flagship GT3 & Rally GLBs so class switches render 1:1 vehicles seamlessly
   const secondaryLoads: Array<{ cacheKey: string; url: string }> = [];
@@ -397,6 +397,7 @@ function build2025F1Rig(
     frontRightSteer,
     wheels,
     drsFlap,
+    drsOpenAngle: drsFlap.userData.openAngle as number | undefined,
     flame,
     tireRingMat,
     brakeGlowMat,
