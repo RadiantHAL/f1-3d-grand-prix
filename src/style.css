@@ -6215,3 +6215,10 @@ button.mini-btn[data-mp-diff="hard"].selected { border-color: rgb(250,204,21) !i
 button.mini-btn[data-mp-diff="expert"].active,
 button.mini-btn[data-mp-diff="expert"].selected { border-color: rgb(250,204,21) !important; background: rgba(250,204,21, 0.22) !important; }
 .ws-row:has([data-ai-mode]) { flex-wrap: wrap; }
+
+.ws-seed { width: 92px; }
+.ws-forecast { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; flex: 1; }
+.ws-fc-day { border: 1px solid rgba(148, 163, 184, 0.3); border-radius: 8px; padding: 6px 8px; font-size: 12px; }
+.ws-fc-icons { display: flex; justify-content: space-between; font-size: 17px; margin: 3px 0; }
+.ws-fc-day small { display: block; opacity: 0.75; }
+@media (max-width: 620px) { .ws-forecast { grid-template-columns: 1fr; } }

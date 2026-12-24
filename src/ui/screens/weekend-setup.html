@@ -76,11 +76,27 @@
             <div class="ws-row">
               <span class="ws-label">Weather</span>
               <div id="ws-weather-btns" class="chip-row">
-                <button type="button" class="mini-btn" data-ws-weather="random">Random</button>
+                <button type="button" class="mini-btn" data-ws-weather="random">Realistic Dynamic</button>
+                <button type="button" class="mini-btn" data-ws-weather="chaos">Chaos</button>
                 <button type="button" class="mini-btn" data-ws-weather="dry">Dry</button>
                 <button type="button" class="mini-btn" data-ws-weather="damp">Damp</button>
                 <button type="button" class="mini-btn" data-ws-weather="wet">Wet</button>
               </div>
+            </div>
+
+            <div class="ws-row">
+              <span class="ws-label">Forecast</span>
+              <div class="chip-row">
+                <button type="button" class="mini-btn" data-ws-accuracy="approximate">Approximate</button>
+                <button type="button" class="mini-btn" data-ws-accuracy="perfect">Perfect</button>
+                <input id="ws-seed" type="number" min="1" aria-label="Weather seed" title="Weather seed" class="ws-seed" />
+                <button id="btn-ws-reroll" type="button" class="mini-btn">New weather</button>
+              </div>
+            </div>
+
+            <div class="ws-row ws-row-forecast">
+              <span class="ws-label">Weekend<br><small id="ws-climate"></small></span>
+              <div id="ws-forecast" class="ws-forecast"></div>
             </div>
 
             <div class="ws-row">

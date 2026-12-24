@@ -86,6 +86,32 @@ export function findCorners(track: Track): Corner[] {
   return corners;
 }
 
+/** Lateral offset of the racing line by lap metres: out wide, clipping each apex, out wide again. */
+export function racingLineFor(track: Track, corners = findCorners(track)): (metres: number) => number {
+  const L = track.totalLen;
+  const hw = track.halfWidth;
+  const keys: [number, number][] = [];
+  for (const c of corners) {
+    const swing = Math.min(1, c.angle / 1.2) * (hw - 3.5);
+    keys.push([c.start - 25, -c.inside * swing], [c.apex, c.inside * swing], [c.end + 25, -c.inside * swing]);
+  }
+  keys.sort((a, b) => a[0] - b[0]);
+  return (m: number): number => {
+    if (!keys.length) return 0;
+    let prev = keys[keys.length - 1];
+    let prevM = prev[0] - L;
+    for (const key of keys) {
+      if (key[0] >= m) {
+        const t = (m - prevM) / Math.max(key[0] - prevM, 1);
+        return prev[1] + (key[1] - prev[1]) * (0.5 - 0.5 * Math.cos(Math.PI * t));
+      }
+      prev = key;
+      prevM = key[0];
+    }
+    return prev[1];
+  };
+}
+
 export function buildTrackside(track: Track): THREE.Group {
   const group = new THREE.Group();
   group.name = "trackside";
@@ -199,27 +225,7 @@ export function buildTrackside(track: Track): THREE.Group {
     }
   };
 
-  // Racing line: out wide, clipping each apex, out wide again.
-  const keys: [number, number][] = [];
-  for (const c of corners) {
-    const swing = Math.min(1, c.angle / 1.2) * (hw - 3.5);
-    keys.push([c.start - 25, -c.inside * swing], [c.apex, c.inside * swing], [c.end + 25, -c.inside * swing]);
-  }
-  keys.sort((a, b) => a[0] - b[0]);
-  const lineAt = (m: number): number => {
-    if (!keys.length) return 0;
-    let prev = keys[keys.length - 1];
-    let prevM = prev[0] - L;
-    for (const key of keys) {
-      if (key[0] >= m) {
-        const t = (m - prevM) / Math.max(key[0] - prevM, 1);
-        return prev[1] + (key[1] - prev[1]) * (0.5 - 0.5 * Math.cos(Math.PI * t));
-      }
-      prev = key;
-      prevM = key[0];
-    }
-    return prev[1];
-  };
+  const lineAt = racingLineFor(track, corners);
   const rubber: RibbonQuad[] = [];
   strip(rubber, 0, L, (m) => lineAt(m) - 2.2, (m) => lineAt(m) + 2.2, 0.026, 0x0b0d10);
   wear("racing_line", rubber, 0.28);

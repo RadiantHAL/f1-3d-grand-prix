@@ -1,9 +1,8 @@
 import assert from "node:assert/strict";
 import {
-  ALLOWED_TRANSITIONS,
-  DynamicWeatherEngine,
-  computeTyreWeatherPhysics,
-  getCircuitWeatherProfile,
+  CLIMATES, DAYS, MIN_STEP_MINS, WeekendWeather, aiTyreCall, climateClassFor, climateFor, compoundGripAt,
+  dryingLine, generateWeekend, initialCondition, levelAt, rawTyreCall, sprayDensity, stepCondition,
+  strategistFor, tyreAmbientC, type Level, type StrategyInput, type Strategist, type WeekendConfig,
 } from "../src/game/weather";
 
 let passed = 0;
@@ -12,127 +11,201 @@ function check(name: string, fn: () => void): void {
   passed += 1;
   console.log(`ok  : ${name}`);
 }
+const cfg = (o: Partial<WeekendConfig> = {}): WeekendConfig =>
+  ({ seed: 1, trackId: "spa_francorchamps", model: "realistic", accuracy: "approximate", ...o });
+const SEEDS = Array.from({ length: 600 }, (_, i) => i + 1);
+const rainShare = (trackId: string, model: "realistic" | "chaos" = "realistic"): number =>
+  SEEDS.filter((seed) => generateWeekend(cfg({ seed, trackId, model })).days.sun.showers.length > 0).length / SEEDS.length;
 
-check("1. Deterministic seeded random weather matches across identical seeds", () => {
-  const a = new DynamicWeatherEngine("silver_moor", { mode: "RANDOM", seed: 12345 });
-  const b = new DynamicWeatherEngine("silver_moor", { mode: "RANDOM", seed: 12345 });
-  for (let i = 0; i < 60; i++) {
-    a.update(5);
-    b.update(5);
+check("same seed replays the same weekend; another seed differs", () => {
+  assert.deepEqual(generateWeekend(cfg({ seed: 42 })), generateWeekend(cfg({ seed: 42 })));
+  assert.notDeepEqual(generateWeekend(cfg({ seed: 42 })).days, generateWeekend(cfg({ seed: 43 })).days);
+});
+
+check("a session replays identically whatever the frame rate", () => {
+  const run = (dt: number) => {
+    const w = new WeekendWeather(cfg({ seed: 7, model: "chaos" }));
+    w.startSession("gp_race", 300);
+    for (let t = 0; t < 240 - 1e-9; t += dt) w.update(dt, 22);
+    return w.snapshot();
+  };
+  const a = run(1 / 60), b = run(1 / 20);
+  for (const k of ["wetnessPct", "lineWetnessPct", "trackC", "clockMins"] as const) {
+    assert.ok(Math.abs(a[k] - b[k]) <= 1, `${k}: ${a[k]} vs ${b[k]}`);
   }
-  assert.equal(a.getState().condition, b.getState().condition);
-  assert.equal(a.getState().trackWetness.toFixed(4), b.getState().trackWetness.toFixed(4));
 });
 
-check("2. Circuit-specific probability profiles (Bahrain drier than Silverstone/Spa)", () => {
-  const bahrain = getCircuitWeatherProfile("bahrain");
-  const silver = getCircuitWeatherProfile("silver_moor");
-  const spa = getCircuitWeatherProfile("spa_francorchamps");
-  assert.ok(bahrain.probs.sunny > silver.probs.sunny * 3);
-  assert.ok(spa.probs.heavy_rain > bahrain.probs.heavy_rain);
+check("climates weight rain as described, chaos overrides them", () => {
+  assert.equal(climateClassFor("silver_moor"), "changeable");
+  assert.equal(climateClassFor("yas_twilight"), "arid");
+  assert.equal(climateClassFor("marina_bay"), "humid");
+  assert.equal(climateClassFor("zandvoort_dunes"), "cool");
+  const wet = rainShare("spa_francorchamps"), dry = rainShare("yas_twilight"), cool = rainShare("zandvoort_dunes");
+  console.log(`      race-day rain: Spa ${(wet * 100).toFixed(0)}%, Zandvoort ${(cool * 100).toFixed(0)}%, Yas ${(dry * 100).toFixed(1)}%`);
+  assert.ok(wet > 0.45 && dry < 0.03 && wet > cool && cool > dry);
+  assert.ok(rainShare("yas_twilight", "chaos") > 0.6);
+  assert.ok(climateFor("marina_bay", "realistic").dryRate > climateFor("zandvoort_dunes", "realistic").dryRate * 2);
 });
 
-check("3. Markov transition rules disallow abrupt sunny -> thunderstorm jumps", () => {
-  assert.ok(!ALLOWED_TRANSITIONS.sunny.includes("thunderstorm"));
-  assert.ok(!ALLOWED_TRANSITIONS.sunny.includes("heavy_rain"));
-});
-
-check("4. Session continuity carries over wetness vs independent resets", () => {
-  const cont = new DynamicWeatherEngine("spa_francorchamps", {
-    mode: "FIXED",
-    fixedCondition: "heavy_rain",
-    sessionBehavior: "weekend_continuity",
-  });
-  for (let i = 0; i < 20; i++) cont.update(5);
-  const wetBefore = cont.getState().trackWetness;
-  assert.ok(wetBefore > 0.5);
-
-  cont.configure({ fixedCondition: "sunny" });
-  const after = cont.startSession("spa_francorchamps");
-  assert.ok(after.trackWetness > 0.4, "Expected weekend continuity to carry wetness");
-
-  const indep = new DynamicWeatherEngine("spa_francorchamps", {
-    mode: "FIXED",
-    fixedCondition: "sunny",
-    sessionBehavior: "independent",
-  });
-  assert.equal(indep.getState().trackWetness, 0);
-});
-
-check("5. Track wetness accumulates per sector under rain", () => {
-  const e = new DynamicWeatherEngine("spa_francorchamps", {
-    mode: "FIXED",
-    fixedCondition: "heavy_rain",
-  });
-  const startW = e.getState().sectors[1].wetness;
-  for (let i = 0; i < 20; i++) e.update(5);
-  assert.ok(e.getState().sectors[1].wetness > startW);
-  assert.ok(e.getState().sectors[1].standingWater > 0);
-});
-
-check("6. Track and racing line dry cleanly once rain stops", () => {
-  const e = new DynamicWeatherEngine("monza_park", {
-    mode: "FIXED",
-    fixedCondition: "heavy_rain",
-  });
-  for (let i = 0; i < 15; i++) e.update(5);
-  const wetPeak = e.getState().trackWetness;
-  e.configure({ fixedCondition: "sunny" });
-  for (let i = 0; i < 40; i++) e.update(5, 22);
-  assert.ok(e.getState().trackWetness < wetPeak);
-  assert.ok(e.getState().sectors[0].racingLineDryness > 0.1);
-});
-
-check("7. Tyre grip physics adapt across soft/medium/hard/inter/wet", () => {
-  const e = new DynamicWeatherEngine("silver_moor", {
-    mode: "FIXED",
-    fixedCondition: "heavy_rain",
-  });
-  for (let i = 0; i < 20; i++) e.update(5);
-  const slick = computeTyreWeatherPhysics("soft", e.getState(), 0);
-  const inter = computeTyreWeatherPhysics("inter", e.getState(), 0);
-  const wet = computeTyreWeatherPhysics("wet", e.getState(), 0);
-  assert.ok(wet.gripMult > inter.gripMult);
-  assert.ok(inter.gripMult > slick.gripMult);
-  assert.ok(slick.brakingDistMult > wet.brakingDistMult);
-});
-
-check("8. Aquaplaning risk increases in standing water on slicks", () => {
-  const e = new DynamicWeatherEngine("inter_hills", {
-    mode: "FIXED",
-    fixedCondition: "thunderstorm",
-  });
-  for (let i = 0; i < 25; i++) e.update(5);
-  const slick = computeTyreWeatherPhysics("soft", e.getState(), 1);
-  const wet = computeTyreWeatherPhysics("wet", e.getState(), 1);
-  assert.ok(slick.aquaplaningRisk > wet.aquaplaningRisk);
-});
-
-check("9. Multiplayer weather serialization & server apply matches exactly", () => {
-  const host = new DynamicWeatherEngine("monte_azur", { mode: "RANDOM", seed: 777 });
-  const guest = new DynamicWeatherEngine("monte_azur", { mode: "RANDOM", seed: 999 });
-  for (let i = 0; i < 30; i++) host.update(4);
-  guest.applyServerState(host.serializeState());
-  assert.equal(guest.getState().condition, host.getState().condition);
-  assert.equal(guest.getState().trackWetness, host.getState().trackWetness);
-  assert.equal(guest.getState().windDirectionDeg, host.getState().windDirectionDeg);
-});
-
-check("10. Long 50-minute simulation stays finite and generates 5m/10m/15m forecast", () => {
-  const e = new DynamicWeatherEngine("sakura_alps", { mode: "RANDOM", seed: 2026 });
-  for (let i = 0; i < 600; i++) {
-    e.update(5, 18);
+check("the sky only ever moves one state at a time, no faster than every few minutes", () => {
+  for (const seed of SEEDS) {
+    for (const model of ["realistic", "chaos"] as const) {
+      const w = generateWeekend(cfg({ seed, model }));
+      for (const day of DAYS) {
+        const s = w.days[day].segments;
+        for (let i = 1; i < s.length; i++) {
+          assert.equal(Math.abs(s[i].level - s[i - 1].level), 1, `seed ${seed} ${day} jump`);
+          if (i > 1) assert.ok(s[i].at - s[i - 1].at >= MIN_STEP_MINS, `seed ${seed} ${day} too quick`);
+        }
+      }
+    }
   }
-  const st = e.getState();
-  assert.ok(Number.isFinite(st.trackTempC));
-  assert.ok(Number.isFinite(st.airTempC));
-  assert.ok(Number.isFinite(st.windSpeedKmh));
-  assert.ok(st.trackWetness >= 0 && st.trackWetness <= 1);
-  assert.equal(st.forecast.length, 3);
-  assert.deepEqual(
-    st.forecast.map((f) => f.horizonMins),
-    [5, 10, 15]
-  );
+});
+
+check("split-condition weekends happen (dry Saturday, wet Sunday)", () => {
+  const split = SEEDS.filter((seed) => {
+    const w = generateWeekend(cfg({ seed }));
+    return !w.days.sat.showers.length && w.days.sun.showers.length;
+  });
+  assert.ok(split.length > 20, `only ${split.length}`);
+});
+
+check("perfect forecasts match reality; approximate ones can be early, late, stronger or miss", () => {
+  let early = 0, late = 0, changed = 0, missed = 0, surprise = 0;
+  for (const seed of SEEDS) {
+    const exact = generateWeekend(cfg({ seed, accuracy: "perfect" })).days.sun;
+    assert.deepEqual(exact.forecast.map((f) => [f.start, f.end, f.peak]), exact.showers.map((s) => [s.start, s.end, s.peak]));
+    assert.ok(exact.forecast.every((f) => f.probability === 1));
+    const rough = generateWeekend(cfg({ seed })).days.sun;
+    // both settings start from the same radar picture
+    assert.deepEqual(rough.forecast.map((f) => f.start), exact.forecast.map((f) => f.start));
+    for (const f of rough.forecast) {
+      if (f.actual === null) { missed++; continue; }
+      const real = rough.showers[f.actual];
+      if (real.start < f.start) early++;
+      if (real.start > f.start) late++;
+      if (real.peak !== f.peak) changed++;
+    }
+    if (rough.showers.length > rough.forecast.filter((f) => f.actual !== null).length) surprise++;
+  }
+  assert.ok(early && late && changed && missed && surprise, `${early} ${late} ${changed} ${missed} ${surprise}`);
+});
+
+check("wetness builds gradually and standing water comes last", () => {
+  const c = CLIMATES.changeable;
+  const s = initialCondition(c, 2);
+  stepCondition(s, c, 3, 1, 1);
+  assert.ok(s.wetness < 0.1, `instant soak: ${s.wetness}`);
+  let puddleAt = 0;
+  for (let m = 1; m <= 30; m++) {
+    stepCondition(s, c, 4, 1, 1);
+    if (!puddleAt && s.standingWater > 0.05) puddleAt = s.wetness;
+  }
+  assert.ok(s.wetness > 0.9 && puddleAt > 0.6 && s.drsDisabled);
+});
+
+const dryOut = (climate: keyof typeof CLIMATES, level: Level = 1) => {
+  const c = CLIMATES[climate];
+  const s = initialCondition(c, 3, 0.8);
+  s.rain = 0;
+  let mins = 0, best = 0;
+  while (s.lineWetness > 0.12 && mins < 200) {
+    stepCondition(s, c, level, 1, 1);
+    mins++;
+    best = Math.max(best, dryingLine(s));
+    assert.ok(s.lineWetness <= s.wetness + 1e-9);
+  }
+  return { mins, best, s };
+};
+
+check("a drying line forms, and hot circuits dry faster than cool ones", () => {
+  const hot = dryOut("humid"), cool = dryOut("cool", 2);
+  console.log(`      line usable after: hot ${hot.mins} min, cool ${cool.mins} min`);
+  assert.ok(hot.mins * 2 < cool.mins);
+  assert.ok(hot.best > 0.4 && hot.s.wetness > hot.s.lineWetness);
+  assert.equal(hot.s.drsDisabled, false);
+});
+
+check("night circuits cool through the session", () => {
+  const w = new WeekendWeather(cfg({ trackId: "yas_twilight", seed: 3 }));
+  w.startSession("gp_race", 600);
+  const before = w.condition.trackC;
+  for (let i = 0; i < 600; i++) w.update(1, 20);
+  assert.ok(before - w.condition.trackC > 5, `${before} -> ${w.condition.trackC}`);
+});
+
+check("grip, tyre temperature and spray follow the road", () => {
+  const best = (w: number) => (["soft", "inter", "wet"] as const).reduce((a, b) => (compoundGripAt(b, w) > compoundGripAt(a, w) ? b : a));
+  assert.equal(best(0), "soft");
+  assert.equal(best(0.45), "inter");
+  assert.equal(best(0.9), "wet");
+  assert.ok(compoundGripAt("soft", 0.8, 0.8) < compoundGripAt("soft", 0.8, 0));
+  assert.ok(tyreAmbientC("soft", 20, 0.5) < tyreAmbientC("soft", 40, 0));
+  assert.ok(tyreAmbientC("wet", 35, 0) > 108, "full wets overheat on a dry track");
+  assert.ok(sprayDensity(1, 0.9, 0.6) > 0.6 && sprayDensity(0, 0, 0) === 0);
+});
+
+const call = (o: Partial<StrategyInput>): StrategyInput => ({
+  nowMins: 0, compound: "medium", lineWetness: 0, raining: false, rainInMins: null,
+  rainProbability: 0, rainStopsInMins: null, lapMins: 1.8, lapsLeft: 20, ...o,
+});
+const driver = (risk: number, reactionMins = 2): Strategist => ({ risk, bias: 0, reactionMins, wetSetup: false });
+
+check("AI pit walls react late, gamble differently and can be wrong", () => {
+  const s = driver(0.5);
+  assert.equal(aiTyreCall(s, call({ lineWetness: 0.4 })), null, "no instant reaction");
+  assert.equal(aiTyreCall(s, call({ lineWetness: 0.4, nowMins: 2.5 })), "inter");
+  // end of a shower: the gambler stays on slicks, the cautious one boxes for inters
+  const ending = call({ lineWetness: 0.3, raining: true, rainStopsInMins: 2 });
+  assert.equal(rawTyreCall(driver(0.9), ending), null);
+  assert.equal(rawTyreCall(driver(0.2), ending), "inter");
+  // a bold pit wall boxes early on a forecast that may never arrive
+  const radar = call({ lineWetness: 0.03, rainInMins: 3, rainProbability: 0.75 });
+  assert.equal(rawTyreCall(driver(0.9), radar), "inter");
+  assert.equal(rawTyreCall(driver(0.1), radar), null);
+  assert.equal(rawTyreCall(s, call({ compound: "wet", lineWetness: 0.35 })), "inter");
+  assert.equal(rawTyreCall(s, call({ compound: "inter", lineWetness: 0.05 })), "medium");
+  assert.deepEqual(strategistFor(9, "Norris"), strategistFor(9, "Norris"));
+  assert.notEqual(strategistFor(9, "Norris").risk, strategistFor(9, "Leclerc").risk);
+});
+
+check("engineer warns ahead of rain", () => {
+  let warned = 0, eligible = 0;
+  for (const seed of SEEDS.slice(0, 200)) {
+    const w = new WeekendWeather(cfg({ seed, accuracy: "perfect" }));
+    const first = w.weekend.days.sun.showers[0];
+    if (!first || first.start < 20 || first.start > 80) continue;
+    eligible++;
+    w.startSession("gp_race", 950);
+    for (let i = 0; i < 950; i++) {
+      w.update(1, 20);
+      const msg = w.pollAlerts().find((m) => /expected in about (\d+)/.test(m));
+      if (msg) {
+        const mins = Number(/about (\d+)/.exec(msg)![1]);
+        assert.ok(mins >= 2 && mins <= 15, msg);
+        warned++;
+        break;
+      }
+    }
+  }
+  assert.ok(eligible > 10 && warned === eligible, `${warned}/${eligible}`);
+});
+
+check("fixed dry/damp/wet choices stay put, and saves restore the road", () => {
+  for (const [fixed, level] of [["dry", 0], ["damp", 3], ["wet", 4]] as const) {
+    const w = new WeekendWeather(cfg({ fixed }));
+    w.startSession("gp_race", 600);
+    for (let i = 0; i < 600; i++) w.update(1, 20);
+    assert.equal(w.level, level);
+    assert.equal(w.surface, fixed, `${fixed} drifted to ${w.surface}`);
+    assert.equal(levelAt(w.weekend.days.sat, 60), level);
+  }
+  const a = new WeekendWeather(cfg({ seed: 11, model: "chaos" }));
+  a.startSession("quali", 300);
+  for (let i = 0; i < 100; i++) a.update(1, 10);
+  const b = new WeekendWeather(cfg({ seed: 11, model: "chaos" }));
+  b.importState(a.exportState());
+  assert.deepEqual(b.snapshot(), a.snapshot());
 });
 
 console.log(`\nALL PASSED (${passed} checks)`);
