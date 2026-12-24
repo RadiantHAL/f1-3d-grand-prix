@@ -280,6 +280,9 @@ export function defaultTeamUpgrades(): TeamUpgrades {
   };
 }
 
+/** Diminishing returns: early levels give more than late ones; level 4 is unchanged. */
+const gain = (lv: number) => [0, 1.4, 2.5, 3.3, 4][lv] ?? lv;
+
 export function getEffectivePitLevel(u: TeamUpgrades): number {
   const crew = u.pitCrew ?? 0;
   const cool = u.cooling ?? 0;
@@ -2101,12 +2104,12 @@ export class Car extends Entity3D {
               : 0.4;
 
     const puSpec = ENGINE_SUPPLIERS[this.upgrades.engineSupplier ?? "honda"];
-    const fw = this.upgrades.frontWing ?? 0;
-    const rw = this.upgrades.rearWing ?? 0;
-    const flr = this.upgrades.floor ?? 0;
-    const ice = this.upgrades.ice ?? 0;
-    const bat = this.upgrades.ersBattery ?? 0;
-    const chs = this.upgrades.chassis ?? 0;
+    const fw = gain(this.upgrades.frontWing ?? 0);
+    const rw = gain(this.upgrades.rearWing ?? 0);
+    const flr = gain(this.upgrades.floor ?? 0);
+    const ice = gain(this.upgrades.ice ?? 0);
+    const bat = gain(this.upgrades.ersBattery ?? 0);
+    const chs = gain(this.upgrades.chassis ?? 0);
     const upgPowerMult =
       1 +
       this.upgrades.powerLevel * 0.018 +
