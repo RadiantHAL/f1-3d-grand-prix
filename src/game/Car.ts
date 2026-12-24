@@ -411,6 +411,8 @@ export class Car extends Entity3D {
   private sessionLaps = 999;
   private wheelSpin = 0;
   private drsOpenAmount = 0;
+  private boostFx = 0; // eased boost intensity, so tiers never snap
+  private boostFxAt = 0;
 
   public vx = 0;
   public vz = 0;
@@ -1111,7 +1113,13 @@ export class Car extends Entity3D {
     this.root.rotation.x = this.bodyRoll;
     this.root.rotation.z = this.bodyPitch + Math3D.clamp(this.trackSlope, -0.22, 0.22);
     const ersActive = this.hasErs() && this.boosting && !this.pitting && !this.finished;
-    this.ersFxGroup.visible = ersActive;
+    const now = performance.now();
+    const fxStep = 1 - Math.exp(-Math.min(0.1, (now - this.boostFxAt) / 1000) * 9);
+    this.boostFxAt = now;
+    this.boostFx += ((ersActive ? ERS_LEVELS[this.setup.ersLevel].fxScale : 0) - this.boostFx) * fxStep;
+    const fading = this.boostFx > 0.03;
+    const fade = Math.min(1, this.boostFx);
+    this.ersFxGroup.visible = fading;
     const flameOn =
       ersActive ||
       this.shiftPopTimer > 0 ||
@@ -1121,8 +1129,8 @@ export class Car extends Entity3D {
       this.mkDrsBurstTimer > 0;
     this.rig.flame.visible = flameOn;
     const flameMat = this.rig.flame.material as THREE.MeshBasicMaterial | undefined;
-    if (ersActive) {
-      const ersSpec = ERS_LEVELS[this.setup.ersLevel];
+    if (fading) {
+      const ersSpec = { ...ERS_LEVELS[this.setup.ersLevel], fxScale: this.boostFx };
       const t = performance.now() * 0.025;
       const pulse = 0.5 + 0.5 * Math.sin(t * 2.1);
       // Distinct shade per ERS mode: 1 = Lighter sky-blue, 2 = Medium cobalt-indigo, 3 = Darker deep violet
@@ -1132,7 +1140,7 @@ export class Car extends Entity3D {
       const gCol = ((((cA >> 8) & 0xff) * (1 - pulse) + ((cB >> 8) & 0xff) * pulse)) / 255;
       const bCol = (((cA & 0xff) * (1 - pulse) + (cB & 0xff) * pulse)) / 255;
       this.ersDiffuserMat.color.setRGB(rCol, gCol, bCol);
-      this.ersDiffuserMat.opacity = Math.min(0.95, (0.48 + 0.28 * pulse) * (0.85 + 0.25 * ersSpec.fxScale));
+      this.ersDiffuserMat.opacity = Math.min(0.95, (0.48 + 0.28 * pulse) * (0.85 + 0.25 * ersSpec.fxScale)) * fade;
       this.ersTrailMat.color.setRGB(rCol, gCol, bCol);
       if (this.ersLight) {
         this.ersLight.intensity = (2.6 + Math.sin(t * 2.4) * 0.9) * ersSpec.fxScale;
@@ -1142,7 +1150,7 @@ export class Car extends Entity3D {
         (0.58 + (Math.abs(this.speed) / 65) * 0.9 + Math.sin(t * 3.1) * 0.12) * ersSpec.fxScale;
       this.ersTrailL.scale.x = trailScaleX;
       this.ersTrailR.scale.x = trailScaleX;
-      this.ersTrailMat.opacity = (0.20 + 0.18 * (0.5 + 0.5 * Math.cos(t * 2.9))) * (0.78 + 0.26 * ersSpec.fxScale);
+      this.ersTrailMat.opacity = (0.20 + 0.18 * (0.5 + 0.5 * Math.cos(t * 2.9))) * (0.78 + 0.26 * ersSpec.fxScale) * fade;
       const ringScale = (0.92 + 0.30 * (0.5 + 0.5 * Math.sin(t * 3.7))) * (0.88 + 0.16 * ersSpec.fxScale);
       this.ersExhaustRing.scale.set(ringScale, ringScale, ringScale);
       this.ersExhaustRingMat.color.setHex(pulse > 0.5 ? cA : cB);
@@ -1169,7 +1177,8 @@ export class Car extends Entity3D {
       this.rig.brakeGlowMat.emissiveIntensity = Math.min(4.2, Math.max(tempGlow, pedalGlow) * 4.2);
     }
     if (this.rig.rainLightMat) {
-      const shouldFlash = this.inPitLane || this.lastWeather !== "dry" || this.pitting;
+      const shouldFlash =
+        this.inPitLane || this.lastWeather !== "dry" || this.pitting || this.brakePct > 25;
       this.rig.rainLightMat.emissiveIntensity = shouldFlash
         ? Math.sin(performance.now() * 0.025) > 0
           ? 7.0
@@ -1191,7 +1200,7 @@ export class Car extends Entity3D {
       w.rotation.z = this.wheelSpin;
     }
     // Wide, dramatic black-wing DRS slot opening
-    this.rig.drsFlap.rotation.z = -0.68 * this.drsOpenAmount;
+    this.rig.drsFlap.rotation.z = (this.vehicleClass === "f1" ? 0.5 : -0.68) * this.drsOpenAmount;
   }
 
   public displayKmh(): number {
