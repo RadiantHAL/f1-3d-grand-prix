@@ -4,6 +4,7 @@
   "teamLabel": "Faenza Junior Squad",
   "number": "22",
   "category": "f1",
+  "specClass": "F1",
   "year": 2025,
   "coordinates": {
     "forward": "+X",

@@ -38,9 +38,14 @@ export class AIResponseManager {
       };
     }
 
-    if (phase === "VSC_DEPLOYED" || phase === "VSC_ENDING") {
+    if (
+      phase === "VSC_DEPLOYING" ||
+      phase === "VSC_ACTIVE" ||
+      phase === "VSC_DEPLOYED" ||
+      phase === "VSC_ENDING"
+    ) {
       return {
-        maxSpeedFactor: 0.7,
+        maxSpeedFactor: 0.65,
         maxSpeedMs: rules.vscSpeedCapMs,
         allowOvertake: false,
         yieldToBlueFlag: isBlueFlagged,

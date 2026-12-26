@@ -1,0 +1,76 @@
+{
+  "id": "cadillac_c25",
+  "displayName": "C25",
+  "teamLabel": "Detroit Cadillac Racing",
+  "number": "77",
+  "category": "f1",
+  "specClass": "F1",
+  "year": 2025,
+  "coordinates": {
+    "forward": "+X",
+    "up": "+Y",
+    "left": "+Z",
+    "groundY": 0.0,
+    "units": "meters"
+  },
+  "dimensionsSpec": {
+    "length": 5.62,
+    "width": 2.0,
+    "height": 0.955,
+    "wheelbase": 3.6,
+    "frontTrack": 1.622,
+    "rearTrack": 1.56,
+    "wheelRadius": 0.36,
+    "frontTireWidth": 0.305,
+    "rearTireWidth": 0.405
+  },
+  "dimensionsMeasured": {
+    "length_m": 5.612,
+    "width_m": 1.984,
+    "height_m": 1.048,
+    "ground_min_y_gltf": 0.0
+  },
+  "aeroConfig": {
+    "noseStyle": "flat_wide",
+    "sidepodStyle": "wide_downwash",
+    "sidepodInletStyle": "shark_mouth",
+    "engineCoverStyle": "stepped_spine",
+    "airboxShape": "pentagonal",
+    "frontSuspension": "pushrod",
+    "rearSuspension": "pullrod",
+    "rearWingStyle": "curved_spoon",
+    "frontWingElements": 4,
+    "coolingGills": 8
+  },
+  "performance": {
+    "topSpeedKmh": 339.0,
+    "downforceRating": 8.6,
+    "massKg": 800.0
+  },
+  "assets": {
+    "lod0": "/models/vehicles/f1/cadillac_c25_lod0.glb",
+    "lod1": "/models/vehicles/f1/cadillac_c25_lod1.glb",
+    "lod2": "/models/vehicles/f1/cadillac_c25_lod2.glb",
+    "collision": "/models/vehicles/f1/cadillac_c25_collision.glb",
+    "meta": "/models/vehicles/f1/cadillac_c25_meta.json",
+    "validation": "/models/vehicles/f1/cadillac_c25_validation.json"
+  },
+  "stats": {
+    "lod0": {
+      "tris": 30348,
+      "sizeMb": 0.3825
+    },
+    "lod1": {
+      "tris": 14532,
+      "sizeMb": 0.3434
+    },
+    "lod2": {
+      "tris": 4848,
+      "sizeMb": 0.2833
+    },
+    "collision": {
+      "tris": 84,
+      "sizeMb": 0.0019
+    }
+  }
+}

@@ -13,7 +13,10 @@ import {
 import { IncidentDetection, WeatherHazardSnapshot } from "./IncidentDetection";
 import { IncidentSeverityEvaluator } from "./IncidentSeverityEvaluator";
 import { YellowFlagManager } from "./YellowFlagManager";
-import { VirtualSafetyCarManager } from "./VirtualSafetyCarManager";
+import {
+  VSC_NEGATIVE_RECOVERY_SECS,
+  VirtualSafetyCarManager,
+} from "./VirtualSafetyCarManager";
 import { SafetyCarManager } from "./SafetyCarManager";
 import { RedFlagManager } from "./RedFlagManager";
 import { BlueFlagManager } from "./BlueFlagManager";
@@ -21,6 +24,7 @@ import { RaceRestartManager } from "./RaceRestartManager";
 import { AIResponseManager } from "./AIResponseManager";
 import { TrackMarshalManager, MarshalLightPanelState } from "./TrackMarshalManager";
 import { MultiplayerRaceControlSync } from "./MultiplayerRaceControlSync";
+import { PenaltyManager } from "./PenaltyManager";
 
 export class RaceControlManager {
   public readonly incidents = new IncidentDetection();
@@ -34,6 +38,7 @@ export class RaceControlManager {
   public readonly ai = new AIResponseManager();
   public readonly marshals = new TrackMarshalManager();
   public readonly mpSync = new MultiplayerRaceControlSync();
+  public readonly penalties = new PenaltyManager();
 
   public category: RacingCategory = "f1";
   public phase: RaceControlPhase = "GREEN";
@@ -49,6 +54,9 @@ export class RaceControlManager {
     deltaText: null,
     speedLimitText: null,
     cssTone: "green",
+    vscDeltaSecs: null,
+    vscRecoveryTimer: null,
+    vscGraceActive: false,
   };
 
   public getRules(): CategorySafetyRules {
@@ -69,6 +77,7 @@ export class RaceControlManager {
     this.blueFlags.reset();
     this.restart.reset();
     this.mpSync.reset();
+    this.penalties.reset();
     this.activeIncidents.length = 0;
     this.recentEvents.length = 0;
     this.phase = "GREEN";
@@ -81,7 +90,26 @@ export class RaceControlManager {
       deltaText: null,
       speedLimitText: null,
       cssTone: "green",
+      vscDeltaSecs: null,
+      vscRecoveryTimer: null,
+      vscGraceActive: false,
     };
+  }
+
+  public isUnderNeutralization(): boolean {
+    return this.redFlag.active || this.safetyCar.active || this.vsc.active;
+  }
+
+  public isDrsAllowed(carProgress: number, carCompletedLaps: number): boolean {
+    if (this.redFlag.active || this.vsc.active || this.safetyCar.active) return false;
+    if (this.safetyCar.isDrsLockedForLap(carCompletedLaps)) return false;
+    const sector = progressToSector(carProgress);
+    if (this.yellows.getSectorFlag(sector) !== "GREEN") return false;
+    return true;
+  }
+
+  public shouldInvalidateQualiLap(sector: 0 | 1 | 2): boolean {
+    return this.yellows.getSectorFlag(sector) === "DOUBLE_YELLOW";
   }
 
   // Manual Race Director interventions
@@ -90,12 +118,12 @@ export class RaceControlManager {
     this.version += 1;
   }
 
-  public triggerVsc(durationSecs = 16): boolean {
+  public triggerVsc(durationSecs = 28, endingSecs?: number): boolean {
     if (!this.getRules().allowVsc || this.redFlag.active || this.safetyCar.active) return false;
-    const deployed = this.vsc.deploy(durationSecs);
+    const deployed = this.vsc.deploy(durationSecs, endingSecs);
     if (deployed) {
-      this.yellows.triggerAll(false, durationSecs);
-      this.phase = "VSC_DEPLOYED";
+      this.yellows.triggerAll(false, this.vsc.remainingSecs);
+      this.phase = "VSC_DEPLOYING";
       this.logEvent("VSC DEPLOYED");
       this.version += 1;
     }
@@ -115,12 +143,39 @@ export class RaceControlManager {
     return deployed;
   }
 
-  public triggerRedFlag(currentRaceTime: number, reason: string, holdSecs = 18): boolean {
+  public triggerRedFlag(
+    currentRaceTime: number,
+    reason: string,
+    holdSecs = 18,
+    options?: {
+      force?: boolean;
+      totalLaps?: number;
+      leaderCompletedLaps?: number;
+      physicallyUnpassable?: boolean;
+      restartStyle?: "standing" | "rolling";
+    }
+  ): boolean {
     if (!this.getRules().allowRedFlag || this.redFlag.active) return false;
+    if (!options?.force && options?.totalLaps !== undefined && options?.leaderCompletedLaps !== undefined) {
+      if (
+        !this.redFlag.canDeploy(
+          options.totalLaps,
+          options.leaderCompletedLaps,
+          options.physicallyUnpassable ?? false
+        )
+      ) {
+        return false;
+      }
+    }
     this.vsc.endNow();
     this.safetyCar.recall();
     this.yellows.triggerAll(true, holdSecs);
-    const deployed = this.redFlag.deploy(currentRaceTime, reason, holdSecs);
+    const deployed = this.redFlag.deploy(
+      currentRaceTime,
+      reason,
+      holdSecs,
+      options?.restartStyle ?? "standing"
+    );
     if (deployed) {
       this.phase = "RED_FLAG";
       this.logEvent(`RED FLAG: ${reason}`);
@@ -129,10 +184,11 @@ export class RaceControlManager {
     return deployed;
   }
 
-  public resumeFromRedFlag(): number | null {
+  public resumeFromRedFlag(overrideStyle?: "standing" | "rolling"): number | null {
+    const style = overrideStyle ?? this.redFlag.restartStyle;
     const frozen = this.redFlag.resume();
     this.yellows.clearAll();
-    this.restart.begin(this.getRules().restartStyle, 3.0);
+    this.restart.begin(style, 3.0);
     this.phase = "RESTART";
     this.logEvent("RESTART AUTHORIZED");
     this.version += 1;
@@ -146,7 +202,9 @@ export class RaceControlManager {
     cars: readonly CarTelemetrySnapshot[],
     weather: WeatherHazardSnapshot,
     playerIdx: number,
-    isTimedSession: boolean
+    isTimedSession: boolean,
+    totalLaps = 20,
+    leaderCompletedLaps?: number
   ): {
     notification: RaceControlNotification;
     vscPenaltySecs: number;
@@ -161,10 +219,12 @@ export class RaceControlManager {
 
     this.yellows.update(dt);
     const player = cars[playerIdx] ?? null;
+    const maxCompletedLaps =
+      leaderCompletedLaps ?? Math.max(0, ...cars.map((c) => c.completedLaps));
 
     // 1. Detect & evaluate new incidents (skip automated flags in timed solo/quali except local yellows)
     if (!this.redFlag.active) {
-      const detected = this.incidents.detect(cars, weather, raceTime, isTimedSession);
+      const detected = this.incidents.detect(cars, weather, raceTime, isTimedSession, dt);
       for (const inc of detected) {
         const evaluated = this.evaluator.evaluate(inc, rules);
         this.activeIncidents.unshift(evaluated);
@@ -172,14 +232,38 @@ export class RaceControlManager {
 
         if (isTimedSession) {
           if (evaluated.response === "DOUBLE_YELLOW" || evaluated.response === "SINGLE_YELLOW") {
-            this.yellows.triggerSector(evaluated.sector, evaluated.response === "DOUBLE_YELLOW", 4.5);
+            this.yellows.triggerSector(
+              evaluated.sector,
+              evaluated.response === "DOUBLE_YELLOW",
+              4.5
+            );
           }
           continue;
         }
 
         if (evaluated.response === "RED_FLAG") {
-          if (this.triggerRedFlag(raceTime, evaluated.reason)) {
+          const physicallyUnpassable =
+            evaluated.kind === "blocking_line" && evaluated.carIndices.length >= 3;
+          const restartStyle: "standing" | "rolling" =
+            weather.weather === "wet" && weather.rainIntensity >= 0.8 ? "rolling" : "standing";
+          if (
+            this.redFlag.canDeploy(totalLaps, maxCompletedLaps, physicallyUnpassable) &&
+            this.triggerRedFlag(raceTime, evaluated.reason, 18, {
+              force: true,
+              restartStyle,
+            })
+          ) {
             newEvents.push(`RED FLAG — ${evaluated.reason}`);
+          } else if (
+            !this.safetyCar.active &&
+            rules.allowSafetyCar &&
+            this.redFlag.redFlagsThisRace >= 1
+          ) {
+            // Fallback to Safety Car when Red Flag cap is reached
+            const leaderProg = Math.max(0, ...cars.map((c) => c.totalProgress));
+            if (this.triggerSafetyCar(leaderProg, 26)) {
+              newEvents.push(`SAFETY CAR DEPLOYED — ${evaluated.reason}`);
+            }
           }
         } else if (evaluated.response === "SAFETY_CAR") {
           const leaderProg = Math.max(0, ...cars.map((c) => c.totalProgress));
@@ -187,7 +271,7 @@ export class RaceControlManager {
             newEvents.push(`SAFETY CAR DEPLOYED — ${evaluated.reason}`);
           }
         } else if (evaluated.response === "VSC") {
-          if (this.triggerVsc(16)) {
+          if (this.triggerVsc(28)) {
             newEvents.push(`VSC DEPLOYED — ${evaluated.reason}`);
           }
         } else if (evaluated.response === "DOUBLE_YELLOW") {
@@ -200,20 +284,48 @@ export class RaceControlManager {
 
     // 2. Update active procedures
     const vscRes = this.vsc.update(dt, rules, player);
-    if (vscRes.justStartedEnding) newEvents.push("VSC ENDING — PREPARE FOR GREEN FLAG");
+    if (vscRes.justStartedActive) {
+      newEvents.push("VSC ACTIVE — MAINTAIN POSITIVE DELTA");
+    }
+    if (vscRes.justStartedEnding) {
+      newEvents.push("VSC ENDING — PREPARE FOR GREEN FLAG");
+    }
     if (vscRes.justCleared) {
       this.yellows.clearAll();
       newEvents.push("GREEN FLAG — VSC ENDED");
     }
+    if (vscRes.penaltySecs > 0 && player) {
+      this.penalties.issuePenalty(
+        player.index,
+        player.code,
+        "TIME_5S",
+        "VSC delta violation",
+        raceTime,
+        player.lap ?? player.completedLaps + 1
+      );
+      newEvents.push(`+5s PENALTY — ${player.code} VSC DELTA VIOLATION`);
+    }
 
     const wasRestartActive = this.restart.active;
     const leaderProg = Math.max(0, ...cars.map((c) => c.totalProgress));
-    const scRes = this.safetyCar.update(dt, trackTotalLen, leaderProg, rules, cars);
-    if (scRes.justInThisLap) newEvents.push("SC IN THIS LAP — PREPARE FOR RESTART");
+    const scRes = this.safetyCar.update(
+      dt,
+      trackTotalLen,
+      leaderProg,
+      rules,
+      cars,
+      maxCompletedLaps
+    );
+    if (scRes.waveByIndices.length > 0) {
+      newEvents.push("LAPPED CARS MAY NOW OVERTAKE");
+    }
+    if (scRes.justInThisLap) {
+      newEvents.push("SC IN THIS LAP — PREPARE FOR RESTART");
+    }
     if (scRes.justRecalled) {
       this.yellows.clearAll();
       this.restart.begin(rules.restartStyle, 2.5);
-      newEvents.push("SAFETY CAR IN — GREEN FLAG RESTART");
+      newEvents.push("SAFETY CAR IN — GREEN FLAG AT CONTROL LINE");
     }
 
     const rfRes = this.redFlag.update(dt);
@@ -232,6 +344,16 @@ export class RaceControlManager {
       this.redFlag.active,
       this.safetyCar.active
     );
+    for (const bp of bfRes.penaltyEvents) {
+      this.penalties.issuePenalty(
+        bp.carIndex,
+        bp.code,
+        "TIME_5S",
+        "Ignoring blue flags",
+        raceTime,
+        (cars[bp.carIndex]?.lap ?? (cars[bp.carIndex]?.completedLaps ?? 0) + 1)
+      );
+    }
 
     // 3. Resolve overall phase (single source of truth)
     if (player && player.finished && !isTimedSession) {
@@ -241,7 +363,13 @@ export class RaceControlManager {
     } else if (this.safetyCar.active) {
       this.phase = this.safetyCar.inThisLap ? "SC_IN_THIS_LAP" : "SC_ACTIVE";
     } else if (this.vsc.active) {
-      this.phase = this.vsc.ending ? "VSC_ENDING" : "VSC_DEPLOYED";
+      if (this.vsc.phase === "VSC_DEPLOYING") {
+        this.phase = "VSC_DEPLOYING";
+      } else if (this.vsc.ending || this.vsc.phase === "VSC_ENDING") {
+        this.phase = "VSC_ENDING";
+      } else {
+        this.phase = "VSC_ACTIVE";
+      }
     } else if (this.restart.active) {
       this.phase = "RESTART";
     } else if (this.yellows.anyDoubleYellow()) {
@@ -261,12 +389,7 @@ export class RaceControlManager {
     const playerSector = player ? progressToSector(player.totalProgress) : 0;
     const isPlayerBlue = player ? this.blueFlags.activeCarIndices.has(player.index) : false;
 
-    this.lastNotif = this.buildNotification(
-      sectorFlags,
-      playerSector,
-      isPlayerBlue,
-      rules
-    );
+    this.lastNotif = this.buildNotification(sectorFlags, playerSector, isPlayerBlue, rules);
 
     const panels = this.marshals.getPanels(this.phase, sectorFlags, raceTime);
 
@@ -287,6 +410,10 @@ export class RaceControlManager {
     return this.ai.getDirective(this.phase, sectorFlag, isBlue, this.getRules());
   }
 
+  public getNotification(): RaceControlNotification {
+    return this.lastNotif;
+  }
+
   public getSnapshot(raceTime: number): RaceControlSnapshot {
     return {
       version: this.version,
@@ -297,12 +424,15 @@ export class RaceControlManager {
       vscActive: this.vsc.active,
       vscEnding: this.vsc.ending,
       vscRemainingSecs: this.vsc.remainingSecs,
+      vscGraceRemaining: this.vsc.graceRemaining,
       scActive: this.safetyCar.active,
       scInThisLap: this.safetyCar.inThisLap,
       scProgress: this.safetyCar.progress,
       scSpeed: this.safetyCar.speed,
       redFlagActive: this.redFlag.active,
       redFlagFrozenTime: this.redFlag.frozenRaceTime,
+      redFlagsTriggered: this.redFlag.redFlagsThisRace,
+      drsEnabledAfterLap: this.safetyCar.drsEnabledAfterLap,
       restartCountdownSecs: this.restart.countdownSecs,
       blueFlagCarIndices: Array.from(this.blueFlags.activeCarIndices),
       notification: this.lastNotif,
@@ -318,12 +448,26 @@ export class RaceControlManager {
     this.vsc.active = snapshot.vscActive;
     this.vsc.ending = snapshot.vscEnding;
     this.vsc.remainingSecs = snapshot.vscRemainingSecs;
+    this.vsc.graceRemaining = snapshot.vscGraceRemaining ?? 0;
+    this.vsc.phase = !snapshot.vscActive
+      ? "INACTIVE"
+      : snapshot.vscEnding
+        ? "VSC_ENDING"
+        : (snapshot.vscGraceRemaining ?? 0) > 0
+          ? "VSC_DEPLOYING"
+          : "VSC_ACTIVE";
     this.safetyCar.active = snapshot.scActive;
     this.safetyCar.inThisLap = snapshot.scInThisLap;
     this.safetyCar.progress = snapshot.scProgress;
     this.safetyCar.speed = snapshot.scSpeed;
+    if (snapshot.drsEnabledAfterLap !== undefined) {
+      this.safetyCar.drsEnabledAfterLap = snapshot.drsEnabledAfterLap;
+    }
     this.redFlag.active = snapshot.redFlagActive;
     this.redFlag.frozenRaceTime = snapshot.redFlagFrozenTime;
+    if (snapshot.redFlagsTriggered !== undefined) {
+      this.redFlag.redFlagsThisRace = snapshot.redFlagsTriggered;
+    }
     this.restart.countdownSecs = snapshot.restartCountdownSecs;
     this.lastNotif = snapshot.notification;
     this.blueFlags.activeCarIndices.clear();
@@ -342,7 +486,9 @@ export class RaceControlManager {
     const activeYellowSectors = sectorFlags
       .map((f, i) => (f !== "GREEN" ? `S${i + 1}` : null))
       .filter((s): s is string => s !== null);
-    const sectorLabel = activeYellowSectors.length ? activeYellowSectors.join(" • ") : `S${playerSector + 1}`;
+    const sectorLabel = activeYellowSectors.length
+      ? activeYellowSectors.join(" • ")
+      : `S${playerSector + 1}`;
 
     if (this.phase === "CHEQUERED") {
       return {
@@ -370,7 +516,7 @@ export class RaceControlManager {
       return {
         badge: "SC IN",
         title: "SC IN THIS LAP",
-        detail: "Safety Car returning to pits — prepare for restart.",
+        detail: "Safety Car returning to pits — hold position to control line.",
         sectorLabel: "ALL SECTORS",
         deltaText: null,
         speedLimitText: `${Math.round(rules.scTargetSpeedMs * 3.6)} km/h`,
@@ -378,36 +524,58 @@ export class RaceControlManager {
       };
     }
     if (this.phase === "SC_ACTIVE" || this.phase === "SC_DEPLOYED") {
+      const statusDetail = this.safetyCar.playerInQueue
+        ? "In SC queue — no overtaking, hold gap."
+        : this.safetyCar.graceRemaining > 0
+          ? `Slow down safely (${this.safetyCar.graceRemaining.toFixed(1)}s grace).`
+          : "Catch the Safety Car queue — no overtaking.";
       return {
         badge: "SC",
-        title: this.phase === "SC_DEPLOYED" ? "SAFETY CAR DEPLOYED" : "FOLLOW SAFETY CAR",
-        detail: "No overtaking — maintain controlled gap.",
+        title: this.phase === "SC_DEPLOYED" ? "SAFETY CAR DEPLOYED" : "SAFETY CAR",
+        detail: statusDetail,
         sectorLabel: "ALL SECTORS",
         deltaText: null,
         speedLimitText: `${Math.round(rules.scTargetSpeedMs * 3.6)} km/h`,
         cssTone: "sc",
       };
     }
-    if (this.phase === "VSC_ENDING") {
+    if (
+      this.phase === "VSC_DEPLOYING" ||
+      this.phase === "VSC_ACTIVE" ||
+      this.phase === "VSC_DEPLOYED" ||
+      this.phase === "VSC_ENDING"
+    ) {
+      const d = this.vsc.playerDeltaSecs;
+      const sign = d >= 0 ? "+" : "";
+      const deltaText = `${sign}${d.toFixed(2)}s`;
+      const isGrace = this.phase === "VSC_DEPLOYING";
+      const recLeft = this.vsc.playerSpeeding
+        ? Math.max(0, VSC_NEGATIVE_RECOVERY_SECS - this.vsc.negativeDeltaTimer)
+        : null;
+      const title =
+        this.phase === "VSC_ENDING"
+          ? "VSC ENDING"
+          : isGrace
+            ? "VSC DEPLOYED"
+            : "VIRTUAL SAFETY CAR";
+      const detail = isGrace
+        ? `Slow down to positive delta (${this.vsc.graceRemaining.toFixed(1)}s grace).`
+        : this.vsc.playerSpeeding && recLeft !== null
+          ? `NEGATIVE DELTA — SLOW DOWN (${recLeft.toFixed(1)}s)`
+          : this.phase === "VSC_ENDING"
+            ? "Maintain positive delta until green light."
+            : "Maintain positive delta — no overtaking.";
       return {
         badge: "VSC",
-        title: "VSC ENDING",
-        detail: "Prepare to resume racing on green light.",
+        title,
+        detail,
         sectorLabel: "ALL SECTORS",
-        deltaText: `${this.vsc.playerDeltaSecs >= 0 ? "+" : ""}${this.vsc.playerDeltaSecs.toFixed(2)}s`,
+        deltaText,
         speedLimitText: `${Math.round(rules.vscSpeedCapMs * 3.6)} km/h`,
         cssTone: "vsc",
-      };
-    }
-    if (this.phase === "VSC_DEPLOYED") {
-      return {
-        badge: "VSC",
-        title: "VSC DEPLOYED",
-        detail: this.vsc.playerSpeeding ? "SLOW DOWN — ABOVE DELTA!" : "Maintain positive delta.",
-        sectorLabel: "ALL SECTORS",
-        deltaText: `${this.vsc.playerDeltaSecs >= 0 ? "+" : ""}${this.vsc.playerDeltaSecs.toFixed(2)}s`,
-        speedLimitText: `${Math.round(rules.vscSpeedCapMs * 3.6)} km/h`,
-        cssTone: "vsc",
+        vscDeltaSecs: d,
+        vscRecoveryTimer: recLeft,
+        vscGraceActive: isGrace,
       };
     }
     if (this.phase === "DOUBLE_YELLOW") {
@@ -451,6 +619,9 @@ export class RaceControlManager {
       deltaText: null,
       speedLimitText: null,
       cssTone: "green",
+      vscDeltaSecs: null,
+      vscRecoveryTimer: null,
+      vscGraceActive: false,
     };
   }
 

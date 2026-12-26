@@ -31,6 +31,15 @@ export interface FlagBannerState {
   kind: "none" | "yellow" | "vsc" | "sc" | "red";
   label: string;
   deltaText?: string;
+  vscDeltaSecs?: number | null;
+  vscRecoveryTimer?: number | null;
+  vscGraceActive?: boolean;
+}
+
+export interface ActivePenaltyBadge {
+  id: string;
+  label: string;
+  kind: string;
 }
 
 export interface StewardBannerState {
@@ -139,6 +148,7 @@ export interface TelemetryState {
   nextPitTire: string;
   pitRequested: boolean;
   pitCountdown: { active: boolean; text: string } | null;
+  pitPenaltyCountdown: string | null;
 
   weather: string;
   weatherDetail: { trackC: number; airC: number; wetnessPct: number; forecast: string };
@@ -149,6 +159,7 @@ export interface TelemetryState {
   flag: string;
   flagBanner: FlagBannerState;
   stewardBanner: StewardBannerState | null;
+  activePenalties: ActivePenaltyBadge[];
   pttActive: boolean;
   activeTeamOrder: number | null;
   orderCooldown: number;
@@ -217,6 +228,7 @@ export const useTelemetryStore = create<TelemetryState>((set) => ({
   nextPitTire: "medium",
   pitRequested: false,
   pitCountdown: null,
+  pitPenaltyCountdown: null,
 
   weather: "DRY",
   weatherDetail: { trackC: 32, airC: 23, wetnessPct: 0, forecast: "Dry conditions" },
@@ -227,6 +239,7 @@ export const useTelemetryStore = create<TelemetryState>((set) => ({
   flag: "GREEN",
   flagBanner: { kind: "none", label: "GREEN" },
   stewardBanner: null,
+  activePenalties: [],
   pttActive: false,
   activeTeamOrder: null,
   orderCooldown: 0,

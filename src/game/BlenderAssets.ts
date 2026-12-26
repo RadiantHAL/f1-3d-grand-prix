@@ -2,7 +2,8 @@ import * as THREE from "three";
 import { DRACOLoader } from "three/examples/jsm/loaders/DRACOLoader.js";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { type CarModelId, type CarTeamSpec, type VehicleClass } from "./CarCatalog";
-import { type F1CarRig, addF1RearKit } from "./F1CarModel";
+import { type F1CarRig } from "./F1CarModel";
+import { type F1RegYear, f1LiveryTexture, getF1PaintFinish } from "./F1Livery";
 import { isGtRoster } from "./GtRoster";
 import { gtLiveryTexture } from "./GtLivery";
 
@@ -35,7 +36,21 @@ const TEAM_TO_VEHICLE_ID: Record<CarModelId, string> = {
   faenza: "racing_bulls_vcarb02",
   kannapolis: "haas_vf25",
   hinwil: "sauber_c45",
-  detroit: "haas_vf25",
+  detroit: "cadillac_c25",
+};
+
+const TEAM_TO_VEHICLE_ID_2026: Record<CarModelId, string> = {
+  rossa: "ferrari_sf26",
+  apex_rb: "redbull_rb22",
+  silver_arrow: "mercedes_w17",
+  papaya: "mclaren_mcl40",
+  emerald: "aston_martin_amr26",
+  enstone: "alpine_a526",
+  grove: "williams_fw48",
+  faenza: "racing_bulls_vcarb03",
+  kannapolis: "haas_vf26",
+  hinwil: "audi_r26",
+  detroit: "cadillac_c26",
 };
 
 const TEAM_TO_GT_VEHICLE_ID: Record<CarModelId, string> = {
@@ -67,8 +82,34 @@ const TEAM_TO_RALLY_VEHICLE_ID: Record<CarModelId, string> = {
 };
 
 const UNIQUE_VEHICLE_IDS = Array.from(new Set(Object.values(TEAM_TO_VEHICLE_ID)));
+const UNIQUE_VEHICLE_IDS_2026 = Array.from(new Set(Object.values(TEAM_TO_VEHICLE_ID_2026)));
 const UNIQUE_GT_IDS = Array.from(new Set(Object.values(TEAM_TO_GT_VEHICLE_ID)));
 const UNIQUE_RALLY_IDS = Array.from(new Set(Object.values(TEAM_TO_RALLY_VEHICLE_ID)));
+
+let f1RegYear: F1RegYear = 2026;
+try {
+  if (typeof localStorage !== "undefined") {
+    const savedY = localStorage.getItem("f1_reg_year");
+    if (savedY === "2025" || savedY === "2026") f1RegYear = Number(savedY) as F1RegYear;
+  }
+} catch {
+  // ignore storage errors
+}
+
+export function getF1RegYear(): F1RegYear {
+  return f1RegYear;
+}
+
+export function setF1RegYear(year: F1RegYear): void {
+  f1RegYear = year;
+  try {
+    if (typeof localStorage !== "undefined") {
+      localStorage.setItem("f1_reg_year", String(year));
+    }
+  } catch {
+    // ignore storage errors
+  }
+}
 
 // These models live in public/models/props/, shared with the track loaders.
 const PROP_KEYS = new Set<BlenderModelKey>([
@@ -160,29 +201,27 @@ export function preloadBlenderAssets(onReady?: () => void): void {
     "pit_crew_figure",
   ];
 
-  const vehicleLoads: Array<{ cacheKeys: string[]; url: string }> = [
-    {
-      url: "/models/vehicles/f1/custom_f1_lod0.glb",
-      cacheKeys: UNIQUE_VEHICLE_IDS.map((vid) => `f1_${vid}_lod0`),
-    },
-    {
-      url: "/models/vehicles/f1/custom_f1_lod1.glb",
-      cacheKeys: UNIQUE_VEHICLE_IDS.map((vid) => `f1_${vid}_lod1`),
-    },
-  ];
-  // Background-preload flagship GT3 & Rally GLBs so class switches render 1:1 vehicles seamlessly
+  const activeF1Ids = f1RegYear === 2026 ? UNIQUE_VEHICLE_IDS_2026 : UNIQUE_VEHICLE_IDS;
+  const altF1Ids = f1RegYear === 2026 ? UNIQUE_VEHICLE_IDS : UNIQUE_VEHICLE_IDS_2026;
+  const vehicleLoads: Array<{ cacheKeys: string[]; url: string }> = activeF1Ids.map((vid) => ({
+    url: `/models/vehicles/f1/${vid}_lod1.glb`,
+    cacheKeys: [`f1_${vid}_lod1`],
+  }));
+  // Background-preload active F1 LOD0 + alternate era F1 LOD0/LOD1 + GT3 (LOD0/LOD1) & Rally GLBs
   const secondaryLoads: Array<{ cacheKey: string; url: string }> = [];
+  for (const vid of activeF1Ids) {
+    secondaryLoads.push({ cacheKey: `f1_${vid}_lod0`, url: `/models/vehicles/f1/${vid}_lod0.glb` });
+  }
+  for (const vid of altF1Ids) {
+    secondaryLoads.push({ cacheKey: `f1_${vid}_lod1`, url: `/models/vehicles/f1/${vid}_lod1.glb` });
+    secondaryLoads.push({ cacheKey: `f1_${vid}_lod0`, url: `/models/vehicles/f1/${vid}_lod0.glb` });
+  }
   for (const gid of UNIQUE_GT_IDS) {
     secondaryLoads.push({ cacheKey: `gt_${gid}_lod1`, url: `/models/vehicles/gt/${gid}_lod1.glb` });
+    secondaryLoads.push({ cacheKey: `gt_${gid}_lod0`, url: `/models/vehicles/gt/${gid}_lod0.glb` });
   }
   for (const rid of UNIQUE_RALLY_IDS) {
     secondaryLoads.push({ cacheKey: `rally_${rid}_lod1`, url: `/models/vehicles/rally/${rid}_lod1.glb` });
-  }
-  for (const teamId of Object.keys(TEAM_TO_VEHICLE_ID)) {
-    secondaryLoads.push({
-      cacheKey: `f1norm_${teamId}`,
-      url: `/models/vehicles/f1_normalized/f1_${teamId}.glb`,
-    });
   }
   for (const rid of ["papaya", "enstone", "grove", "kannapolis", "hinwil", "silver_arrow"]) {
     secondaryLoads.push({
@@ -251,23 +290,6 @@ export function preloadBlenderAssets(onReady?: () => void): void {
     );
   }
 }
-
-const F1_PAINT_FINISH: Record<
-  CarModelId,
-  { color: number; roughness: number; metalness: number; envMapIntensity: number }
-> = {
-  rossa: { color: 0xd40000, roughness: 0.16, metalness: 0.22, envMapIntensity: 1.35 },
-  apex_rb: { color: 0x0c173d, roughness: 0.56, metalness: 0.14, envMapIntensity: 0.95 },
-  silver_arrow: { color: 0xc8d2dc, roughness: 0.18, metalness: 0.78, envMapIntensity: 1.55 },
-  papaya: { color: 0xff7b00, roughness: 0.22, metalness: 0.20, envMapIntensity: 1.30 },
-  emerald: { color: 0x00685b, roughness: 0.20, metalness: 0.55, envMapIntensity: 1.40 },
-  enstone: { color: 0x0088f0, roughness: 0.20, metalness: 0.45, envMapIntensity: 1.40 },
-  grove: { color: 0x0052e8, roughness: 0.20, metalness: 0.40, envMapIntensity: 1.35 },
-  faenza: { color: 0xeef2f7, roughness: 0.18, metalness: 0.18, envMapIntensity: 1.25 },
-  kannapolis: { color: 0xeceff4, roughness: 0.22, metalness: 0.14, envMapIntensity: 1.20 },
-  hinwil: { color: 0x00e018, roughness: 0.22, metalness: 0.25, envMapIntensity: 1.30 },
-  detroit: { color: 0xcfa01e, roughness: 0.22, metalness: 0.62, envMapIntensity: 1.45 },
-};
 
 const bannerCache = new Map<string, THREE.MeshBasicMaterial>();
 
@@ -352,6 +374,7 @@ function build2025F1Rig(
   src: THREE.Group,
   spec: CarTeamSpec,
   isPlayer: boolean,
+  vehicleClass: VehicleClass,
   customPaintHex?: number,
   customWheelHex?: number
 ): F1CarRig {
@@ -369,19 +392,19 @@ function build2025F1Rig(
     metalness: 0.72,
   });
   let rainLightMat: THREE.MeshStandardMaterial | undefined;
-  const finish = (isGtRoster() ? undefined : F1_PAINT_FINISH[spec.id]) ?? {
-    color: spec.primaryHex,
-    roughness: 0.20,
-    metalness: 0.35,
-    envMapIntensity: 1.35,
-  };
+  const isAudi2026 = vehicleClass === "f1" && !isGtRoster() && f1RegYear === 2026 && spec.id === "hinwil";
+  const accentHex = isAudi2026 ? 0xf22414 : spec.accentHex;
+  const secondaryHex = isAudi2026 ? 0x0d0f13 : spec.secondaryHex;
+  const finish = isGtRoster()
+    ? { color: spec.primaryHex, roughness: 0.20, metalness: 0.35, envMapIntensity: 1.35 }
+    : getF1PaintFinish(spec.id, f1RegYear);
   const darkSecondaryTeams = new Set<CarModelId>(["apex_rb", "emerald", "enstone", "hinwil"]);
   const drsHex =
     customPaintHex !== undefined
       ? customPaintHex
       : darkSecondaryTeams.has(spec.id)
-        ? spec.accentHex
-        : spec.secondaryHex;
+        ? accentHex
+        : secondaryHex;
 
   clone.traverse((obj) => {
     if (!(obj instanceof THREE.Mesh)) return;
@@ -410,6 +433,12 @@ function build2025F1Rig(
         cloned.envMapIntensity = 1.45;
       } else if (lower.includes("gtsecondary") || lower.includes("gtaccent")) {
         cloned.color.setHex(lower.includes("gtaccent") ? spec.accentHex : spec.secondaryHex);
+      } else if (vehicleClass === "f1" && !isGtRoster() && (lower.endsWith("_secondary") || lower.endsWith("_accent"))) {
+        cloned.color.setHex(lower.endsWith("_accent") ? accentHex : secondaryHex);
+        cloned.map = null;
+        cloned.roughness = 0.24;
+        cloned.metalness = 0.30;
+        cloned.envMapIntensity = finish.envMapIntensity;
       } else if (lower.includes("drsflap")) {
         cloned.color.setHex(drsHex);
         cloned.map = null;
@@ -422,21 +451,26 @@ function build2025F1Rig(
           cloned.map = null;
           cloned.roughness = 0.20;
           cloned.metalness = 0.35;
+        } else if (vehicleClass === "f1" && !isGtRoster()) {
+          // Unified 2025/2026 F1 livery matching Non-Blender procedural F1 cars 1:1 (including per-seat number)
+          cloned.vertexColors = false;
+          cloned.map = lower.includes("livery") ? f1LiveryTexture(spec, f1RegYear) : null;
+          cloned.color.setHex(lower.includes("livery") ? 0xffffff : finish.color);
+          cloned.roughness = finish.roughness;
+          cloned.metalness = finish.metalness;
+        } else if (isGtRoster()) {
+          cloned.vertexColors = false;
+          cloned.map = lower.includes("livery") ? gtLiveryTexture(spec) : null;
+          cloned.color.setHex(lower.includes("livery") ? 0xffffff : finish.color);
         } else if (!cloned.map) {
-          // 100% symmetric physically calibrated solid automotive paint (no UV seam split)
           cloned.color.setHex(finish.color);
           cloned.map = null;
           cloned.roughness = finish.roughness;
           cloned.metalness = finish.metalness;
         }
-        if (isGtRoster() && customPaintHex === undefined) {
-          cloned.vertexColors = false;
-          cloned.map = lower.includes("livery") ? gtLiveryTexture(spec) : null;
-          cloned.color.setHex(lower.includes("livery") ? 0xffffff : finish.color);
-        }
         cloned.envMapIntensity = finish.envMapIntensity;
       } else if (lower.includes("caliper") || lower.includes("wheelnut")) {
-        cloned.color.setHex(spec.accentHex);
+        cloned.color.setHex(accentHex);
         cloned.envMapIntensity = 1.3;
       } else if (lower.includes("carbon")) {
         cloned.color.setHex(0x16191f);
@@ -723,61 +757,18 @@ function buildNormalizedF1Rig(
   };
 }
 
-/** F1 only: apply the rear kit and the trailing-edge DRS hinge to the normalized GLB. */
-function upgradeF1Rear(root: THREE.Group, rig: F1CarRig): F1CarRig {
-  root.updateMatrixWorld(true);
-  let coverMat: THREE.Material | undefined;
-  let carbonMat: THREE.Material | undefined;
-  const at = new THREE.Vector3();
-  root.traverse((obj) => {
-    if (!(obj instanceof THREE.Mesh) || Array.isArray(obj.material)) return;
-    root.worldToLocal(obj.getWorldPosition(at));
-    if (Math.abs(at.x + 1.05) < 0.02 && Math.abs(at.y - 0.54) < 0.02 && Math.abs(at.z) < 0.02) {
-      coverMat = obj.material;
-      obj.visible = false; // the old box cover
-    } else if (Math.abs(at.x + 2.22) < 0.02 && Math.abs(at.y - 0.92) < 0.02) {
-      carbonMat = obj.material; // rear main plane
-    }
-  });
-  if (!coverMat || !carbonMat) return rig; // unfamiliar layout: leave it as exported
-
-  addF1RearKit(root, coverMat, carbonMat, carbonMat);
-
-  // The exported nodes are unnamed, so find the flap by its position and give it a hinge
-  let blade: THREE.Mesh | undefined;
-  root.traverse((obj) => {
-    if (blade || !(obj instanceof THREE.Mesh)) return;
-    root.worldToLocal(obj.getWorldPosition(at));
-    if (Math.abs(at.x + 2.32) < 0.02 && Math.abs(at.y - 1.08) < 0.02 && Math.abs(at.z) < 0.02) blade = obj;
-  });
-  if (blade) {
-    const hinge = new THREE.Group();
-    hinge.name = "DRS_Flap";
-    hinge.position.set(-2.43, 1.1, 0);
-    root.add(hinge);
-    hinge.add(blade);
-    blade.position.set(0.12, -0.066, 0);
-    blade.rotation.set(0, 0, -0.5);
-    rig.drsFlap = hinge;
-    rig.drsOpenAngle = 0.5;
-  }
-  return rig;
-}
-
 export function buildBlenderCarRig(
   root: THREE.Group,
   vehicleClass: VehicleClass,
   spec: CarTeamSpec,
   isPlayer: boolean
 ): F1CarRig | null {
-  if (vehicleQualityMode === "normal" && vehicleClass !== "gt") {
-    if (vehicleClass === "f1") {
-      const normSrc = vehicleCache.get(`f1norm_${spec.id}`);
-      if (normSrc) return upgradeF1Rear(root, buildNormalizedF1Rig(root, normSrc, spec));
-    } else if (vehicleClass === "rally") {
+  if (vehicleQualityMode === "normal") {
+    if (vehicleClass === "rally") {
       const normSrc = vehicleCache.get(`rallynorm_${spec.id}`);
       if (normSrc) return buildNormalizedF1Rig(root, normSrc, spec);
     }
+    // F1 and GT3 use our refined 1:1 procedural 2025 F1 & modern GT3 models sharing the exact same liveries
     return null;
   }
   if (isPlayer && playerVehicleOverride) {
@@ -789,24 +780,28 @@ export function buildBlenderCarRig(
         customSrc,
         spec,
         true,
+        vehicleClass,
         playerVehicleOverride.paintHex,
         playerVehicleOverride.wheelHex
       );
     }
   }
   if (vehicleClass === "f1") {
-    const vid = TEAM_TO_VEHICLE_ID[spec.id];
+    const map = f1RegYear === 2026 ? TEAM_TO_VEHICLE_ID_2026 : TEAM_TO_VEHICLE_ID;
+    const vid = map[spec.id];
     const preferred = isPlayer ? `f1_${vid}_lod0` : `f1_${vid}_lod1`;
     const fallback = isPlayer ? `f1_${vid}_lod1` : `f1_${vid}_lod0`;
     const f1Src = vehicleCache.get(preferred) ?? vehicleCache.get(fallback);
     if (f1Src) {
-      return build2025F1Rig(root, f1Src, spec, isPlayer);
+      return build2025F1Rig(root, f1Src, spec, isPlayer, "f1");
     }
   } else if (vehicleClass === "gt") {
     const gid = TEAM_TO_GT_VEHICLE_ID[spec.id];
-    const gtSrc = vehicleCache.get(`gt_${gid}_lod1`) ?? vehicleCache.get(`gt_${gid}_lod0`);
+    const preferred = isPlayer ? `gt_${gid}_lod0` : `gt_${gid}_lod1`;
+    const fallback = isPlayer ? `gt_${gid}_lod1` : `gt_${gid}_lod0`;
+    const gtSrc = vehicleCache.get(preferred) ?? vehicleCache.get(fallback);
     if (gtSrc) {
-      const rig = build2025F1Rig(root, gtSrc, spec, isPlayer);
+      const rig = build2025F1Rig(root, gtSrc, spec, isPlayer, "gt");
       addGtTrim(root, spec);
       return rig;
     }
@@ -814,7 +809,7 @@ export function buildBlenderCarRig(
     const rid = TEAM_TO_RALLY_VEHICLE_ID[spec.id];
     const rallySrc = vehicleCache.get(`rally_${rid}_lod1`) ?? vehicleCache.get(`rally_${rid}_lod0`);
     if (rallySrc) {
-      return build2025F1Rig(root, rallySrc, spec, isPlayer);
+      return build2025F1Rig(root, rallySrc, spec, isPlayer, "rally");
     }
   }
 

@@ -4,6 +4,7 @@
   "teamLabel": "Hinwil Carbon Works",
   "number": "27",
   "category": "f1",
+  "specClass": "F1",
   "year": 2025,
   "coordinates": {
     "forward": "+X",

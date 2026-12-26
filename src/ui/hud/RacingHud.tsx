@@ -93,11 +93,49 @@ export const RacingHud: React.FC<RacingHudProps> = ({ actions }) => {
           >
             <Flag className="h-3.5 w-3.5 shrink-0" />
             <span>{s.flagBanner.label}</span>
-            {s.flagBanner.deltaText && (
-              <span className="rounded bg-black/25 px-1.5 py-0.5 font-mono text-[10px]">
-                {s.flagBanner.deltaText}
+            {s.flagBanner.kind === "vsc" &&
+            s.flagBanner.vscDeltaSecs !== undefined &&
+            s.flagBanner.vscDeltaSecs !== null ? (
+              <span
+                className={`rounded px-2 py-0.5 font-mono text-[10px] font-black ${
+                  s.flagBanner.vscGraceActive || s.flagBanner.vscDeltaSecs >= 0
+                    ? "bg-emerald-600 text-white"
+                    : "bg-red-600 text-white"
+                }`}
+              >
+                {s.flagBanner.vscDeltaSecs >= 0 ? "+" : ""}
+                {s.flagBanner.vscDeltaSecs.toFixed(2)}s
+                {!s.flagBanner.vscGraceActive &&
+                s.flagBanner.vscDeltaSecs < 0 &&
+                s.flagBanner.vscRecoveryTimer !== undefined &&
+                s.flagBanner.vscRecoveryTimer !== null
+                  ? ` · RECOVER ${s.flagBanner.vscRecoveryTimer.toFixed(1)}s`
+                  : ""}
               </span>
+            ) : (
+              s.flagBanner.deltaText && (
+                <span className="rounded bg-black/25 px-1.5 py-0.5 font-mono text-[10px]">
+                  {s.flagBanner.deltaText}
+                </span>
+              )
             )}
+          </div>
+        )}
+
+        {s.activePenalties.length > 0 && (
+          <div className="flex flex-wrap items-center justify-center gap-1">
+            {s.activePenalties.map((pen) => (
+              <span
+                key={pen.id}
+                className={`rounded border px-2.5 py-0.5 font-mono text-[9.5px] font-extrabold uppercase tracking-[0.08em] tabular-nums ${
+                  pen.kind === "STOP_AND_GO_10S" || pen.kind === "DRIVE_THROUGH"
+                    ? "border-red-400 bg-red-600/90 text-white"
+                    : "border-amber-300 bg-amber-500/90 text-black"
+                }`}
+              >
+                {pen.label}
+              </span>
+            ))}
           </div>
         )}
 
@@ -436,10 +474,16 @@ export const RacingHud: React.FC<RacingHudProps> = ({ actions }) => {
       {/* ─── BOTTOM-RIGHT: Compact MFD (4-Tyre Thermal Diagram) + Quick Team Orders ─── */}
       {!s.pitWallTakeover.active && (
         <div className="pointer-events-auto fixed bottom-3 right-3 flex w-[238px] flex-col gap-1.5 max-md:hidden">
-          {s.pitCountdown?.active && (
-            <div className="rounded-md border border-amber-400/70 bg-amber-500/20 px-2.5 py-1 text-center font-mono text-[10px] font-extrabold uppercase tracking-widest text-amber-200">
-              {s.pitCountdown.text}
+          {s.pitPenaltyCountdown ? (
+            <div className="rounded-md border border-red-400 bg-red-600/95 px-2.5 py-1 text-center font-mono text-[10.5px] font-black uppercase tracking-widest text-white tabular-nums">
+              {s.pitPenaltyCountdown}
             </div>
+          ) : (
+            s.pitCountdown?.active && (
+              <div className="rounded-md border border-amber-400/70 bg-amber-500/20 px-2.5 py-1 text-center font-mono text-[10px] font-extrabold uppercase tracking-widest text-amber-200">
+                {s.pitCountdown.text}
+              </div>
+            )
           )}
 
           <div className="hud-glass overflow-hidden rounded-lg border border-white/15 bg-[#0b0e14]/78 backdrop-blur-md">

@@ -60,7 +60,9 @@ import {
 } from "../testing/TrackTestReporter";
 import {
   clearPlayerSelectedVehicle,
+  getF1RegYear,
   getVehicleQuality,
+  setF1RegYear,
   setPlayerSelectedVehicle,
   setVehicleQuality,
 } from "./BlenderAssets";
@@ -419,6 +421,9 @@ export class F1Game implements Game3D {
   private safetyCar = new SafetyCar();
   private raceControl = new RaceControl();
   private readonly raceControlManager = new RaceControlManager();
+  private readonly prevCompletedLaps = new Map<number, number>();
+  private readonly carEnteredPitLaneWithoutStop = new Set<number>();
+  private vscRadioWarnCooldown = 0;
   private progression = new DriverProgression();
   private replay = new ReplaySystem();
   private mpSync = new MultiplayerSync();
@@ -822,6 +827,7 @@ export class F1Game implements Game3D {
   private garageLook = 0;
   private garageLookX = 0;
   private garageLookY = 0;
+  private garageKeyLight: THREE.PointLight | null = null;
   private showcaseAngle = 0.65;
   private engine: Engine3D | null = null;
 
@@ -1473,15 +1479,6 @@ export class F1Game implements Game3D {
   }
 
   private buildGarageAndPitControls(): void {
-    const nudge = (input: HTMLInputElement, d: number): void => {
-      const v = Math.max(Number(input.min), Math.min(Number(input.max), Number(input.value) + d));
-      input.value = String(v);
-      input.dispatchEvent(new Event("input"));
-    };
-    document.getElementById("ck-bb-minus")?.addEventListener("click", () => nudge(this.setupBbInput, -1));
-    document.getElementById("ck-bb-plus")?.addEventListener("click", () => nudge(this.setupBbInput, 1));
-    document.getElementById("ck-wing-minus")?.addEventListener("click", () => nudge(this.setupDfInput, -1));
-    document.getElementById("ck-wing-plus")?.addEventListener("click", () => nudge(this.setupDfInput, 1));
     // gentle head-look: mouse position turns the driver's view a few degrees
     window.addEventListener("mousemove", (e) => {
       if (this.phase.kind !== "garage") return;
@@ -1664,7 +1661,7 @@ export class F1Game implements Game3D {
     }
 
     listEl.innerHTML = tips
-      .slice(0, 4)
+      .slice(0, 2)
       .map((t) => `<li class="${t.cls}">${t.text}</li>`)
       .join("");
   }
@@ -1674,11 +1671,6 @@ export class F1Game implements Game3D {
       const el = document.getElementById(id);
       if (el) el.textContent = v;
     };
-    set("ck-m-df", `${this.playerSetup.downforce}/10`);
-    set("ck-m-bb", `${this.playerSetup.brakeBias}%`);
-    set("ck-m-gear", String(this.playerSetup.gearBias).slice(0, 3).toUpperCase());
-    set("ck-m-ers", String(this.playerSetup.ersLevel));
-    set("ck-m-tyre", String(this.selectedTire).slice(0, 1).toUpperCase());
     const car = this.cars[this.playerIdx];
     if (car) {
       const t = `${car.team.teamName} · #${car.team.carNumber}`;
@@ -1705,8 +1697,9 @@ export class F1Game implements Game3D {
 
     document.querySelectorAll<HTMLElement>("[data-gear]").forEach((el) => {
       const active = el.dataset.gear === this.playerSetup.gearBias;
-      el.style.borderColor = active ? "#facc15" : "";
-      el.style.background = active ? "rgba(250, 204, 21, 0.18)" : "";
+      el.classList.toggle("active", active);
+      el.style.borderColor = "";
+      el.style.background = "";
     });
     document.querySelectorAll<HTMLElement>("[data-ers]").forEach((el) => {
       const lv = Number(el.dataset.ers) as ErsLevel;
@@ -1718,8 +1711,9 @@ export class F1Game implements Game3D {
     });
     this.garageTireBtns.querySelectorAll<HTMLElement>("[data-garage-tire]").forEach((el) => {
       const active = el.dataset.garageTire === this.selectedTire;
-      el.style.borderColor = active ? "#facc15" : "";
-      el.style.background = active ? "rgba(250, 204, 21, 0.18)" : "";
+      el.classList.toggle("active", active);
+      el.style.borderColor = "";
+      el.style.background = "";
     });
     document.querySelectorAll<HTMLElement>("[data-mfd-fuel]").forEach((el) => {
       const active = el.dataset.mfdFuel === this.playerSetup.fuelMix;
@@ -1745,9 +1739,28 @@ export class F1Game implements Game3D {
     document.querySelectorAll<HTMLElement>("[data-class]").forEach((btn) => {
       btn.addEventListener("click", () => {
         this.vehicleClass = (btn.dataset.class as VehicleClass) ?? "f1";
+        document.getElementById("f1-era-row")?.classList.toggle("hidden", this.vehicleClass !== "f1");
         this.syncSelectorHighlights();
         this.spawnGrid(null, false);
         this.autoSave();
+      });
+    });
+
+    const syncF1EraBtns = (): void => {
+      const y = String(getF1RegYear());
+      document.querySelectorAll<HTMLElement>("[data-f1-era]").forEach((b) => {
+        b.classList.toggle("active", b.dataset.f1Era === y);
+      });
+      document.getElementById("f1-era-row")?.classList.toggle("hidden", this.vehicleClass !== "f1");
+    };
+    syncF1EraBtns();
+    document.querySelectorAll<HTMLElement>("[data-f1-era]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const y = Number(btn.dataset.f1Era);
+        if (y !== 2025 && y !== 2026) return;
+        setF1RegYear(y);
+        syncF1EraBtns();
+        this.spawnGrid(null, false);
       });
     });
 
@@ -2760,6 +2773,20 @@ export class F1Game implements Game3D {
         this.vehicleClass
       );
       car.seat = entry.seat;
+      car.onPenaltyServed = (seconds, stopAndGo) => {
+        const res = this.raceControlManager.penalties.markPitPenaltyServed(slot, stopAndGo);
+        car.penaltySeconds = this.raceControlManager.penalties.getUnservedTimePenaltySeconds(slot);
+        if (car.isPlayer && res.message) {
+          this.announceRadio(res.message);
+          this.showMoment(
+            stopAndGo ? "STOP & GO SERVED" : "PENALTY SERVED",
+            res.message,
+            false
+          );
+        } else if (car.isPlayer) {
+          this.announceRadio(`${seconds}s penalty served.`);
+        }
+      };
       if (isGtRoster() && !entry.isPlayer) car.stats = gtDriver(entry.teamId, entry.seat);
       car.equalMachinery = this.gameMode === "driver_only";
       car.aiDifficulty = this.aiDifficulty;
@@ -4526,6 +4553,49 @@ export class F1Game implements Game3D {
     document.getElementById("btn-apply-cheat")?.addEventListener("click", applyCheat);
     cheatInput?.addEventListener("keydown", (e) => {
       if (e.key === "Enter") applyCheat();
+    });
+
+    // Main Menu Settings & Dev Tools modal
+    const msOverlay = document.getElementById("overlay-menu-settings");
+    const syncMenuGfxBtns = (): void => {
+      const cur = this.engine?.graphicsQuality ?? "high";
+      document.querySelectorAll<HTMLElement>("[data-menu-gfx]").forEach((btn) => {
+        btn.classList.toggle("active", btn.dataset.menuGfx === cur);
+      });
+      const vq = getVehicleQuality();
+      document.querySelectorAll<HTMLElement>("[data-menu-vqual]").forEach((btn) => {
+        btn.classList.toggle("active", btn.dataset.menuVqual === vq);
+      });
+    };
+    document.getElementById("btn-open-menu-settings")?.addEventListener("click", () => {
+      syncMenuGfxBtns();
+      msOverlay?.classList.remove("hidden");
+    });
+    document.getElementById("btn-close-menu-settings")?.addEventListener("click", () => {
+      msOverlay?.classList.add("hidden");
+    });
+    msOverlay?.addEventListener("click", (ev) => {
+      if (ev.target === msOverlay) msOverlay.classList.add("hidden");
+    });
+    document.querySelectorAll<HTMLElement>("[data-menu-gfx]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const q = btn.dataset.menuGfx as "low" | "medium" | "high" | undefined;
+        if (!q || !this.engine) return;
+        this.engine.setGraphicsQuality(q);
+        useTelemetryStore.getState().syncTelemetry({ graphicsQuality: q });
+        syncMenuGfxBtns();
+      });
+    });
+    document.querySelectorAll<HTMLElement>("[data-menu-vqual]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const next = btn.dataset.menuVqual as "normal" | "blender" | undefined;
+        if (!next) return;
+        setVehicleQuality(next);
+        syncMenuGfxBtns();
+        if (this.phase.kind === "title") {
+          this.spawnGrid(null, false);
+        }
+      });
     });
 
     // Multiplayer Login & Lobby
@@ -6317,23 +6387,23 @@ export class F1Game implements Game3D {
     const sprintOn = !!(this.enabledSessions.sprint_quali && this.enabledSessions.sprint_race);
     const btnSprint = document.getElementById("btn-ws-sprint");
     if (btnSprint) {
-      btnSprint.textContent = sprintOn ? "Sprint Weekend: ON" : "Sprint Weekend: OFF";
-      btnSprint.classList.toggle("active", sprintOn);
+      btnSprint.classList.toggle("is-on", sprintOn);
+      btnSprint.setAttribute("aria-pressed", String(sprintOn));
     }
     const btnForm = document.getElementById("btn-ws-formation");
     if (btnForm) {
-      btnForm.textContent = this.formationLapEnabled ? "Formation Lap (SC): ON" : "Formation Lap (SC): OFF";
-      btnForm.classList.toggle("active", this.formationLapEnabled);
+      btnForm.classList.toggle("is-on", this.formationLapEnabled);
+      btnForm.setAttribute("aria-pressed", String(this.formationLapEnabled));
     }
     const btnLine = document.getElementById("btn-ws-line");
     if (btnLine) {
-      btnLine.textContent = this.racingLineVisible ? "Racing Line: ON" : "Racing Line: OFF";
-      btnLine.classList.toggle("active", this.racingLineVisible);
+      btnLine.classList.toggle("is-on", this.racingLineVisible);
+      btnLine.setAttribute("aria-pressed", String(this.racingLineVisible));
     }
     const btnPit = document.getElementById("btn-ws-pit");
     if (btnPit) {
-      btnPit.textContent = this.raceRules.mandatoryPit ? "Mandatory Pit: ON" : "Mandatory Pit: OFF";
-      btnPit.classList.toggle("active", this.raceRules.mandatoryPit);
+      btnPit.classList.toggle("is-on", this.raceRules.mandatoryPit);
+      btnPit.setAttribute("aria-pressed", String(this.raceRules.mandatoryPit));
     }
     const slider = document.getElementById("ws-laps-slider") as HTMLInputElement | null;
     const valEl = document.getElementById("ws-laps-val");
@@ -6432,6 +6502,9 @@ export class F1Game implements Game3D {
     this.safetyCar.recall();
     this.raceControl.reset();
     this.raceControlManager.reset();
+    this.prevCompletedLaps.clear();
+    this.carEnteredPitLaneWithoutStop.clear();
+    this.vscRadioWarnCooldown = 0;
     const rcCategory: RacingCategory =
       this.vehicleClass === "gt"
         ? "gt"
@@ -7065,6 +7138,24 @@ export class F1Game implements Game3D {
       if (pc) pc.root.visible = true;
       this.garageCarHidden = false;
     }
+    if (this.garageKeyLight && this.phase.kind !== "garage") {
+      this.garageKeyLight.intensity = 0;
+    }
+    if (this.pitCrew && this.pitCrew.group.visible !== (this.phase.kind !== "garage")) {
+      this.pitCrew.group.visible = this.phase.kind !== "garage";
+    }
+    if (input.wasPressed("Escape") && this.phase.kind === "title") {
+      const ms = document.getElementById("overlay-menu-settings");
+      if (ms && !ms.classList.contains("hidden")) {
+        ms.classList.add("hidden");
+        return;
+      }
+      const ws = document.getElementById("overlay-weekend-setup");
+      if (ws && !ws.classList.contains("hidden")) {
+        ws.classList.add("hidden");
+        return;
+      }
+    }
     if (
       input.wasPressed("Escape") &&
       (this.phase.kind === "active" ||
@@ -7297,12 +7388,14 @@ export class F1Game implements Game3D {
         return;
       }
 
-      // First-person cockpit view from inside the car, looking out of the garage
+      // 3/4 hero view showcasing the player's car cleanly in the center of the garage
       const p = this.cars[this.playerIdx];
-      if (!this.garageCarHidden) {
-        p.root.visible = false;
-        this.garageCarHidden = true;
+      if (this.garageCarHidden) {
+        p.root.visible = true;
+        this.garageCarHidden = false;
       }
+      p.root.visible = true;
+      if (this.pitCrew) this.pitCrew.group.visible = false;
       this.garageLook += dt;
       this.syncGarageWeather();
       if (Math.floor(this.garageLook * 4) !== Math.floor((this.garageLook - dt) * 4)) {
@@ -7312,20 +7405,32 @@ export class F1Game implements Game3D {
       const fz = -Math.sin(p.yaw);
       const rx = Math.sin(p.yaw);
       const rz = Math.cos(p.yaw);
-      const sway = Math.sin(this.garageLook * 0.9) * 0.012; // engine idle vibration / breathing
-      const lookSide = this.garageLookX * 2.2;
-      const lookUp = this.garageLookY * 0.8;
-      // The garage opens toward the track (driver's right in car space): sit in the car and look out of the bay.
-      engine.camera.position.set(p.x - rx * 1.0 + fx * 0.1, 1.02 + sway, p.z - rz * 1.0 + fz * 0.1);
+      const sway = Math.sin(this.garageLook * 0.75) * 0.02;
+      const lookSide = this.garageLookX * 0.65;
+      const lookUp = this.garageLookY * 0.2;
+      const camX = p.x + rx * 3.9 + fx * 3.2 + fx * lookSide * 0.45;
+      const camY = p.trackY + 1.65 + sway + lookUp * 0.2;
+      const camZ = p.z + rz * 3.9 + fz * 3.2 + fz * lookSide * 0.45;
+      engine.camera.position.set(camX, camY, camZ);
       engine.camera.lookAt(
-        p.x + rx * 10 + fx * lookSide * 4,
-        1.0 + lookUp + sway,
-        p.z + rz * 10 + fz * lookSide * 4
+        p.x + fx * 0.1 + fx * lookSide * 0.35,
+        p.trackY + 0.55 + lookUp * 0.15,
+        p.z + fz * 0.1 + fz * lookSide * 0.35
       );
-      engine.camera.fov += (62 - engine.camera.fov) * Math.min(dt * 4, 1);
+      if (!this.garageKeyLight) {
+        this.garageKeyLight = new THREE.PointLight(0xffffff, 0, 20, 1.3);
+        engine.scene.add(this.garageKeyLight);
+      }
+      this.garageKeyLight.position.set(p.x + rx * 2.8 + fx * 2.6, p.trackY + 3.2, p.z + rz * 2.8 + fz * 2.6);
+      this.garageKeyLight.intensity = 24;
+      engine.camera.fov += (46 - engine.camera.fov) * Math.min(dt * 4, 1);
       engine.camera.updateProjectionMatrix();
     } else if (this.phase.kind === "title") {
-      if (input.wasPressed("ArrowRight")) {
+      const msOpen = !document.getElementById("overlay-menu-settings")?.classList.contains("hidden");
+      const wsOpen = !document.getElementById("overlay-weekend-setup")?.classList.contains("hidden");
+      if (msOpen || wsOpen) {
+        // Keep orbit running quietly without consuming menu shortcuts
+      } else if (input.wasPressed("ArrowRight")) {
         const idx = CAR_CATALOG.findIndex((c) => c.id === this.selectedCarId);
         this.selectCar(CAR_CATALOG[(idx + 1) % CAR_CATALOG.length].id);
       } else if (input.wasPressed("ArrowLeft")) {
@@ -7555,6 +7660,9 @@ export class F1Game implements Game3D {
       if (this.scCooldown > 0) {
         this.scCooldown = Math.max(this.scCooldown - dt, 0);
       }
+      if (this.vscRadioWarnCooldown > 0) {
+        this.vscRadioWarnCooldown = Math.max(this.vscRadioWarnCooldown - dt, 0);
+      }
       if (this.redFlagCooldown > 0) {
         this.redFlagCooldown = Math.max(this.redFlagCooldown - dt, 0);
       }
@@ -7730,6 +7838,42 @@ export class F1Game implements Game3D {
           car.startPitStop(targetTire, this.track);
         }
 
+        // Keep pending pit-box penalty synced onto the car before entering the pit box
+        const nextPitPen = this.raceControlManager.penalties.getNextPitPenalty(i);
+        if (nextPitPen && !car.pitting) {
+          car.pendingPitPenaltySecs = nextPitPen.seconds;
+          car.pendingStopAndGo = nextPitPen.stopAndGo;
+        } else if (!car.pitting) {
+          car.pendingPitPenaltySecs = 0;
+          car.pendingStopAndGo = false;
+        }
+
+        const rcDir = flagsOn
+          ? this.raceControlManager.getAIDirectiveForCar({
+              id: `car_${i}`,
+              index: i,
+              code: car.team.teamName,
+              isPlayer: car.isPlayer,
+              speed: car.speed,
+              completedLaps: car.completedLaps,
+              totalProgress: car.totalProgress,
+              lateralOffset: 0,
+              trackHalfWidth: this.track.halfWidth,
+              damageMax: Math.max(car.frontWingDamage, car.rearWingDamage, car.suspensionDamage),
+              inPitLane: car.inPitLane,
+              pitting: car.pitting,
+              finished: car.finished,
+              spinning: car.mkSpinTimer > 0.2,
+              collidedRecently: false,
+              collisionIntensity: 0,
+              trackWarnings: car.trackWarnings,
+            })
+          : null;
+
+        const drsAllowedRc = flagsOn
+          ? this.raceControlManager.isDrsAllowed(car.totalProgress, car.completedLaps)
+          : true;
+
         const ctrl = car.isPlayer
           ? playerControls
           : car.aiControls(
@@ -7739,7 +7883,10 @@ export class F1Game implements Game3D {
               this.weather,
               this.totalLaps,
               scActive && !scRestartWindow,
-              this.currentMeta().isTimed
+              this.currentMeta().isTimed,
+              rcDir?.maxSpeedFactor ?? 1.0,
+              rcDir?.maxSpeedMs ?? null,
+              rcDir?.allowOvertake ?? true
             );
         if (car.isPlayer) {
           this.lapRecorder?.record(
@@ -7766,8 +7913,72 @@ export class F1Game implements Game3D {
           this.weather,
           vscActive,
           scActive && !scRestartWindow,
-          redFlagActive
+          redFlagActive,
+          drsAllowedRc
         );
+
+        // Track-limits breach -> FIA PenaltyManager (3 warnings + B&W on 3rd -> 5s on 4th)
+        if (flagsOn && car.trackLimitBreachJustOccurred) {
+          const tlRes = this.raceControlManager.penalties.recordTrackLimitBreach(
+            i,
+            car.team.teamName,
+            this.raceTime,
+            car.lap
+          );
+          if (car.isPlayer && tlRes.message) {
+            this.announceRadio(tlRes.message);
+          }
+        }
+
+        // Drive-Through serving check: drove through pit lane without stopping under green
+        if (flagsOn && !meta.isTimed) {
+          if (car.inPitLane && !car.pitting) {
+            if (this.raceControlManager.penalties.hasUnservedDriveThrough(i)) {
+              this.carEnteredPitLaneWithoutStop.add(i);
+            }
+          } else if (car.pitting) {
+            this.carEnteredPitLaneWithoutStop.delete(i);
+          } else if (this.carEnteredPitLaneWithoutStop.has(i)) {
+            this.carEnteredPitLaneWithoutStop.delete(i);
+            const dtRes = this.raceControlManager.penalties.markDriveThroughServed(
+              i,
+              this.raceControlManager.isUnderNeutralization()
+            );
+            if (car.isPlayer && dtRes.message) {
+              this.announceRadio(dtRes.message);
+              if (dtRes.served) this.showMoment("DRIVE-THROUGH", "Penalty served.", false);
+            }
+          }
+        }
+
+        // Lap completion -> decrement 3-lap penalty window & invalidate quali lap on Double Yellow
+        const prevLap = this.prevCompletedLaps.get(i) ?? 0;
+        if (car.completedLaps > prevLap) {
+          this.prevCompletedLaps.set(i, car.completedLaps);
+          if (flagsOn && !meta.isTimed) {
+            const lcRes = this.raceControlManager.penalties.onLapCompleted(
+              i,
+              this.raceControlManager.isUnderNeutralization()
+            );
+            if (lcRes.disqualified && car.isPlayer && lcRes.message) {
+              this.raceControl.disqualified = true;
+              this.announceRadio(lcRes.message);
+            }
+          }
+          if (
+            meta.isTimed &&
+            this.raceControlManager.shouldInvalidateQualiLap(car.currentSector) &&
+            car.isPlayer
+          ) {
+            this.lapRecorder?.invalidate();
+            this.announceRadio("Lap time deleted — Double Waved Yellow in sector.");
+          }
+        }
+
+        // Sync unserved time penalties onto Car.penaltySeconds (prevents double-counting served stops)
+        if (flagsOn && !meta.isTimed) {
+          car.penaltySeconds = this.raceControlManager.penalties.getUnservedTimePenaltySeconds(i);
+        }
       }
 
       const collisions = resolveCarCollisions(this.cars);
@@ -7779,30 +7990,122 @@ export class F1Game implements Game3D {
           this.cameraRig.addShake(0.45 + ev.intensity * 0.55);
           this.sound.playImpact(ev.intensity);
           this.focusTyresTabForDamage();
+          if (flagsOn && !meta.isTimed) {
+            const pCarCol = this.cars[this.playerIdx];
+            const colRes = this.raceControlManager.penalties.evaluateCollision(
+              this.playerIdx,
+              pCarCol.team.teamName,
+              ev.relativeImpactMs,
+              this.raceTime,
+              pCarCol.lap
+            );
+            if (colRes.message) {
+              this.announceRadio(colRes.message);
+            }
+          }
         }
-        const scAllowed =
-          flagsOn &&
-          this.raceRules.safetyCar &&
-          !meta.isTimed &&
-          (this.gameMode !== "creator" || this.creatorProject.race.safetyCarEnabled);
+      }
+
+      // Cleanly ghost/move retired AI cars off the racing line to prevent secondary pile-ups
+      for (let i = 0; i < this.cars.length; i++) {
+        const c = this.cars[i];
+        if (c.isPlayer || c.pitting || c.finished) continue;
+        const dmgMax = Math.max(c.frontWingDamage, c.rearWingDamage, c.suspensionDamage);
+        if (dmgMax >= 0.995 && Math.abs(c.speed) < 3.0) {
+          const cq = this.track.query(c.x, c.z, c.trackY);
+          const offLat = this.track.halfWidth + 4.5;
+          const pt = this.track.pointAtProgress(cq.progress);
+          c.x = pt.x + pt.nx * offLat;
+          c.z = pt.z + pt.nz * offLat;
+          c.mkGhostTimer = Math.max(c.mkGhostTimer, 5.0);
+          c.syncTransform();
+        }
+      }
+
+      // Authoritative FIA RaceControlManager update (single source of truth for Yellow / VSC / SC / Red Flag)
+      if (flagsOn && this.raceRules.safetyCar) {
+        const leaderIdxRc = sortStandings(this.cars)[0] ?? this.playerIdx;
+        const leaderCarRc = this.cars[leaderIdxRc] ?? this.cars[this.playerIdx];
+        const wxHazard = {
+          weather: this.weather as "dry" | "damp" | "wet",
+          rainIntensity: Math.min(1, (this.wx?.snapshot()?.wetnessPct ?? 0) / 100),
+          standingWater: this.weather === "wet" && (this.wx?.snapshot()?.wetnessPct ?? 0) >= 80,
+        };
+        const rcMgrOut = this.raceControlManager.update(
+          dt,
+          this.raceTime,
+          this.track.totalLen,
+          this.cars.map((c, idx) => {
+            const cq = this.track.query(c.x, c.z, c.trackY);
+            const lat = (c.x - cq.closestX) * cq.nx + (c.z - cq.closestZ) * cq.nz;
+            const dmgMax = Math.max(c.frontWingDamage, c.rearWingDamage, c.suspensionDamage);
+            return {
+              id: `car_${idx}`,
+              index: idx,
+              code: c.team.teamName,
+              isPlayer: c.isPlayer,
+              speed: c.speed,
+              completedLaps: c.completedLaps,
+              lap: c.lap,
+              totalProgress: c.totalProgress,
+              lateralOffset: lat,
+              trackHalfWidth: this.track.halfWidth,
+              damageMax: dmgMax,
+              inPitLane: c.inPitLane,
+              pitting: c.pitting,
+              finished: c.finished,
+              retired: dmgMax >= 0.995,
+              offTrack: c.surface === "Gravel" || c.surface === "OffTrack",
+              spinning: c.mkSpinTimer > 0.2,
+              collidedRecently: c.lastCollisionTimer > 0,
+              collisionIntensity: c.lastCollisionIntensity,
+              relativeImpactSpeed: c.lastRelativeImpactMs,
+              trackWarnings: c.trackWarnings,
+            };
+          }),
+          wxHazard,
+          this.playerIdx,
+          meta.isTimed,
+          this.totalLaps,
+          leaderCarRc.completedLaps
+        );
+
+        // Sync legacy mirrors & 3D Safety Car mesh from authoritative manager
+        this.vscTimer = this.raceControlManager.vsc.active
+          ? this.raceControlManager.vsc.remainingSecs
+          : 0;
+        if (this.raceControlManager.safetyCar.active && !this.safetyCar.active) {
+          this.safetyCar.deploy(
+            this.track,
+            leaderCarRc.totalProgress,
+            this.raceControlManager.safetyCar.duration
+          );
+        } else if (!this.raceControlManager.safetyCar.active && this.safetyCar.active) {
+          this.safetyCar.recall();
+        }
+        if (this.raceControlManager.redFlag.active && this.redFlagTimer <= 0) {
+          this.triggerRedFlag(
+            `Red flag! ${this.raceControlManager.redFlag.reason || "Session suspended — return to pit lane."}`
+          );
+        }
+
+        // Surface Race Control events on Race Engineer radio
+        for (const evText of rcMgrOut.newEvents) {
+          this.announceRadio(evText);
+        }
         if (
-          flagsOn &&
-          this.raceRules.safetyCar &&
-          !meta.isTimed &&
-          ev.intensity > 0.85 &&
-          this.redFlagTimer <= 0 &&
-          this.redFlagCooldown <= 0
+          this.raceControlManager.vsc.playerSpeeding &&
+          this.vscRadioWarnCooldown <= 0
         ) {
-          this.triggerRedFlag("Red flag! Severe incident on track — all cars return to pit lane.");
-          break;
-        } else if (scAllowed && ev.intensity > 0.6 && !this.safetyCar.active && this.scCooldown <= 0 && this.redFlagTimer <= 0) {
-          const leaderIdx = sortStandings(this.cars)[0] ?? this.playerIdx;
-          const leader = this.cars[leaderIdx] ?? this.cars[this.playerIdx];
-          this.safetyCar.deploy(this.track, leader.totalProgress, 26);
-          this.vscTimer = 0;
-          this.announceRadio("Safety Car deployed! Heavy incident ahead — hold position, no overtaking.");
-        } else if (scAllowed && ev.intensity > 0.55 && this.vscTimer <= 0 && !this.safetyCar.active) {
-          this.vscTimer = 5.5;
+          this.vscRadioWarnCooldown = 4.0;
+          const d = this.raceControlManager.vsc.playerDeltaSecs;
+          const rec = Math.max(
+            0,
+            5.0 - this.raceControlManager.vsc.negativeDeltaTimer
+          );
+          this.announceRadio(
+            `Negative VSC delta (${d.toFixed(2)}s)! Slow down within ${rec.toFixed(1)}s.`
+          );
         }
       }
 
@@ -7877,15 +8180,26 @@ export class F1Game implements Game3D {
         this.pitSpeedWarnCooldown <= 0
       ) {
         this.pitSpeedWarnCooldown = 6.0;
-        pitPlayer.penaltySeconds += 5;
-        this.raceControl.addPenalty(
+        const speedPen = this.raceControlManager.penalties.issuePenalty(
           this.playerIdx,
           pitPlayer.team.teamName,
+          "TIME_5S",
           "Pit Lane Speeding",
-          5,
-          this.raceTime
+          this.raceTime,
+          pitPlayer.lap
         );
-        this.announceRadio("Penalty: +5 seconds for speeding in the pit lane (60 km/h limit).");
+        if (speedPen) {
+          pitPlayer.penaltySeconds =
+            this.raceControlManager.penalties.getUnservedTimePenaltySeconds(this.playerIdx);
+          this.raceControl.addPenalty(
+            this.playerIdx,
+            pitPlayer.team.teamName,
+            "Pit Lane Speeding",
+            5,
+            this.raceTime
+          );
+          this.announceRadio("Penalty: +5 seconds for speeding in the pit lane (60 km/h limit). Serve at next pit stop.");
+        }
       }
 
       // Dynamic Race Moments: clean overtake, near miss, final-lap drama
@@ -8990,6 +9304,8 @@ export class F1Game implements Game3D {
         open: this.phase.kind === "finished",
       },
     });
+    document.body.classList.toggle("menu-open", this.phase.kind === "title");
+    document.body.classList.toggle("garage-open", this.phase.kind === "garage");
     this.overlayCreator.classList.toggle("hidden", this.phase.kind !== "creator");
     this.overlayGarage.classList.toggle("hidden", this.phase.kind !== "garage");
     this.overlayGridBriefing.classList.toggle("hidden", this.phase.kind !== "grid_briefing");
@@ -9257,21 +9573,47 @@ export class F1Game implements Game3D {
         }
       });
 
-      // Flag / VSC / SC / Red Flag banner
+      // Flag / VSC / SC / Red Flag banner (live positive/negative VSC delta from RaceControlManager)
+      const rcNotif = this.raceControlManager.getNotification();
       const flagBanner =
         this.redFlagTimer > 0
-          ? { kind: "red" as const, label: "RED FLAG — SESSION SUSPENDED", deltaText: `${Math.ceil(this.redFlagTimer)}s` }
+          ? {
+              kind: "red" as const,
+              label: "RED FLAG — SESSION SUSPENDED",
+              deltaText: `${Math.ceil(this.redFlagTimer)}s`,
+            }
           : this.safetyCar.active
             ? {
                 kind: "sc" as const,
-                label: this.safetyCar.inThisLap ? "SAFETY CAR IN THIS LAP" : "SAFETY CAR DEPLOYED",
+                label: this.safetyCar.inThisLap
+                  ? "SAFETY CAR IN THIS LAP"
+                  : this.raceControlManager.safetyCar.playerInQueue
+                    ? "SAFETY CAR — HOLD QUEUE"
+                    : "SAFETY CAR DEPLOYED",
                 deltaText: `${Math.ceil(this.safetyCar.timer)}s`,
               }
-            : this.vscTimer > 0
-              ? { kind: "vsc" as const, label: "VIRTUAL SAFETY CAR", deltaText: `${Math.ceil(this.vscTimer)}s` }
-              : this.elFlag.textContent?.includes("YELLOW")
-                ? { kind: "yellow" as const, label: "YELLOW FLAG — CAUTION" }
-                : { kind: "none" as const, label: "GREEN" };
+            : this.vscTimer > 0 || this.raceControlManager.vsc.active
+              ? {
+                  kind: "vsc" as const,
+                  label: rcNotif.title,
+                  deltaText: rcNotif.deltaText ?? `${Math.ceil(this.vscTimer)}s`,
+                  vscDeltaSecs: this.raceControlManager.vsc.playerDeltaSecs,
+                  vscRecoveryTimer: rcNotif.vscRecoveryTimer ?? null,
+                  vscGraceActive: this.raceControlManager.vsc.phase === "VSC_DEPLOYING",
+                }
+              : this.raceControlManager.yellows.anyDoubleYellow()
+                ? { kind: "yellow" as const, label: "DOUBLE WAVED YELLOW — PREPARE TO STOP" }
+                : this.raceControlManager.yellows.anyYellow() || this.elFlag.textContent?.includes("YELLOW")
+                  ? { kind: "yellow" as const, label: "YELLOW FLAG — CAUTION" }
+                  : { kind: "none" as const, label: "GREEN" };
+
+      const activePenaltyBadges = this.raceControlManager.penalties.getFormattedBadges(this.playerIdx);
+      const pitPenCountdown =
+        p.pitSession && p.pitSession.phase === "penalty_hold"
+          ? p.pitSession.stopAndGo
+            ? `10s STOP-AND-GO: ${p.pitSession.penaltyRemaining.toFixed(1)}s`
+            : `SERVING PENALTY: ${p.pitSession.penaltyRemaining.toFixed(1)}s`
+          : null;
 
       const dmgPct = Math.round(((p.frontWingDamage + p.rearWingDamage + p.suspensionDamage) / 3) * 100);
       const { minX, maxX, minZ, maxZ } = this.radarBounds;
@@ -9326,10 +9668,17 @@ export class F1Game implements Game3D {
         nextPitTire: this.nextPitTire,
         pitRequested: p.pitRequested,
         pitCountdown: p.pitting
-          ? { active: true, text: `BOX STOP · ${p.tireCompound.toUpperCase()}` }
+          ? {
+              active: true,
+              text:
+                p.pitSession?.phase === "penalty_hold"
+                  ? p.pitSession.currentOperation
+                  : `BOX STOP · ${p.tireCompound.toUpperCase()}`,
+            }
           : p.pitRequested
             ? { active: true, text: "BOX THIS LAP" }
             : null,
+        pitPenaltyCountdown: pitPenCountdown,
         weather: this.weather.toUpperCase(),
         weatherDetail: {
           trackC: Math.round(wxSnap?.trackC ?? 32),
@@ -9341,10 +9690,16 @@ export class F1Game implements Game3D {
         engineTempC: Math.round(p.engineTemp ?? 94),
         brakeTempC: Math.round(p.brakeTemp ?? 260),
         flagBanner,
+        activePenalties: activePenaltyBadges,
         stewardBanner:
           p.penaltySeconds > 0 || p.trackWarnings > 0
             ? {
-                text: p.penaltySeconds > 0 ? "TIME PENALTY" : "TRACK LIMITS WARNING",
+                text:
+                  p.penaltySeconds > 0
+                    ? "TIME PENALTY"
+                    : p.trackWarnings >= 3
+                      ? "B&W FINAL WARNING"
+                      : "TRACK LIMITS WARNING",
                 penaltySecs: p.penaltySeconds,
                 warnings: p.trackWarnings,
               }
@@ -9763,18 +10118,22 @@ export class F1Game implements Game3D {
     } else if (isVsc) {
       this.elScBanner.classList.remove("in-lap");
       this.elScBanner.querySelector(".sc-badge")!.textContent = "VSC";
-      const d = this.raceControl.vscDelta;
+      const d = this.raceControlManager.vsc.playerDeltaSecs;
       const sign = d >= 0 ? "+" : "";
-      this.elScText.textContent = this.raceControl.vscSpeeding
-        ? `VSC VIOLATION — SLOW DOWN! (${sign}${d.toFixed(1)}s)`
-        : `VIRTUAL SAFETY CAR — DELTA ${sign}${d.toFixed(1)}s`;
+      const grace = this.raceControlManager.vsc.phase === "VSC_DEPLOYING";
+      const recLeft = Math.max(0, 5.0 - this.raceControlManager.vsc.negativeDeltaTimer);
+      this.elScText.textContent = grace
+        ? `VSC DEPLOYED — SLOW DOWN (${this.raceControlManager.vsc.graceRemaining.toFixed(1)}s GRACE)`
+        : this.raceControlManager.vsc.playerSpeeding
+          ? `VSC NEGATIVE DELTA ${sign}${d.toFixed(2)}s — RECOVER IN ${recLeft.toFixed(1)}s!`
+          : `VIRTUAL SAFETY CAR — DELTA ${sign}${d.toFixed(2)}s`;
       this.elScTimer.textContent = `${Math.ceil(this.vscTimer)}s`;
     }
     this.elPenalty.classList.toggle("hidden", !flagsOn || p.penaltySeconds <= 0);
     if (flagsOn && p.penaltySeconds > 0) {
       this.elPenalty.textContent = `+${p.penaltySeconds}s`;
     }
-    this.mfdWarnings.textContent = `${p.trackWarnings} / 2`;
+    this.mfdWarnings.textContent = `${p.trackWarnings} / 3`;
 
     // Sector splits (Purple = overall best among all cars, Green = personal best, Yellow = slower)
     const secEls = [this.elS1, this.elS2, this.elS3];
@@ -10649,7 +11008,11 @@ export class F1Game implements Game3D {
     this.redFlagTimer = 0;
     this.redFlagCooldown = 45;
     this.overlayRedFlag.classList.add("hidden");
-    // Step 6: Standing restart in current race order
+    const isHeavyWet = this.weather === "wet";
+    const restartStyle: "standing" | "rolling" = isHeavyWet ? "rolling" : "standing";
+    this.raceControlManager.resumeFromRedFlag(restartStyle);
+
+    // Step 6: Standing restart on grid (dry/damp) or Rolling Start behind SC (heavy wet)
     const order = sortStandings(this.cars);
     order.forEach((carIdx, gridSlot) => {
       const car = this.cars[carIdx];
@@ -10658,9 +11021,15 @@ export class F1Game implements Game3D {
       car.x = pt.x + pt.nx * lat;
       car.z = pt.z + pt.nz * lat;
       car.yaw = Math.atan2(-pt.tz, pt.tx);
-      car.vx = 0;
-      car.vz = 0;
-      car.speed = 0;
+      if (isHeavyWet) {
+        car.vx = pt.tx * 28;
+        car.vz = pt.tz * 28;
+        car.speed = 28;
+      } else {
+        car.vx = 0;
+        car.vz = 0;
+        car.speed = 0;
+      }
       car.pitting = false;
       car.pitStage = "none";
       car.syncTransform();
@@ -10669,8 +11038,16 @@ export class F1Game implements Game3D {
       const p = this.cars[this.playerIdx];
       this.cameraRig.snap(this.engine.camera, p.x, p.z, p.yaw);
     }
-    this.phase = { kind: "countdown", remaining: 3.0 };
-    this.announceRadio("Green flag! Standing restart — watch the lights!");
+    if (isHeavyWet) {
+      const leaderProg = this.cars[order[0]]?.totalProgress ?? 0;
+      this.raceControlManager.triggerSafetyCar(leaderProg, 16);
+      this.safetyCar.deploy(this.track, leaderProg, 16);
+      this.phase = { kind: "active" };
+      this.announceRadio("Green flag! Heavy wet conditions — rolling restart behind Safety Car.");
+    } else {
+      this.phase = { kind: "countdown", remaining: 3.0 };
+      this.announceRadio("Green flag! Standing restart — watch the lights!");
+    }
   }
 
   private abandonFromRedFlag(): void {

@@ -26,7 +26,12 @@ export class TrackMarshalManager {
           flashing: blink,
         };
       }
-      if (phase === "VSC_DEPLOYED" || phase === "VSC_ENDING") {
+      if (
+        phase === "VSC_DEPLOYING" ||
+        phase === "VSC_ACTIVE" ||
+        phase === "VSC_DEPLOYED" ||
+        phase === "VSC_ENDING"
+      ) {
         return {
           sector,
           colorHex: phase === "VSC_ENDING" ? 0x22c55e : 0xf59e0b,

@@ -1,106 +1,133 @@
 
-      <div id="overlay-weekend-setup" class="overlay hidden" role="dialog" aria-label="Race Weekend Setup">
+      <div id="overlay-weekend-setup" class="overlay hidden" role="dialog" aria-modal="true" aria-label="Race Weekend Setup">
         <div class="card lobby-card ws-card">
-          <div class="section-head">
-            <h2>WEEKEND SETUP</h2>
+          <div class="ws-head">
+            <div>
+              <h2>WEEKEND SETUP</h2>
+              <p class="subtitle">Configure AI difficulty, session lengths, dynamic weather &amp; weekend rules.</p>
+            </div>
             <span id="ws-track-pill" class="pill career">AUTODROMO PARK</span>
           </div>
-          <p class="subtitle">Configure unified F1 AI difficulty, Free Practice (FP1–FP3), Qualifying format, durations, Sprint &amp; Formation Lap before the weekend starts.</p>
 
           <div class="ws-grid">
-            <div id="react-ai-card-ws"></div>
-            <div class="ws-row">
-              <span class="ws-label">Free Practice</span>
-              <div id="ws-fp-count-btns" class="chip-row">
-                <button type="button" class="mini-btn" data-ws-fp-count="0">Off</button>
-                <button type="button" class="mini-btn" data-ws-fp-count="1">FP1</button>
-                <button type="button" class="mini-btn" data-ws-fp-count="2">FP1–FP2</button>
-                <button type="button" class="mini-btn" data-ws-fp-count="3">FP1–FP3</button>
+            <div class="ws-col ws-col-left">
+              <div id="react-ai-card-ws"></div>
+
+              <div class="ws-row">
+                <span class="ws-label">Free Practice</span>
+                <div id="ws-fp-count-btns" class="chip-row">
+                  <button type="button" class="mini-btn" data-ws-fp-count="0">Off</button>
+                  <button type="button" class="mini-btn" data-ws-fp-count="1">FP1</button>
+                  <button type="button" class="mini-btn" data-ws-fp-count="2">FP1–FP2</button>
+                  <button type="button" class="mini-btn" data-ws-fp-count="3">FP1–FP3</button>
+                </div>
+              </div>
+
+              <div class="ws-row">
+                <span class="ws-label">Practice Length</span>
+                <div id="ws-fp-len-btns" class="chip-row">
+                  <button type="button" class="mini-btn" data-ws-fp-len="1">1m</button>
+                  <button type="button" class="mini-btn" data-ws-fp-len="3">3m</button>
+                  <button type="button" class="mini-btn" data-ws-fp-len="5">5m</button>
+                  <button type="button" class="mini-btn" data-ws-fp-len="10">10m</button>
+                  <button type="button" class="mini-btn" data-ws-fp-len="15">15m</button>
+                  <button type="button" class="mini-btn" data-ws-fp-len="30">30m</button>
+                </div>
+              </div>
+
+              <div class="ws-row">
+                <span class="ws-label">Qualifying</span>
+                <div id="ws-q-count-btns" class="chip-row">
+                  <button type="button" class="mini-btn" data-ws-q-count="0">Off</button>
+                  <button type="button" class="mini-btn" data-ws-q-count="1">1× Q</button>
+                  <button type="button" class="mini-btn" data-ws-q-count="2">2× Q1–Q2</button>
+                  <button type="button" class="mini-btn" data-ws-q-count="3">3× Q1–Q3</button>
+                </div>
+              </div>
+
+              <div class="ws-row">
+                <span class="ws-label">Qualifying Length</span>
+                <div id="ws-q-len-btns" class="chip-row">
+                  <button type="button" class="mini-btn" data-ws-q-len="1">1m</button>
+                  <button type="button" class="mini-btn" data-ws-q-len="3">3m</button>
+                  <button type="button" class="mini-btn" data-ws-q-len="5">5m</button>
+                  <button type="button" class="mini-btn" data-ws-q-len="10">10m</button>
+                  <button type="button" class="mini-btn" data-ws-q-len="15">15m</button>
+                  <button type="button" class="mini-btn" data-ws-q-len="18">18m</button>
+                </div>
+              </div>
+
+              <div class="ws-row">
+                <span class="ws-label">Race Laps</span>
+                <div class="ws-laps-wrap">
+                  <input id="ws-laps-slider" type="range" min="1" max="53" value="5" />
+                  <strong id="ws-laps-val" class="tabular-nums">5 Laps</strong>
+                </div>
               </div>
             </div>
 
-            <div class="ws-row">
-              <span class="ws-label">Practice Length</span>
-              <div id="ws-fp-len-btns" class="chip-row">
-                <button type="button" class="mini-btn" data-ws-fp-len="1">1 min</button>
-                <button type="button" class="mini-btn" data-ws-fp-len="3">3 min</button>
-                <button type="button" class="mini-btn" data-ws-fp-len="5">5 min</button>
-                <button type="button" class="mini-btn" data-ws-fp-len="10">10 min</button>
-                <button type="button" class="mini-btn" data-ws-fp-len="15">15 min</button>
-                <button type="button" class="mini-btn" data-ws-fp-len="30">30 min</button>
+            <div class="ws-col ws-col-right">
+              <div class="ws-row">
+                <span class="ws-label">Weather</span>
+                <div id="ws-weather-btns" class="chip-row">
+                  <button type="button" class="mini-btn" data-ws-weather="random">Dynamic</button>
+                  <button type="button" class="mini-btn" data-ws-weather="chaos">Chaos</button>
+                  <button type="button" class="mini-btn" data-ws-weather="dry">Dry</button>
+                  <button type="button" class="mini-btn" data-ws-weather="damp">Damp</button>
+                  <button type="button" class="mini-btn" data-ws-weather="wet">Wet</button>
+                </div>
               </div>
-            </div>
 
-            <div class="ws-row">
-              <span class="ws-label">Qualifying</span>
-              <div id="ws-q-count-btns" class="chip-row">
-                <button type="button" class="mini-btn" data-ws-q-count="0">Off</button>
-                <button type="button" class="mini-btn" data-ws-q-count="1">1× Q</button>
-                <button type="button" class="mini-btn" data-ws-q-count="2">2× (Q1–Q2)</button>
-                <button type="button" class="mini-btn" data-ws-q-count="3">3× (Q1–Q3)</button>
+              <div class="ws-row">
+                <span class="ws-label">Forecast</span>
+                <div class="ws-forecast-ctrl">
+                  <div class="chip-row">
+                    <button type="button" class="mini-btn" data-ws-accuracy="approximate">Approx</button>
+                    <button type="button" class="mini-btn" data-ws-accuracy="perfect">Perfect</button>
+                  </div>
+                  <div class="ws-seed-wrap">
+                    <label for="ws-seed" class="ws-seed-label">SEED:</label>
+                    <input id="ws-seed" type="number" min="1" aria-label="Weather seed" title="Weather seed" class="ws-seed tabular-nums" />
+                    <button id="btn-ws-reroll" type="button" class="mini-btn ws-reroll-btn" aria-label="Generate new weather seed" title="New weather seed">↻</button>
+                  </div>
+                </div>
               </div>
-            </div>
 
-            <div class="ws-row">
-              <span class="ws-label">Qualifying Length</span>
-              <div id="ws-q-len-btns" class="chip-row">
-                <button type="button" class="mini-btn" data-ws-q-len="1">1 min</button>
-                <button type="button" class="mini-btn" data-ws-q-len="3">3 min</button>
-                <button type="button" class="mini-btn" data-ws-q-len="5">5 min</button>
-                <button type="button" class="mini-btn" data-ws-q-len="10">10 min</button>
-                <button type="button" class="mini-btn" data-ws-q-len="15">15 min</button>
-                <button type="button" class="mini-btn" data-ws-q-len="18">18 min</button>
+              <div class="ws-row ws-row-forecast">
+                <div class="ws-forecast-head">
+                  <span class="ws-label">3-Day Forecast</span>
+                  <small id="ws-climate" class="ws-climate"></small>
+                </div>
+                <div id="ws-forecast" class="ws-forecast"></div>
               </div>
-            </div>
 
-            <div class="ws-row">
-              <span class="ws-label">Weather</span>
-              <div id="ws-weather-btns" class="chip-row">
-                <button type="button" class="mini-btn" data-ws-weather="random">Realistic Dynamic</button>
-                <button type="button" class="mini-btn" data-ws-weather="chaos">Chaos</button>
-                <button type="button" class="mini-btn" data-ws-weather="dry">Dry</button>
-                <button type="button" class="mini-btn" data-ws-weather="damp">Damp</button>
-                <button type="button" class="mini-btn" data-ws-weather="wet">Wet</button>
-              </div>
-            </div>
-
-            <div class="ws-row">
-              <span class="ws-label">Forecast</span>
-              <div class="chip-row">
-                <button type="button" class="mini-btn" data-ws-accuracy="approximate">Approximate</button>
-                <button type="button" class="mini-btn" data-ws-accuracy="perfect">Perfect</button>
-                <input id="ws-seed" type="number" min="1" aria-label="Weather seed" title="Weather seed" class="ws-seed" />
-                <button id="btn-ws-reroll" type="button" class="mini-btn">New weather</button>
-              </div>
-            </div>
-
-            <div class="ws-row ws-row-forecast">
-              <span class="ws-label">Weekend<br><small id="ws-climate"></small></span>
-              <div id="ws-forecast" class="ws-forecast"></div>
-            </div>
-
-            <div class="ws-row">
-              <span class="ws-label">Options</span>
-              <div class="chip-row">
-                <button id="btn-ws-sprint" type="button" class="mini-btn">Sprint Weekend: ON</button>
-                <button id="btn-ws-formation" type="button" class="mini-btn">Formation Lap (SC): ON</button>
-                <button id="btn-ws-line" type="button" class="mini-btn">Racing Line: ON</button>
-                <button id="btn-ws-pit" type="button" class="mini-btn">Mandatory Pit: ON</button>
-              </div>
-            </div>
-
-            <div class="ws-row">
-              <span class="ws-label">Race Laps</span>
-              <div class="ws-laps-wrap">
-                <input id="ws-laps-slider" type="range" min="1" max="53" value="5" />
-                <strong id="ws-laps-val">5 Laps</strong>
+              <div class="ws-row ws-row-options">
+                <span class="ws-label">Weekend Options</span>
+                <div class="ws-toggles-grid">
+                  <button id="btn-ws-sprint" type="button" class="ws-toggle" aria-pressed="false">
+                    <span class="ws-toggle-label">Sprint Weekend</span>
+                    <span class="ws-switch" aria-hidden="true"><span class="ws-switch-thumb"></span></span>
+                  </button>
+                  <button id="btn-ws-formation" type="button" class="ws-toggle" aria-pressed="false">
+                    <span class="ws-toggle-label">Formation Lap (SC)</span>
+                    <span class="ws-switch" aria-hidden="true"><span class="ws-switch-thumb"></span></span>
+                  </button>
+                  <button id="btn-ws-line" type="button" class="ws-toggle" aria-pressed="false">
+                    <span class="ws-toggle-label">Racing Line</span>
+                    <span class="ws-switch" aria-hidden="true"><span class="ws-switch-thumb"></span></span>
+                  </button>
+                  <button id="btn-ws-pit" type="button" class="ws-toggle" aria-pressed="false">
+                    <span class="ws-toggle-label">Mandatory Pit</span>
+                    <span class="ws-switch" aria-hidden="true"><span class="ws-switch-thumb"></span></span>
+                  </button>
+                </div>
               </div>
             </div>
           </div>
 
-          <div class="btn-row u-mt-16px-jc-flex_end">
+          <div class="ws-footer">
             <button id="btn-ws-cancel" type="button" class="btn secondary">Cancel</button>
-            <button id="btn-ws-confirm" type="button" class="btn primary">Start Weekend →</button>
+            <button id="btn-ws-confirm" type="button" class="btn primary ws-start-btn">Start Weekend →</button>
           </div>
         </div>
       </div>

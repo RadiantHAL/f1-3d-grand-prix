@@ -132,6 +132,30 @@ def generate_livery_texture(spec: F1CarSpec, cache_dir: str) -> bpy.types.Image:
         diag_bar = (np.abs(u - 0.58 + 0.18 * sym_v) < 0.025) & (sym_v < 0.72)
         img[diag_bar, :3] = acc
 
+    elif pat == "cadillac_gold":
+        # Obsidian carbon rear/flanks, metallic gold monocoque/nose/sidepods, white & crimson crest stripes
+        img[..., :3] = pri
+        rear_carbon = (u < 0.30) | (sym_v > 0.68)
+        img[rear_carbon, :3] = sec
+        crest_white = (np.abs(sym_v - (0.28 + 0.24 * (1.0 - u))) < 0.016) & (u > 0.26) & (u < 0.88)
+        img[crest_white, :3] = stp
+        crest_red = (np.abs(sym_v - (0.31 + 0.24 * (1.0 - u))) < 0.014) & (u > 0.28) & (u < 0.84)
+        img[crest_red, :3] = acc
+        spine = (sym_v < 0.055) & (u > 0.30) & (u < 0.90)
+        img[spine, :3] = sec
+
+    elif pat == "audi_works":
+        # 2026 Audi Works F1: titanium silver front/top, obsidian carbon rear/sidepods, bold lava-red slash & nose accent
+        img[..., :3] = pri
+        rear_carbon = (u < (0.48 - 0.16 * sym_v)) | (sym_v > 0.72)
+        img[rear_carbon, :3] = sec
+        lava_slash = (np.abs(u - (0.48 - 0.16 * sym_v)) < 0.032) & (sym_v < 0.74)
+        img[lava_slash, :3] = acc
+        nose_tip = u > 0.90
+        img[nose_tip, :3] = acc
+        side_flash = (sym_v > 0.42) & (sym_v < 0.46) & (u > 0.50) & (u < 0.86)
+        img[side_flash, :3] = acc
+
     # Subtle panel-seam lines & carbon micro-weave texture across dark areas
     weave = 0.015 * (np.sin(u * 380.0) * np.sin(v * 190.0))
     is_dark = np.mean(img[..., :3], axis=-1) < 0.11

@@ -92,4 +92,39 @@ const mk = (o: Partial<{ wing: number | null; cur: number; dmg: number; rate: nu
   const s = mk({}); ok(s.setCompound("inter") && s.plan.compound === "inter", "compound editable before commit");
   ok(s.setWingTarget(9) && s.wingRequired, "wing target editable before commit");
 }
+// 10 FIA 5s time penalty hold locks mechanics, then performs full tyre service
+{
+  const ev: PitEvent[] = [];
+  const s = new PitStopSession({
+    plan: { compound: "medium", wingTarget: null, repairWing: "Auto" },
+    wingCurrent: 5, frontWingDamage: 0, crewRate: 1, faultChance: 0, seed: 7,
+    penaltyHoldSecs: 5.0, stopAndGo: false, onEvent: (e) => ev.push(e),
+  });
+  ok(s.phase === "penalty_hold", "5s time penalty starts in penalty_hold");
+  ok(s.currentOperation.startsWith("SERVING PENALTY:"), `HUD shows SERVING PENALTY (${s.currentOperation})`);
+  for (let i = 0; i < 60 * 3; i++) s.update(1 / 60, { safeRelease: true });
+  ok(s.phase === "penalty_hold" && WHEEL_OPS.every((w) => s.ops[w].status === "waiting"), "mechanics locked during 5s penalty hold");
+  run(s, () => true, 20);
+  ok(s.phase === "done", "5s penalty stop completes");
+  ok(ev.some((e) => e.type === "penalty_served" && e.seconds === 5 && !e.stopAndGo), "penalty_served event emitted");
+  const penIdx = ev.findIndex((e) => e.type === "penalty_served");
+  const jackIdx = ev.findIndex((e) => e.type === "jack_up");
+  ok(penIdx >= 0 && penIdx < jackIdx, "jacks only engage after penalty hold expires");
+  ok(s.finalStopTime! >= 6.8, `total stop includes 5s penalty + tyre service (${s.finalStopTime?.toFixed(2)}s)`);
+}
+// 11 FIA 10s Stop-and-Go holds 10s with ZERO work on the car, then releases immediately
+{
+  const ev: PitEvent[] = [];
+  const s = new PitStopSession({
+    plan: { compound: "hard", wingTarget: 9, repairWing: "Yes" },
+    wingCurrent: 5, frontWingDamage: 0.4, crewRate: 1, faultChance: 0, seed: 11,
+    penaltyHoldSecs: 10.0, stopAndGo: true, onEvent: (e) => ev.push(e),
+  });
+  ok(s.phase === "penalty_hold" && s.stopAndGo, "10s Stop-and-Go starts in penalty_hold");
+  run(s, () => true, 20);
+  ok(s.phase === "done", "10s Stop-and-Go releases cleanly");
+  ok(ev.some((e) => e.type === "penalty_served" && e.seconds === 10 && e.stopAndGo), "stopAndGo penalty_served emitted");
+  ok(!ev.some((e) => e.type === "wheel_off" || e.type === "wing_repaired"), "NO work performed on car during 10s Stop-and-Go");
+  ok(s.finalStopTime! >= 9.9 && s.finalStopTime! < 10.5, `10s Stop-and-Go duration ~10.0s (${s.finalStopTime?.toFixed(2)}s)`);
+}
 console.log(fails ? `\n${fails} FAILED` : "\nALL PASSED"); process.exit(fails ? 1 : 0);

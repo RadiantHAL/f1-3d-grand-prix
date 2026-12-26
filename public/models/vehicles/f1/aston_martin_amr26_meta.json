@@ -1,0 +1,76 @@
+{
+  "id": "aston_martin_amr26",
+  "displayName": "AMR26",
+  "teamLabel": "Silverstone Green",
+  "number": "14",
+  "category": "f1",
+  "specClass": "F1",
+  "year": 2026,
+  "coordinates": {
+    "forward": "+X",
+    "up": "+Y",
+    "left": "+Z",
+    "groundY": 0.0,
+    "units": "meters"
+  },
+  "dimensionsSpec": {
+    "length": 5.4,
+    "width": 1.9,
+    "height": 0.962,
+    "wheelbase": 3.4,
+    "frontTrack": 1.54,
+    "rearTrack": 1.48,
+    "wheelRadius": 0.352,
+    "frontTireWidth": 0.28,
+    "rearTireWidth": 0.375
+  },
+  "dimensionsMeasured": {
+    "length_m": 5.402,
+    "width_m": 1.88,
+    "height_m": 1.055,
+    "ground_min_y_gltf": 0.0
+  },
+  "aeroConfig": {
+    "noseStyle": "droopy_rounded",
+    "sidepodStyle": "waterside",
+    "sidepodInletStyle": "overbite",
+    "engineCoverStyle": "cannon_roll",
+    "airboxShape": "pentagonal",
+    "frontSuspension": "pushrod",
+    "rearSuspension": "pushrod",
+    "rearWingStyle": "high_downforce",
+    "frontWingElements": 3,
+    "coolingGills": 10
+  },
+  "performance": {
+    "topSpeedKmh": 350.0,
+    "downforceRating": 7.8,
+    "massKg": 768.0
+  },
+  "assets": {
+    "lod0": "/models/vehicles/f1/aston_martin_amr26_lod0.glb",
+    "lod1": "/models/vehicles/f1/aston_martin_amr26_lod1.glb",
+    "lod2": "/models/vehicles/f1/aston_martin_amr26_lod2.glb",
+    "collision": "/models/vehicles/f1/aston_martin_amr26_collision.glb",
+    "meta": "/models/vehicles/f1/aston_martin_amr26_meta.json",
+    "validation": "/models/vehicles/f1/aston_martin_amr26_validation.json"
+  },
+  "stats": {
+    "lod0": {
+      "tris": 28684,
+      "sizeMb": 0.3318
+    },
+    "lod1": {
+      "tris": 14542,
+      "sizeMb": 0.2994
+    },
+    "lod2": {
+      "tris": 4828,
+      "sizeMb": 0.2389
+    },
+    "collision": {
+      "tris": 84,
+      "sizeMb": 0.0019
+    }
+  }
+}

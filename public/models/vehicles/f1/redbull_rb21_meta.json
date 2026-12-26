@@ -4,6 +4,7 @@
   "teamLabel": "Milton Keynes Energy",
   "number": "1",
   "category": "f1",
+  "specClass": "F1",
   "year": 2025,
   "coordinates": {
     "forward": "+X",

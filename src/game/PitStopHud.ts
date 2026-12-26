@@ -275,6 +275,10 @@ export class PitStopHud {
     let cls = "wait";
     if (s) {
       switch (s.phase) {
+        case "penalty_hold":
+          txt = "PENALTY";
+          cls = "fail";
+          break;
         case "arrival":
           txt = "CREW READY";
           break;

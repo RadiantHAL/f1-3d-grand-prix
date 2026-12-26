@@ -33,7 +33,7 @@ export const F1AiDifficultyCard: React.FC<F1AiDifficultyCardProps> = ({
   return (
     <div
       data-react-portal="f1-ai-card"
-      className="mt-2 flex flex-col gap-2.5 rounded-lg border border-white/12 bg-[#0b0e14] p-3 text-slate-100 tabular-nums"
+      className="flex flex-col gap-2 rounded-lg border border-white/8 bg-[#0b0e14] p-2.5 text-slate-100 tabular-nums"
     >
       <div className="flex items-center justify-between gap-2">
         <span className="text-[11px] font-extrabold uppercase tracking-[0.1em] text-slate-300">
@@ -42,8 +42,8 @@ export const F1AiDifficultyCard: React.FC<F1AiDifficultyCardProps> = ({
         <span
           className={`rounded border px-2 py-0.5 text-[10px] font-extrabold tracking-[0.08em] tabular-nums ${
             shown.aggroTow
-              ? "border-[#e10600]/65 bg-[#e10600]/18 text-[#ff6b6b]"
-              : "border-white/15 bg-white/5 text-slate-200"
+              ? "border-[color:var(--team-accent,#e10600)]/60 bg-[color:var(--team-accent,#e10600)]/15 text-white"
+              : "border-white/12 bg-white/5 text-slate-200"
           }`}
         >
           {shown.label} • {shown.level.toFixed(2)}
@@ -60,25 +60,15 @@ export const F1AiDifficultyCard: React.FC<F1AiDifficultyCardProps> = ({
         onHover={setHoverTier}
       />
 
-      <p className="m-0 text-[11.5px] leading-snug text-slate-300/85">{shown.summary}</p>
+      <p className="m-0 text-[11px] leading-snug text-slate-300/85">{shown.summary}</p>
 
-      <div className="border-t border-white/10 pt-2">
+      <div className="border-t border-white/8 pt-2">
         <StatBarPanel
           compact
           items={[
-            { key: "pace", label: "Pace", value: shown.stats.pace, color: shown.aggroTow ? "#e10600" : "#38bdf8" },
-            {
-              key: "aggression",
-              label: "Aggression",
-              value: shown.stats.aggression,
-              color: shown.aggroTow ? "#ff303b" : "#f59e0b",
-            },
-            {
-              key: "tow",
-              label: "Tow / Drafting",
-              value: shown.stats.tow,
-              color: shown.level >= 0.5 ? "#22d3ee" : "#64748b",
-            },
+            { key: "pace", label: "Pace", value: shown.stats.pace },
+            { key: "aggression", label: "Aggression", value: shown.stats.aggression },
+            { key: "tow", label: "Tow / Drafting", value: shown.stats.tow },
           ]}
         />
       </div>

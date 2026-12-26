@@ -31,7 +31,7 @@ def build_front_wing(
     """Multi-element 2025 ground-effect front wing (2.00 m full width) with curved endplates."""
     half_wb = spec.wheelbase * 0.5
     x_fw = half_wb + spec.front_overhang - 0.02
-    half_span = spec.width * 0.5 - 0.048  # ends flush at ~2.00 m overall with endplate & diveplane
+    half_span = spec.width * 0.5 - (0.05 if spec.year >= 2026 else 0.048)  # 1.80 m for 2026, ~2.00 m for 2025
     y_stations = [(-half_span + (2.0 * half_span) * i / 28.0) for i in range(29)]
 
     parts: List[bpy.types.Object] = []
@@ -98,26 +98,28 @@ def build_floor_and_diffuser(
     half_wb = spec.wheelbase * 0.5
     parts: List[bpy.types.Object] = []
 
-    # Main flat-edge sculpted floor deck
+    # Main flat-edge sculpted floor deck (1.45 m narrower 2026 FIA floor vs 1.60 m 2025)
+    is_2026 = spec.year >= 2026
     bm_floor = bmesh.new()
-    floor_w = 1.60
-    floor_len = 2.95
+    floor_w = 1.45 if is_2026 else 1.60
+    floor_len = 2.75 if is_2026 else 2.95
     x_center = -0.10
     add_box(bm_floor, (x_center, 0.0, 0.068), (floor_len, floor_w, 0.022))
 
     # Tapered forward Venturi bib / T-tray splitter
-    add_box(bm_floor, (1.42, 0.0, 0.068), (0.42, 0.44, 0.018))
+    add_box(bm_floor, (1.32 if is_2026 else 1.42, 0.0, 0.068), (0.40 if is_2026 else 0.42, 0.42 if is_2026 else 0.44, 0.018))
     # Central titanium skid plank (subtle lower wear block)
-    add_box(bm_floor, (-0.12, 0.0, 0.052), (2.40, 0.30, 0.010))
+    add_box(bm_floor, (-0.12, 0.0, 0.052), (2.20 if is_2026 else 2.40, 0.30, 0.010))
 
     # Raised curved floor-edge blades & Venturi tunnel intake fences
+    edge_y = floor_w * 0.5 + 0.015
     for side in (-1, 1):
         # Floor edge aero wing strip
-        add_box(bm_floor, (-0.18, side * 0.815, 0.082), (1.95, 0.065, 0.014))
+        add_box(bm_floor, (-0.18, side * edge_y, 0.082), (1.80 if is_2026 else 1.95, 0.065, 0.014))
         # Forward Venturi fences (3 per side)
-        for fi, fy in enumerate((0.36, 0.54, 0.72)):
+        for fi, fy in enumerate((0.34, 0.50, 0.66) if is_2026 else (0.36, 0.54, 0.72)):
             fence_out = [
-                (1.16 - fi * 0.05, 0.072),
+                ((1.06 if is_2026 else 1.16) - fi * 0.05, 0.072),
                 (1.12 - fi * 0.05, 0.27 - fi * 0.02),
                 (0.70 - fi * 0.04, 0.24 - fi * 0.02),
                 (0.68 - fi * 0.04, 0.072),
@@ -188,21 +190,22 @@ def build_rear_wing_and_drs(
     )
     parts.append(create_mesh_object(f"{spec.id}_RW_Mainplane", bm_mp, mats["carbon"], col=col))
 
-    # Lower twin-element beam wing
-    bm_bw = bmesh.new()
-    for b_idx in range(spec.beam_wing_elements):
-        add_extruded_airfoil(
-            bm=bm_bw,
-            y_stations=[-0.42 + 0.84 * i / 12.0 for i in range(13)],
-            chord_fn=lambda _y, bi=b_idx: 0.16 - bi * 0.03,
-            x_le_fn=lambda _y, bi=b_idx: x_rw + 0.24 - bi * 0.13,
-            z_le_fn=lambda _y, bi=b_idx: 0.36 + bi * 0.09,
-            aoa_deg_fn=lambda _y, bi=b_idx: -(10.0 + bi * 6.0),
-            thickness_ratio=0.13,
-            camber=0.10,
-            n_side=5,
-        )
-    parts.append(create_mesh_object(f"{spec.id}_RW_BeamWing", bm_bw, mats["carbon_matte"], col=col))
+    # Lower twin-element beam wing (omitted under 2026 FIA regulations)
+    if spec.beam_wing_elements > 0:
+        bm_bw = bmesh.new()
+        for b_idx in range(spec.beam_wing_elements):
+            add_extruded_airfoil(
+                bm=bm_bw,
+                y_stations=[-0.42 + 0.84 * i / 12.0 for i in range(13)],
+                chord_fn=lambda _y, bi=b_idx: 0.16 - bi * 0.03,
+                x_le_fn=lambda _y, bi=b_idx: x_rw + 0.24 - bi * 0.13,
+                z_le_fn=lambda _y, bi=b_idx: 0.36 + bi * 0.09,
+                aoa_deg_fn=lambda _y, bi=b_idx: -(10.0 + bi * 6.0),
+                thickness_ratio=0.13,
+                camber=0.10,
+                n_side=5,
+            )
+        parts.append(create_mesh_object(f"{spec.id}_RW_BeamWing", bm_bw, mats["carbon_matte"], col=col))
 
     # Sculpted curved rear wing endplates
     bm_ep = bmesh.new()

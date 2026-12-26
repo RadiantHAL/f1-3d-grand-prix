@@ -1,0 +1,76 @@
+{
+  "id": "racing_bulls_vcarb03",
+  "displayName": "VCARB 03",
+  "teamLabel": "Faenza Junior Squad",
+  "number": "22",
+  "category": "f1",
+  "specClass": "F1",
+  "year": 2026,
+  "coordinates": {
+    "forward": "+X",
+    "up": "+Y",
+    "left": "+Z",
+    "groundY": 0.0,
+    "units": "meters"
+  },
+  "dimensionsSpec": {
+    "length": 5.38,
+    "width": 1.9,
+    "height": 0.955,
+    "wheelbase": 3.4,
+    "frontTrack": 1.54,
+    "rearTrack": 1.48,
+    "wheelRadius": 0.352,
+    "frontTireWidth": 0.28,
+    "rearTireWidth": 0.375
+  },
+  "dimensionsMeasured": {
+    "length_m": 5.392,
+    "width_m": 1.88,
+    "height_m": 1.048,
+    "ground_min_y_gltf": 0.0
+  },
+  "aeroConfig": {
+    "noseStyle": "chisel",
+    "sidepodStyle": "high_shoulder",
+    "sidepodInletStyle": "narrow_mail",
+    "engineCoverStyle": "cannon_roll",
+    "airboxShape": "oval_tall",
+    "frontSuspension": "pullrod",
+    "rearSuspension": "pushrod",
+    "rearWingStyle": "curved_spoon",
+    "frontWingElements": 3,
+    "coolingGills": 7
+  },
+  "performance": {
+    "topSpeedKmh": 353.0,
+    "downforceRating": 7.7,
+    "massKg": 768.0
+  },
+  "assets": {
+    "lod0": "/models/vehicles/f1/racing_bulls_vcarb03_lod0.glb",
+    "lod1": "/models/vehicles/f1/racing_bulls_vcarb03_lod1.glb",
+    "lod2": "/models/vehicles/f1/racing_bulls_vcarb03_lod2.glb",
+    "collision": "/models/vehicles/f1/racing_bulls_vcarb03_collision.glb",
+    "meta": "/models/vehicles/f1/racing_bulls_vcarb03_meta.json",
+    "validation": "/models/vehicles/f1/racing_bulls_vcarb03_validation.json"
+  },
+  "stats": {
+    "lod0": {
+      "tris": 28772,
+      "sizeMb": 0.2069
+    },
+    "lod1": {
+      "tris": 14544,
+      "sizeMb": 0.1733
+    },
+    "lod2": {
+      "tris": 4836,
+      "sizeMb": 0.1122
+    },
+    "collision": {
+      "tris": 84,
+      "sizeMb": 0.0019
+    }
+  }
+}

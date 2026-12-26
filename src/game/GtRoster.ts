@@ -125,9 +125,18 @@ export const gtCode = (name: string): string | undefined =>
 export const seatPace = (spec: CarTeamSpec, seat: 1 | 2): number =>
   gtActive ? gtDriver(spec.id, seat).pace / 100 : spec.aiPace - (seat === 2 ? 0.008 : 0);
 
-/** Per-car copy so seat 2 carries its own number and accent colour. F1 is unchanged. */
+/** Per-car copy so seat 2 carries its own number and driver name for both F1 and GT3. */
 export function carSpecForSeat(spec: CarTeamSpec, seat: 1 | 2): CarTeamSpec {
-  if (!gtActive) return spec;
+  if (!gtActive) {
+    if (seat === 2) {
+      return {
+        ...spec,
+        driverName: spec.driver2Name,
+        carNumber: spec.car2Number,
+      };
+    }
+    return spec;
+  }
   const driver = gtDriver(spec.id, seat);
   const accent = GT_TEAMS[spec.id].seatAccents[seat - 1];
   return {

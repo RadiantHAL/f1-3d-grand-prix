@@ -24,6 +24,8 @@ export type RaceControlPhase =
   | "GREEN"
   | "YELLOW"
   | "DOUBLE_YELLOW"
+  | "VSC_DEPLOYING"
+  | "VSC_ACTIVE"
   | "VSC_DEPLOYED"
   | "VSC_ENDING"
   | "SC_DEPLOYED"
@@ -32,6 +34,25 @@ export type RaceControlPhase =
   | "RED_FLAG"
   | "RESTART"
   | "CHEQUERED";
+
+export type PenaltyKind =
+  | "TIME_5S"
+  | "TIME_10S"
+  | "DRIVE_THROUGH"
+  | "STOP_AND_GO_10S";
+
+export interface ActivePenalty {
+  id: string;
+  carIndex: number;
+  driverCode: string;
+  kind: PenaltyKind;
+  seconds: number;
+  reason: string;
+  issuedAt: number;
+  issuedLap: number;
+  lapsRemaining: number | null;
+  served: boolean;
+}
 
 export interface CategorySafetyRules {
   category: RacingCategory;
@@ -140,6 +161,11 @@ export interface CarTelemetrySnapshot {
   collidedRecently: boolean;
   collisionIntensity: number; // 0..1
   trackWarnings: number;
+  retired?: boolean;
+  offTrack?: boolean;
+  relativeImpactSpeed?: number;
+  pitStopServingPenalty?: boolean;
+  lap?: number;
 }
 
 export interface DetectedIncident {
@@ -178,6 +204,9 @@ export interface RaceControlNotification {
   deltaText: string | null;
   speedLimitText: string | null;
   cssTone: "green" | "yellow" | "vsc" | "sc" | "red" | "blue" | "cheq";
+  vscDeltaSecs?: number | null;
+  vscRecoveryTimer?: number | null;
+  vscGraceActive?: boolean;
 }
 
 export interface RaceControlSnapshot {
@@ -189,12 +218,15 @@ export interface RaceControlSnapshot {
   vscActive: boolean;
   vscEnding: boolean;
   vscRemainingSecs: number;
+  vscGraceRemaining?: number;
   scActive: boolean;
   scInThisLap: boolean;
   scProgress: number;
   scSpeed: number;
   redFlagActive: boolean;
   redFlagFrozenTime: number | null;
+  redFlagsTriggered?: number;
+  drsEnabledAfterLap?: number | null;
   restartCountdownSecs: number;
   blueFlagCarIndices: number[];
   notification: RaceControlNotification;

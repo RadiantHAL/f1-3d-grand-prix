@@ -43,6 +43,42 @@ body.react-career-active #minimap {
   display: none !important;
 }
 
+/* Completely hide all in-game HUD behind the Main Menu and Team Garage */
+body.menu-open #hud-top,
+body.menu-open #hud-bottom,
+body.menu-open #minimap,
+body.menu-open #cockpit-hud-box,
+body.menu-open #timing-tower,
+body.menu-open #broadcast-telemetry-pod,
+body.menu-open #moment-toast,
+body.menu-open #engineer-radio-banner,
+body.garage-open #hud-top,
+body.garage-open #hud-bottom,
+body.garage-open #minimap,
+body.garage-open #cockpit-hud-box,
+body.garage-open #timing-tower,
+body.garage-open #broadcast-telemetry-pod,
+body.garage-open #moment-toast,
+body.garage-open #engineer-radio-banner,
+body:has(#overlay-title:not(.hidden)) #hud-top,
+body:has(#overlay-title:not(.hidden)) #hud-bottom,
+body:has(#overlay-title:not(.hidden)) #minimap,
+body:has(#overlay-title:not(.hidden)) #cockpit-hud-box,
+body:has(#overlay-title:not(.hidden)) #timing-tower,
+body:has(#overlay-title:not(.hidden)) #broadcast-telemetry-pod,
+body:has(#overlay-title:not(.hidden)) #moment-toast,
+body:has(#overlay-title:not(.hidden)) #engineer-radio-banner,
+body:has(#overlay-garage:not(.hidden)) #hud-top,
+body:has(#overlay-garage:not(.hidden)) #hud-bottom,
+body:has(#overlay-garage:not(.hidden)) #minimap,
+body:has(#overlay-garage:not(.hidden)) #cockpit-hud-box,
+body:has(#overlay-garage:not(.hidden)) #timing-tower,
+body:has(#overlay-garage:not(.hidden)) #broadcast-telemetry-pod,
+body:has(#overlay-garage:not(.hidden)) #moment-toast,
+body:has(#overlay-garage:not(.hidden)) #engineer-radio-banner {
+  display: none !important;
+}
+
 /* When React On-Track HUD, Pause, or Debrief is active, hide all duplicate legacy on-track strips so React owns the viewport cleanly */
 body.react-hud-active #hud-top,
 body.react-hud-active #hud-bottom,
@@ -77,15 +113,38 @@ body.react-finish-active #overlay-finish {
 }
 
 /* Scalable Graphics / HUD Performance Presets for integrated / older GPUs */
-body[data-gfx-preset="low"] #ui-root * {
+body[data-gfx-preset="low"] #ui-root *,
+body[data-gfx-preset="low"] #overlay-title,
+body[data-gfx-preset="low"] #overlay-weekend-setup,
+body[data-gfx-preset="low"] #overlay-garage,
+body[data-gfx-preset="low"] #overlay-menu-settings,
+body[data-gfx-preset="low"] .mm-deck,
+body[data-gfx-preset="low"] .ws-card,
+body[data-gfx-preset="low"] .ms-card,
+body[data-gfx-preset="low"] .cockpit,
+body[data-gfx-preset="low"] .ck-monitor,
+body[data-gfx-preset="low"] .ck-wheel,
+body[data-gfx-preset="low"] .ck-halo {
   backdrop-filter: none !important;
   -webkit-backdrop-filter: none !important;
   box-shadow: none !important;
 }
-body[data-gfx-preset="low"] #ui-root .hud-glass {
+body[data-gfx-preset="low"] #ui-root .hud-glass,
+body[data-gfx-preset="low"] .mm-deck,
+body[data-gfx-preset="low"] .ws-card,
+body[data-gfx-preset="low"] .ms-card,
+body[data-gfx-preset="low"] .ck-monitor,
+body[data-gfx-preset="low"] .ck-wheel,
+body[data-gfx-preset="low"] .ck-halo {
   background-color: rgba(11, 14, 20, 0.94) !important;
 }
-body[data-gfx-preset="medium"] #ui-root .hud-glass {
+body[data-gfx-preset="low"] .ck-leds i,
+body[data-gfx-preset="low"] .ck-go {
+  animation: none !important;
+}
+body[data-gfx-preset="medium"] #ui-root .hud-glass,
+body[data-gfx-preset="medium"] #overlay-weekend-setup,
+body[data-gfx-preset="medium"] #overlay-menu-settings {
   backdrop-filter: none !important;
   -webkit-backdrop-filter: none !important;
 }

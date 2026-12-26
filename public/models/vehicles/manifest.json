@@ -122,6 +122,7 @@
       "teamLabel": "Enstone Tricolor",
       "number": "10",
       "category": "f1",
+      "specClass": "F1",
       "year": 2025,
       "primaryColor": "#0f4cd1",
       "lod0": "/models/vehicles/f1/alpine_a525_lod0.glb",
@@ -131,17 +132,43 @@
       "meta": "/models/vehicles/f1/alpine_a525_meta.json",
       "validation": "/models/vehicles/f1/alpine_a525_validation.json",
       "tris": {
-        "lod0": 34254,
-        "lod1": 15154,
-        "lod2": 5724,
-        "collision": 108
+        "lod0": 30004,
+        "lod1": 14546,
+        "lod2": 4842,
+        "collision": 84
       },
       "sizeMb": {
-        "lod0": 0.2299,
-        "lod1": 0.1708,
-        "lod2": 0.1235
+        "lod0": 0.3146,
+        "lod1": 0.2788,
+        "lod2": 0.2204
+      }
+    },
+    {
+      "id": "alpine_a526",
+      "displayName": "A526",
+      "teamLabel": "Enstone Tricolor",
+      "number": "10",
+      "category": "f1",
+      "specClass": "F1",
+      "year": 2026,
+      "primaryColor": "#0f4cd1",
+      "lod0": "/models/vehicles/f1/alpine_a526_lod0.glb",
+      "lod1": "/models/vehicles/f1/alpine_a526_lod1.glb",
+      "lod2": "/models/vehicles/f1/alpine_a526_lod2.glb",
+      "collision": "/models/vehicles/f1/alpine_a526_collision.glb",
+      "meta": "/models/vehicles/f1/alpine_a526_meta.json",
+      "validation": "/models/vehicles/f1/alpine_a526_validation.json",
+      "tris": {
+        "lod0": 28452,
+        "lod1": 14544,
+        "lod2": 4840,
+        "collision": 84
       },
-      "specClass": "F1"
+      "sizeMb": {
+        "lod0": 0.3087,
+        "lod1": 0.2781,
+        "lod2": 0.2191
+      }
     },
     {
       "id": "aston_martin_amr25",
@@ -149,6 +176,7 @@
       "teamLabel": "Silverstone Green",
       "number": "14",
       "category": "f1",
+      "specClass": "F1",
       "year": 2025,
       "primaryColor": "#063d30",
       "lod0": "/models/vehicles/f1/aston_martin_amr25_lod0.glb",
@@ -158,17 +186,124 @@
       "meta": "/models/vehicles/f1/aston_martin_amr25_meta.json",
       "validation": "/models/vehicles/f1/aston_martin_amr25_validation.json",
       "tris": {
-        "lod0": 34252,
-        "lod1": 15154,
-        "lod2": 5724,
-        "collision": 108
+        "lod0": 30236,
+        "lod1": 14538,
+        "lod2": 4838,
+        "collision": 84
       },
       "sizeMb": {
-        "lod0": 0.2317,
-        "lod1": 0.1726,
-        "lod2": 0.1251
+        "lod0": 0.3378,
+        "lod1": 0.2999,
+        "lod2": 0.2405
+      }
+    },
+    {
+      "id": "aston_martin_amr26",
+      "displayName": "AMR26",
+      "teamLabel": "Silverstone Green",
+      "number": "14",
+      "category": "f1",
+      "specClass": "F1",
+      "year": 2026,
+      "primaryColor": "#063d30",
+      "lod0": "/models/vehicles/f1/aston_martin_amr26_lod0.glb",
+      "lod1": "/models/vehicles/f1/aston_martin_amr26_lod1.glb",
+      "lod2": "/models/vehicles/f1/aston_martin_amr26_lod2.glb",
+      "collision": "/models/vehicles/f1/aston_martin_amr26_collision.glb",
+      "meta": "/models/vehicles/f1/aston_martin_amr26_meta.json",
+      "validation": "/models/vehicles/f1/aston_martin_amr26_validation.json",
+      "tris": {
+        "lod0": 28684,
+        "lod1": 14542,
+        "lod2": 4828,
+        "collision": 84
       },
-      "specClass": "F1"
+      "sizeMb": {
+        "lod0": 0.3318,
+        "lod1": 0.2994,
+        "lod2": 0.2389
+      }
+    },
+    {
+      "id": "audi_r26",
+      "displayName": "R26",
+      "teamLabel": "Audi F1 Works Team",
+      "number": "27",
+      "category": "f1",
+      "specClass": "F1",
+      "year": 2026,
+      "primaryColor": "#c1c6ce",
+      "lod0": "/models/vehicles/f1/audi_r26_lod0.glb",
+      "lod1": "/models/vehicles/f1/audi_r26_lod1.glb",
+      "lod2": "/models/vehicles/f1/audi_r26_lod2.glb",
+      "collision": "/models/vehicles/f1/audi_r26_collision.glb",
+      "meta": "/models/vehicles/f1/audi_r26_meta.json",
+      "validation": "/models/vehicles/f1/audi_r26_validation.json",
+      "tris": {
+        "lod0": 28820,
+        "lod1": 14540,
+        "lod2": 4840,
+        "collision": 84
+      },
+      "sizeMb": {
+        "lod0": 0.3758,
+        "lod1": 0.3427,
+        "lod2": 0.2813
+      }
+    },
+    {
+      "id": "cadillac_c25",
+      "displayName": "C25",
+      "teamLabel": "Detroit Cadillac Racing",
+      "number": "77",
+      "category": "f1",
+      "specClass": "F1",
+      "year": 2025,
+      "primaryColor": "#cea01e",
+      "lod0": "/models/vehicles/f1/cadillac_c25_lod0.glb",
+      "lod1": "/models/vehicles/f1/cadillac_c25_lod1.glb",
+      "lod2": "/models/vehicles/f1/cadillac_c25_lod2.glb",
+      "collision": "/models/vehicles/f1/cadillac_c25_collision.glb",
+      "meta": "/models/vehicles/f1/cadillac_c25_meta.json",
+      "validation": "/models/vehicles/f1/cadillac_c25_validation.json",
+      "tris": {
+        "lod0": 30348,
+        "lod1": 14532,
+        "lod2": 4848,
+        "collision": 84
+      },
+      "sizeMb": {
+        "lod0": 0.3825,
+        "lod1": 0.3434,
+        "lod2": 0.2833
+      }
+    },
+    {
+      "id": "cadillac_c26",
+      "displayName": "C26",
+      "teamLabel": "Detroit Cadillac Racing",
+      "number": "77",
+      "category": "f1",
+      "specClass": "F1",
+      "year": 2026,
+      "primaryColor": "#cea01e",
+      "lod0": "/models/vehicles/f1/cadillac_c26_lod0.glb",
+      "lod1": "/models/vehicles/f1/cadillac_c26_lod1.glb",
+      "lod2": "/models/vehicles/f1/cadillac_c26_lod2.glb",
+      "collision": "/models/vehicles/f1/cadillac_c26_collision.glb",
+      "meta": "/models/vehicles/f1/cadillac_c26_meta.json",
+      "validation": "/models/vehicles/f1/cadillac_c26_validation.json",
+      "tris": {
+        "lod0": 28796,
+        "lod1": 14540,
+        "lod2": 4838,
+        "collision": 84
+      },
+      "sizeMb": {
+        "lod0": 0.3765,
+        "lod1": 0.343,
+        "lod2": 0.2818
+      }
     },
     {
       "id": "ferrari_sf25",
@@ -176,6 +311,7 @@
       "teamLabel": "Scuderia Modena",
       "number": "16",
       "category": "f1",
+      "specClass": "F1",
       "year": 2025,
       "primaryColor": "#c1080b",
       "lod0": "/models/vehicles/f1/ferrari_sf25_lod0.glb",
@@ -185,17 +321,43 @@
       "meta": "/models/vehicles/f1/ferrari_sf25_meta.json",
       "validation": "/models/vehicles/f1/ferrari_sf25_validation.json",
       "tris": {
-        "lod0": 34254,
-        "lod1": 15154,
-        "lod2": 5724,
-        "collision": 108
+        "lod0": 30212,
+        "lod1": 14536,
+        "lod2": 4844,
+        "collision": 84
       },
       "sizeMb": {
-        "lod0": 0.2319,
-        "lod1": 0.173,
-        "lod2": 0.1257
+        "lod0": 0.3007,
+        "lod1": 0.2629,
+        "lod2": 0.2034
+      }
+    },
+    {
+      "id": "ferrari_sf26",
+      "displayName": "SF-26",
+      "teamLabel": "Scuderia Modena",
+      "number": "16",
+      "category": "f1",
+      "specClass": "F1",
+      "year": 2026,
+      "primaryColor": "#c1080b",
+      "lod0": "/models/vehicles/f1/ferrari_sf26_lod0.glb",
+      "lod1": "/models/vehicles/f1/ferrari_sf26_lod1.glb",
+      "lod2": "/models/vehicles/f1/ferrari_sf26_lod2.glb",
+      "collision": "/models/vehicles/f1/ferrari_sf26_collision.glb",
+      "meta": "/models/vehicles/f1/ferrari_sf26_meta.json",
+      "validation": "/models/vehicles/f1/ferrari_sf26_validation.json",
+      "tris": {
+        "lod0": 28660,
+        "lod1": 14540,
+        "lod2": 4842,
+        "collision": 84
       },
-      "specClass": "F1"
+      "sizeMb": {
+        "lod0": 0.2947,
+        "lod1": 0.2627,
+        "lod2": 0.2023
+      }
     },
     {
       "id": "haas_vf25",
@@ -203,6 +365,7 @@
       "teamLabel": "Kannapolis Motorsport",
       "number": "31",
       "category": "f1",
+      "specClass": "F1",
       "year": 2025,
       "primaryColor": "#edeff2",
       "lod0": "/models/vehicles/f1/haas_vf25_lod0.glb",
@@ -212,17 +375,43 @@
       "meta": "/models/vehicles/f1/haas_vf25_meta.json",
       "validation": "/models/vehicles/f1/haas_vf25_validation.json",
       "tris": {
-        "lod0": 34252,
-        "lod1": 15154,
-        "lod2": 5724,
-        "collision": 108
+        "lod0": 30216,
+        "lod1": 14536,
+        "lod2": 4842,
+        "collision": 84
       },
       "sizeMb": {
-        "lod0": 0.232,
-        "lod1": 0.173,
-        "lod2": 0.1257
+        "lod0": 0.3755,
+        "lod1": 0.3378,
+        "lod2": 0.2782
+      }
+    },
+    {
+      "id": "haas_vf26",
+      "displayName": "VF-26",
+      "teamLabel": "Kannapolis Motorsport",
+      "number": "31",
+      "category": "f1",
+      "specClass": "F1",
+      "year": 2026,
+      "primaryColor": "#edeff2",
+      "lod0": "/models/vehicles/f1/haas_vf26_lod0.glb",
+      "lod1": "/models/vehicles/f1/haas_vf26_lod1.glb",
+      "lod2": "/models/vehicles/f1/haas_vf26_lod2.glb",
+      "collision": "/models/vehicles/f1/haas_vf26_collision.glb",
+      "meta": "/models/vehicles/f1/haas_vf26_meta.json",
+      "validation": "/models/vehicles/f1/haas_vf26_validation.json",
+      "tris": {
+        "lod0": 28664,
+        "lod1": 14540,
+        "lod2": 4840,
+        "collision": 84
       },
-      "specClass": "F1"
+      "sizeMb": {
+        "lod0": 0.3696,
+        "lod1": 0.3374,
+        "lod2": 0.277
+      }
     },
     {
       "id": "mclaren_mcl39",
@@ -230,6 +419,7 @@
       "teamLabel": "Papaya Works Racing",
       "number": "4",
       "category": "f1",
+      "specClass": "F1",
       "year": 2025,
       "primaryColor": "#f95605",
       "lod0": "/models/vehicles/f1/mclaren_mcl39_lod0.glb",
@@ -239,17 +429,43 @@
       "meta": "/models/vehicles/f1/mclaren_mcl39_meta.json",
       "validation": "/models/vehicles/f1/mclaren_mcl39_validation.json",
       "tris": {
-        "lod0": 34252,
-        "lod1": 15154,
-        "lod2": 5724,
-        "collision": 108
+        "lod0": 30348,
+        "lod1": 14532,
+        "lod2": 4844,
+        "collision": 84
       },
       "sizeMb": {
-        "lod0": 0.2313,
-        "lod1": 0.1724,
-        "lod2": 0.125
+        "lod0": 0.3883,
+        "lod1": 0.3489,
+        "lod2": 0.2888
+      }
+    },
+    {
+      "id": "mclaren_mcl40",
+      "displayName": "MCL40",
+      "teamLabel": "Papaya Works Racing",
+      "number": "4",
+      "category": "f1",
+      "specClass": "F1",
+      "year": 2026,
+      "primaryColor": "#f95605",
+      "lod0": "/models/vehicles/f1/mclaren_mcl40_lod0.glb",
+      "lod1": "/models/vehicles/f1/mclaren_mcl40_lod1.glb",
+      "lod2": "/models/vehicles/f1/mclaren_mcl40_lod2.glb",
+      "collision": "/models/vehicles/f1/mclaren_mcl40_collision.glb",
+      "meta": "/models/vehicles/f1/mclaren_mcl40_meta.json",
+      "validation": "/models/vehicles/f1/mclaren_mcl40_validation.json",
+      "tris": {
+        "lod0": 28796,
+        "lod1": 14540,
+        "lod2": 4838,
+        "collision": 84
       },
-      "specClass": "F1"
+      "sizeMb": {
+        "lod0": 0.3823,
+        "lod1": 0.3484,
+        "lod2": 0.2875
+      }
     },
     {
       "id": "mercedes_w16",
@@ -257,6 +473,7 @@
       "teamLabel": "Brackley Silver",
       "number": "63",
       "category": "f1",
+      "specClass": "F1",
       "year": 2025,
       "primaryColor": "#adb7c1",
       "lod0": "/models/vehicles/f1/mercedes_w16_lod0.glb",
@@ -266,17 +483,43 @@
       "meta": "/models/vehicles/f1/mercedes_w16_meta.json",
       "validation": "/models/vehicles/f1/mercedes_w16_validation.json",
       "tris": {
-        "lod0": 34252,
-        "lod1": 15154,
-        "lod2": 5724,
-        "collision": 110
+        "lod0": 30536,
+        "lod1": 14540,
+        "lod2": 4836,
+        "collision": 84
       },
       "sizeMb": {
-        "lod0": 0.2318,
-        "lod1": 0.1727,
-        "lod2": 0.1257
+        "lod0": 0.3456,
+        "lod1": 0.3054,
+        "lod2": 0.2445
+      }
+    },
+    {
+      "id": "mercedes_w17",
+      "displayName": "W17",
+      "teamLabel": "Brackley Silver",
+      "number": "63",
+      "category": "f1",
+      "specClass": "F1",
+      "year": 2026,
+      "primaryColor": "#adb7c1",
+      "lod0": "/models/vehicles/f1/mercedes_w17_lod0.glb",
+      "lod1": "/models/vehicles/f1/mercedes_w17_lod1.glb",
+      "lod2": "/models/vehicles/f1/mercedes_w17_lod2.glb",
+      "collision": "/models/vehicles/f1/mercedes_w17_collision.glb",
+      "meta": "/models/vehicles/f1/mercedes_w17_meta.json",
+      "validation": "/models/vehicles/f1/mercedes_w17_validation.json",
+      "tris": {
+        "lod0": 28984,
+        "lod1": 14560,
+        "lod2": 4840,
+        "collision": 84
       },
-      "specClass": "F1"
+      "sizeMb": {
+        "lod0": 0.3396,
+        "lod1": 0.3059,
+        "lod2": 0.2431
+      }
     },
     {
       "id": "racing_bulls_vcarb02",
@@ -284,6 +527,7 @@
       "teamLabel": "Faenza Junior Squad",
       "number": "22",
       "category": "f1",
+      "specClass": "F1",
       "year": 2025,
       "primaryColor": "#f2f4f9",
       "lod0": "/models/vehicles/f1/racing_bulls_vcarb02_lod0.glb",
@@ -293,17 +537,43 @@
       "meta": "/models/vehicles/f1/racing_bulls_vcarb02_meta.json",
       "validation": "/models/vehicles/f1/racing_bulls_vcarb02_validation.json",
       "tris": {
-        "lod0": 34254,
-        "lod1": 15154,
-        "lod2": 5724,
-        "collision": 108
+        "lod0": 30324,
+        "lod1": 14534,
+        "lod2": 4842,
+        "collision": 84
       },
       "sizeMb": {
-        "lod0": 0.2315,
-        "lod1": 0.1725,
-        "lod2": 0.1251
+        "lod0": 0.2127,
+        "lod1": 0.1737,
+        "lod2": 0.1136
+      }
+    },
+    {
+      "id": "racing_bulls_vcarb03",
+      "displayName": "VCARB 03",
+      "teamLabel": "Faenza Junior Squad",
+      "number": "22",
+      "category": "f1",
+      "specClass": "F1",
+      "year": 2026,
+      "primaryColor": "#f2f4f9",
+      "lod0": "/models/vehicles/f1/racing_bulls_vcarb03_lod0.glb",
+      "lod1": "/models/vehicles/f1/racing_bulls_vcarb03_lod1.glb",
+      "lod2": "/models/vehicles/f1/racing_bulls_vcarb03_lod2.glb",
+      "collision": "/models/vehicles/f1/racing_bulls_vcarb03_collision.glb",
+      "meta": "/models/vehicles/f1/racing_bulls_vcarb03_meta.json",
+      "validation": "/models/vehicles/f1/racing_bulls_vcarb03_validation.json",
+      "tris": {
+        "lod0": 28772,
+        "lod1": 14544,
+        "lod2": 4836,
+        "collision": 84
       },
-      "specClass": "F1"
+      "sizeMb": {
+        "lod0": 0.2069,
+        "lod1": 0.1733,
+        "lod2": 0.1122
+      }
     },
     {
       "id": "redbull_rb21",
@@ -311,6 +581,7 @@
       "teamLabel": "Milton Keynes Energy",
       "number": "1",
       "category": "f1",
+      "specClass": "F1",
       "year": 2025,
       "primaryColor": "#0a0f28",
       "lod0": "/models/vehicles/f1/redbull_rb21_lod0.glb",
@@ -320,17 +591,43 @@
       "meta": "/models/vehicles/f1/redbull_rb21_meta.json",
       "validation": "/models/vehicles/f1/redbull_rb21_validation.json",
       "tris": {
-        "lod0": 34262,
-        "lod1": 15158,
-        "lod2": 5724,
-        "collision": 108
+        "lod0": 30140,
+        "lod1": 14544,
+        "lod2": 4838,
+        "collision": 84
       },
       "sizeMb": {
-        "lod0": 0.2314,
-        "lod1": 0.1724,
-        "lod2": 0.125
+        "lod0": 0.4107,
+        "lod1": 0.3732,
+        "lod2": 0.3135
+      }
+    },
+    {
+      "id": "redbull_rb22",
+      "displayName": "RB22",
+      "teamLabel": "Milton Keynes Energy",
+      "number": "1",
+      "category": "f1",
+      "specClass": "F1",
+      "year": 2026,
+      "primaryColor": "#0a0f28",
+      "lod0": "/models/vehicles/f1/redbull_rb22_lod0.glb",
+      "lod1": "/models/vehicles/f1/redbull_rb22_lod1.glb",
+      "lod2": "/models/vehicles/f1/redbull_rb22_lod2.glb",
+      "collision": "/models/vehicles/f1/redbull_rb22_collision.glb",
+      "meta": "/models/vehicles/f1/redbull_rb22_meta.json",
+      "validation": "/models/vehicles/f1/redbull_rb22_validation.json",
+      "tris": {
+        "lod0": 28588,
+        "lod1": 14532,
+        "lod2": 4838,
+        "collision": 84
       },
-      "specClass": "F1"
+      "sizeMb": {
+        "lod0": 0.4048,
+        "lod1": 0.3724,
+        "lod2": 0.3121
+      }
     },
     {
       "id": "sauber_c45",
@@ -338,6 +635,7 @@
       "teamLabel": "Hinwil Carbon Works",
       "number": "27",
       "category": "f1",
+      "specClass": "F1",
       "year": 2025,
       "primaryColor": "#0aea3d",
       "lod0": "/models/vehicles/f1/sauber_c45_lod0.glb",
@@ -347,17 +645,16 @@
       "meta": "/models/vehicles/f1/sauber_c45_meta.json",
       "validation": "/models/vehicles/f1/sauber_c45_validation.json",
       "tris": {
-        "lod0": 34254,
-        "lod1": 15154,
-        "lod2": 5724,
-        "collision": 108
+        "lod0": 30372,
+        "lod1": 14534,
+        "lod2": 4844,
+        "collision": 84
       },
       "sizeMb": {
-        "lod0": 0.2321,
-        "lod1": 0.173,
-        "lod2": 0.1257
-      },
-      "specClass": "F1"
+        "lod0": 0.4012,
+        "lod1": 0.3625,
+        "lod2": 0.3022
+      }
     },
     {
       "id": "williams_fw47",
@@ -365,6 +662,7 @@
       "teamLabel": "Grove Heritage",
       "number": "23",
       "category": "f1",
+      "specClass": "F1",
       "year": 2025,
       "primaryColor": "#0a288e",
       "lod0": "/models/vehicles/f1/williams_fw47_lod0.glb",
@@ -374,17 +672,43 @@
       "meta": "/models/vehicles/f1/williams_fw47_meta.json",
       "validation": "/models/vehicles/f1/williams_fw47_validation.json",
       "tris": {
-        "lod0": 34250,
-        "lod1": 15154,
-        "lod2": 5724,
-        "collision": 110
+        "lod0": 30140,
+        "lod1": 14544,
+        "lod2": 4838,
+        "collision": 84
       },
       "sizeMb": {
-        "lod0": 0.2297,
-        "lod1": 0.1709,
-        "lod2": 0.1235
+        "lod0": 0.3705,
+        "lod1": 0.333,
+        "lod2": 0.2734
+      }
+    },
+    {
+      "id": "williams_fw48",
+      "displayName": "FW48",
+      "teamLabel": "Grove Heritage",
+      "number": "23",
+      "category": "f1",
+      "specClass": "F1",
+      "year": 2026,
+      "primaryColor": "#0a288e",
+      "lod0": "/models/vehicles/f1/williams_fw48_lod0.glb",
+      "lod1": "/models/vehicles/f1/williams_fw48_lod1.glb",
+      "lod2": "/models/vehicles/f1/williams_fw48_lod2.glb",
+      "collision": "/models/vehicles/f1/williams_fw48_collision.glb",
+      "meta": "/models/vehicles/f1/williams_fw48_meta.json",
+      "validation": "/models/vehicles/f1/williams_fw48_validation.json",
+      "tris": {
+        "lod0": 28588,
+        "lod1": 14532,
+        "lod2": 4836,
+        "collision": 84
       },
-      "specClass": "F1"
+      "sizeMb": {
+        "lod0": 0.3645,
+        "lod1": 0.3324,
+        "lod2": 0.2722
+      }
     },
     {
       "id": "acura_nsx_gt3",

@@ -4,6 +4,7 @@
   "teamLabel": "Kannapolis Motorsport",
   "number": "31",
   "category": "f1",
+  "specClass": "F1",
   "year": 2025,
   "coordinates": {
     "forward": "+X",

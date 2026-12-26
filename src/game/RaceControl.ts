@@ -122,31 +122,24 @@ export class RaceControl {
       return { newMessage: null, addPlayerPenaltySecs: 0 };
     }
 
-    // Track limits warnings -> Black & White flag -> Black flag (DSQ at 6+)
+    // Track limits warnings -> Black & White flag on 3rd warning -> 5s penalty on 4th
     if (!isTimed && player.trackWarnings > this.lastWarnings) {
       this.lastWarnings = player.trackWarnings;
-      if (player.trackWarnings === 2 && !this.blackWhiteShown) {
+      if (player.trackWarnings === 3 && !this.blackWhiteShown) {
         this.blackWhiteShown = true;
         newMessage = "Black & white flag shown — final warning for track limits!";
-      } else if (player.trackWarnings >= 6 && !this.disqualified) {
-        this.disqualified = true;
-        this.addPenalty(playerIdx, player.code, "DISQUALIFIED (Track Limits)", 999, raceTime);
-        newMessage = "Black flag! Disqualified for repeated track limits violations.";
+      } else if (player.trackWarnings >= 4 && !this.disqualified) {
+        newMessage = null; // Penalty issued authoritatively by RaceControlManager.penalties
       }
     }
 
-    // VSC delta monitoring (player target cap ~ 52 m/s ~ 213 km/h)
+    // Legacy VSC delta display only — never fires instant overspeeding penalties.
+    // Authoritative 4-phase VSC delta & recovery timer lives in VirtualSafetyCarManager.
     if (!isTimed && vscActive && !player.pitting && !player.inPitLane) {
       const vscMaxSpeed = 52;
       const diff = vscMaxSpeed - Math.abs(player.speed);
       this.vscDelta = Math.max(-9.9, Math.min(9.9, diff * 0.08));
-      this.vscSpeeding = diff < -3.0;
-      if (this.vscSpeeding && this.vscWarningCooldown <= 0) {
-        this.vscWarningCooldown = 4.5;
-        addPlayerPenaltySecs += 5;
-        this.addPenalty(playerIdx, player.code, "VSC Speeding", 5, raceTime);
-        newMessage = "Penalty: +5s for speeding under Virtual Safety Car!";
-      }
+      this.vscSpeeding = this.vscDelta < 0;
     } else {
       this.vscDelta = 0;
       this.vscSpeeding = false;
@@ -199,7 +192,7 @@ export class RaceControl {
       this.flag = "YELLOW";
     } else if (this.blueFlagActive) {
       this.flag = "BLUE";
-    } else if (this.blackWhiteShown && player.trackWarnings === 2) {
+    } else if (this.blackWhiteShown && player.trackWarnings === 3) {
       this.flag = "BLACK_WHITE";
     } else {
       this.flag = "GREEN";

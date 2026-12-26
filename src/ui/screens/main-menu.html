@@ -6,14 +6,19 @@
               <span class="mm-kicker">2026 CHAMPIONSHIP &bull; 11 TEAMS &bull; 22 DRIVERS</span>
               <h1>F1 3D GRAND PRIX</h1>
             </div>
-            <div class="mm-util-row">
-              <button id="btn-open-leaderboards" type="button" class="mm-util-btn">Records</button>
+            <nav class="mm-util-row" aria-label="Primary Navigation">
               <button id="btn-open-multiplayer" type="button" class="mm-util-btn">Multiplayer</button>
+              <button id="btn-open-showroom" type="button" class="mm-util-btn">Showroom</button>
+              <button id="btn-open-leaderboards" type="button" class="mm-util-btn">Records</button>
               <button id="btn-open-profiles" type="button" class="mm-util-btn">Profiles</button>
-              <button id="btn-open-showroom" type="button" class="mm-util-btn">Showroom (89)</button>
-              <button id="btn-open-nascar" type="button" class="mm-util-btn">NASCAR (36)</button>
-              <button id="btn-open-track-qa" type="button" class="mm-util-btn">Track QA</button>
-            </div>
+              <button id="btn-open-menu-settings" type="button" class="mm-util-btn mm-util-gear" aria-label="Settings and Developer Tools" title="Settings &amp; Dev Tools">
+                <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <circle cx="12" cy="12" r="3"></circle>
+                  <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.604.852.997 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+                </svg>
+                <span>Settings</span>
+              </button>
+            </nav>
           </div>
 
           <div id="mm-resume-banner" class="mm-resume-banner hidden" role="region" aria-label="Resume Saved Game">
@@ -54,45 +59,59 @@
                     <small>High Torque &bull; Gravel Specialist</small>
                   </button>
                 </div>
+                <div id="f1-era-row" class="f1-era-row" role="group" aria-label="F1 Regulation Era">
+                  <span class="f1-era-label">F1 Regulation</span>
+                  <div class="f1-era-btns">
+                    <button type="button" class="mini-btn" data-f1-era="2025">2025 FIA</button>
+                    <button type="button" class="mini-btn active" data-f1-era="2026">2026 FIA</button>
+                  </div>
+                </div>
               </section>
 
               <section class="selector-section">
                 <div class="section-head">
                   <h2>Game Mode</h2>
                 </div>
-                <div id="mode-grid" class="mode-grid two-cols">
-                  <button type="button" class="mode-option selected" data-mode="simple_race">
-                    <strong>Simple Race</strong>
-                    <small>Q1–Q3 + Race &bull; Earn Racing Coins</small>
-                  </button>
-                  <button type="button" class="mode-option" data-mode="team_career">
-                    <strong>Team + Driver Career</strong>
-                    <small>Seat 1 or 2 &bull; R&amp;D, Upgrades &amp; Budget</small>
-                  </button>
-                  <button type="button" class="mode-option" data-mode="driver_only">
-                    <strong>Driver Only</strong>
-                    <small>Equal Machinery &bull; Pure Skill</small>
-                  </button>
-                  <button type="button" class="mode-option" data-mode="creator">
-                    <strong>Creator Studio</strong>
-                    <small>Custom Cars, Teams, Tracks &amp; Physics</small>
-                  </button>
-                  <button type="button" class="mode-option" data-mode="time_trial">
-                    <strong>Time Trial</strong>
-                    <small>Solo Hotlap &bull; Personal Best Records</small>
-                  </button>
-                  <button type="button" class="mode-option" data-mode="free_roam">
-                    <strong>Free Roam / Practice</strong>
-                    <small>Open Shakedown &bull; No Lap Limits</small>
-                  </button>
-                  <button type="button" class="mode-option" data-mode="challenge">
-                    <strong>Wet Challenge</strong>
-                    <small>Rain Charge &bull; P6 to Podium in 3 Laps</small>
-                  </button>
-                  <button type="button" class="mode-option" data-mode="mario_kart">
-                    <strong>Mario Kart Mode</strong>
-                    <small>Power-Ups, Shells, Boost Pads &amp; Star!</small>
-                  </button>
+                <div id="mode-grid" class="mm-mode-stack">
+                  <div class="mm-primary-modes">
+                    <button type="button" class="mode-option mm-primary-card" data-mode="team_career">
+                      <strong>Team + Driver Career</strong>
+                      <small>Seat 1 or 2 &bull; R&amp;D, Budget &amp; Rivals</small>
+                    </button>
+                    <button type="button" class="mode-option mm-primary-card selected" data-mode="simple_race">
+                      <strong>Simple Race</strong>
+                      <small>Q1–Q3 + Race &bull; Earn Racing Coins</small>
+                    </button>
+                    <button type="button" class="mode-option mm-primary-card" data-mode="driver_only">
+                      <strong>Driver Only</strong>
+                      <small>Equal Machinery &bull; Pure Skill</small>
+                    </button>
+                  </div>
+                  <div class="mm-extras-block">
+                    <span class="mm-subhead">EXTRAS / ARCADE</span>
+                    <div class="mm-extras-strip">
+                      <button type="button" class="mode-option mm-extra-chip" data-mode="time_trial">
+                        <strong>Time Trial</strong>
+                        <small>Solo Hotlap</small>
+                      </button>
+                      <button type="button" class="mode-option mm-extra-chip" data-mode="free_roam">
+                        <strong>Free Roam</strong>
+                        <small>Open Track</small>
+                      </button>
+                      <button type="button" class="mode-option mm-extra-chip" data-mode="challenge">
+                        <strong>Wet Challenge</strong>
+                        <small>P6 to Podium</small>
+                      </button>
+                      <button type="button" class="mode-option mm-extra-chip" data-mode="mario_kart">
+                        <strong>Mario Kart</strong>
+                        <small>Power-Ups</small>
+                      </button>
+                      <button type="button" class="mode-option mm-extra-chip" data-mode="creator">
+                        <strong>Creator Studio</strong>
+                        <small>Custom Grid</small>
+                      </button>
+                    </div>
+                  </div>
                 </div>
               </section>
 
@@ -204,15 +223,67 @@
           </div>
 
           <div class="mm-footer">
-            <div class="mm-footer-tools">
-              <button id="btn-reset-save" type="button" class="mini-btn">Reset Save</button>
-              <span class="cheat-box">
-                <input id="cheat-code-input" type="text" placeholder="Cheat code (UNLIMITEDMONEY)" />
-                <button id="btn-apply-cheat" type="button" class="mini-btn">Apply</button>
-                <small id="cheat-status"></small>
-              </span>
-            </div>
             <button id="btn-start" type="button" class="mm-start-btn">Start Grand Prix (Enter)</button>
+          </div>
+        </div>
+      </div>
+
+      <div id="overlay-menu-settings" class="overlay ms-overlay hidden" role="dialog" aria-modal="true" aria-label="Settings and Developer Tools">
+        <div class="card ms-card">
+          <div class="section-head ms-head">
+            <div>
+              <h2>Settings &amp; Dev Tools</h2>
+              <p class="subtitle">Graphics preset, extra collections, save management &amp; debug utilities</p>
+            </div>
+            <button id="btn-close-menu-settings" type="button" class="mini-btn" aria-label="Close Settings">Close</button>
+          </div>
+
+          <div class="ms-section">
+            <span class="ms-label">Graphics &amp; HUD Preset</span>
+            <div class="ms-gfx-row" role="group" aria-label="Graphics Quality Preset">
+              <button type="button" class="mini-btn" data-menu-gfx="low">Low</button>
+              <button type="button" class="mini-btn" data-menu-gfx="medium">Medium</button>
+              <button type="button" class="mini-btn active" data-menu-gfx="high">High</button>
+            </div>
+            <small class="ms-hint">Low removes blur/shadows for smooth 60 FPS on integrated graphics.</small>
+          </div>
+
+          <div class="ms-section">
+            <span class="ms-label">Vehicle Models (F1 &amp; GT3)</span>
+            <div class="ms-gfx-row" style="grid-template-columns: repeat(2, 1fr);" role="group" aria-label="Vehicle Model Quality">
+              <button type="button" class="mini-btn active" data-menu-vqual="normal">Non-Blender</button>
+              <button type="button" class="mini-btn" data-menu-vqual="blender">Blender</button>
+            </div>
+            <div class="ms-gfx-row" style="grid-template-columns: repeat(2, 1fr); margin-top: 6px;" role="group" aria-label="F1 Regulation Year">
+              <button type="button" class="mini-btn" data-f1-era="2025">2025 FIA</button>
+              <button type="button" class="mini-btn active" data-f1-era="2026">2026 FIA</button>
+            </div>
+            <small class="ms-hint">Both modes share unified 1:1 2025/2026 F1 &amp; modern GT3 liveries.</small>
+          </div>
+
+          <div class="ms-section">
+            <span class="ms-label">Additional Collections &amp; QA</span>
+            <div class="chip-row">
+              <button id="btn-open-nascar" type="button" class="mini-btn">NASCAR (36)</button>
+              <button id="btn-open-track-qa" type="button" class="mini-btn">Track QA</button>
+            </div>
+          </div>
+
+          <div class="ms-section">
+            <span class="ms-label">Save Data</span>
+            <div class="ms-save-row">
+              <button id="btn-reset-save" type="button" class="mini-btn">Reset Save</button>
+              <span class="ms-hint">Clears local career progress, coins &amp; preferences.</span>
+            </div>
+          </div>
+
+          <div class="ms-section">
+            <span class="ms-label">Developer Code</span>
+            <div class="cheat-box ms-cheat-row">
+              <input id="cheat-code-input" type="text" placeholder="Cheat code (UNLIMITEDMONEY)" />
+              <button id="btn-apply-cheat" type="button" class="mini-btn">Apply</button>
+            </div>
+            <small id="cheat-status" class="ms-cheat-status"></small>
           </div>
         </div>
       </div>

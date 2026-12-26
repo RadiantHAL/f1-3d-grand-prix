@@ -379,6 +379,9 @@ export interface CollisionEvent {
   z: number;
   intensity: number;
   involvesPlayer: boolean;
+  i: number;
+  j: number;
+  relativeImpactMs: number;
 }
 
 export class Car extends Entity3D {
@@ -525,6 +528,14 @@ export class Car extends Entity3D {
     repairWing: "Auto",
   };
   public onPitEvent?: (e: PitEvent) => void;
+  public onPenaltyServed?: (seconds: number, stopAndGo: boolean) => void;
+  public pendingPitPenaltySecs = 0;
+  public pendingStopAndGo = false;
+  public trackLimitBreachJustOccurred = false;
+  public lastCollisionIntensity = 0;
+  public lastCollisionTimer = 0;
+  public lastRelativeImpactMs = 0;
+  private rcSpeedCapSmooth = 999;
   private pitAnimProgress = 0;
   private pitAnimDuration = 0.8;
   private pitAnimStartX = 0;
@@ -941,6 +952,8 @@ export class Car extends Entity3D {
 
   private beginPitSession(): PitStopSession {
     const lvl = getEffectivePitLevel(this.upgrades);
+    const holdSecs = this.pendingPitPenaltySecs;
+    const stopAndGo = this.pendingStopAndGo;
     this.pitSession = new PitStopSession({
       plan: {
         compound: this.nextTireCompound,
@@ -952,6 +965,8 @@ export class Car extends Entity3D {
       crewRate: 2.2 / Math.max(2.2 - lvl * 0.25, 1.1),
       faultChance: Math.max(0.015, 0.07 - lvl * 0.014),
       seed: (Math.random() * 0xffffffff) | 0,
+      penaltyHoldSecs: holdSecs,
+      stopAndGo,
       onEvent: (e) => this.applyPitEvent(e),
     });
     return this.pitSession;
@@ -960,6 +975,11 @@ export class Car extends Entity3D {
   /** Every pit-stop effect on the car happens here, driven by what the crew actually did. */
   private applyPitEvent(e: PitEvent): void {
     switch (e.type) {
+      case "penalty_served":
+        this.pendingPitPenaltySecs = 0;
+        this.pendingStopAndGo = false;
+        this.onPenaltyServed?.(e.seconds, e.stopAndGo);
+        break;
       case "wheel_on":
         this.tireWearCorners[e.corner] = 100;
         this.tireTemps[e.corner] = 82;
@@ -1259,7 +1279,10 @@ export class Car extends Entity3D {
     weather: TrackWeather = "dry",
     totalLaps = 3,
     safetyCarActive = false,
-    isTimedSession = false
+    isTimedSession = false,
+    rcSpeedFactor = 1.0,
+    rcMaxSpeedMs: number | null = null,
+    rcAllowOvertake = true
   ): Controls {
     const q = track.query(this.x, this.z, this.trackY);
     const speedFrac = Math3D.clamp(this.speed / 60, 0.25, 1.0);
@@ -1514,7 +1537,20 @@ export class Car extends Entity3D {
       0.38,
       0.68
     );
-    const scCap = safetyCarActive ? 35 : 999;
+    const rcNeutralized = safetyCarActive || rcMaxSpeedMs !== null || rcSpeedFactor < 0.99;
+    const rawRcCap = rcMaxSpeedMs !== null ? rcMaxSpeedMs : safetyCarActive ? 35 : 999;
+    // Smooth 3–4s deceleration ramp when Race Control deploys Yellow/VSC/SC/Red Flag
+    // (never instant speed clamping, preventing chain-reaction AI pile-ups).
+    if (rcNeutralized) {
+      const rampRate = 14.0 / 60; // fallback per-tick approximation for smooth AI braking
+      this.rcSpeedCapSmooth =
+        this.rcSpeedCapSmooth > rawRcCap
+          ? Math.max(rawRcCap, this.rcSpeedCapSmooth - rampRate)
+          : Math.min(rawRcCap, this.rcSpeedCapSmooth + rampRate * 0.8);
+    } else {
+      this.rcSpeedCapSmooth = 999;
+    }
+    const scCap = rcNeutralized ? this.rcSpeedCapSmooth : 999;
     const pitBoxDist = inPitApproach ? track.pit.metresAhead(q.progress, pitPose.progress) : 999;
     const rawTargetSpeed = inPitApproach
       ? pitBoxDist < 15
@@ -1531,7 +1567,8 @@ export class Car extends Entity3D {
                 this.aiDifficultyMult *
                 weatherPaceMult *
                 Math3D.clamp(compoundGrip * wearPace, 0.68, 1.08) *
-                (1 - cornerDropFrac * curveSeverity)
+                (1 - cornerDropFrac * curveSeverity) *
+                (rcNeutralized ? rcSpeedFactor : 1.0)
             );
     if (this.teamOrder) {
       const push = this.teamOrder === "push";
@@ -1542,6 +1579,8 @@ export class Car extends Entity3D {
     const canBoost =
       this.hasErs() &&
       !safetyCarActive &&
+      rcAllowOvertake &&
+      !rcNeutralized &&
       !this.finished &&
       !this.pitRequested &&
       !yielding &&
@@ -1553,7 +1592,7 @@ export class Car extends Entity3D {
 
     const fallbackControls: Controls = {
       throttle: this.speed < targetSpeed,
-      brake: this.speed > targetSpeed + (safetyCarActive ? 3.5 : craft.brakeMargin),
+      brake: this.speed > targetSpeed + (rcNeutralized ? 4.0 : craft.brakeMargin),
       left: diff > 0.035,
       right: diff < -0.035,
       boost: canBoost,
@@ -1571,7 +1610,7 @@ export class Car extends Entity3D {
       !this.pitRequested &&
       !this.inPitLane &&
       !this.pitting &&
-      !safetyCarActive &&
+      !rcNeutralized &&
       !this.finished &&
       weather === "dry"
     ) {
@@ -1630,11 +1669,20 @@ export class Car extends Entity3D {
     weather: TrackWeather = "dry",
     vscActive = false,
     safetyCarActive = false,
-    redFlagActive = false
+    redFlagActive = false,
+    drsAllowedByRaceControl = true
   ): void {
     this.lastWeather = weather;
     this.policyHold -= dt;
     this.sessionLaps = totalLaps;
+    this.trackLimitBreachJustOccurred = false;
+    if (this.lastCollisionTimer > 0) {
+      this.lastCollisionTimer = Math.max(0, this.lastCollisionTimer - dt);
+      if (this.lastCollisionTimer === 0) {
+        this.lastCollisionIntensity = 0;
+        this.lastRelativeImpactMs = 0;
+      }
+    }
     const curGear = this.gear();
     if (curGear > this.prevGear && this.speed > 20) {
       this.shiftPopTimer = 0.11;
@@ -1738,13 +1786,17 @@ export class Car extends Entity3D {
           this.pitLiftY = 0;
           this.lastPitDuration = session.finalStopTime ?? session.stopTime;
           if (!session.aborted) {
-            this.pitStopsCompleted += 1;
-            this.pitJustFinished = true;
-            this.fuel = 100;
-            this.rearWingDamage = 0;
-            this.suspensionDamage = 0;
-            this.brakeTemp = 240;
-            this.ers = Math.min(this.ers + 35, 100);
+            if (!session.stopAndGo) {
+              this.pitStopsCompleted += 1;
+              this.pitJustFinished = true;
+              this.fuel = 100;
+              this.rearWingDamage = 0;
+              this.suspensionDamage = 0;
+              this.brakeTemp = 240;
+              this.ers = Math.min(this.ers + 35, 100);
+            } else {
+              this.pitJustFinished = true;
+            }
           }
 
           const teamIdx = track.getTeamSlotIndex(this.team.id);
@@ -1931,9 +1983,10 @@ export class Car extends Entity3D {
       }
     }
 
-    // Automatic DRS black-wing flap (F1 only — GT and Rally cars do not have F1 DRS)
+    // Automatic DRS black-wing flap (F1 only — gated by Race Control yellows, VSC/SC/Red Flag & post-SC lock)
     this.drsActive =
       this.hasDrs() &&
+      drsAllowedByRaceControl &&
       this.mkEmpTimer <= 0 &&
       !q.inPitLane &&
       !this.inPitLane &&
@@ -2010,7 +2063,8 @@ export class Car extends Entity3D {
         : this.setup.tractionAssist === "medium"
           ? 1.0
           : 0.9;
-    const vscMult = redFlagActive ? 0.0 : safetyCarActive ? 0.56 : vscActive ? 0.62 : 1.0;
+    // Do NOT hard-clamp player speed under VSC/SC — FIA uses positive delta time & smooth recovery.
+    const vscMult = redFlagActive ? 0.0 : this.isPlayer ? 1.0 : safetyCarActive ? 0.65 : vscActive ? 0.7 : 1.0;
     if (redFlagActive) {
       // Bring car smoothly to a safe halt during Red Flag suspension
       this.vx *= Math.max(0, 1 - 4.5 * dt);
@@ -2385,7 +2439,7 @@ export class Car extends Entity3D {
         this.sectorElapsed += dt;
       }
 
-      // Track limits corner-cutting detection
+      // Track limits corner-cutting detection (emits event for FIA PenaltyManager: 3 warnings -> B&W -> 5s on 4th)
       if (
         this.physics.penaltiesEnabled &&
         this.isPlayer &&
@@ -2396,9 +2450,7 @@ export class Car extends Entity3D {
         if (this.offTrackTimer >= 0.9) {
           this.offTrackTimer = 0;
           this.trackWarnings += 1;
-          if (this.trackWarnings > 2) {
-            this.penaltySeconds += 3;
-          }
+          this.trackLimitBreachJustOccurred = true;
         }
       } else {
         this.offTrackTimer = Math.max(this.offTrackTimer - dt * 2, 0);
@@ -2637,7 +2689,20 @@ export function resolveCarCollisions(cars: Car[]): CollisionEvent[] {
             z: bestMidZ,
             intensity: Math.min(impact / 30, 1),
             involvesPlayer,
+            i,
+            j,
+            relativeImpactMs: impact,
           });
+          if (!iRemote) {
+            ci.lastCollisionIntensity = Math.max(ci.lastCollisionIntensity, Math.min(impact / 30, 1));
+            ci.lastRelativeImpactMs = Math.max(ci.lastRelativeImpactMs, impact);
+            ci.lastCollisionTimer = 2.0;
+          }
+          if (!jRemote) {
+            cj.lastCollisionIntensity = Math.max(cj.lastCollisionIntensity, Math.min(impact / 30, 1));
+            cj.lastRelativeImpactMs = Math.max(cj.lastRelativeImpactMs, impact);
+            cj.lastCollisionTimer = 2.0;
+          }
         }
       }
 

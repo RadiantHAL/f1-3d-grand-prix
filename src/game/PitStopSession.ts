@@ -38,7 +38,15 @@ export const WHEEL_CORNER: Record<string, "fl" | "fr" | "rl" | "rr"> = {
 
 export type PitOpStatus = "waiting" | "preparing" | "working" | "completed" | "failed";
 export type WheelStage = "mounted_old" | "removing" | "removed" | "fitting" | "mounted_new";
-export type PitPhase = "arrival" | "lifting" | "service" | "lowering" | "release" | "done" | "aborted";
+export type PitPhase =
+  | "penalty_hold"
+  | "arrival"
+  | "lifting"
+  | "service"
+  | "lowering"
+  | "release"
+  | "done"
+  | "aborted";
 
 export interface PitOp {
   readonly id: PitOpId;
@@ -57,6 +65,7 @@ export interface PitOp {
 
 export type PitEvent =
   | { type: "stationary"; t: number }
+  | { type: "penalty_served"; seconds: number; stopAndGo: boolean; t: number }
   | { type: "jack_up"; op: PitOpId; t: number }
   | { type: "wheel_off"; op: PitOpId; corner: "fl" | "fr" | "rl" | "rr"; t: number }
   | { type: "wheel_fault"; op: PitOpId; t: number }
@@ -86,6 +95,10 @@ export interface PitSessionInit {
   /** crew faults per wheel fit (0..1) */
   faultChance: number;
   seed: number;
+  /** Optional FIA pit-box penalty hold (5s/10s time penalty or 10s stop-and-go) */
+  penaltyHoldSecs?: number;
+  /** If true, NO work is allowed on the car after holding in the pit box */
+  stopAndGo?: boolean;
   onEvent?: (e: PitEvent) => void;
 }
 
@@ -163,6 +176,10 @@ export class PitStopSession {
   public releaseSafe = false;
   public readonly baselineTime: number;
   public readonly crewRate: number;
+  public readonly penaltyHoldSecs: number;
+  public readonly stopAndGo: boolean;
+  public penaltyRemaining = 0;
+  public penaltyServed = false;
 
   private readonly internal: Record<PitOpId, OpInternal>;
   private readonly rng: () => number;
@@ -189,6 +206,10 @@ export class PitStopSession {
     this.wingValue = init.wingCurrent;
     this.wingStartValue = init.wingCurrent;
     this.frontWingDamage = init.frontWingDamage;
+    this.penaltyHoldSecs = Math.max(0, init.penaltyHoldSecs ?? 0);
+    this.stopAndGo = Boolean(init.stopAndGo);
+    this.penaltyRemaining = this.penaltyHoldSecs;
+    this.phase = this.penaltyHoldSecs > 0 ? "penalty_hold" : "arrival";
 
     this.ops = {} as Record<PitOpId, PitOp>;
     this.internal = {} as Record<PitOpId, OpInternal>;
@@ -242,7 +263,7 @@ export class PitStopSession {
 
   /** Abort is only legal before any tyre has been removed (a car can't leave on three wheels). */
   public abort(reason: string): boolean {
-    if (this.phase === "done" || this.phase === "aborted") return false;
+    if (this.phase === "done" || this.phase === "aborted" || this.phase === "penalty_hold") return false;
     if (this.compoundLocked) return false;
     this.abortReason = reason;
     this.phase = "lowering";
@@ -296,6 +317,10 @@ export class PitStopSession {
   /** Current headline operation for the HUD. */
   public get currentOperation(): string {
     switch (this.phase) {
+      case "penalty_hold":
+        return this.stopAndGo
+          ? `10s STOP-AND-GO: ${this.penaltyRemaining.toFixed(1)}s`
+          : `SERVING PENALTY: ${this.penaltyRemaining.toFixed(1)}s`;
       case "arrival":
         return "Crew moving to position";
       case "lifting":
@@ -324,9 +349,13 @@ export class PitStopSession {
   /** Remaining critical-path estimate from the live work state (not a countdown). */
   public get estimatedRemaining(): number {
     if (this.finished) return 0;
+    if (this.phase === "penalty_hold" && this.stopAndGo) {
+      return this.penaltyRemaining;
+    }
     let t = 0;
-    const early = this.phase === "arrival" || this.phase === "lifting";
-    if (this.phase === "arrival") t += W_POSITION;
+    const early =
+      this.phase === "penalty_hold" || this.phase === "arrival" || this.phase === "lifting";
+    if (this.phase === "penalty_hold" || this.phase === "arrival") t += W_POSITION;
     if (early) {
       t += Math.max(
         (1 - this.jackExt.jackFront) * W_JACK_UP,
@@ -350,7 +379,7 @@ export class PitStopSession {
     } else if (this.phase === "lowering") {
       t += W_JACK_DOWN * Math.max(this.jackExt.jackFront, this.jackExt.jackRear);
     }
-    return t / this.crewRate;
+    return (this.phase === "penalty_hold" ? this.penaltyRemaining : 0) + t / this.crewRate;
   }
 
   public get estimatedTotal(): number {
@@ -374,6 +403,28 @@ export class PitStopSession {
     }
     this.stopTime += dt;
     if (this.phase === "release" && !ctx.safeRelease) this.holdTime += dt;
+
+    // 0. FIA penalty hold: car sits stationary and mechanics are LOCKED from touching the car.
+    if (this.phase === "penalty_hold") {
+      this.penaltyRemaining = Math.max(0, this.penaltyRemaining - dt);
+      if (this.penaltyRemaining <= 0) {
+        this.penaltyServed = true;
+        this.emit({
+          type: "penalty_served",
+          seconds: this.penaltyHoldSecs,
+          stopAndGo: this.stopAndGo,
+          t: this.stopTime,
+        });
+        if (this.stopAndGo) {
+          // Stop-and-Go: NO work allowed on the car — release immediately
+          for (const id of PIT_OPS) this.ops[id].required = false;
+          this.phase = "release";
+        } else {
+          this.phase = "arrival";
+        }
+      }
+      return;
+    }
 
     const work = dt * this.crewRate;
     const gate = ctx.crewReady ?? ((): boolean => true);
