@@ -22,6 +22,7 @@ from vehicle_base import (
     join_objects,
 )
 from vehicle_config import GTCarSpec
+from vehicle_gt3 import S as GT3_STYLES, build_gt3
 from vehicle_geometry import (
     add_box,
     add_extruded_airfoil,
@@ -136,6 +137,10 @@ def build_gt_vehicle(
     chassis_root: bpy.types.Object,
     col: bpy.types.Collection,
 ) -> None:
+    if spec.id in GT3_STYLES:
+        build_gt3(spec, mats, chassis_root, col)
+        return
+
     half_l = spec.length * 0.5
     half_w = spec.width * 0.5
     half_wb = spec.wheelbase * 0.5

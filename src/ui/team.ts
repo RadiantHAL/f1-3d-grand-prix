@@ -1,5 +1,6 @@
 // Power unit pool, teammate contract and morale, driver market and the sister-team pipeline.
 import { CAR_CATALOG } from "../game/CarCatalog";
+import { isGtRoster } from "../game/GtRoster";
 import type { Duo } from "./careerDuo";
 
 export const PARTS = [
@@ -32,6 +33,7 @@ const original = CAR_CATALOG.map((c) => ({ name: c.driver2Name, pace: c.aiPace }
 
 /** Writes a roster into the catalog; an empty roster restores the real line-up. */
 export function applyRoster(r: Roster, myTeam = ""): void {
+  if (isGtRoster()) return; // the driver market is F1 only
   CAR_CATALOG.forEach((c, i) => {
     c.driver2Name = r[c.id] ?? original[i].name;
     const agent = AGENTS.find((a) => a[0] === r[c.id]);
@@ -59,7 +61,7 @@ export function renderTeam(d: Duo, myTeam: string, budget: number, spend: (cost:
   const agent = AGENTS.find((a) => a[0] === mate);
   const badge = t.morale >= 65 ? "Team Player" : t.morale >= 35 ? "Professional" : "Mutiny Risk";
   const btn = (act: string, label: string, off = false) => `<button type="button" class="btn-sm" data-act="${act}"${off ? " disabled" : ""}>${label}</button>`;
-  el.innerHTML =
+  el.innerHTML = isGtRoster() ? "" :
     `<h3>Teammate contract</h3><div class="deal"><div><strong>${mate}</strong> <small>${badge}, morale ${t.morale}</small>` +
     `<p>${t.left ? `${t.left} races left` : "Contract expired: salary doubles until renewed"}. $${agent?.[2] ?? 0.3}M per race</p></div>${btn("renew", "Renew $0.5M", t.left > 2 || budget < 0.5)}</div>` +
     `<h3>Driver market</h3>` +

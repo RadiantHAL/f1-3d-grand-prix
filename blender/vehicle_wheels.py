@@ -7,6 +7,8 @@ from typing import Dict
 
 import bmesh
 import bpy
+from vehicle_gt3 import S as GT3_STYLES
+import bpy
 
 from vehicle_base import create_mesh_object, ensure_cylinder_between
 from vehicle_config import F1CarSpec
@@ -56,24 +58,34 @@ def build_wheel_and_brakes(
         except ValueError:
             pass
 
+    gt3 = spec.id in GT3_STYLES
     # Spokes (team-specific count)
     spoke_y = outer_sign * (hw * 0.30)
     for s in range(spec.rim_spokes):
         ang = (2.0 * math.pi * s) / spec.rim_spokes
         p_in = (0.068 * math.cos(ang), spoke_y, 0.068 * math.sin(ang))
         p_out = ((r_in - 0.004) * math.cos(ang), spoke_y * 1.15, (r_in - 0.004) * math.sin(ang))
-        ensure_cylinder_between(bm_rim, p_in, p_out, 0.011, 0.008, segments=6)
+        if gt3:  # concave twin spokes: deep at the hub, flush at the lip
+            for d in (-.09, .09):
+                ensure_cylinder_between(bm_rim, (p_in[0], outer_sign * hw * .12, p_in[2]),
+                                        ((r_in - .004) * math.cos(ang + d), outer_sign * hw * .8, (r_in - .004) * math.sin(ang + d)),
+                                        0.016, 0.009, segments=6)
+        else:
+            ensure_cylinder_between(bm_rim, p_in, p_out, 0.011, 0.008, segments=6)
 
-    # Outer F1 aero wheel cover disc (slightly recessed inside outer rim lip)
-    cover_y = outer_sign * (hw * 0.68)
-    ensure_cylinder_between(
-        bm_rim,
-        (0.0, cover_y - outer_sign * 0.012, 0.0),
-        (0.0, cover_y, 0.0),
-        r_in - 0.008,
-        r_in - 0.016,
-        segments=24,
-    )
+    if not gt3:
+        # Outer F1 aero wheel cover disc (slightly recessed inside outer rim lip)
+        cover_y = outer_sign * (hw * 0.68)
+        ensure_cylinder_between(
+            bm_rim,
+            (0.0, cover_y - outer_sign * 0.012, 0.0),
+            (0.0, cover_y, 0.0),
+            r_in - 0.008,
+            r_in - 0.016,
+            segments=24,
+        )
+    else:
+        add_sidewall_lettering(spec, suffix, outer_sign * (hw + .004), (rim_r + radius) / 2, wheel_pivot, col)
     create_mesh_object(f"Rim_Mesh_{suffix}", bm_rim, mats["rim_metal"], parent=wheel_pivot, col=col)
 
     # 2. Central anodized wheel nut & hub carrier
@@ -107,3 +119,27 @@ def build_wheel_and_brakes(
     cal_x = -disc_r * 0.78
     add_box(bm_cal, (cal_x, disc_y, 0.025), (0.075, 0.068, 0.165))
     create_mesh_object(f"Brake_Caliper_{suffix}", bm_cal, mats["brake_caliper"], parent=caliper_parent, col=col)
+
+
+def add_sidewall_lettering(spec, suffix, y, r, parent, col):
+    curve = bpy.data.curves.new("txt", "FONT")
+    curve.body, curve.size, curve.align_x, curve.align_y = "SLICK GT3", .042, "CENTER", "CENTER"
+    curve.resolution_u = 2
+    tmp = bpy.data.objects.new("txt", curve)
+    bpy.context.scene.collection.objects.link(tmp)
+    mesh = bpy.data.meshes.new_from_object(tmp.evaluated_get(bpy.context.evaluated_depsgraph_get()))
+    bpy.data.objects.remove(tmp)
+    out = 1 if y > 0 else -1
+    bm = bmesh.new()
+    for turn in (0, math.pi):
+        verts = []
+        for v in mesh.vertices:
+            a = math.pi / 2 + turn - v.co.x / r * (1 if out < 0 else -1)
+            rr = r + v.co.y
+            verts.append(bm.verts.new((rr * math.cos(a), y, rr * math.sin(a))))
+        for p in mesh.polygons:
+            bm.faces.new([verts[i] for i in p.vertices])
+    mat = bpy.data.materials.new(f"Mat_{spec.id}_GtLettering_{suffix}")
+    mat.use_nodes = True
+    mat.node_tree.nodes["Principled BSDF"].inputs["Base Color"].default_value = (.75, .55, .03, 1)
+    create_mesh_object(f"Sidewall_Text_{suffix}", bm, mat, parent=parent, col=col)

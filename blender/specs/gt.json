@@ -26,12 +26,42 @@
       "rim_spokes": 10,
       "front_suspension": "pushrod",
       "rear_suspension": "pushrod",
-      "primary_color": [0.68, 0.71, 0.75, 1.0],
-      "secondary_color": [0.04, 0.045, 0.05, 1.0],
-      "accent_color": [0.02, 0.8, 0.72, 1.0],
-      "stripe_color": [0.94, 0.96, 0.98, 1.0],
-      "helmet_color": [0.95, 0.95, 0.97, 1.0],
-      "tire_compound_color": [0.92, 0.14, 0.14, 1.0],
+      "primary_color": [
+        0.4878,
+        0.5356,
+        0.586,
+        1.0
+      ],
+      "secondary_color": [
+        0.0,
+        0.3636,
+        0.3392,
+        1.0
+      ],
+      "accent_color": [
+        0.0,
+        0.3636,
+        0.3392,
+        1.0
+      ],
+      "stripe_color": [
+        0.94,
+        0.96,
+        0.98,
+        1.0
+      ],
+      "helmet_color": [
+        0.95,
+        0.95,
+        0.97,
+        1.0
+      ],
+      "tire_compound_color": [
+        0.92,
+        0.14,
+        0.14,
+        1.0
+      ],
       "metallic_paint": 0.8,
       "paint_roughness": 0.16,
       "livery_pattern": "arrow_fade",
@@ -65,12 +95,42 @@
       "rim_spokes": 10,
       "front_suspension": "pushrod",
       "rear_suspension": "pushrod",
-      "primary_color": [0.95, 0.95, 0.96, 1.0],
-      "secondary_color": [0.04, 0.045, 0.052, 1.0],
-      "accent_color": [0.86, 0.08, 0.12, 1.0],
-      "stripe_color": [0.95, 0.76, 0.06, 1.0],
-      "helmet_color": [0.95, 0.95, 0.97, 1.0],
-      "tire_compound_color": [0.92, 0.14, 0.14, 1.0],
+      "primary_color": [
+        0.6121,
+        0.8751,
+        0.0,
+        1.0
+      ],
+      "secondary_color": [
+        0.259,
+        0.0199,
+        0.7667,
+        1.0
+      ],
+      "accent_color": [
+        0.259,
+        0.0199,
+        0.7667,
+        1.0
+      ],
+      "stripe_color": [
+        0.95,
+        0.76,
+        0.06,
+        1.0
+      ],
+      "helmet_color": [
+        0.95,
+        0.95,
+        0.97,
+        1.0
+      ],
+      "tire_compound_color": [
+        0.92,
+        0.14,
+        0.14,
+        1.0
+      ],
       "metallic_paint": 0.18,
       "paint_roughness": 0.16,
       "livery_pattern": "classic_stripe",
@@ -104,12 +164,42 @@
       "rim_spokes": 10,
       "front_suspension": "pushrod",
       "rear_suspension": "pushrod",
-      "primary_color": [0.78, 0.04, 0.05, 1.0],
-      "secondary_color": [0.038, 0.04, 0.046, 1.0],
-      "accent_color": [0.96, 0.8, 0.08, 1.0],
-      "stripe_color": [0.96, 0.96, 0.97, 1.0],
-      "helmet_color": [0.95, 0.95, 0.97, 1.0],
-      "tire_compound_color": [0.92, 0.14, 0.14, 1.0],
+      "primary_color": [
+        0.6661,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "secondary_color": [
+        1.0,
+        0.7299,
+        0.0,
+        1.0
+      ],
+      "accent_color": [
+        1.0,
+        0.7299,
+        0.0,
+        1.0
+      ],
+      "stripe_color": [
+        0.96,
+        0.96,
+        0.97,
+        1.0
+      ],
+      "helmet_color": [
+        0.95,
+        0.95,
+        0.97,
+        1.0
+      ],
+      "tire_compound_color": [
+        0.92,
+        0.14,
+        0.14,
+        1.0
+      ],
       "metallic_paint": 0.28,
       "paint_roughness": 0.16,
       "livery_pattern": "classic_stripe",
@@ -120,7 +210,7 @@
     {
       "phase": 2,
       "id": "lamborghini_huracan_gt3",
-      "display_name": "Huracán GT3 EVO2",
+      "display_name": "Hurac\u00e1n GT3 EVO2",
       "team_label": "Sant'Agata Squadra",
       "number": "63",
       "category": "gt",
@@ -143,12 +233,42 @@
       "rim_spokes": 12,
       "front_suspension": "pushrod",
       "rear_suspension": "pushrod",
-      "primary_color": [0.3, 0.82, 0.08, 1.0],
-      "secondary_color": [0.032, 0.035, 0.04, 1.0],
-      "accent_color": [0.96, 0.96, 0.97, 1.0],
-      "stripe_color": [0.08, 0.09, 0.11, 1.0],
-      "helmet_color": [0.95, 0.95, 0.97, 1.0],
-      "tire_compound_color": [0.92, 0.14, 0.14, 1.0],
+      "primary_color": [
+        0.6661,
+        1.0,
+        0.0,
+        1.0
+      ],
+      "secondary_color": [
+        0.0012,
+        0.0014,
+        0.002,
+        1.0
+      ],
+      "accent_color": [
+        0.0037,
+        0.0041,
+        0.0066,
+        1.0
+      ],
+      "stripe_color": [
+        0.08,
+        0.09,
+        0.11,
+        1.0
+      ],
+      "helmet_color": [
+        0.95,
+        0.95,
+        0.97,
+        1.0
+      ],
+      "tire_compound_color": [
+        0.92,
+        0.14,
+        0.14,
+        1.0
+      ],
       "metallic_paint": 0.58,
       "paint_roughness": 0.16,
       "livery_pattern": "chevron_split",
@@ -182,12 +302,42 @@
       "rim_spokes": 10,
       "front_suspension": "pushrod",
       "rear_suspension": "pushrod",
-      "primary_color": [0.95, 0.96, 0.98, 1.0],
-      "secondary_color": [0.04, 0.1, 0.36, 1.0],
-      "accent_color": [0.12, 0.56, 0.94, 1.0],
-      "stripe_color": [0.88, 0.08, 0.12, 1.0],
-      "helmet_color": [0.95, 0.95, 0.97, 1.0],
-      "tire_compound_color": [0.92, 0.14, 0.14, 1.0],
+      "primary_color": [
+        0.9158,
+        0.9323,
+        0.9574,
+        1.0
+      ],
+      "secondary_color": [
+        0.0,
+        0.1332,
+        0.4479,
+        1.0
+      ],
+      "accent_color": [
+        0.12,
+        0.56,
+        0.94,
+        1.0
+      ],
+      "stripe_color": [
+        0.88,
+        0.08,
+        0.12,
+        1.0
+      ],
+      "helmet_color": [
+        0.95,
+        0.95,
+        0.97,
+        1.0
+      ],
+      "tire_compound_color": [
+        0.92,
+        0.14,
+        0.14,
+        1.0
+      ],
       "metallic_paint": 0.35,
       "paint_roughness": 0.16,
       "livery_pattern": "tricolor",
@@ -221,12 +371,42 @@
       "rim_spokes": 12,
       "front_suspension": "pushrod",
       "rear_suspension": "pushrod",
-      "primary_color": [0.98, 0.35, 0.02, 1.0],
-      "secondary_color": [0.035, 0.038, 0.044, 1.0],
-      "accent_color": [0.08, 0.62, 0.94, 1.0],
-      "stripe_color": [0.98, 0.55, 0.06, 1.0],
-      "helmet_color": [0.95, 0.95, 0.97, 1.0],
-      "tire_compound_color": [0.92, 0.14, 0.14, 1.0],
+      "primary_color": [
+        1.0,
+        0.2195,
+        0.0,
+        1.0
+      ],
+      "secondary_color": [
+        0.0072,
+        0.0084,
+        0.0111,
+        1.0
+      ],
+      "accent_color": [
+        0.0152,
+        0.017,
+        0.022,
+        1.0
+      ],
+      "stripe_color": [
+        0.98,
+        0.55,
+        0.06,
+        1.0
+      ],
+      "helmet_color": [
+        0.95,
+        0.95,
+        0.97,
+        1.0
+      ],
+      "tire_compound_color": [
+        0.92,
+        0.14,
+        0.14,
+        1.0
+      ],
       "metallic_paint": 0.22,
       "paint_roughness": 0.16,
       "livery_pattern": "diagonal_block",
@@ -260,12 +440,42 @@
       "rim_spokes": 10,
       "front_suspension": "pushrod",
       "rear_suspension": "pushrod",
-      "primary_color": [0.03, 0.28, 0.21, 1.0],
-      "secondary_color": [0.03, 0.04, 0.038, 1.0],
-      "accent_color": [0.72, 0.96, 0.12, 1.0],
-      "stripe_color": [0.94, 0.96, 0.94, 1.0],
-      "helmet_color": [0.95, 0.95, 0.97, 1.0],
-      "tire_compound_color": [0.92, 0.14, 0.14, 1.0],
+      "primary_color": [
+        0.0,
+        0.0718,
+        0.0356,
+        1.0
+      ],
+      "secondary_color": [
+        0.5732,
+        1.0,
+        0.0,
+        1.0
+      ],
+      "accent_color": [
+        0.72,
+        0.96,
+        0.12,
+        1.0
+      ],
+      "stripe_color": [
+        0.94,
+        0.96,
+        0.94,
+        1.0
+      ],
+      "helmet_color": [
+        0.95,
+        0.95,
+        0.97,
+        1.0
+      ],
+      "tire_compound_color": [
+        0.92,
+        0.14,
+        0.14,
+        1.0
+      ],
       "metallic_paint": 0.65,
       "paint_roughness": 0.16,
       "livery_pattern": "swept_wing",
@@ -299,12 +509,42 @@
       "rim_spokes": 10,
       "front_suspension": "pushrod",
       "rear_suspension": "pushrod",
-      "primary_color": [0.74, 0.76, 0.79, 1.0],
-      "secondary_color": [0.04, 0.042, 0.048, 1.0],
-      "accent_color": [0.88, 0.08, 0.1, 1.0],
-      "stripe_color": [0.96, 0.96, 0.97, 1.0],
-      "helmet_color": [0.95, 0.95, 0.97, 1.0],
-      "tire_compound_color": [0.92, 0.14, 0.14, 1.0],
+      "primary_color": [
+        0.0658,
+        0.0824,
+        0.1062,
+        1.0
+      ],
+      "secondary_color": [
+        0.6388,
+        0.0,
+        0.0072,
+        1.0
+      ],
+      "accent_color": [
+        0.88,
+        0.08,
+        0.1,
+        1.0
+      ],
+      "stripe_color": [
+        0.96,
+        0.96,
+        0.97,
+        1.0
+      ],
+      "helmet_color": [
+        0.95,
+        0.95,
+        0.97,
+        1.0
+      ],
+      "tire_compound_color": [
+        0.92,
+        0.14,
+        0.14,
+        1.0
+      ],
       "metallic_paint": 0.72,
       "paint_roughness": 0.16,
       "livery_pattern": "vertical_split",
@@ -338,12 +578,42 @@
       "rim_spokes": 10,
       "front_suspension": "pushrod",
       "rear_suspension": "pushrod",
-      "primary_color": [0.96, 0.8, 0.04, 1.0],
-      "secondary_color": [0.035, 0.038, 0.044, 1.0],
-      "accent_color": [0.14, 0.15, 0.18, 1.0],
-      "stripe_color": [0.96, 0.96, 0.97, 1.0],
-      "helmet_color": [0.95, 0.95, 0.97, 1.0],
-      "tire_compound_color": [0.92, 0.14, 0.14, 1.0],
+      "primary_color": [
+        0.96,
+        0.8,
+        0.04,
+        1.0
+      ],
+      "secondary_color": [
+        0.035,
+        0.038,
+        0.044,
+        1.0
+      ],
+      "accent_color": [
+        0.14,
+        0.15,
+        0.18,
+        1.0
+      ],
+      "stripe_color": [
+        0.96,
+        0.96,
+        0.97,
+        1.0
+      ],
+      "helmet_color": [
+        0.95,
+        0.95,
+        0.97,
+        1.0
+      ],
+      "tire_compound_color": [
+        0.92,
+        0.14,
+        0.14,
+        1.0
+      ],
       "metallic_paint": 0.25,
       "paint_roughness": 0.16,
       "livery_pattern": "diagonal_block",
@@ -377,12 +647,42 @@
       "rim_spokes": 10,
       "front_suspension": "pushrod",
       "rear_suspension": "pushrod",
-      "primary_color": [0.06, 0.24, 0.72, 1.0],
-      "secondary_color": [0.035, 0.042, 0.06, 1.0],
-      "accent_color": [0.96, 0.96, 0.98, 1.0],
-      "stripe_color": [0.92, 0.14, 0.16, 1.0],
-      "helmet_color": [0.95, 0.95, 0.97, 1.0],
-      "tire_compound_color": [0.92, 0.14, 0.14, 1.0],
+      "primary_color": [
+        0.001,
+        0.0097,
+        0.0718,
+        1.0
+      ],
+      "secondary_color": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "accent_color": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "stripe_color": [
+        0.92,
+        0.14,
+        0.16,
+        1.0
+      ],
+      "helmet_color": [
+        0.95,
+        0.95,
+        0.97,
+        1.0
+      ],
+      "tire_compound_color": [
+        0.92,
+        0.14,
+        0.14,
+        1.0
+      ],
       "metallic_paint": 0.52,
       "paint_roughness": 0.16,
       "livery_pattern": "twin_band",
@@ -416,12 +716,42 @@
       "rim_spokes": 10,
       "front_suspension": "pushrod",
       "rear_suspension": "pushrod",
-      "primary_color": [0.95, 0.95, 0.96, 1.0],
-      "secondary_color": [0.05, 0.08, 0.22, 1.0],
-      "accent_color": [0.14, 0.45, 0.94, 1.0],
-      "stripe_color": [0.9, 0.12, 0.14, 1.0],
-      "helmet_color": [0.95, 0.95, 0.97, 1.0],
-      "tire_compound_color": [0.92, 0.14, 0.14, 1.0],
+      "primary_color": [
+        0.006,
+        0.006,
+        0.007,
+        1
+      ],
+      "secondary_color": [
+        0.78,
+        1.0,
+        0.01,
+        1
+      ],
+      "accent_color": [
+        0.006,
+        0.4591,
+        0.1011,
+        1.0
+      ],
+      "stripe_color": [
+        0.9,
+        0.12,
+        0.14,
+        1.0
+      ],
+      "helmet_color": [
+        0.95,
+        0.95,
+        0.97,
+        1.0
+      ],
+      "tire_compound_color": [
+        0.92,
+        0.14,
+        0.14,
+        1.0
+      ],
       "metallic_paint": 0.35,
       "paint_roughness": 0.16,
       "livery_pattern": "chevron_split",
@@ -455,12 +785,42 @@
       "rim_spokes": 12,
       "front_suspension": "pushrod",
       "rear_suspension": "pushrod",
-      "primary_color": [0.86, 0.06, 0.08, 1.0],
-      "secondary_color": [0.04, 0.044, 0.05, 1.0],
-      "accent_color": [0.96, 0.96, 0.98, 1.0],
-      "stripe_color": [0.14, 0.16, 0.2, 1.0],
-      "helmet_color": [0.95, 0.95, 0.97, 1.0],
-      "tire_compound_color": [0.92, 0.14, 0.14, 1.0],
+      "primary_color": [
+        0.8592,
+        0.8913,
+        0.9323,
+        1.0
+      ],
+      "secondary_color": [
+        0.0,
+        0.2011,
+        1.0,
+        1.0
+      ],
+      "accent_color": [
+        0.0,
+        0.0939,
+        0.6941,
+        1.0
+      ],
+      "stripe_color": [
+        0.14,
+        0.16,
+        0.2,
+        1.0
+      ],
+      "helmet_color": [
+        0.95,
+        0.95,
+        0.97,
+        1.0
+      ],
+      "tire_compound_color": [
+        0.92,
+        0.14,
+        0.14,
+        1.0
+      ],
       "metallic_paint": 0.45,
       "paint_roughness": 0.16,
       "livery_pattern": "vertical_split",
@@ -494,12 +854,42 @@
       "rim_spokes": 10,
       "front_suspension": "pushrod",
       "rear_suspension": "pushrod",
-      "primary_color": [0.93, 0.94, 0.95, 1.0],
-      "secondary_color": [0.04, 0.042, 0.048, 1.0],
-      "accent_color": [0.9, 0.08, 0.1, 1.0],
-      "stripe_color": [0.16, 0.17, 0.19, 1.0],
-      "helmet_color": [0.95, 0.95, 0.97, 1.0],
-      "tire_compound_color": [0.92, 0.14, 0.14, 1.0],
+      "primary_color": [
+        0.93,
+        0.94,
+        0.95,
+        1.0
+      ],
+      "secondary_color": [
+        0.04,
+        0.042,
+        0.048,
+        1.0
+      ],
+      "accent_color": [
+        0.9,
+        0.08,
+        0.1,
+        1.0
+      ],
+      "stripe_color": [
+        0.16,
+        0.17,
+        0.19,
+        1.0
+      ],
+      "helmet_color": [
+        0.95,
+        0.95,
+        0.97,
+        1.0
+      ],
+      "tire_compound_color": [
+        0.92,
+        0.14,
+        0.14,
+        1.0
+      ],
       "metallic_paint": 0.25,
       "paint_roughness": 0.16,
       "livery_pattern": "diagonal_block",
@@ -533,12 +923,42 @@
       "rim_spokes": 12,
       "front_suspension": "pushrod",
       "rear_suspension": "pushrod",
-      "primary_color": [0.03, 0.26, 0.16, 1.0],
-      "secondary_color": [0.03, 0.035, 0.038, 1.0],
-      "accent_color": [0.94, 0.96, 0.94, 1.0],
-      "stripe_color": [0.74, 0.94, 0.16, 1.0],
-      "helmet_color": [0.95, 0.95, 0.97, 1.0],
-      "tire_compound_color": [0.92, 0.14, 0.14, 1.0],
+      "primary_color": [
+        0.03,
+        0.26,
+        0.16,
+        1.0
+      ],
+      "secondary_color": [
+        0.03,
+        0.035,
+        0.038,
+        1.0
+      ],
+      "accent_color": [
+        0.94,
+        0.96,
+        0.94,
+        1.0
+      ],
+      "stripe_color": [
+        0.74,
+        0.94,
+        0.16,
+        1.0
+      ],
+      "helmet_color": [
+        0.95,
+        0.95,
+        0.97,
+        1.0
+      ],
+      "tire_compound_color": [
+        0.92,
+        0.14,
+        0.14,
+        1.0
+      ],
       "metallic_paint": 0.68,
       "paint_roughness": 0.16,
       "livery_pattern": "classic_stripe",
@@ -572,12 +992,42 @@
       "rim_spokes": 10,
       "front_suspension": "pushrod",
       "rear_suspension": "pushrod",
-      "primary_color": [0.05, 0.22, 0.78, 1.0],
-      "secondary_color": [0.035, 0.04, 0.06, 1.0],
-      "accent_color": [0.96, 0.96, 0.98, 1.0],
-      "stripe_color": [0.92, 0.12, 0.16, 1.0],
-      "helmet_color": [0.95, 0.95, 0.97, 1.0],
-      "tire_compound_color": [0.92, 0.14, 0.14, 1.0],
+      "primary_color": [
+        0.05,
+        0.22,
+        0.78,
+        1.0
+      ],
+      "secondary_color": [
+        0.035,
+        0.04,
+        0.06,
+        1.0
+      ],
+      "accent_color": [
+        0.96,
+        0.96,
+        0.98,
+        1.0
+      ],
+      "stripe_color": [
+        0.92,
+        0.12,
+        0.16,
+        1.0
+      ],
+      "helmet_color": [
+        0.95,
+        0.95,
+        0.97,
+        1.0
+      ],
+      "tire_compound_color": [
+        0.92,
+        0.14,
+        0.14,
+        1.0
+      ],
       "metallic_paint": 0.5,
       "paint_roughness": 0.16,
       "livery_pattern": "bull_wedge",
@@ -611,12 +1061,42 @@
       "rim_spokes": 10,
       "front_suspension": "pushrod",
       "rear_suspension": "pushrod",
-      "primary_color": [0.96, 0.96, 0.97, 1.0],
-      "secondary_color": [0.08, 0.09, 0.12, 1.0],
-      "accent_color": [0.92, 0.1, 0.12, 1.0],
-      "stripe_color": [0.12, 0.14, 0.18, 1.0],
-      "helmet_color": [0.95, 0.95, 0.97, 1.0],
-      "tire_compound_color": [0.92, 0.14, 0.14, 1.0],
+      "primary_color": [
+        0.96,
+        0.96,
+        0.97,
+        1.0
+      ],
+      "secondary_color": [
+        0.08,
+        0.09,
+        0.12,
+        1.0
+      ],
+      "accent_color": [
+        0.92,
+        0.1,
+        0.12,
+        1.0
+      ],
+      "stripe_color": [
+        0.12,
+        0.14,
+        0.18,
+        1.0
+      ],
+      "helmet_color": [
+        0.95,
+        0.95,
+        0.97,
+        1.0
+      ],
+      "tire_compound_color": [
+        0.92,
+        0.14,
+        0.14,
+        1.0
+      ],
       "metallic_paint": 0.14,
       "paint_roughness": 0.16,
       "livery_pattern": "halo_panel",
@@ -650,12 +1130,42 @@
       "rim_spokes": 10,
       "front_suspension": "pushrod",
       "rear_suspension": "pushrod",
-      "primary_color": [0.94, 0.95, 0.96, 1.0],
-      "secondary_color": [0.04, 0.042, 0.048, 1.0],
-      "accent_color": [0.88, 0.08, 0.1, 1.0],
-      "stripe_color": [0.12, 0.12, 0.14, 1.0],
-      "helmet_color": [0.95, 0.95, 0.97, 1.0],
-      "tire_compound_color": [0.92, 0.14, 0.14, 1.0],
+      "primary_color": [
+        0.94,
+        0.95,
+        0.96,
+        1.0
+      ],
+      "secondary_color": [
+        0.04,
+        0.042,
+        0.048,
+        1.0
+      ],
+      "accent_color": [
+        0.88,
+        0.08,
+        0.1,
+        1.0
+      ],
+      "stripe_color": [
+        0.12,
+        0.12,
+        0.14,
+        1.0
+      ],
+      "helmet_color": [
+        0.95,
+        0.95,
+        0.97,
+        1.0
+      ],
+      "tire_compound_color": [
+        0.92,
+        0.14,
+        0.14,
+        1.0
+      ],
       "metallic_paint": 0.22,
       "paint_roughness": 0.16,
       "livery_pattern": "twin_band",
@@ -689,12 +1199,42 @@
       "rim_spokes": 10,
       "front_suspension": "pushrod",
       "rear_suspension": "pushrod",
-      "primary_color": [0.06, 0.14, 0.42, 1.0],
-      "secondary_color": [0.03, 0.035, 0.045, 1.0],
-      "accent_color": [0.12, 0.68, 0.96, 1.0],
-      "stripe_color": [0.92, 0.1, 0.14, 1.0],
-      "helmet_color": [0.95, 0.95, 0.97, 1.0],
-      "tire_compound_color": [0.92, 0.14, 0.14, 1.0],
+      "primary_color": [
+        0.06,
+        0.14,
+        0.42,
+        1.0
+      ],
+      "secondary_color": [
+        0.03,
+        0.035,
+        0.045,
+        1.0
+      ],
+      "accent_color": [
+        0.12,
+        0.68,
+        0.96,
+        1.0
+      ],
+      "stripe_color": [
+        0.92,
+        0.1,
+        0.14,
+        1.0
+      ],
+      "helmet_color": [
+        0.95,
+        0.95,
+        0.97,
+        1.0
+      ],
+      "tire_compound_color": [
+        0.92,
+        0.14,
+        0.14,
+        1.0
+      ],
       "metallic_paint": 0.58,
       "paint_roughness": 0.16,
       "livery_pattern": "swept_wing",
@@ -728,12 +1268,42 @@
       "rim_spokes": 10,
       "front_suspension": "pushrod",
       "rear_suspension": "pushrod",
-      "primary_color": [0.24, 0.27, 0.31, 1.0],
-      "secondary_color": [0.04, 0.045, 0.052, 1.0],
-      "accent_color": [0.02, 0.78, 0.72, 1.0],
-      "stripe_color": [0.92, 0.94, 0.96, 1.0],
-      "helmet_color": [0.95, 0.95, 0.97, 1.0],
-      "tire_compound_color": [0.92, 0.14, 0.14, 1.0],
+      "primary_color": [
+        0.24,
+        0.27,
+        0.31,
+        1.0
+      ],
+      "secondary_color": [
+        0.04,
+        0.045,
+        0.052,
+        1.0
+      ],
+      "accent_color": [
+        0.02,
+        0.78,
+        0.72,
+        1.0
+      ],
+      "stripe_color": [
+        0.92,
+        0.94,
+        0.96,
+        1.0
+      ],
+      "helmet_color": [
+        0.95,
+        0.95,
+        0.97,
+        1.0
+      ],
+      "tire_compound_color": [
+        0.92,
+        0.14,
+        0.14,
+        1.0
+      ],
       "metallic_paint": 0.76,
       "paint_roughness": 0.16,
       "livery_pattern": "arrow_fade",
@@ -767,12 +1337,42 @@
       "rim_spokes": 10,
       "front_suspension": "pushrod",
       "rear_suspension": "pushrod",
-      "primary_color": [0.96, 0.42, 0.04, 1.0],
-      "secondary_color": [0.038, 0.04, 0.046, 1.0],
-      "accent_color": [0.14, 0.64, 0.94, 1.0],
-      "stripe_color": [0.96, 0.96, 0.97, 1.0],
-      "helmet_color": [0.95, 0.95, 0.97, 1.0],
-      "tire_compound_color": [0.92, 0.14, 0.14, 1.0],
+      "primary_color": [
+        0.96,
+        0.42,
+        0.04,
+        1.0
+      ],
+      "secondary_color": [
+        0.038,
+        0.04,
+        0.046,
+        1.0
+      ],
+      "accent_color": [
+        0.14,
+        0.64,
+        0.94,
+        1.0
+      ],
+      "stripe_color": [
+        0.96,
+        0.96,
+        0.97,
+        1.0
+      ],
+      "helmet_color": [
+        0.95,
+        0.95,
+        0.97,
+        1.0
+      ],
+      "tire_compound_color": [
+        0.92,
+        0.14,
+        0.14,
+        1.0
+      ],
       "metallic_paint": 0.35,
       "paint_roughness": 0.16,
       "livery_pattern": "diagonal_block",
@@ -806,12 +1406,42 @@
       "rim_spokes": 10,
       "front_suspension": "pushrod",
       "rear_suspension": "pushrod",
-      "primary_color": [0.94, 0.95, 0.96, 1.0],
-      "secondary_color": [0.04, 0.042, 0.048, 1.0],
-      "accent_color": [0.9, 0.08, 0.12, 1.0],
-      "stripe_color": [0.96, 0.78, 0.06, 1.0],
-      "helmet_color": [0.95, 0.95, 0.97, 1.0],
-      "tire_compound_color": [0.92, 0.14, 0.14, 1.0],
+      "primary_color": [
+        0.94,
+        0.95,
+        0.96,
+        1.0
+      ],
+      "secondary_color": [
+        0.04,
+        0.042,
+        0.048,
+        1.0
+      ],
+      "accent_color": [
+        0.9,
+        0.08,
+        0.12,
+        1.0
+      ],
+      "stripe_color": [
+        0.96,
+        0.78,
+        0.06,
+        1.0
+      ],
+      "helmet_color": [
+        0.95,
+        0.95,
+        0.97,
+        1.0
+      ],
+      "tire_compound_color": [
+        0.92,
+        0.14,
+        0.14,
+        1.0
+      ],
       "metallic_paint": 0.2,
       "paint_roughness": 0.16,
       "livery_pattern": "classic_stripe",
@@ -845,12 +1475,42 @@
       "rim_spokes": 10,
       "front_suspension": "pushrod",
       "rear_suspension": "pushrod",
-      "primary_color": [0.03, 0.28, 0.2, 1.0],
-      "secondary_color": [0.03, 0.04, 0.038, 1.0],
-      "accent_color": [0.72, 0.96, 0.12, 1.0],
-      "stripe_color": [0.94, 0.96, 0.94, 1.0],
-      "helmet_color": [0.95, 0.95, 0.97, 1.0],
-      "tire_compound_color": [0.92, 0.14, 0.14, 1.0],
+      "primary_color": [
+        0.03,
+        0.28,
+        0.2,
+        1.0
+      ],
+      "secondary_color": [
+        0.03,
+        0.04,
+        0.038,
+        1.0
+      ],
+      "accent_color": [
+        0.72,
+        0.96,
+        0.12,
+        1.0
+      ],
+      "stripe_color": [
+        0.94,
+        0.96,
+        0.94,
+        1.0
+      ],
+      "helmet_color": [
+        0.95,
+        0.95,
+        0.97,
+        1.0
+      ],
+      "tire_compound_color": [
+        0.92,
+        0.14,
+        0.14,
+        1.0
+      ],
       "metallic_paint": 0.62,
       "paint_roughness": 0.16,
       "livery_pattern": "swept_wing",
@@ -884,12 +1544,42 @@
       "rim_spokes": 10,
       "front_suspension": "pushrod",
       "rear_suspension": "pushrod",
-      "primary_color": [0.96, 0.8, 0.04, 1.0],
-      "secondary_color": [0.038, 0.04, 0.046, 1.0],
-      "accent_color": [0.12, 0.13, 0.16, 1.0],
-      "stripe_color": [0.96, 0.96, 0.97, 1.0],
-      "helmet_color": [0.95, 0.95, 0.97, 1.0],
-      "tire_compound_color": [0.92, 0.14, 0.14, 1.0],
+      "primary_color": [
+        0.96,
+        0.8,
+        0.04,
+        1.0
+      ],
+      "secondary_color": [
+        0.038,
+        0.04,
+        0.046,
+        1.0
+      ],
+      "accent_color": [
+        0.12,
+        0.13,
+        0.16,
+        1.0
+      ],
+      "stripe_color": [
+        0.96,
+        0.96,
+        0.97,
+        1.0
+      ],
+      "helmet_color": [
+        0.95,
+        0.95,
+        0.97,
+        1.0
+      ],
+      "tire_compound_color": [
+        0.92,
+        0.14,
+        0.14,
+        1.0
+      ],
       "metallic_paint": 0.22,
       "paint_roughness": 0.16,
       "livery_pattern": "twin_band",
@@ -923,12 +1613,42 @@
       "rim_spokes": 10,
       "front_suspension": "pushrod",
       "rear_suspension": "pushrod",
-      "primary_color": [0.06, 0.26, 0.76, 1.0],
-      "secondary_color": [0.035, 0.042, 0.06, 1.0],
-      "accent_color": [0.96, 0.96, 0.98, 1.0],
-      "stripe_color": [0.92, 0.14, 0.16, 1.0],
-      "helmet_color": [0.95, 0.95, 0.97, 1.0],
-      "tire_compound_color": [0.92, 0.14, 0.14, 1.0],
+      "primary_color": [
+        0.06,
+        0.26,
+        0.76,
+        1.0
+      ],
+      "secondary_color": [
+        0.035,
+        0.042,
+        0.06,
+        1.0
+      ],
+      "accent_color": [
+        0.96,
+        0.96,
+        0.98,
+        1.0
+      ],
+      "stripe_color": [
+        0.92,
+        0.14,
+        0.16,
+        1.0
+      ],
+      "helmet_color": [
+        0.95,
+        0.95,
+        0.97,
+        1.0
+      ],
+      "tire_compound_color": [
+        0.92,
+        0.14,
+        0.14,
+        1.0
+      ],
       "metallic_paint": 0.5,
       "paint_roughness": 0.16,
       "livery_pattern": "vertical_split",
@@ -962,12 +1682,42 @@
       "rim_spokes": 10,
       "front_suspension": "pushrod",
       "rear_suspension": "pushrod",
-      "primary_color": [0.72, 0.74, 0.78, 1.0],
-      "secondary_color": [0.04, 0.042, 0.048, 1.0],
-      "accent_color": [0.88, 0.08, 0.1, 1.0],
-      "stripe_color": [0.96, 0.96, 0.97, 1.0],
-      "helmet_color": [0.95, 0.95, 0.97, 1.0],
-      "tire_compound_color": [0.92, 0.14, 0.14, 1.0],
+      "primary_color": [
+        0.72,
+        0.74,
+        0.78,
+        1.0
+      ],
+      "secondary_color": [
+        0.04,
+        0.042,
+        0.048,
+        1.0
+      ],
+      "accent_color": [
+        0.88,
+        0.08,
+        0.1,
+        1.0
+      ],
+      "stripe_color": [
+        0.96,
+        0.96,
+        0.97,
+        1.0
+      ],
+      "helmet_color": [
+        0.95,
+        0.95,
+        0.97,
+        1.0
+      ],
+      "tire_compound_color": [
+        0.92,
+        0.14,
+        0.14,
+        1.0
+      ],
       "metallic_paint": 0.7,
       "paint_roughness": 0.16,
       "livery_pattern": "chevron_split",
@@ -1001,12 +1751,42 @@
       "rim_spokes": 10,
       "front_suspension": "pushrod",
       "rear_suspension": "pushrod",
-      "primary_color": [0.06, 0.32, 0.84, 1.0],
-      "secondary_color": [0.038, 0.042, 0.052, 1.0],
-      "accent_color": [0.94, 0.24, 0.56, 1.0],
-      "stripe_color": [0.96, 0.96, 0.98, 1.0],
-      "helmet_color": [0.95, 0.95, 0.97, 1.0],
-      "tire_compound_color": [0.92, 0.14, 0.14, 1.0],
+      "primary_color": [
+        0.06,
+        0.32,
+        0.84,
+        1.0
+      ],
+      "secondary_color": [
+        0.038,
+        0.042,
+        0.052,
+        1.0
+      ],
+      "accent_color": [
+        0.94,
+        0.24,
+        0.56,
+        1.0
+      ],
+      "stripe_color": [
+        0.96,
+        0.96,
+        0.98,
+        1.0
+      ],
+      "helmet_color": [
+        0.95,
+        0.95,
+        0.97,
+        1.0
+      ],
+      "tire_compound_color": [
+        0.92,
+        0.14,
+        0.14,
+        1.0
+      ],
       "metallic_paint": 0.58,
       "paint_roughness": 0.16,
       "livery_pattern": "tricolor",
@@ -1040,12 +1820,42 @@
       "rim_spokes": 10,
       "front_suspension": "pushrod",
       "rear_suspension": "pushrod",
-      "primary_color": [0.94, 0.95, 0.96, 1.0],
-      "secondary_color": [0.04, 0.045, 0.052, 1.0],
-      "accent_color": [0.92, 0.08, 0.12, 1.0],
-      "stripe_color": [0.12, 0.14, 0.18, 1.0],
-      "helmet_color": [0.95, 0.95, 0.97, 1.0],
-      "tire_compound_color": [0.92, 0.14, 0.14, 1.0],
+      "primary_color": [
+        0.94,
+        0.95,
+        0.96,
+        1.0
+      ],
+      "secondary_color": [
+        0.04,
+        0.045,
+        0.052,
+        1.0
+      ],
+      "accent_color": [
+        0.92,
+        0.08,
+        0.12,
+        1.0
+      ],
+      "stripe_color": [
+        0.12,
+        0.14,
+        0.18,
+        1.0
+      ],
+      "helmet_color": [
+        0.95,
+        0.95,
+        0.97,
+        1.0
+      ],
+      "tire_compound_color": [
+        0.92,
+        0.14,
+        0.14,
+        1.0
+      ],
       "metallic_paint": 0.22,
       "paint_roughness": 0.16,
       "livery_pattern": "diagonal_block",
@@ -1079,12 +1889,42 @@
       "rim_spokes": 10,
       "front_suspension": "pushrod",
       "rear_suspension": "pushrod",
-      "primary_color": [0.95, 0.95, 0.96, 1.0],
-      "secondary_color": [0.04, 0.042, 0.048, 1.0],
-      "accent_color": [0.88, 0.08, 0.1, 1.0],
-      "stripe_color": [0.96, 0.8, 0.08, 1.0],
-      "helmet_color": [0.95, 0.95, 0.97, 1.0],
-      "tire_compound_color": [0.92, 0.14, 0.14, 1.0],
+      "primary_color": [
+        0.95,
+        0.95,
+        0.96,
+        1.0
+      ],
+      "secondary_color": [
+        0.04,
+        0.042,
+        0.048,
+        1.0
+      ],
+      "accent_color": [
+        0.88,
+        0.08,
+        0.1,
+        1.0
+      ],
+      "stripe_color": [
+        0.96,
+        0.8,
+        0.08,
+        1.0
+      ],
+      "helmet_color": [
+        0.95,
+        0.95,
+        0.97,
+        1.0
+      ],
+      "tire_compound_color": [
+        0.92,
+        0.14,
+        0.14,
+        1.0
+      ],
       "metallic_paint": 0.25,
       "paint_roughness": 0.16,
       "livery_pattern": "bull_wedge",
@@ -1118,12 +1958,42 @@
       "rim_spokes": 10,
       "front_suspension": "pushrod",
       "rear_suspension": "pushrod",
-      "primary_color": [0.98, 0.36, 0.02, 1.0],
-      "secondary_color": [0.035, 0.038, 0.044, 1.0],
-      "accent_color": [0.96, 0.96, 0.98, 1.0],
-      "stripe_color": [0.12, 0.14, 0.18, 1.0],
-      "helmet_color": [0.95, 0.95, 0.97, 1.0],
-      "tire_compound_color": [0.92, 0.14, 0.14, 1.0],
+      "primary_color": [
+        0.98,
+        0.36,
+        0.02,
+        1.0
+      ],
+      "secondary_color": [
+        0.035,
+        0.038,
+        0.044,
+        1.0
+      ],
+      "accent_color": [
+        0.96,
+        0.96,
+        0.98,
+        1.0
+      ],
+      "stripe_color": [
+        0.12,
+        0.14,
+        0.18,
+        1.0
+      ],
+      "helmet_color": [
+        0.95,
+        0.95,
+        0.97,
+        1.0
+      ],
+      "tire_compound_color": [
+        0.92,
+        0.14,
+        0.14,
+        1.0
+      ],
       "metallic_paint": 0.18,
       "paint_roughness": 0.16,
       "livery_pattern": "halo_panel",
@@ -1134,7 +2004,7 @@
     {
       "phase": 4,
       "id": "lamborghini_huracan_st_evo2",
-      "display_name": "Huracán Super Trofeo EVO2",
+      "display_name": "Hurac\u00e1n Super Trofeo EVO2",
       "team_label": "Sant'Agata One-Make",
       "number": "6",
       "category": "gt",
@@ -1157,12 +2027,42 @@
       "rim_spokes": 12,
       "front_suspension": "pushrod",
       "rear_suspension": "pushrod",
-      "primary_color": [0.04, 0.042, 0.048, 1.0],
-      "secondary_color": [0.3, 0.84, 0.08, 1.0],
-      "accent_color": [0.36, 0.92, 0.1, 1.0],
-      "stripe_color": [0.96, 0.96, 0.97, 1.0],
-      "helmet_color": [0.95, 0.95, 0.97, 1.0],
-      "tire_compound_color": [0.92, 0.14, 0.14, 1.0],
+      "primary_color": [
+        0.04,
+        0.042,
+        0.048,
+        1.0
+      ],
+      "secondary_color": [
+        0.3,
+        0.84,
+        0.08,
+        1.0
+      ],
+      "accent_color": [
+        0.36,
+        0.92,
+        0.1,
+        1.0
+      ],
+      "stripe_color": [
+        0.96,
+        0.96,
+        0.97,
+        1.0
+      ],
+      "helmet_color": [
+        0.95,
+        0.95,
+        0.97,
+        1.0
+      ],
+      "tire_compound_color": [
+        0.92,
+        0.14,
+        0.14,
+        1.0
+      ],
       "metallic_paint": 0.35,
       "paint_roughness": 0.16,
       "livery_pattern": "chevron_split",
@@ -1196,12 +2096,42 @@
       "rim_spokes": 10,
       "front_suspension": "pushrod",
       "rear_suspension": "pushrod",
-      "primary_color": [0.04, 0.18, 0.56, 1.0],
-      "secondary_color": [0.035, 0.042, 0.06, 1.0],
-      "accent_color": [0.96, 0.96, 0.98, 1.0],
-      "stripe_color": [0.9, 0.08, 0.12, 1.0],
-      "helmet_color": [0.95, 0.95, 0.97, 1.0],
-      "tire_compound_color": [0.92, 0.14, 0.14, 1.0],
+      "primary_color": [
+        0.04,
+        0.18,
+        0.56,
+        1.0
+      ],
+      "secondary_color": [
+        0.035,
+        0.042,
+        0.06,
+        1.0
+      ],
+      "accent_color": [
+        0.96,
+        0.96,
+        0.98,
+        1.0
+      ],
+      "stripe_color": [
+        0.9,
+        0.08,
+        0.12,
+        1.0
+      ],
+      "helmet_color": [
+        0.95,
+        0.95,
+        0.97,
+        1.0
+      ],
+      "tire_compound_color": [
+        0.92,
+        0.14,
+        0.14,
+        1.0
+      ],
       "metallic_paint": 0.58,
       "paint_roughness": 0.16,
       "livery_pattern": "arrow_fade",
@@ -1235,12 +2165,42 @@
       "rim_spokes": 10,
       "front_suspension": "pushrod",
       "rear_suspension": "pushrod",
-      "primary_color": [0.76, 0.03, 0.04, 1.0],
-      "secondary_color": [0.038, 0.04, 0.046, 1.0],
-      "accent_color": [0.96, 0.8, 0.08, 1.0],
-      "stripe_color": [0.04, 0.56, 0.22, 1.0],
-      "helmet_color": [0.95, 0.95, 0.97, 1.0],
-      "tire_compound_color": [0.92, 0.14, 0.14, 1.0],
+      "primary_color": [
+        0.76,
+        0.03,
+        0.04,
+        1.0
+      ],
+      "secondary_color": [
+        0.038,
+        0.04,
+        0.046,
+        1.0
+      ],
+      "accent_color": [
+        0.96,
+        0.8,
+        0.08,
+        1.0
+      ],
+      "stripe_color": [
+        0.04,
+        0.56,
+        0.22,
+        1.0
+      ],
+      "helmet_color": [
+        0.95,
+        0.95,
+        0.97,
+        1.0
+      ],
+      "tire_compound_color": [
+        0.92,
+        0.14,
+        0.14,
+        1.0
+      ],
       "metallic_paint": 0.26,
       "paint_roughness": 0.16,
       "livery_pattern": "classic_stripe",
@@ -1274,12 +2234,42 @@
       "rim_spokes": 10,
       "front_suspension": "pushrod",
       "rear_suspension": "pushrod",
-      "primary_color": [0.95, 0.96, 0.97, 1.0],
-      "secondary_color": [0.04, 0.045, 0.052, 1.0],
-      "accent_color": [0.88, 0.08, 0.12, 1.0],
-      "stripe_color": [0.96, 0.78, 0.08, 1.0],
-      "helmet_color": [0.95, 0.95, 0.97, 1.0],
-      "tire_compound_color": [0.92, 0.14, 0.14, 1.0],
+      "primary_color": [
+        0.95,
+        0.96,
+        0.97,
+        1.0
+      ],
+      "secondary_color": [
+        0.04,
+        0.045,
+        0.052,
+        1.0
+      ],
+      "accent_color": [
+        0.88,
+        0.08,
+        0.12,
+        1.0
+      ],
+      "stripe_color": [
+        0.96,
+        0.78,
+        0.08,
+        1.0
+      ],
+      "helmet_color": [
+        0.95,
+        0.95,
+        0.97,
+        1.0
+      ],
+      "tire_compound_color": [
+        0.92,
+        0.14,
+        0.14,
+        1.0
+      ],
       "metallic_paint": 0.18,
       "paint_roughness": 0.16,
       "livery_pattern": "tricolor",
@@ -1313,12 +2303,42 @@
       "rim_spokes": 10,
       "front_suspension": "pushrod",
       "rear_suspension": "pushrod",
-      "primary_color": [0.96, 0.8, 0.04, 1.0],
-      "secondary_color": [0.035, 0.038, 0.044, 1.0],
-      "accent_color": [0.74, 0.76, 0.79, 1.0],
-      "stripe_color": [0.12, 0.14, 0.18, 1.0],
-      "helmet_color": [0.95, 0.95, 0.97, 1.0],
-      "tire_compound_color": [0.92, 0.14, 0.14, 1.0],
+      "primary_color": [
+        0.96,
+        0.8,
+        0.04,
+        1.0
+      ],
+      "secondary_color": [
+        0.035,
+        0.038,
+        0.044,
+        1.0
+      ],
+      "accent_color": [
+        0.74,
+        0.76,
+        0.79,
+        1.0
+      ],
+      "stripe_color": [
+        0.12,
+        0.14,
+        0.18,
+        1.0
+      ],
+      "helmet_color": [
+        0.95,
+        0.95,
+        0.97,
+        1.0
+      ],
+      "tire_compound_color": [
+        0.92,
+        0.14,
+        0.14,
+        1.0
+      ],
       "metallic_paint": 0.25,
       "paint_roughness": 0.16,
       "livery_pattern": "diagonal_block",
@@ -1352,12 +2372,42 @@
       "rim_spokes": 10,
       "front_suspension": "pushrod",
       "rear_suspension": "pushrod",
-      "primary_color": [0.02, 0.24, 0.18, 1.0],
-      "secondary_color": [0.03, 0.04, 0.038, 1.0],
-      "accent_color": [0.72, 0.96, 0.1, 1.0],
-      "stripe_color": [0.94, 0.96, 0.94, 1.0],
-      "helmet_color": [0.95, 0.95, 0.97, 1.0],
-      "tire_compound_color": [0.92, 0.14, 0.14, 1.0],
+      "primary_color": [
+        0.02,
+        0.24,
+        0.18,
+        1.0
+      ],
+      "secondary_color": [
+        0.03,
+        0.04,
+        0.038,
+        1.0
+      ],
+      "accent_color": [
+        0.72,
+        0.96,
+        0.1,
+        1.0
+      ],
+      "stripe_color": [
+        0.94,
+        0.96,
+        0.94,
+        1.0
+      ],
+      "helmet_color": [
+        0.95,
+        0.95,
+        0.97,
+        1.0
+      ],
+      "tire_compound_color": [
+        0.92,
+        0.14,
+        0.14,
+        1.0
+      ],
       "metallic_paint": 0.64,
       "paint_roughness": 0.16,
       "livery_pattern": "swept_wing",
@@ -1391,12 +2441,42 @@
       "rim_spokes": 10,
       "front_suspension": "pushrod",
       "rear_suspension": "pushrod",
-      "primary_color": [0.95, 0.96, 0.98, 1.0],
-      "secondary_color": [0.04, 0.1, 0.38, 1.0],
-      "accent_color": [0.14, 0.56, 0.94, 1.0],
-      "stripe_color": [0.9, 0.08, 0.12, 1.0],
-      "helmet_color": [0.95, 0.95, 0.97, 1.0],
-      "tire_compound_color": [0.92, 0.14, 0.14, 1.0],
+      "primary_color": [
+        0.95,
+        0.96,
+        0.98,
+        1.0
+      ],
+      "secondary_color": [
+        0.04,
+        0.1,
+        0.38,
+        1.0
+      ],
+      "accent_color": [
+        0.14,
+        0.56,
+        0.94,
+        1.0
+      ],
+      "stripe_color": [
+        0.9,
+        0.08,
+        0.12,
+        1.0
+      ],
+      "helmet_color": [
+        0.95,
+        0.95,
+        0.97,
+        1.0
+      ],
+      "tire_compound_color": [
+        0.92,
+        0.14,
+        0.14,
+        1.0
+      ],
       "metallic_paint": 0.35,
       "paint_roughness": 0.16,
       "livery_pattern": "vertical_split",
@@ -1430,12 +2510,42 @@
       "rim_spokes": 10,
       "front_suspension": "pushrod",
       "rear_suspension": "pushrod",
-      "primary_color": [0.05, 0.22, 0.72, 1.0],
-      "secondary_color": [0.95, 0.96, 0.98, 1.0],
-      "accent_color": [0.9, 0.08, 0.12, 1.0],
-      "stripe_color": [0.96, 0.96, 0.98, 1.0],
-      "helmet_color": [0.95, 0.95, 0.97, 1.0],
-      "tire_compound_color": [0.92, 0.14, 0.14, 1.0],
+      "primary_color": [
+        0.05,
+        0.22,
+        0.72,
+        1.0
+      ],
+      "secondary_color": [
+        0.95,
+        0.96,
+        0.98,
+        1.0
+      ],
+      "accent_color": [
+        0.9,
+        0.08,
+        0.12,
+        1.0
+      ],
+      "stripe_color": [
+        0.96,
+        0.96,
+        0.98,
+        1.0
+      ],
+      "helmet_color": [
+        0.95,
+        0.95,
+        0.97,
+        1.0
+      ],
+      "tire_compound_color": [
+        0.92,
+        0.14,
+        0.14,
+        1.0
+      ],
       "metallic_paint": 0.45,
       "paint_roughness": 0.16,
       "livery_pattern": "twin_band",

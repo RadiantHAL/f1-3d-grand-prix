@@ -102,6 +102,7 @@ import {
 } from "./Car";
 import { preloadBlenderAssets } from "./BlenderAssets";
 import { getCarSpec, CAR_CATALOG, type CarModelId, type CarTeamSpec, type VehicleClass } from "./CarCatalog";
+import { carSpecForSeat, gtCode, gtDriver, isGtRoster, seatPace, setRosterClass } from "./GtRoster";
 import { PitCrewManager } from "./PitCrew";
 import { PitStopHud } from "./PitStopHud";
 import type { PitEvent } from "./PitStopSession";
@@ -324,7 +325,16 @@ export class F1Game implements Game3D {
   private readonly cameraRig = new ChaseCameraRig();
   private readonly sound = new SoundEngine();
   private gameMode: GameMode = "simple_race";
-  private vehicleClass: VehicleClass = "f1";
+  private classValue: VehicleClass = "f1";
+  private builtGtRoster = false;
+  private get vehicleClass(): VehicleClass {
+    return this.classValue;
+  }
+  private set vehicleClass(value: VehicleClass) {
+    this.classValue = value;
+    setRosterClass(value);
+    this.refreshCarSelector();
+  }
   private selectedCarId: CarModelId = "rossa";
   private selectedRacerSlot: 1 | 2 = 1;
   private selectedTrackId: TrackId = "monza_park";
@@ -2612,6 +2622,19 @@ export class F1Game implements Game3D {
     this.syncRaceRulesUI();
   }
 
+  private refreshCarSelector(): void {
+    for (const spec of CAR_CATALOG) {
+      const btn = this.carGridEl?.querySelector<HTMLElement>(`[data-car-id="${spec.id}"]`);
+      if (!btn) continue;
+      btn.style.setProperty("--team-color", `#${spec.primaryHex.toString(16).padStart(6, "0")}`);
+      const [team, num] = Array.from(btn.querySelectorAll(".car-option-top span"));
+      const meta = btn.querySelector(".car-meta");
+      if (team) team.textContent = spec.teamName;
+      if (num) num.textContent = `#${spec.carNumber}`;
+      if (meta) meta.textContent = `${spec.carCode} \u2022 ${spec.aeroTag}`;
+    }
+  }
+
   private selectCar(id: CarModelId): void {
     if (this.selectedCarId === id) return;
     this.selectedCarId = id;
@@ -2640,6 +2663,7 @@ export class F1Game implements Game3D {
       this.racingLineMesh.geometry.dispose();
     }
 
+    this.builtGtRoster = isGtRoster();
     this.track = new Track(trackSpec);
     this.buildRadarCache();
     this.trackGroup = this.track.buildSceneObjects(this.mats);
@@ -2683,14 +2707,14 @@ export class F1Game implements Game3D {
         seat: 1,
         isPlayer: s1IsPlayer,
         name: s1IsPlayer ? playerDriverLabel : spec.driverName,
-        pace: s1IsPlayer ? 99 : spec.aiPace,
+        pace: s1IsPlayer ? 99 : seatPace(spec, 1),
       });
       all.push({
         teamId: spec.id,
         seat: 2,
         isPlayer: s2IsPlayer,
         name: s2IsPlayer ? playerDriverLabel : spec.driver2Name,
-        pace: s2IsPlayer ? 98.5 : spec.aiPace - 0.008,
+        pace: s2IsPlayer ? 98.5 : seatPace(spec, 2),
       });
     }
     all.sort((a, b) => b.pace - a.pace);
@@ -2701,6 +2725,8 @@ export class F1Game implements Game3D {
   }
 
   private spawnGrid(orderEntries: GridEntry[] | null, rollingStart: boolean): void {
+    // Pit boxes and garages are coloured when the track is built, so rebuild on a roster change.
+    if (this.track && this.builtGtRoster !== isGtRoster()) this.loadTrack(this.track.spec);
     if (this.engine) {
       for (const c of this.cars) {
         c.removeFrom(this.engine.scene);
@@ -2726,7 +2752,7 @@ export class F1Game implements Game3D {
       const car = new Car(
         entry.name,
         entry.isPlayer,
-        spec,
+        carSpecForSeat(spec, entry.seat),
         slot,
         this.track,
         this.mats,
@@ -2734,6 +2760,7 @@ export class F1Game implements Game3D {
         this.vehicleClass
       );
       car.seat = entry.seat;
+      if (isGtRoster() && !entry.isPlayer) car.stats = gtDriver(entry.teamId, entry.seat);
       car.equalMachinery = this.gameMode === "driver_only";
       car.aiDifficulty = this.aiDifficulty;
       car.aiDifficultyLevel = f1DifficultyLevel(this.aiDifficulty);
@@ -5031,7 +5058,8 @@ export class F1Game implements Game3D {
     };
     const populateMpRoomPickers = (): void => {
       if (!mpRoomTeamSel) return;
-      if (mpRoomTeamSel.options.length !== CAR_CATALOG.length * 2) {
+      if (mpRoomTeamSel.options.length !== CAR_CATALOG.length * 2 || mpRoomTeamSel.dataset.gt !== String(isGtRoster())) {
+        mpRoomTeamSel.dataset.gt = String(isGtRoster());
         const opts: string[] = [];
         for (const c of CAR_CATALOG) {
           opts.push(`<option value="${c.id}:1">${c.teamName} — ${c.driverName} (#${c.carNumber})</option>`);
@@ -6759,9 +6787,9 @@ export class F1Game implements Game3D {
 
   private simLapTimeForEntry(entry: GridEntry, seed: number): number {
     const spec = getCarSpec(entry.teamId);
-    const seatPenalty = entry.seat === 2 ? 0.008 : 0;
-    const baseSpeed = 54 * Math.max(0.75, spec.aiPace - seatPenalty) * AI_DIFFICULTY_MULT[this.aiDifficulty];
-    const jitter = Math.sin(seed * 12.9898 + spec.carNumber * 4.141) * 0.65;
+    const spread = isGtRoster() ? 1 + (90 - gtDriver(entry.teamId, entry.seat).consistency) * 0.06 : 1;
+    const baseSpeed = 54 * Math.max(0.75, seatPace(spec, entry.seat)) * AI_DIFFICULTY_MULT[this.aiDifficulty];
+    const jitter = Math.sin(seed * 12.9898 + spec.carNumber * 4.141) * 0.65 * spread;
     return this.track.totalLen / baseSpeed + jitter;
   }
 
@@ -9340,9 +9368,10 @@ export class F1Game implements Game3D {
           const gapS = Math.max(0, ((leaderProg - c.totalProgress) * this.track.totalLen) / 55);
           const prevCar = rank > 0 ? this.cars[order[rank - 1]] : c;
           const intS = Math.max(0, ((prevCar.totalProgress - c.totalProgress) * this.track.totalLen) / 55);
+          const upperName = c.name.toUpperCase();
           return {
             pos: rank + 1,
-            code: c.name.slice(0, 3).toUpperCase(),
+            code: gtCode(upperName) ?? upperName.replace(/[^A-Z0-9]/g, "").slice(0, 3),
             teamColor: `#${c.team.primaryHex.toString(16).padStart(6, "0")}`,
             compound: c.tireCompound,
             gap: rank === 0 ? "LDR" : `+${gapS.toFixed(1)}`,
@@ -9584,7 +9613,7 @@ export class F1Game implements Game3D {
             COLAPINTO: "COL",
             BOTTAS: "BOT",
           };
-          const shortCode = tlaMap[upper] ?? upper.replace(/[^A-Z0-9]/g, "").slice(0, 3);
+          const shortCode = gtCode(upper) ?? tlaMap[upper] ?? upper.replace(/[^A-Z0-9]/g, "").slice(0, 3);
           const wearPct = Math.round(c.tireWear);
           const isKo = knockoutCutoff > 0 && r >= knockoutCutoff;
           html +=

@@ -4,6 +4,7 @@
   "teamLabel": "Affalterbach Works",
   "number": "48",
   "category": "gt",
+  "specClass": "GT3",
   "year": 2025,
   "coordinates": {
     "forward": "+X",
@@ -24,9 +25,9 @@
     "rearTireWidth": 0.33
   },
   "dimensionsMeasured": {
-    "length_m": 4.82,
-    "width_m": 2.0576,
-    "height_m": 1.32,
+    "length_m": 4.93,
+    "width_m": 2.2012,
+    "height_m": 1.4831,
     "ground_min_y_gltf": 0.0
   },
   "aeroConfig": {
@@ -51,16 +52,16 @@
   },
   "stats": {
     "lod0": {
-      "tris": 15336,
-      "sizeMb": 0.2892
+      "tris": 69828,
+      "sizeMb": 0.3892
     },
     "lod1": {
-      "tris": 14476,
-      "sizeMb": 0.296
+      "tris": 14996,
+      "sizeMb": 0.2474
     },
     "lod2": {
-      "tris": 4742,
-      "sizeMb": 0.2387
+      "tris": 6407,
+      "sizeMb": 0.1946
     },
     "collision": {
       "tris": 24,

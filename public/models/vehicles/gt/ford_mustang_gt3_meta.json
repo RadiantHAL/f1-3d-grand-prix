@@ -4,6 +4,7 @@
   "teamLabel": "Dearborn Blue",
   "number": "64",
   "category": "gt",
+  "specClass": "GT3",
   "year": 2025,
   "coordinates": {
     "forward": "+X",
@@ -24,9 +25,9 @@
     "rearTireWidth": 0.33
   },
   "dimensionsMeasured": {
-    "length_m": 4.94,
-    "width_m": 2.0576,
-    "height_m": 1.4,
+    "length_m": 5.0518,
+    "width_m": 2.2068,
+    "height_m": 1.5631,
     "ground_min_y_gltf": 0.0
   },
   "aeroConfig": {
@@ -51,16 +52,16 @@
   },
   "stats": {
     "lod0": {
-      "tris": 15280,
-      "sizeMb": 0.3127
+      "tris": 69108,
+      "sizeMb": 0.3491
     },
     "lod1": {
-      "tris": 14466,
-      "sizeMb": 0.3199
+      "tris": 14993,
+      "sizeMb": 0.2171
     },
     "lod2": {
-      "tris": 4746,
-      "sizeMb": 0.263
+      "tris": 6364,
+      "sizeMb": 0.1666
     },
     "collision": {
       "tris": 24,

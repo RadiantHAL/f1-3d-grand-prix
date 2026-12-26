@@ -4,6 +4,7 @@
   "teamLabel": "Weissach Motorsport",
   "number": "911",
   "category": "gt",
+  "specClass": "GT3",
   "year": 2025,
   "coordinates": {
     "forward": "+X",
@@ -24,9 +25,9 @@
     "rearTireWidth": 0.335
   },
   "dimensionsMeasured": {
-    "length_m": 4.7,
-    "width_m": 2.065,
-    "height_m": 1.34,
+    "length_m": 4.81,
+    "width_m": 2.3731,
+    "height_m": 1.5031,
     "ground_min_y_gltf": 0.0
   },
   "aeroConfig": {
@@ -51,16 +52,16 @@
   },
   "stats": {
     "lod0": {
-      "tris": 15336,
-      "sizeMb": 0.2628
+      "tris": 69648,
+      "sizeMb": 0.3705
     },
     "lod1": {
-      "tris": 14476,
-      "sizeMb": 0.2691
+      "tris": 14981,
+      "sizeMb": 0.225
     },
     "lod2": {
-      "tris": 4744,
-      "sizeMb": 0.2128
+      "tris": 6359,
+      "sizeMb": 0.1716
     },
     "collision": {
       "tris": 24,

@@ -1,3 +1,4 @@
+import type { GtDriver } from "./GtRoster";
 import { RACECRAFT, resolveAiMode, type AiMode } from "./AiMode";
 import { F1_AI_DIFFICULTY, f1DifficultyLevel, type F1AiDifficultyId } from "./F1AiDifficulty";
 import { CLIFF_WEAR_LEFT, pitDecision, switchThreshold } from "./TyreStrategy";
@@ -499,6 +500,8 @@ export class Car extends Entity3D {
   public upgrades: TeamUpgrades = defaultTeamUpgrades();
   public physics: PhysicsOverrides = defaultPhysicsOverrides();
   public equalMachinery = false;
+  /** GT3 driver ratings for AI cars; null for the player and other classes. */
+  public stats: GtDriver | null = null;
   public pitRequested = false;
   public pitting = false;
   public pitStage:
@@ -1499,13 +1502,15 @@ export class Car extends Entity3D {
           ? tireSpec.dampGrip
           : tireSpec.wetGrip;
     const wearPace = 0.72 + 0.28 * (this.tireWear / 100);
-    const weatherPaceMult = this.surfaceWeather ? 1 - 0.31 * Math.min(0.9, this.surfaceWeather.wetness)
-      : weather === "wet" ? 0.72 : weather === "damp" ? 0.86 : 1.0;
+    const wetBonus = weather === "dry" || !this.stats ? 0 : (this.stats.wetSkill - 90) * 0.003;
+    const weatherPaceMult = (this.surfaceWeather ? 1 - 0.31 * Math.min(0.9, this.surfaceWeather.wetness)
+      : weather === "wet" ? 0.72 : weather === "damp" ? 0.86 : 1.0) + wetBonus;
     const baseStraightSpeed = 57.5;
     // Later braking on Hard/Expert/Legend or Aggressive Mode when attacking
     const attackBrakeTrim = attackingRival || craft.brakeTrim < 0 ? craft.brakeTrim : 0;
     const cornerDropFrac = Math3D.clamp(
-      0.66 - (this.aiDifficultyMult - 0.9) * 0.14 - attackBrakeTrim,
+      0.66 - (this.aiDifficultyMult - 0.9) * 0.14 - attackBrakeTrim -
+        (attackingRival && this.stats ? (this.stats.racecraft - 90) * 0.002 : 0),
       0.38,
       0.68
     );
@@ -2044,8 +2049,9 @@ export class Car extends Entity3D {
     );
     this.tirePushLevel = wearResult.pushLevel;
     if (!this.finished) {
+      const driverWear = this.stats ? 1 - (this.stats.tyreManagement - 90) * 0.012 : 1;
       const baseDelta = wearResult.wearDelta * this.physics.tireWearMult *
-        (live ? weatherWearMult(this.tireCompound, live.wetness) : 1);
+        (live ? weatherWearMult(this.tireCompound, live.wetness) : 1) * driverWear;
       const steerSigned = steerInputVal(controls); // +left, -right
       const rightLoad = steerSigned > 0.1 ? 1 + steerSigned * 0.35 : steerSigned < -0.1 ? 0.78 : 1;
       const leftLoad = steerSigned < -0.1 ? 1 + Math.abs(steerSigned) * 0.35 : steerSigned > 0.1 ? 0.78 : 1;

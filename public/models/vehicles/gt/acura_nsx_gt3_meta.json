@@ -4,6 +4,7 @@
   "teamLabel": "Ohio Precision",
   "number": "93",
   "category": "gt",
+  "specClass": "GT3",
   "year": 2025,
   "coordinates": {
     "forward": "+X",
@@ -24,9 +25,9 @@
     "rearTireWidth": 0.325
   },
   "dimensionsMeasured": {
-    "length_m": 4.69,
-    "width_m": 2.048,
-    "height_m": 1.28,
+    "length_m": 4.8,
+    "width_m": 2.2036,
+    "height_m": 1.4431,
     "ground_min_y_gltf": 0.0
   },
   "aeroConfig": {
@@ -51,16 +52,16 @@
   },
   "stats": {
     "lod0": {
-      "tris": 15452,
-      "sizeMb": 0.3083
+      "tris": 70120,
+      "sizeMb": 0.3827
     },
     "lod1": {
-      "tris": 14476,
-      "sizeMb": 0.3139
+      "tris": 15000,
+      "sizeMb": 0.2369
     },
     "lod2": {
-      "tris": 4748,
-      "sizeMb": 0.2567
+      "tris": 6431,
+      "sizeMb": 0.1829
     },
     "collision": {
       "tris": 24,

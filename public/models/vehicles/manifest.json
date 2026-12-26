@@ -392,8 +392,9 @@
       "teamLabel": "Ohio Precision",
       "number": "93",
       "category": "gt",
+      "specClass": "GT3",
       "year": 2025,
-      "primaryColor": "#db0f14",
+      "primaryColor": "#dbe3ed",
       "lod0": "/models/vehicles/gt/acura_nsx_gt3_lod0.glb",
       "lod1": "/models/vehicles/gt/acura_nsx_gt3_lod1.glb",
       "lod2": "/models/vehicles/gt/acura_nsx_gt3_lod2.glb",
@@ -401,17 +402,16 @@
       "meta": "/models/vehicles/gt/acura_nsx_gt3_meta.json",
       "validation": "/models/vehicles/gt/acura_nsx_gt3_validation.json",
       "tris": {
-        "lod0": 35736,
-        "lod1": 16332,
-        "lod2": 6478,
-        "collision": 142
+        "lod0": 70120,
+        "lod1": 15000,
+        "lod2": 6431,
+        "collision": 24
       },
       "sizeMb": {
-        "lod0": 0.2507,
-        "lod1": 0.1834,
-        "lod2": 0.129
-      },
-      "specClass": "GT3"
+        "lod0": 0.3827,
+        "lod1": 0.2369,
+        "lod2": 0.1829
+      }
     },
     {
       "id": "alpine_a110_gt4",
@@ -446,8 +446,9 @@
       "teamLabel": "Gaydon Racing",
       "number": "97",
       "category": "gt",
+      "specClass": "GT3",
       "year": 2025,
-      "primaryColor": "#074735",
+      "primaryColor": "#001209",
       "lod0": "/models/vehicles/gt/aston_martin_vantage_gt3_lod0.glb",
       "lod1": "/models/vehicles/gt/aston_martin_vantage_gt3_lod1.glb",
       "lod2": "/models/vehicles/gt/aston_martin_vantage_gt3_lod2.glb",
@@ -455,17 +456,16 @@
       "meta": "/models/vehicles/gt/aston_martin_vantage_gt3_meta.json",
       "validation": "/models/vehicles/gt/aston_martin_vantage_gt3_validation.json",
       "tris": {
-        "lod0": 35674,
-        "lod1": 16300,
-        "lod2": 6428,
-        "collision": 140
+        "lod0": 69612,
+        "lod1": 14979,
+        "lod2": 6369,
+        "collision": 24
       },
       "sizeMb": {
-        "lod0": 0.2507,
-        "lod1": 0.1828,
-        "lod2": 0.1286
-      },
-      "specClass": "GT3"
+        "lod0": 0.3473,
+        "lod1": 0.2059,
+        "lod2": 0.1539
+      }
     },
     {
       "id": "aston_martin_vantage_gt4",
@@ -554,8 +554,9 @@
       "teamLabel": "Ingolstadt Sport",
       "number": "32",
       "category": "gt",
+      "specClass": "GT3",
       "year": 2025,
-      "primaryColor": "#bcc1c9",
+      "primaryColor": "#10151b",
       "lod0": "/models/vehicles/gt/audi_r8_lms_gt3_lod0.glb",
       "lod1": "/models/vehicles/gt/audi_r8_lms_gt3_lod1.glb",
       "lod2": "/models/vehicles/gt/audi_r8_lms_gt3_lod2.glb",
@@ -563,17 +564,16 @@
       "meta": "/models/vehicles/gt/audi_r8_lms_gt3_meta.json",
       "validation": "/models/vehicles/gt/audi_r8_lms_gt3_validation.json",
       "tris": {
-        "lod0": 35738,
-        "lod1": 16342,
-        "lod2": 6470,
-        "collision": 142
+        "lod0": 70052,
+        "lod1": 14996,
+        "lod2": 6413,
+        "collision": 24
       },
       "sizeMb": {
-        "lod0": 0.2513,
-        "lod1": 0.1836,
-        "lod2": 0.1289
-      },
-      "specClass": "GT3"
+        "lod0": 0.3669,
+        "lod1": 0.2283,
+        "lod2": 0.1762
+      }
     },
     {
       "id": "audi_r8_lms_gt4",
@@ -635,8 +635,9 @@
       "teamLabel": "Munich Factory GT",
       "number": "46",
       "category": "gt",
+      "specClass": "GT3",
       "year": 2025,
-      "primaryColor": "#f2f4f9",
+      "primaryColor": "#e9edf4",
       "lod0": "/models/vehicles/gt/bmw_m4_gt3_lod0.glb",
       "lod1": "/models/vehicles/gt/bmw_m4_gt3_lod1.glb",
       "lod2": "/models/vehicles/gt/bmw_m4_gt3_lod2.glb",
@@ -644,17 +645,16 @@
       "meta": "/models/vehicles/gt/bmw_m4_gt3_meta.json",
       "validation": "/models/vehicles/gt/bmw_m4_gt3_validation.json",
       "tris": {
-        "lod0": 35836,
-        "lod1": 16414,
-        "lod2": 6522,
-        "collision": 144
+        "lod0": 70212,
+        "lod1": 15006,
+        "lod2": 6444,
+        "collision": 24
       },
       "sizeMb": {
-        "lod0": 0.2501,
-        "lod1": 0.183,
-        "lod2": 0.1287
-      },
-      "specClass": "GT3"
+        "lod0": 0.3574,
+        "lod1": 0.2211,
+        "lod2": 0.1712
+      }
     },
     {
       "id": "bmw_m4_gt4",
@@ -797,8 +797,9 @@
       "teamLabel": "Maranello GT Corse",
       "number": "51",
       "category": "gt",
+      "specClass": "GT3",
       "year": 2025,
-      "primaryColor": "#c60a0c",
+      "primaryColor": "#a90000",
       "lod0": "/models/vehicles/gt/ferrari_296_gt3_lod0.glb",
       "lod1": "/models/vehicles/gt/ferrari_296_gt3_lod1.glb",
       "lod2": "/models/vehicles/gt/ferrari_296_gt3_lod2.glb",
@@ -806,17 +807,16 @@
       "meta": "/models/vehicles/gt/ferrari_296_gt3_meta.json",
       "validation": "/models/vehicles/gt/ferrari_296_gt3_validation.json",
       "tris": {
-        "lod0": 35728,
-        "lod1": 16346,
-        "lod2": 6472,
-        "collision": 140
+        "lod0": 69840,
+        "lod1": 14999,
+        "lod2": 6388,
+        "collision": 24
       },
       "sizeMb": {
-        "lod0": 0.2505,
-        "lod1": 0.1835,
-        "lod2": 0.1289
-      },
-      "specClass": "GT3"
+        "lod0": 0.3524,
+        "lod1": 0.2104,
+        "lod2": 0.1565
+      }
     },
     {
       "id": "ferrari_488_gte_evo",
@@ -878,8 +878,9 @@
       "teamLabel": "Dearborn Blue",
       "number": "64",
       "category": "gt",
+      "specClass": "GT3",
       "year": 2025,
-      "primaryColor": "#0f3db7",
+      "primaryColor": "#000212",
       "lod0": "/models/vehicles/gt/ford_mustang_gt3_lod0.glb",
       "lod1": "/models/vehicles/gt/ford_mustang_gt3_lod1.glb",
       "lod2": "/models/vehicles/gt/ford_mustang_gt3_lod2.glb",
@@ -887,17 +888,16 @@
       "meta": "/models/vehicles/gt/ford_mustang_gt3_meta.json",
       "validation": "/models/vehicles/gt/ford_mustang_gt3_validation.json",
       "tris": {
-        "lod0": 35702,
-        "lod1": 16302,
-        "lod2": 6430,
-        "collision": 142
+        "lod0": 69108,
+        "lod1": 14993,
+        "lod2": 6364,
+        "collision": 24
       },
       "sizeMb": {
-        "lod0": 0.25,
-        "lod1": 0.1834,
-        "lod2": 0.1285
-      },
-      "specClass": "GT3"
+        "lod0": 0.3491,
+        "lod1": 0.2171,
+        "lod2": 0.1666
+      }
     },
     {
       "id": "ford_mustang_gt4",
@@ -982,12 +982,13 @@
     },
     {
       "id": "lamborghini_huracan_gt3",
-      "displayName": "Huracán GT3 EVO2",
+      "displayName": "Hurac\u00e1n GT3 EVO2",
       "teamLabel": "Sant'Agata Squadra",
       "number": "63",
       "category": "gt",
+      "specClass": "GT3",
       "year": 2025,
-      "primaryColor": "#4cd114",
+      "primaryColor": "#a9ff00",
       "lod0": "/models/vehicles/gt/lamborghini_huracan_gt3_lod0.glb",
       "lod1": "/models/vehicles/gt/lamborghini_huracan_gt3_lod1.glb",
       "lod2": "/models/vehicles/gt/lamborghini_huracan_gt3_lod2.glb",
@@ -995,21 +996,20 @@
       "meta": "/models/vehicles/gt/lamborghini_huracan_gt3_meta.json",
       "validation": "/models/vehicles/gt/lamborghini_huracan_gt3_validation.json",
       "tris": {
-        "lod0": 35742,
-        "lod1": 16334,
-        "lod2": 6476,
-        "collision": 140
+        "lod0": 70148,
+        "lod1": 15024,
+        "lod2": 6460,
+        "collision": 24
       },
       "sizeMb": {
-        "lod0": 0.2516,
-        "lod1": 0.1839,
-        "lod2": 0.1291
-      },
-      "specClass": "GT3"
+        "lod0": 0.3824,
+        "lod1": 0.2357,
+        "lod2": 0.1814
+      }
     },
     {
       "id": "lamborghini_huracan_st_evo2",
-      "displayName": "Huracán Super Trofeo EVO2",
+      "displayName": "Hurac\u00e1n Super Trofeo EVO2",
       "teamLabel": "Sant'Agata One-Make",
       "number": "6",
       "category": "gt",
@@ -1040,8 +1040,9 @@
       "teamLabel": "Tahara GT Team",
       "number": "14",
       "category": "gt",
+      "specClass": "GT3",
       "year": 2025,
-      "primaryColor": "#f2f2f4",
+      "primaryColor": "#010101",
       "lod0": "/models/vehicles/gt/lexus_rcf_gt3_lod0.glb",
       "lod1": "/models/vehicles/gt/lexus_rcf_gt3_lod1.glb",
       "lod2": "/models/vehicles/gt/lexus_rcf_gt3_lod2.glb",
@@ -1049,17 +1050,16 @@
       "meta": "/models/vehicles/gt/lexus_rcf_gt3_meta.json",
       "validation": "/models/vehicles/gt/lexus_rcf_gt3_validation.json",
       "tris": {
-        "lod0": 35842,
-        "lod1": 16400,
-        "lod2": 6530,
-        "collision": 140
+        "lod0": 69084,
+        "lod1": 15031,
+        "lod2": 6400,
+        "collision": 24
       },
       "sizeMb": {
-        "lod0": 0.2532,
-        "lod1": 0.1829,
-        "lod2": 0.1288
-      },
-      "specClass": "GT3"
+        "lod0": 0.3566,
+        "lod1": 0.2214,
+        "lod2": 0.1692
+      }
     },
     {
       "id": "maserati_mc20_gt2",
@@ -1094,8 +1094,9 @@
       "teamLabel": "Woking Endurance",
       "number": "59",
       "category": "gt",
+      "specClass": "GT3",
       "year": 2025,
-      "primaryColor": "#f95905",
+      "primaryColor": "#ff3700",
       "lod0": "/models/vehicles/gt/mclaren_720s_gt3_lod0.glb",
       "lod1": "/models/vehicles/gt/mclaren_720s_gt3_lod1.glb",
       "lod2": "/models/vehicles/gt/mclaren_720s_gt3_lod2.glb",
@@ -1103,17 +1104,16 @@
       "meta": "/models/vehicles/gt/mclaren_720s_gt3_meta.json",
       "validation": "/models/vehicles/gt/mclaren_720s_gt3_validation.json",
       "tris": {
-        "lod0": 35774,
-        "lod1": 16354,
-        "lod2": 6472,
-        "collision": 140
+        "lod0": 69168,
+        "lod1": 14996,
+        "lod2": 6352,
+        "collision": 24
       },
       "sizeMb": {
-        "lod0": 0.2505,
-        "lod1": 0.1835,
-        "lod2": 0.1289
-      },
-      "specClass": "GT3"
+        "lod0": 0.3432,
+        "lod1": 0.2034,
+        "lod2": 0.1522
+      }
     },
     {
       "id": "mclaren_artura_gt4",
@@ -1148,8 +1148,9 @@
       "teamLabel": "Affalterbach Works",
       "number": "48",
       "category": "gt",
+      "specClass": "GT3",
       "year": 2025,
-      "primaryColor": "#adb5bf",
+      "primaryColor": "#7c8895",
       "lod0": "/models/vehicles/gt/mercedes_amg_gt3_lod0.glb",
       "lod1": "/models/vehicles/gt/mercedes_amg_gt3_lod1.glb",
       "lod2": "/models/vehicles/gt/mercedes_amg_gt3_lod2.glb",
@@ -1157,17 +1158,16 @@
       "meta": "/models/vehicles/gt/mercedes_amg_gt3_meta.json",
       "validation": "/models/vehicles/gt/mercedes_amg_gt3_validation.json",
       "tris": {
-        "lod0": 35782,
-        "lod1": 16404,
-        "lod2": 6528,
-        "collision": 140
+        "lod0": 69828,
+        "lod1": 14996,
+        "lod2": 6407,
+        "collision": 24
       },
       "sizeMb": {
-        "lod0": 0.2508,
-        "lod1": 0.1835,
-        "lod2": 0.1289
-      },
-      "specClass": "GT3"
+        "lod0": 0.3892,
+        "lod1": 0.2474,
+        "lod2": 0.1946
+      }
     },
     {
       "id": "mercedes_amg_gt4",
@@ -1310,8 +1310,9 @@
       "teamLabel": "Weissach Motorsport",
       "number": "911",
       "category": "gt",
+      "specClass": "GT3",
       "year": 2025,
-      "primaryColor": "#f2f2f4",
+      "primaryColor": "#9cdf00",
       "lod0": "/models/vehicles/gt/porsche_911_gt3r_lod0.glb",
       "lod1": "/models/vehicles/gt/porsche_911_gt3r_lod1.glb",
       "lod2": "/models/vehicles/gt/porsche_911_gt3r_lod2.glb",
@@ -1319,17 +1320,16 @@
       "meta": "/models/vehicles/gt/porsche_911_gt3r_meta.json",
       "validation": "/models/vehicles/gt/porsche_911_gt3r_validation.json",
       "tris": {
-        "lod0": 35904,
-        "lod1": 16456,
-        "lod2": 6596,
-        "collision": 142
+        "lod0": 69648,
+        "lod1": 14981,
+        "lod2": 6359,
+        "collision": 24
       },
       "sizeMb": {
-        "lod0": 0.252,
-        "lod1": 0.1842,
-        "lod2": 0.1296
-      },
-      "specClass": "GT3"
+        "lod0": 0.3705,
+        "lod1": 0.225,
+        "lod2": 0.1716
+      }
     },
     {
       "id": "porsche_911_rsr_19",

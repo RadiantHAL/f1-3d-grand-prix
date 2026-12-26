@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import { MaterialLibrary, MeshBuilder } from "../engine3d";
 import { buildBlenderCarRig } from "./BlenderAssets";
+import { isGtRoster } from "./GtRoster";
 import { type CarTeamSpec, type VehicleClass } from "./CarCatalog";
 
 export interface F1CarRig {
@@ -17,8 +18,9 @@ export interface F1CarRig {
 
 const decalMatCache = new Map<string, THREE.MeshBasicMaterial>();
 
-function getNumberDecalMaterial(spec: CarTeamSpec): THREE.MeshBasicMaterial {
-  const key = `${spec.id}_${spec.carNumber}`;
+export function getNumberDecalMaterial(spec: CarTeamSpec): THREE.MeshBasicMaterial {
+  const gt = isGtRoster();
+  const key = `${gt}_${spec.carNumber}_${spec.primaryHex}_${spec.accentHex}`;
   let mat = decalMatCache.get(key);
   if (mat) return mat;
 
@@ -27,14 +29,14 @@ function getNumberDecalMaterial(spec: CarTeamSpec): THREE.MeshBasicMaterial {
   canvas.height = 128;
   const ctx = canvas.getContext("2d")!;
 
-  ctx.fillStyle = `#${spec.primaryHex.toString(16).padStart(6, "0")}`;
+  ctx.fillStyle = gt ? "#ffffff" : `#${spec.primaryHex.toString(16).padStart(6, "0")}`;
   ctx.fillRect(0, 0, 128, 128);
 
   ctx.fillStyle = `#${spec.accentHex.toString(16).padStart(6, "0")}`;
   ctx.fillRect(0, 102, 128, 16);
 
-  ctx.fillStyle = "#ffffff";
-  ctx.strokeStyle = "#0b0e14";
+  ctx.fillStyle = gt ? "#0b0e14" : "#ffffff";
+  ctx.strokeStyle = gt ? "#ffffff" : "#0b0e14";
   ctx.lineWidth = 6;
   ctx.font = "900 72px ui-sans-serif, system-ui, sans-serif";
   ctx.textAlign = "center";

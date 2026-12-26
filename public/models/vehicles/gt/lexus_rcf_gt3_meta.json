@@ -4,6 +4,7 @@
   "teamLabel": "Tahara GT Team",
   "number": "14",
   "category": "gt",
+  "specClass": "GT3",
   "year": 2025,
   "coordinates": {
     "forward": "+X",
@@ -24,9 +25,9 @@
     "rearTireWidth": 0.325
   },
   "dimensionsMeasured": {
-    "length_m": 4.92,
-    "width_m": 2.0384,
-    "height_m": 1.35,
+    "length_m": 5.03,
+    "width_m": 2.2049,
+    "height_m": 1.5131,
     "ground_min_y_gltf": 0.0
   },
   "aeroConfig": {
@@ -51,16 +52,16 @@
   },
   "stats": {
     "lod0": {
-      "tris": 15256,
-      "sizeMb": 0.1519
+      "tris": 69084,
+      "sizeMb": 0.3566
     },
     "lod1": {
-      "tris": 14472,
-      "sizeMb": 0.1586
+      "tris": 15031,
+      "sizeMb": 0.2214
     },
     "lod2": {
-      "tris": 4742,
-      "sizeMb": 0.103
+      "tris": 6400,
+      "sizeMb": 0.1692
     },
     "collision": {
       "tris": 24,

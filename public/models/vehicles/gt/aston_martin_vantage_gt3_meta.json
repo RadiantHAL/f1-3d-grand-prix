@@ -4,6 +4,7 @@
   "teamLabel": "Gaydon Racing",
   "number": "97",
   "category": "gt",
+  "specClass": "GT3",
   "year": 2025,
   "coordinates": {
     "forward": "+X",
@@ -24,9 +25,9 @@
     "rearTireWidth": 0.33
   },
   "dimensionsMeasured": {
-    "length_m": 4.63,
-    "width_m": 2.0576,
-    "height_m": 1.33,
+    "length_m": 4.74,
+    "width_m": 2.2021,
+    "height_m": 1.4931,
     "ground_min_y_gltf": 0.0
   },
   "aeroConfig": {
@@ -51,16 +52,16 @@
   },
   "stats": {
     "lod0": {
-      "tris": 15336,
-      "sizeMb": 0.276
+      "tris": 69612,
+      "sizeMb": 0.3473
     },
     "lod1": {
-      "tris": 14476,
-      "sizeMb": 0.2827
+      "tris": 14979,
+      "sizeMb": 0.2059
     },
     "lod2": {
-      "tris": 4744,
-      "sizeMb": 0.2256
+      "tris": 6369,
+      "sizeMb": 0.1539
     },
     "collision": {
       "tris": 24,

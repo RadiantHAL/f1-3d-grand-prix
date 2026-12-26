@@ -3,6 +3,8 @@ import { DRACOLoader } from "three/examples/jsm/loaders/DRACOLoader.js";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { type CarModelId, type CarTeamSpec, type VehicleClass } from "./CarCatalog";
 import { type F1CarRig, addF1RearKit } from "./F1CarModel";
+import { isGtRoster } from "./GtRoster";
+import { gtLiveryTexture } from "./GtLivery";
 
 export type BlenderModelKey =
   | "pit_garage"
@@ -46,8 +48,8 @@ const TEAM_TO_GT_VEHICLE_ID: Record<CarModelId, string> = {
   grove: "audi_r8_lms_gt3",
   faenza: "lamborghini_huracan_gt3",
   kannapolis: "ford_mustang_gt3",
-  hinwil: "nissan_gtr_gt3",
-  detroit: "corvette_z06_gt3r",
+  hinwil: "acura_nsx_gt3",
+  detroit: "lexus_rcf_gt3",
 };
 
 const TEAM_TO_RALLY_VEHICLE_ID: Record<CarModelId, string> = {
@@ -182,12 +184,6 @@ export function preloadBlenderAssets(onReady?: () => void): void {
       url: `/models/vehicles/f1_normalized/f1_${teamId}.glb`,
     });
   }
-  for (const gid of ["rossa", "apex_rb", "silver_arrow", "papaya", "emerald", "detroit"]) {
-    secondaryLoads.push({
-      cacheKey: `gtnorm_${gid}`,
-      url: `/models/vehicles/gt_normalized/gt_${gid}.glb`,
-    });
-  }
   for (const rid of ["papaya", "enstone", "grove", "kannapolis", "hinwil", "silver_arrow"]) {
     secondaryLoads.push({
       cacheKey: `rallynorm_${rid}`,
@@ -273,6 +269,84 @@ const F1_PAINT_FINISH: Record<
   detroit: { color: 0xcfa01e, roughness: 0.22, metalness: 0.62, envMapIntensity: 1.45 },
 };
 
+const bannerCache = new Map<string, THREE.MeshBasicMaterial>();
+
+function bannerText(spec: CarTeamSpec): THREE.MeshBasicMaterial {
+  let mat = bannerCache.get(spec.teamName);
+  if (mat) return mat;
+  const canvas = Object.assign(document.createElement("canvas"), { width: 512, height: 64 });
+  const ctx = canvas.getContext("2d")!;
+  ctx.fillStyle = "#0b0d10";
+  ctx.fillRect(0, 0, 512, 64);
+  ctx.fillStyle = "#ffffff";
+  ctx.font = "italic 800 40px system-ui, sans-serif";
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.fillText(spec.teamName.toUpperCase(), 256, 34, 490);
+  const map = new THREE.CanvasTexture(canvas);
+  map.colorSpace = THREE.SRGBColorSpace;
+  mat = new THREE.MeshBasicMaterial({ map });
+  bannerCache.set(spec.teamName, mat);
+  return mat;
+}
+
+/** Windshield banner, roof stripe and car numbers, placed from the model's own surfaces. */
+function addGtTrim(root: THREE.Group, spec: CarTeamSpec): void {
+  const model = root.children[root.children.length - 1];
+  const glass = model?.getObjectByName("Glass_Canopy");
+  if (!model || !glass) return;
+  // Work in the root's local space, whatever its current world pose.
+  const probe = model.clone(true);
+  probe.updateMatrixWorld(true);
+  const gBox = new THREE.Box3().setFromObject(probe.getObjectByName("Glass_Canopy")!);
+  const all = new THREE.Box3().setFromObject(probe);
+  const ray = new THREE.Raycaster();
+  const hit = (from: THREE.Vector3, dir: THREE.Vector3) => ray.set(from, dir) ?? ray.intersectObject(probe, true)[0];
+  const down = new THREE.Vector3(0, -1, 0);
+  const height = gBox.max.y - gBox.min.y;
+  // Walk back from the nose side of the canopy until the glass reaches a given height.
+  const screenAt = (frac: number): THREE.Vector3 | null => {
+    for (let x = gBox.max.x; x > gBox.min.x; x -= 0.03) {
+      const h = hit(new THREE.Vector3(x, all.max.y + 1, 0), down);
+      if (h && h.point.y >= gBox.min.y + height * frac) return h.point.clone();
+    }
+    return null;
+  };
+
+  const accent = new THREE.MeshStandardMaterial({ color: spec.accentHex, roughness: 0.3, metalness: 0.2 });
+  const add = (geo: THREE.BufferGeometry, mat: THREE.Material, x: number, y: number, z: number) => {
+    const mesh = new THREE.Mesh(geo, mat);
+    mesh.position.set(x, y, z);
+    root.add(mesh);
+    return mesh;
+  };
+
+  const low = screenAt(0.72);
+  const high = screenAt(0.93);
+  if (low && high) {
+    const slope = high.clone().sub(low);
+    const banner = add(
+      new THREE.BoxGeometry(slope.length(), 0.012, (gBox.max.z - gBox.min.z) * 0.55),
+      accent, (low.x + high.x) / 2, (low.y + high.y) / 2 + 0.014, 0
+    );
+    banner.rotation.z = Math.atan2(slope.y, slope.x);
+    // Team name across the sun strip, readable from the front.
+    const text = new THREE.Mesh(new THREE.PlaneGeometry((gBox.max.z - gBox.min.z) * 0.52, slope.length()), bannerText(spec));
+    text.position.set(banner.position.x, banner.position.y + 0.009, 0);
+    text.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(
+      new THREE.Vector3(0, 0, -1), slope.clone().normalize().negate(), new THREE.Vector3(-slope.y, slope.x, 0).normalize()));
+    root.add(text);
+  }
+}
+
+
+
+// matte black, gunmetal or silver
+const GT_RIMS: Record<CarModelId, number> = {
+  rossa: 0xc3c8d0, apex_rb: 0x22242a, silver_arrow: 0x5a606b, enstone: 0x22242a, emerald: 0x5a606b, papaya: 0x22242a,
+  faenza: 0x5a606b, grove: 0x22242a, kannapolis: 0xc3c8d0, hinwil: 0x5a606b, detroit: 0x22242a,
+};
+
 function build2025F1Rig(
   root: THREE.Group,
   src: THREE.Group,
@@ -295,7 +369,7 @@ function build2025F1Rig(
     metalness: 0.72,
   });
   let rainLightMat: THREE.MeshStandardMaterial | undefined;
-  const finish = F1_PAINT_FINISH[spec.id] ?? {
+  const finish = (isGtRoster() ? undefined : F1_PAINT_FINISH[spec.id]) ?? {
     color: spec.primaryHex,
     roughness: 0.20,
     metalness: 0.35,
@@ -319,6 +393,9 @@ function build2025F1Rig(
     const applyMat = (m: THREE.Material): THREE.Material => {
       if (!(m instanceof THREE.MeshStandardMaterial)) return m;
       const lower = m.name.toLowerCase();
+      if (isGtRoster() && lower.includes("tirestripe")) {
+        return new THREE.MeshStandardMaterial({ color: 0x232326, roughness: 0.85 }); // slick sidewall
+      }
       if (lower.includes("tirestripe")) {
         return tireRingMat;
       }
@@ -331,6 +408,8 @@ function build2025F1Rig(
       } else if (lower.includes("helmet")) {
         cloned.color.setHex(isPlayer ? 0xfacc15 : spec.helmetHex);
         cloned.envMapIntensity = 1.45;
+      } else if (lower.includes("gtsecondary") || lower.includes("gtaccent")) {
+        cloned.color.setHex(lower.includes("gtaccent") ? spec.accentHex : spec.secondaryHex);
       } else if (lower.includes("drsflap")) {
         cloned.color.setHex(drsHex);
         cloned.map = null;
@@ -350,6 +429,11 @@ function build2025F1Rig(
           cloned.roughness = finish.roughness;
           cloned.metalness = finish.metalness;
         }
+        if (isGtRoster() && customPaintHex === undefined) {
+          cloned.vertexColors = false;
+          cloned.map = lower.includes("livery") ? gtLiveryTexture(spec) : null;
+          cloned.color.setHex(lower.includes("livery") ? 0xffffff : finish.color);
+        }
         cloned.envMapIntensity = finish.envMapIntensity;
       } else if (lower.includes("caliper") || lower.includes("wheelnut")) {
         cloned.color.setHex(spec.accentHex);
@@ -364,6 +448,18 @@ function build2025F1Rig(
           cloned.color.setHex(customWheelHex);
         }
         cloned.envMapIntensity = 1.6;
+      }
+      if (isGtRoster()) {
+        if (lower.includes("rim") && customWheelHex === undefined) cloned.color.setHex(GT_RIMS[spec.id]);
+        if (lower.includes("glass")) Object.assign(cloned, { roughness: 0.05, metalness: 0.1, transparent: true, opacity: 0.55 });
+        else if (lower.includes("carbon")) cloned.roughness = 0.35;
+        if (lower.includes("livery") || lower.includes("gtsecondary") || lower.includes("gtaccent")) {
+          const paint = new THREE.MeshPhysicalMaterial();
+          THREE.MeshStandardMaterial.prototype.copy.call(paint, cloned);
+          paint.defines = { STANDARD: "", PHYSICAL: "" };
+          Object.assign(paint, { clearcoat: 1, clearcoatRoughness: 0.04, roughness: 0.16, metalness: 0.45 });
+          return paint;
+        }
       }
       return cloned;
     };
@@ -674,13 +770,10 @@ export function buildBlenderCarRig(
   spec: CarTeamSpec,
   isPlayer: boolean
 ): F1CarRig | null {
-  if (vehicleQualityMode === "normal") {
+  if (vehicleQualityMode === "normal" && vehicleClass !== "gt") {
     if (vehicleClass === "f1") {
       const normSrc = vehicleCache.get(`f1norm_${spec.id}`);
       if (normSrc) return upgradeF1Rear(root, buildNormalizedF1Rig(root, normSrc, spec));
-    } else if (vehicleClass === "gt") {
-      const normSrc = vehicleCache.get(`gtnorm_${spec.id}`);
-      if (normSrc) return buildNormalizedF1Rig(root, normSrc, spec);
     } else if (vehicleClass === "rally") {
       const normSrc = vehicleCache.get(`rallynorm_${spec.id}`);
       if (normSrc) return buildNormalizedF1Rig(root, normSrc, spec);
@@ -713,7 +806,9 @@ export function buildBlenderCarRig(
     const gid = TEAM_TO_GT_VEHICLE_ID[spec.id];
     const gtSrc = vehicleCache.get(`gt_${gid}_lod1`) ?? vehicleCache.get(`gt_${gid}_lod0`);
     if (gtSrc) {
-      return build2025F1Rig(root, gtSrc, spec, isPlayer);
+      const rig = build2025F1Rig(root, gtSrc, spec, isPlayer);
+      addGtTrim(root, spec);
+      return rig;
     }
   } else if (vehicleClass === "rally") {
     const rid = TEAM_TO_RALLY_VEHICLE_ID[spec.id];
