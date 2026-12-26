@@ -2,7 +2,7 @@ import * as THREE from "three";
 import { MaterialLibrary, MeshBuilder, type RibbonQuad } from "../engine3d";
 import { cloneBlenderAsset } from "./BlenderAssets";
 import { CAR_CATALOG } from "./CarCatalog";
-import { buildTrackside, racingLineFor } from "./trackside";
+import { buildTrackside } from "./trackside";
 import { TRACK_PRESETS, type TrackSpec } from "./TrackPresets";
 import { pitLayout, PitLane, PIT_CFG } from "./PitLane";
 
@@ -547,95 +547,6 @@ export class Track {
     }
     const open = this.terrainHeightAt(x, z).y;
     return lowest === Infinity ? open : Math.min(open, lowest - 0.3);
-  }
-
-  private lineFn?: (metres: number) => number;
-  /** Lateral offset (metres) of the racing line at a lap fraction. */
-  public racingLineAt(progress: number): number {
-    this.lineFn ??= racingLineFor(this);
-    return this.lineFn(progress * this.totalLen);
-  }
-
-  private wetOffLine?: THREE.MeshStandardMaterial;
-  private wetOnLine?: THREE.MeshStandardMaterial;
-  private wetMeshes: THREE.Mesh[] = [];
-  private puddles: { mesh: THREE.Mesh; x: number; z: number; max: number; at: number }[] = [];
-
-  /** Sheen over the road (heavier off the racing line) plus puddles; all hidden until it rains. */
-  private buildWeatherSurface(): THREE.Group {
-    const group = new THREE.Group();
-    group.name = "weather_surface";
-    this.wetMeshes = [];
-    const half = this.halfWidth - 0.8;
-    const sheet = () => new THREE.MeshStandardMaterial({
-      color: 0x54749c, roughness: 0.12, metalness: 0.45, transparent: true, opacity: 0, depthWrite: false,
-      polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2,
-    });
-    this.wetOffLine = sheet();
-    this.wetOnLine = sheet();
-    const off: RibbonQuad[] = [];
-    const on: RibbonQuad[] = [];
-    const n = this.points.length;
-    const edges = (p: TrackPoint) => {
-      const c = Math.max(-half + 2.6, Math.min(half - 2.6, this.racingLineAt(p.progress)));
-      return [-half, c - 2.6, c + 2.6, half];
-    };
-    const at = (p: TrackPoint, o: number): [number, number, number] => [p.x + p.nx * o, p.y + 0.034, p.z + p.nz * o];
-    for (let i = 0; i < n; i += 2) {
-      const p0 = this.points[i], p1 = this.points[(i + 2) % n];
-      const a = edges(p0), b = edges(p1);
-      for (const [out, k] of [[off, 0], [on, 1], [off, 2]] as const) {
-        out.push({ p0Left: at(p0, a[k]), p0Right: at(p0, a[k + 1]), p1Right: at(p1, b[k + 1]), p1Left: at(p1, b[k]), color: 0xffffff });
-      }
-    }
-    for (const [quads, material] of [[off, this.wetOffLine], [on, this.wetOnLine]] as const) {
-      const mesh = MeshBuilder.createRibbonMesh(quads, 0.5);
-      mesh.material = material;
-      mesh.visible = false;
-      group.add(mesh);
-      this.wetMeshes.push(mesh);
-    }
-    // Puddles collect off line at the same spots every time.
-    this.puddles = [];
-    const water = new THREE.MeshStandardMaterial({
-      color: 0x6f8fb4, roughness: 0.03, metalness: 0.85, transparent: true, opacity: 0.55, depthWrite: false,
-      polygonOffset: true, polygonOffsetFactor: -5,
-    });
-    const disc = new THREE.CircleGeometry(1, 24);
-    disc.rotateX(-Math.PI / 2);
-    [0.07, 0.15, 0.24, 0.33, 0.41, 0.52, 0.61, 0.72, 0.83, 0.91].forEach((progress, i) => {
-      const p = this.pointAtProgress(progress);
-      const line = this.racingLineAt(progress);
-      const o = (line > 0 ? -1 : 1) * (half - 3.2 - (i % 3) * 0.6);
-      const mesh = new THREE.Mesh(disc, water);
-      mesh.position.set(p.x + p.nx * o, p.y + 0.045, p.z + p.nz * o);
-      mesh.visible = false;
-      group.add(mesh);
-      // low-drainage spots fill first
-      this.puddles.push({ mesh, x: mesh.position.x, z: mesh.position.z, max: 2.4 + (i % 4) * 0.5, at: 0.06 + (i % 5) * 0.08 });
-    });
-    return group;
-  }
-
-  /** Show the road as the weather left it. */
-  public setRoadWetness(wetness: number, lineWetness: number, standing: number): void {
-    const apply = (m: THREE.MeshStandardMaterial | undefined, w: number) => {
-      if (!m) return;
-      m.opacity = Math.min(0.62, w * 0.66);
-      m.visible = w > 0.02;
-    };
-    apply(this.wetOffLine, wetness);
-    apply(this.wetOnLine, lineWetness);
-    for (const mesh of this.wetMeshes) mesh.visible = (mesh.material as THREE.Material).visible;
-    for (const p of this.puddles) {
-      const fill = Math.max(0, Math.min(1, (standing - p.at) / 0.4));
-      p.mesh.visible = fill > 0;
-      p.mesh.scale.set(p.max * fill, 1, p.max * fill * 1.5);
-    }
-  }
-
-  public onStandingWater(x: number, z: number): boolean {
-    return this.puddles.some((p) => p.mesh.visible && Math.hypot(x - p.x, z - p.z) < p.mesh.scale.x + 0.6);
   }
 
   /** Height of the rendered ground away from the road; scenery stands on this. */
@@ -1261,7 +1172,6 @@ export class Track {
     // Night-city scenery (skyline, floodlights) is part of the trackside dressing.
     // NASCAR venues keep their original look.
     if (this.isCalendarCircuit()) group.add(buildTrackside(this));
-    if (this.isCalendarCircuit()) group.add(this.buildWeatherSurface());
 
     return group;
   }

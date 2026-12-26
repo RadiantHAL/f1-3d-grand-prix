@@ -5948,7 +5948,6 @@ export class F1Game implements Game3D {
                   ? this.practiceDurationMins * 60
                   : this.qualiDurationMins * 60
             );
-      this.startSessionWeather(this.sessionTimeLeft);
       const initialEntries =
         (session === "quali_q2" || session === "quali_q3") && this.qNextEntries
           ? this.qNextEntries

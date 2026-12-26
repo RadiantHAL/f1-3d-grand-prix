@@ -1256,8 +1256,7 @@ export class Car extends Entity3D {
     const aimM = 14 + 30 * speedFrac;
     const lookahead = (q.progress + track.lapFraction(aimM)) % 1;
     // Multi-horizon lookahead: spot sharp corners early (further ahead in damp/wet)
-    const wetPad = this.surfaceWeather ? 50 * Math.min(0.9, this.surfaceWeather.wetness)
-      : weather === "wet" ? 45 : weather === "damp" ? 22 : 0; // metres
+    const wetPad = weather === "wet" ? 45 : weather === "damp" ? 22 : 0; // metres
     const nearPt = track.pointAtProgress((q.progress + track.lapFraction(55 + wetPad * 0.4)) % 1);
     const midPt = track.pointAtProgress((q.progress + track.lapFraction(125 + wetPad * 0.7)) % 1);
     const farPt = track.pointAtProgress((q.progress + track.lapFraction(220 + wetPad)) % 1);
