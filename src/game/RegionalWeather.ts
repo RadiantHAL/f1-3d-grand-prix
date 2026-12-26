@@ -164,11 +164,3 @@ const DEFAULT_CLIMATE: RegionalClimate = {
 export function getRegionalClimate(trackId: string): RegionalClimate {
   return REGIONAL_CLIMATES[trackId] ?? DEFAULT_CLIMATE;
 }
-
-export function rollRegionalWeather(trackId: string): TrackWeather {
-  const c = getRegionalClimate(trackId);
-  const r = Math.random();
-  if (r < c.dryChance) return "dry";
-  if (r < c.dryChance + c.dampChance) return "damp";
-  return "wet";
-}

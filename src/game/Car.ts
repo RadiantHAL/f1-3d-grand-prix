@@ -1,5 +1,6 @@
 import { RACECRAFT, resolveAiMode, type AiMode } from "./AiMode";
-import { pitDecision, switchThreshold } from "./TyreStrategy";
+import { CLIFF_WEAR_LEFT, pitDecision, switchThreshold } from "./TyreStrategy";
+import { brakingFactor, compoundGripAt, tyreAmbientC, weatherWearMult } from "./weather/grip";
 import * as THREE from "three";
 import { Entity3D, MaterialLibrary, Math3D } from "../engine3d";
 import { type CarTeamSpec, type VehicleClass, VEHICLE_CLASS_SPECS } from "./CarCatalog";
@@ -477,6 +478,11 @@ export class Car extends Entity3D {
   public liqIceTimer = 0;
   public mudSplashTimer = 0;
   public onPuddle = false;
+  /** Live road under this car, set by the weather system; null falls back to the dry/damp/wet label. */
+  public surfaceWeather: { wetness: number; standing: number; trackC: number } | null = null;
+  public drsBanned = false;
+  /** When true the weather strategist calls tyre-type stops; this car only self-pits for wear. */
+  public weatherManaged = false;
   public aquaplaning = false;
   private readonly shieldMat: THREE.MeshBasicMaterial;
   private readonly shieldBubble: THREE.Mesh;
@@ -1250,7 +1256,8 @@ export class Car extends Entity3D {
     const aimM = 14 + 30 * speedFrac;
     const lookahead = (q.progress + track.lapFraction(aimM)) % 1;
     // Multi-horizon lookahead: spot sharp corners early (further ahead in damp/wet)
-    const wetPad = weather === "wet" ? 45 : weather === "damp" ? 22 : 0; // metres
+    const wetPad = this.surfaceWeather ? 50 * Math.min(0.9, this.surfaceWeather.wetness)
+      : weather === "wet" ? 45 : weather === "damp" ? 22 : 0; // metres
     const nearPt = track.pointAtProgress((q.progress + track.lapFraction(55 + wetPad * 0.4)) % 1);
     const midPt = track.pointAtProgress((q.progress + track.lapFraction(125 + wetPad * 0.7)) % 1);
     const farPt = track.pointAtProgress((q.progress + track.lapFraction(220 + wetPad)) % 1);
@@ -1282,9 +1289,12 @@ export class Car extends Entity3D {
         threshold: switchThreshold(this.name),
         qualifying: isTimedSession,
       });
-      if (next) {
+      const treaded = (c: TireCompound) => c === "inter" || c === "wet";
+      // A weather-managed car ignores instant grip-based switches: its pit wall makes those calls.
+      if (next && (!this.weatherManaged || this.tireWear <= CLIFF_WEAR_LEFT)) {
         this.pitRequested = true;
-        this.nextTireCompound = next;
+        this.nextTireCompound = this.weatherManaged && treaded(next) !== treaded(this.tireCompound)
+          ? this.tireCompound : next;
       }
     }
 
@@ -1466,7 +1476,8 @@ export class Car extends Entity3D {
           ? tireSpec.dampGrip
           : tireSpec.wetGrip;
     const wearPace = 0.72 + 0.28 * (this.tireWear / 100);
-    const weatherPaceMult = weather === "wet" ? 0.72 : weather === "damp" ? 0.86 : 1.0;
+    const weatherPaceMult = this.surfaceWeather ? 1 - 0.31 * Math.min(0.9, this.surfaceWeather.wetness)
+      : weather === "wet" ? 0.72 : weather === "damp" ? 0.86 : 1.0;
     const baseStraightSpeed = 57.5;
     // Later braking on Hard/Expert/Legend or Aggressive Mode when attacking
     const attackBrakeTrim = attackingRival || craft.brakeTrim < 0 ? craft.brakeTrim : 0;
@@ -1640,7 +1651,7 @@ export class Car extends Entity3D {
       this.mkTractionTimer <= 0 &&
       Math.abs(this.speed) > 48 &&
       ((this.onPuddle && isDryTire) ||
-        (weather === "wet" && isDryTire && Math.abs(this.speed) > 58) ||
+        ((this.surfaceWeather ? this.surfaceWeather.standing > 0.3 : weather === "wet") && isDryTire && Math.abs(this.speed) > 58) ||
         (this.onPuddle && isInterTire && Math.abs(this.speed) > 72));
     if (this.mkSpinTimer > 0) {
       this.mkSpinTimer = Math.max(this.mkSpinTimer - dt, 0);
@@ -1856,8 +1867,9 @@ export class Car extends Entity3D {
         this.nextTireCompound === "soft" ||
         this.nextTireCompound === "medium" ||
         this.nextTireCompound === "hard";
-      const smartTire: TireCompound =
-        weather === "wet" && isDryPick
+      const smartTire: TireCompound = this.weatherManaged
+        ? this.nextTireCompound
+        : weather === "wet" && isDryPick
           ? "wet"
           : weather === "damp" && isDryPick
             ? "inter"
@@ -1897,6 +1909,7 @@ export class Car extends Entity3D {
       !safetyCarActive &&
       !vscActive &&
       !redFlagActive &&
+      !this.drsBanned &&
       (this.mkDrsBurstTimer > 0 || (q.isDrsZone && this.speed > 42)) &&
       !this.finished;
     this.drsOpenAmount = Math3D.lerp(
@@ -1980,8 +1993,10 @@ export class Car extends Entity3D {
     // Tire wear calculation: scaled to race lap count; pushing hard degrades softs further
     const tireSpec = TIRE_SPECS[this.tireCompound];
     const wearFactor = 0.68 + 0.32 * (this.tireWear / 100);
-    const weatherGrip =
-      weather === "dry"
+    const live = this.surfaceWeather;
+    const weatherGrip = live
+      ? compoundGripAt(this.tireCompound, live.wetness, live.standing)
+      : weather === "dry"
         ? tireSpec.dryGrip
         : weather === "damp"
           ? tireSpec.dampGrip
@@ -2002,7 +2017,8 @@ export class Car extends Entity3D {
     );
     this.tirePushLevel = wearResult.pushLevel;
     if (!this.finished) {
-      const baseDelta = wearResult.wearDelta * this.physics.tireWearMult;
+      const baseDelta = wearResult.wearDelta * this.physics.tireWearMult *
+        (live ? weatherWearMult(this.tireCompound, live.wetness) : 1);
       const steerSigned = steerInputVal(controls); // +left, -right
       const rightLoad = steerSigned > 0.1 ? 1 + steerSigned * 0.35 : steerSigned < -0.1 ? 0.78 : 1;
       const leftLoad = steerSigned < -0.1 ? 1 + Math.abs(steerSigned) * 0.35 : steerSigned > 0.1 ? 0.78 : 1;
@@ -2020,14 +2036,16 @@ export class Car extends Entity3D {
       this.tireWear = avg * 0.65 + worst * 0.35;
 
       // Per-corner dynamic tyre temperatures (°C) driven by load, speed, weather & inputs
-      const ambient = weather === "wet" ? 56 : weather === "damp" ? 68 : 78;
+      const ambient = live ? tyreAmbientC(this.tireCompound, live.trackC, live.wetness)
+        : weather === "wet" ? 56 : weather === "damp" ? 68 : 78;
       const spdFactor = Math3D.clamp(Math.abs(this.speed) / 60, 0, 1.3);
       const t = this.tireTemps;
       const heatFL = ambient + spdFactor * 20 * leftLoad * (controls.brake ? 1.35 : 1.0);
       const heatFR = ambient + spdFactor * 20 * rightLoad * (controls.brake ? 1.35 : 1.0);
       const heatRL = ambient + spdFactor * 20 * leftLoad * (effectiveThrottle ? 1.22 : 0.95) + (this.boosting ? 8 : 0);
       const heatRR = ambient + spdFactor * 20 * rightLoad * (effectiveThrottle ? 1.22 : 0.95) + (this.boosting ? 8 : 0);
-      const coolRate = Math.min(0.65 * dt, 1);
+      // cold tarmac warms (and cools) tyres more slowly
+      const coolRate = Math.min(0.65 * dt * (live && live.trackC < 24 ? 0.6 : 1), 1);
       t.fl = Math3D.lerp(t.fl, heatFL, coolRate);
       t.fr = Math3D.lerp(t.fr, heatFR, coolRate);
       t.rl = Math3D.lerp(t.rl, heatRL, coolRate);
@@ -2212,7 +2230,8 @@ export class Car extends Entity3D {
       forwardSpeed += accel * throttleAmount * dt;
     }
     if (controls.brake) {
-      forwardSpeed -= (forwardSpeed > 2 ? 78 * brakeMult : 24) * brakeAmount * dt;
+      const wetBrake = live ? brakingFactor(this.tireCompound, live.wetness, live.standing) : 1;
+      forwardSpeed -= (forwardSpeed > 2 ? 78 * brakeMult * wetBrake : 24) * brakeAmount * dt;
     }
 
     const baseDrag =
@@ -2258,6 +2277,7 @@ export class Car extends Entity3D {
       weatherGrip *
       wearFactor *
       dfGripMult *
+      (live ? 1 + Math.max(-0.6, Math.min(0.6, (this.setup.downforce - 5) / 5)) * 0.1 * live.wetness : 1) *
       upgAeroMult *
       this.physics.gripMult *
       tractionMult;

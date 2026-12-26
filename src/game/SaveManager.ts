@@ -27,8 +27,11 @@ export interface SavedGameState {
   selectedTrackId: TrackId;
   selectedTire: TireCompound;
   nextPitTire: TireCompound;
-  weatherMode: "random" | TrackWeather;
+  weatherMode: "random" | "chaos" | TrackWeather;
   weather: TrackWeather;
+  weatherSeed?: number;
+  forecastAccuracy?: "perfect" | "approximate";
+  weatherState?: import("./weather").WeekendWeather extends { exportState(): infer S } ? S : never;
   gpLaps: number;
   simpleLaps: number;
   aiMode?: "clean" | "balanced" | "aggressive" | "adaptive";

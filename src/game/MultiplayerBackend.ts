@@ -10,6 +10,8 @@ export interface MpRoomSettings {
   sprintEnabled: boolean;
   formationLapEnabled: boolean;
   weatherMode: string;
+  weatherSeed?: number;
+  forecastAccuracy?: "perfect" | "approximate";
   resolvedWeather?: "dry" | "damp" | "wet";
   startedAt?: number;
   trackId: string;
