@@ -92,7 +92,7 @@ export function runEnvironmentTests(track: Track, root: THREE.Group): Environmen
   let roadIntrusionProps = 0;
 
   // Measure against the ground that is actually rendered, which is what a prop can float above.
-  const getGroundY = (x: number, z: number): number => track.groundAt(x, z);
+  const getGroundY = (x: number, z: number): number => track.groundAt(x, z) + track.tiltAt(x, z);
 
   for (const prop of props) {
     if (!Number.isFinite(prop.x) || !Number.isFinite(prop.y) || !Number.isFinite(prop.z)) {
@@ -106,7 +106,7 @@ export function runEnvironmentTests(track: Track, root: THREE.Group): Environmen
     }
 
     const groundY =
-      prop.kind === "tyre_barrier" ? track.pointAtProgress(q.progress).y : getGroundY(prop.x, prop.z);
+      prop.kind === "tyre_barrier" ? track.pointAtProgress(q.progress).y + track.tiltAt(prop.x, prop.z) : getGroundY(prop.x, prop.z);
     const delta = Math.abs(prop.y - groundY);
     if (delta > 1.8) {
       floatingProps++;

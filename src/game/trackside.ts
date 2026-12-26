@@ -379,7 +379,7 @@ export function buildTrackside(track: Track): THREE.Group {
           x: x + p.tx * a,
           z: z + p.tz * a,
           y: base + (row + 1) + 0.45,
-          color: shirts[Math.floor(rand() * shirts.length)],
+          color: spec.crowdColor !== undefined && rand() < 0.65 ? spec.crowdColor : shirts[Math.floor(rand() * shirts.length)],
         });
       }
     }

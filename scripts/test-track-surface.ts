@@ -31,7 +31,7 @@ for (const spec of TRACK_PRESETS) {
       const o = k * (track.halfWidth + track.kerbWidth - 0.2);
       ray.set(new THREE.Vector3(p.x + p.nx * o, p.y + 200, p.z + p.nz * o), down);
       const hit = ray.intersectObjects(ground)[0];
-      if (hit) worst = Math.max(worst, hit.point.y - p.y);
+      if (hit) worst = Math.max(worst, hit.point.y - p.y - track.bankLift(p.progress, o));
     }
   }
   check(worst < 0.01, `${spec.id}: ground stays below the road (highest ${worst.toFixed(2)} m)`);

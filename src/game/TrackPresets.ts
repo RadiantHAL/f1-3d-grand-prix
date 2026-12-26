@@ -1,5 +1,5 @@
 import { type EnvironmentPreset } from "../engine3d";
-import { INTERLAGOS, MARINA, MONACO, MONZA, REDBULL, SILVERSTONE, SPA, SUZUKA } from "./circuitData";
+import { COTA, ZANDVOORT, INTERLAGOS, MARINA, MONACO, MONZA, REDBULL, SILVERSTONE, SPA, SUZUKA } from "./circuitData";
 import { type CreatorProject, type TimeOfDay, type WeatherPreset } from "./CreatorTypes";
 
 export type TrackId =
@@ -21,6 +21,7 @@ export type SceneryTheme =
   | "desert_twilight"
   | "coastal_harbor"
   | "sakura_highlands"
+  | "coastal_dunes"
   | "night_city";
 
 export interface TrackSpec {
@@ -36,6 +37,18 @@ export interface TrackSpec {
   drsZones: [number, number][];
   /** Optional real-world elevation keyframes: [progress 0..1, heightM] (pinned to 0 in pit zone 0.90..0.07). */
   elevationProfile?: [number, number][];
+  /** [from progress, to progress, degrees]: corners whose outside is raised. */
+  banking?: [number, number, number][];
+  /** Circuit-specific landmarks and scenery. */
+  landmarks?: "cota" | "zandvoort";
+  /** Painted asphalt run-off in these colours instead of gravel. */
+  runoffColors?: number[];
+  /** Grandstands beyond the usual three: [lap fraction, side (+1 = driver's right)]. */
+  grandstands?: [number, number][];
+  /** Share of the crowd dressed in this colour. */
+  crowdColor?: number;
+  /** Metres after the start line where the pit exit has rejoined, if later than usual. */
+  pitExitM?: number;
   /** Surrounding terrain hill/mountain amplitude in metres. */
   terrainAmplitude?: number;
   groundColor: number;
@@ -352,39 +365,19 @@ export const TRACK_PRESETS: readonly TrackSpec[] = [
     halfWidth: 15.2,
     kerbWidth: 2.5,
     barrierDist: 22.8,
-    controlPoints: [
-      [135, 110],
-      [-55, 110],
-      [-162, 118],
-      [-232, 72],
-      [-172, 24],
-      [-128, 2],
-      [-158, -42],
-      [-132, -88],
-      [-152, -148],
-      [-65, -162],
-      [45, -115],
-      [165, -80],
-      [256, -54],
-      [190, 22],
-      [222, 34],
-      [244, 72],
-      [190, 108],
-    ],
-    drsZones: [
-      [0.01, 0.14],
-      [0.54, 0.72],
-    ],
-    elevationProfile: [
-      [0.0, 0], [0.06, 0], [0.18, 20], [0.28, 12], [0.38, 6],
-      [0.50, 2], [0.64, 11], [0.76, 8], [0.85, 4], [0.91, 0], [1.0, 0],
-    ],
+    controlPoints: COTA.controlPoints,
+    drsZones: COTA.drsZones,
+    elevationProfile: COTA.elevationProfile,
     terrainAmplitude: 24,
     groundColor: 0x4f6d34,
     asphaltColor: 0x2c3037,
     drsAsphaltColor: 0x343b46,
     kerbColorA: 0xdc2626,
-    kerbColorB: 0x2563eb,
+    kerbColorB: 0xf8fafc,
+    landmarks: "cota",
+    runoffColors: [0xb91c1c, 0xe5e7eb, 0x1d4ed8],
+    // main grandstand facing the pits, then Turn 1, the back straight and the stadium
+    grandstands: [[0.985, 1], [0.008, 1], [0.031, 1], [0.054, 1], [0.6, 1], [0.76, 1], [0.8, -1]],
     gantryBannerColor: 0x1d4ed8,
     scenery: "parkland",
     environment: {
@@ -409,39 +402,24 @@ export const TRACK_PRESETS: readonly TrackSpec[] = [
     halfWidth: 14.0,
     kerbWidth: 2.4,
     barrierDist: 24.5,
-    controlPoints: [
-      [120, 105],
-      [-50, 105],
-      [-135, 102],
-      [-165, 68],
-      [-110, 42],
-      [-135, 0],
-      [-175, -45],
-      [-135, -100],
-      [-55, -110],
-      [15, -75],
-      [90, -105],
-      [165, -70],
-      [195, -15],
-      [180, 55],
-      [155, 98],
-    ],
-    drsZones: [
-      [0.01, 0.14],
-      [0.78, 0.94],
-    ],
-    elevationProfile: [
-      [0.0, 0], [0.08, 0], [0.16, 3], [0.28, 10], [0.40, 14],
-      [0.52, 6], [0.64, 9], [0.76, 4], [0.85, 3], [0.91, 0], [1.0, 0],
-    ],
+    controlPoints: ZANDVOORT.controlPoints,
+    drsZones: ZANDVOORT.drsZones,
+    elevationProfile: ZANDVOORT.elevationProfile,
+    banking: ZANDVOORT.banking,
+    // the pit exit runs round the outside of Tarzan and rejoins after the corner
+    pitExitM: 575,
     terrainAmplitude: 22,
-    groundColor: 0x7a8052,
+    groundColor: 0xb8a672,
     asphaltColor: 0x2a2f37,
     drsAsphaltColor: 0x333a46,
     kerbColorA: 0xff6b00,
     kerbColorB: 0xf8fafc,
     gantryBannerColor: 0xff6b00,
-    scenery: "coastal_harbor",
+    scenery: "coastal_dunes",
+    landmarks: "zandvoort",
+    crowdColor: 0xff6b00,
+    // main straight, Tarzanbocht and the Hans Ernst arena
+    grandstands: [[0.985, 1], [0.042, 1], [0.115, 1], [0.74, 1], [0.77, -1], [0.8, 1]],
     environment: {
       skyColor: 0x8bb0d6,
       fogNear: 280,

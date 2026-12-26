@@ -44,13 +44,15 @@ export function runVehicleGroundTests(track: Track): GroundCheckOutput {
 
       // Compare against actual rendered surface Y at the car's projected station (q.progress)
       const ptQ = track.pointAtProgress(q.progress);
+      // banked corners tilt the surface across the road
+      const lift = track.bankLift(q.progress, (sx - q.closestX) * q.nx + (sz - q.closestZ) * q.nz);
       const expectedY =
         q.surface === "Kerb"
-          ? ptQ.y + 0.03
+          ? ptQ.y + lift + 0.03
           : q.surface === "Gravel"
-            ? ptQ.y + 0.015
+            ? ptQ.y + lift + 0.015
             : q.surface === "Asphalt"
-              ? ptQ.y + 0.02
+              ? ptQ.y + lift + 0.02
               : q.y;
 
       const delta = Math.abs(q.y - expectedY);
@@ -66,7 +68,7 @@ export function runVehicleGroundTests(track: Track): GroundCheckOutput {
       track.query(pt.x + pt.tx * halfWb + pt.nx * halfTr, pt.z + pt.tz * halfWb + pt.nz * halfTr).y,
       track.query(pt.x - pt.tx * halfWb - pt.nx * halfTr, pt.z - pt.tz * halfWb - pt.nz * halfTr).y,
       track.query(pt.x - pt.tx * halfWb + pt.nx * halfTr, pt.z - pt.tz * halfWb + pt.nz * halfTr).y,
-    ];
+    ].map((y, i) => y - track.bankLift(pt.progress, i % 2 ? halfTr : -halfTr));
     const minW = Math.min(...wheels);
     const maxW = Math.max(...wheels);
     const step = maxW - minW;

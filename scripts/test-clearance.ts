@@ -113,7 +113,7 @@ async function main(): Promise<void> {
           if (d.pit) continue;
           const gap = Math.abs(((d.s - pt.arcLen + track.totalLen * 1.5) % track.totalLen) - track.totalLen / 2);
           if (gap < 60) continue;
-          const dy = y - pt.y;
+          const dy = y - (pt.y + track.bankLift(pt.progress, o));
           if (Math.abs(dy) > 0.06 && Math.abs(dy) < CLEAR_TRACK) {
             const key = Math.round((pt.arcLen / track.totalLen) * 100);
             const e = joins.get(key);
@@ -145,7 +145,7 @@ function drivable(track: Track): Deck[] {
   const half = track.halfWidth + track.kerbWidth - 0.1;
   for (let i = 0; i < n; i++) {
     const p0 = track.points[i], p1 = track.points[(i + 1) % n];
-    const q = (p: typeof p0, o: number, lift = 0.02): number[] => [p.x + p.nx * o, p.y + lift, p.z + p.nz * o];
+    const q = (p: typeof p0, o: number, lift = 0.02): number[] => [p.x + p.nx * o, p.y + track.bankLift(p.progress, o) + lift, p.z + p.nz * o];
     const pit = (track as unknown as { pit: import("../src/game/PitLane").PitLane }).pit;
     // beside the pit complex there is no kerb on the pit (-n) side: the wall stands where it would be
     const inner = pit.inZone(p0.progress) ? -(track.halfWidth - 0.1) : -half;

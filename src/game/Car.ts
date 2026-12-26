@@ -562,6 +562,8 @@ export class Car extends Entity3D {
   public garageReleaseDelay = 0;
   public trackY = 0;
   public trackSlope = 0;
+  /** Banking under the car, as the rise per metre towards its own right. */
+  private trackBank = 0;
   public readonly vehicleClass: VehicleClass;
 
   constructor(
@@ -589,6 +591,7 @@ export class Car extends Entity3D {
     this.z = pt.z + pt.nz * lateral;
     this.trackY = pt.y;
     this.trackSlope = pt.slope;
+    this.trackBank = 0;
     this.yaw = Math.atan2(-pt.tz, pt.tx);
     this.lastProgress = backProgress;
     this.totalProgress = backProgress - 1.0;
@@ -826,6 +829,7 @@ export class Car extends Entity3D {
     this.z = pose.z;
     this.trackY = 0;
     this.trackSlope = 0;
+    this.trackBank = 0;
     this.yaw = pose.yaw;
     this.vx = 0;
     this.vz = 0;
@@ -1003,6 +1007,7 @@ export class Car extends Entity3D {
     this.z = pt.z;
     this.trackY = pt.y;
     this.trackSlope = pt.slope;
+    this.trackBank = 0;
     this.yaw = Math.atan2(-pt.tz, pt.tx);
     this.vx = pt.tx * initialSpeed;
     this.vz = pt.tz * initialSpeed;
@@ -1116,7 +1121,7 @@ export class Car extends Entity3D {
         : 0;
     this.root.position.y = this.trackY + this.pitLiftY + kerbVib + this.suspBounceY;
     this.root.rotation.order = "YZX";
-    this.root.rotation.x = this.bodyRoll;
+    this.root.rotation.x = this.bodyRoll - Math.atan(this.trackBank);
     this.root.rotation.z = this.bodyPitch + Math3D.clamp(this.trackSlope, -0.22, 0.22);
     const ersActive = this.hasErs() && this.boosting && !this.pitting && !this.finished;
     const now = performance.now();
@@ -1840,6 +1845,8 @@ export class Car extends Entity3D {
     const q = track.query(this.x, this.z, this.trackY);
     this.trackY = Math3D.lerp(this.trackY, q.y, Math.min(20 * dt, 1));
     this.trackSlope = Math3D.lerp(this.trackSlope, q.slope, Math.min(12 * dt, 1));
+    const across = q.bank * (Math.sin(this.yaw) * q.nx + Math.cos(this.yaw) * q.nz);
+    this.trackBank = Math3D.lerp(this.trackBank, across, Math.min(12 * dt, 1));
     this.surface = q.surface;
     this.inPitLane = q.inPitLane;
     if (!this.finished && Math.abs(this.trackSlope) > 0.002 && Math.abs(this.speed) > 1.5) {

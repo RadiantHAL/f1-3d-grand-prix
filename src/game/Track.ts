@@ -4,6 +4,8 @@ import { cloneBlenderAsset } from "./BlenderAssets";
 import { CAR_CATALOG } from "./CarCatalog";
 import { buildTrackside, racingLineFor, findCorners } from "./trackside";
 import { TRACK_PRESETS, type TrackSpec } from "./TrackPresets";
+import { Banking, bankPoints } from "./banking";
+import { buildLandmarks } from "./landmarks";
 import { pitLayout, PitLane, PIT_CFG } from "./PitLane";
 import { clipQuad, RoadSpace } from "./roadClearance";
 import { Earthworks, findCrossover } from "./crossover";
@@ -22,6 +24,8 @@ export interface TrackPoint {
   arcLen: number;
   progress: number;
   curvature: number;
+  /** Cross slope: rise per metre towards +n. Absent on flat road. */
+  bank?: number;
 }
 
 export interface SegmentProjection {
@@ -45,6 +49,8 @@ export interface TrackQuery {
   nz: number;
   y: number;
   slope: number;
+  /** Cross slope at this point: rise per metre towards (nx, nz). */
+  bank: number;
   surface: Surface;
   isDrsZone: boolean;
   inPitLane: boolean;
@@ -71,12 +77,12 @@ function terrainAxis(lo: number, hi: number, margin: number, cell: number): numb
   return out;
 }
 
-function sampleElevation(progress: number, totalLen: number, profile?: [number, number][]): number {
+function sampleElevation(progress: number, totalLen: number, profile?: [number, number][], exitM?: number): number {
   if (!profile || profile.length < 2) return 0;
   const p = ((progress % 1) + 1) % 1;
   // The pit complex is flat so boxes and garages stay flush; ease into it to avoid a step.
   const u = p >= 0.5 ? p - 1 : p;
-  const { entryStartU, exitEndU } = pitLayout(totalLen);
+  const { entryStartU, exitEndU } = pitLayout(totalLen, exitM);
   const outsideM = Math.max(entryStartU - u, u - exitEndU) * totalLen - PIT_FLAT_MARGIN_M;
   if (outsideM <= 0) return 0;
   const ease = Math.min(outsideM / 90, 1);
@@ -137,7 +143,7 @@ export function gridSlotPosition(slot: number, totalLen: number): { progress: nu
 function joinOverlappingRoads(points: TrackPoint[], totalLen: number, spec: TrackSpec): void {
   const n = points.length;
   const reach = 2 * (spec.halfWidth + spec.kerbWidth) + 1;
-  const layout = pitLayout(totalLen);
+  const layout = pitLayout(totalLen, spec.pitExitM);
   const pinned = (p: number) => p >= 1 + layout.entryStartU || p <= layout.exitEndU;
   const parent = points.map((_, i) => i);
   const find = (i: number): number => {
@@ -149,8 +155,10 @@ function joinOverlappingRoads(points: TrackPoint[], totalLen: number, spec: Trac
     const a = points[i];
     for (let j = i + 1; j < n; j++) {
       const b = points[j];
-      const d = Math.hypot(a.x - b.x, a.z - b.z);
-      if (d >= reach) continue;
+      // squared first: this runs for every pair of samples, and Math.hypot is slow
+      const d2 = (a.x - b.x) * (a.x - b.x) + (a.z - b.z) * (a.z - b.z);
+      if (d2 >= reach * reach) continue;
+      const d = Math.sqrt(d2);
       const gap = Math.abs(a.arcLen - b.arcLen);
       // neighbours along the road are not a fold; an overpass stays an overpass
       if (Math.min(gap, totalLen - gap) < d * 1.2 + 8) continue;
@@ -213,6 +221,27 @@ export class Track {
   public readonly maxZ: number;
   /** Pit entry road, pit lane, pit wall and exit road (geometry + queries). */
   public readonly pit: PitLane;
+  private readonly banking?: Banking;
+
+  /** Unbanked ground level at a sample: a banked stretch's centre line stands above it. */
+  private baseY(p: TrackPoint): number {
+    return p.y - Math.abs(p.bank ?? 0) * (this.halfWidth + this.kerbWidth);
+  }
+
+  /** Cross slope (rise per metre towards +n) at a lap fraction. */
+  public bankAt(progress: number): number {
+    return this.banking ? this.pointAtProgress(progress).bank ?? 0 : 0;
+  }
+
+  /** Height the finished scene has been tilted by at (x, z). */
+  public tiltAt(x: number, z: number): number {
+    return this.banking?.offsetAt(x, z) ?? 0;
+  }
+
+  /** Height the banking adds `lat` metres towards +n from the centre line. */
+  public bankLift(progress: number, lat: number): number {
+    return this.banking?.lift(this.bankAt(progress), lat) ?? 0;
+  }
 
   constructor(spec: TrackSpec = TRACK_PRESETS[0]) {
     this.spec = spec;
@@ -293,7 +322,7 @@ export class Track {
       this.points.push({
         x: curr[0],
         z: curr[1],
-        y: sampleElevation(arcLens[i] / totalLen, totalLen, spec.elevationProfile),
+        y: sampleElevation(arcLens[i] / totalLen, totalLen, spec.elevationProfile, spec.pitExitM),
         slope: 0,
         tx,
         tz,
@@ -320,6 +349,13 @@ export class Track {
     }
 
     if (TRACK_PRESETS.some((t) => t.id === spec.id)) joinOverlappingRoads(this.points, totalLen, spec);
+
+    if (spec.banking) {
+      const halfRoad = this.halfWidth + this.kerbWidth;
+      bankPoints(this.points, totalLen, halfRoad, spec.banking);
+      // the verge apron behind the wall is 4 m wide; the bank beyond it takes up the rise
+      this.banking = new Banking(this.points, halfRoad, this.barrierDist + 4.85, this.barrierDist + 8.5);
+    }
 
     // Compute longitudinal slope (dy / ds) for realistic uphill/downhill car pitch & gravity
     for (let i = 0; i < this.points.length; i++) {
@@ -436,6 +472,7 @@ export class Track {
       z: a.z + (b.z - a.z) * t,
       y: a.y + (b.y - a.y) * t,
       slope: a.slope + (b.slope - a.slope) * t,
+      bank: (a.bank ?? 0) + ((b.bank ?? 0) - (a.bank ?? 0)) * t,
       tx,
       tz,
       nx: -tz,
@@ -552,14 +589,18 @@ export class Track {
     }
 
     const ptAt = this.pointAtProgress(proj.progress);
+    // the same field that tilted the mesh, so the car sits on what is drawn
+    const lift = this.banking?.offsetAt(x, z) ?? 0;
     const surfaceY =
       surface === "Kerb"
-        ? ptAt.y + 0.03
+        ? ptAt.y + lift + 0.03
         : surface === "Gravel"
-          ? ptAt.y + 0.015
+          ? ptAt.y + lift + 0.015
           : surface === "Asphalt"
-            ? ptAt.y + 0.02
-            : this.terrainHeightAt(x, z).y;
+            ? ptAt.y + lift + 0.02
+            : ptAt.bank && proj.dist <= this.barrierDist
+              ? ptAt.y + lift
+              : this.terrainHeightAt(x, z).y;
     return {
       dist: proj.dist,
       progress: proj.progress,
@@ -569,6 +610,7 @@ export class Track {
       nz: proj.nz,
       y: surfaceY,
       slope: ptAt.slope,
+      bank: ptAt.bank ?? 0,
       surface,
       isDrsZone: this.isDrsProgress(proj.progress),
       inPitLane,
@@ -579,17 +621,18 @@ export class Track {
     return this.terrainHeightAt(x, z).y;
   }
 
+  private coarseSamples?: Float64Array;
   private terrainHeightAt(x: number, z: number): { y: number; dist: number } {
+    // a flat array of every fourth sample: this runs for each terrain vertex
+    const s = (this.coarseSamples ??= Float64Array.from(
+      this.points.filter((_, i) => i % 4 === 0).flatMap((p) => [p.x, p.z, this.baseY(p)])));
     let bestD2 = Infinity;
     let bestY = 0;
-    const pts = this.points;
-    for (let i = 0; i < pts.length; i += 4) {
-      const dx = x - pts[i].x;
-      const dz = z - pts[i].z;
-      const d2 = dx * dx + dz * dz;
+    for (let i = 0; i < s.length; i += 3) {
+      const d2 = (x - s[i]) * (x - s[i]) + (z - s[i + 1]) * (z - s[i + 1]);
       if (d2 < bestD2) {
         bestD2 = d2;
-        bestY = pts[i].y;
+        bestY = s[i + 2];
       }
     }
     const dist = Math.sqrt(bestD2);
@@ -619,7 +662,7 @@ export class Track {
     const reach = Math.max(this.barrierDist, this.halfWidth + PIT_CFG.garageCenterO) + 3 + this.terrainCell() * Math.SQRT2;
     // every other sample, lowest first: the first one within reach is the answer
     this.reachSamples ??= Float64Array.from(
-      this.points.filter((_, i) => i % 2 === 0).sort((a, b) => a.y - b.y).flatMap((p) => [p.x, p.z, p.y]));
+      this.points.filter((_, i) => i % 2 === 0).sort((a, b) => this.baseY(a) - this.baseY(b)).flatMap((p) => [p.x, p.z, this.baseY(p)]));
     const s = this.reachSamples;
     const open = this.terrainHeightAt(x, z).y;
     for (let i = 0; i < s.length; i += 3) {
@@ -719,7 +762,9 @@ export class Track {
 
   /** Height of the rendered ground away from the road; scenery stands on this. */
   public groundAt(x: number, z: number): number {
-    return this.isCalendarCircuit() ? this.terrainMeshHeight(x, z) : this.getTerrainHeight(x, z);
+    const ground = this.isCalendarCircuit() ? this.terrainMeshHeight(x, z) : this.getTerrainHeight(x, z);
+    // beside a banked corner things are placed in the road's frame, before the tilt
+    return ground + (this.banking?.frameRise(x, z) ?? 0);
   }
 
   /**
@@ -908,8 +953,10 @@ export class Track {
         if (side === -1 && this.pit.inZone(p0.progress)) continue;
         // the embankment is the verge of the raised leg of a crossing
         const raised = this.crossing?.isUpper(p0) ?? false;
-        for (const [o0, o1, y0, fixedY1] of bands) {
+        for (const [o0, flat, y0, fixedY1] of bands) {
           if (raised) break;
+          // beside a banked corner the outer slope runs further out to reach the ground
+          const o1 = fixedY1 === -0.02 ? flat : flat + Math.abs(p0.bank ?? 0) * (this.halfWidth + this.kerbWidth) * 2;
           const at = (p: TrackPoint, o: number, y: number): [number, number, number] =>
             [p.x + p.nx * o * side, p.y + y, p.z + p.nz * o * side];
           const [ox, , oz] = at(p0, o1, 0);
@@ -1118,10 +1165,26 @@ export class Track {
           this.otherRoadAt(p.x + p.nx * o * side, p.z + p.nz * o * side, p, (dy) => Math.abs(dy) < 4));
 
       // Sand / Gravel Traps on both sides (skip pit-lane side in pit zone)
-      const gravelCol = this.spec.streetCircuit
+      // painted run-off (COTA): three coloured stripes through the corners, bare asphalt between
+      const paint = calendar ? this.spec.runoffColors : undefined;
+      const gravelCol = paint
+        ? 0x3f4650
+        : this.spec.streetCircuit
         ? 0x4a515e
         : Math.floor(p0.arcLen / 3.5) % 2 === 0 ? 0xc2a375 : 0xb39262;
-      const addGravel = (q: RibbonQuad) =>
+      const addGravel = (q: RibbonQuad) => {
+        const stripes = paint && Math.abs(p0.curvature) > 0.02 ? paint.length : 1;
+        const mix = (a: [number, number, number], b: [number, number, number], t: number): [number, number, number] =>
+          [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
+        for (let k = 0; k < stripes; k++) {
+          const u = k / stripes, v = (k + 1) / stripes;
+          addStrip(stripes === 1 ? q : {
+            p0Left: mix(q.p0Left, q.p0Right, u), p0Right: mix(q.p0Left, q.p0Right, v),
+            p1Right: mix(q.p1Left, q.p1Right, v), p1Left: mix(q.p1Left, q.p1Right, u), color: paint![k],
+          });
+        }
+      };
+      const addStrip = (q: RibbonQuad) =>
         calendar ? gravelQuads.push(...clipQuad(q, (cs) => this.offRoad(cs), 1.6)) : gravelQuads.push(q);
       if (!inPitZone && (calendar || !blocked(-1, gravelOuter))) {
         addGravel({
@@ -1308,9 +1371,13 @@ export class Track {
     const grandstandPositions: Array<{ x: number; z: number }> = [];
     const brakingBoardPositions: Array<{ x: number; z: number }> = [];
 
-    for (const gsProg of [0.02, 0.36, 0.72]) {
+    const stands: [number, number][] = [...(this.spec.grandstands ?? [[0.02, 1]]), [0.36, 1], [0.72, 1]];
+    for (const [gsProg, gsSide] of stands) {
       const gsGlb = cloneBlenderAsset("grandstand", this.spec.kerbColorA);
-      if (gsGlb && this.placeClear(gsGlb, gsProg, 1, this.barrierDist + 14.5, Math.PI)) {
+      if (gsGlb && grandstandPositions.every((g) => {
+        const at = this.pointAtProgress(gsProg);
+        return Math.hypot(g.x - at.x, g.z - at.z) > 30;
+      }) && this.placeClear(gsGlb, gsProg, gsSide as 1 | -1, this.barrierDist + 14.5, Math.PI)) {
         gsGlb.userData.propKind = "grandstand";
         grandstandPositions.push({ x: gsGlb.position.x, z: gsGlb.position.z });
         gsGlb.name = "grandstand";
@@ -1439,6 +1506,7 @@ export class Track {
     // NASCAR venues keep their original look.
     if (this.isCalendarCircuit()) {
       group.add(buildTrackside(this));
+      if (this.spec.landmarks) group.add(buildLandmarks(this));
       // nothing instanced may be left standing in a road, or hanging over the cut at a crossing
       const crossing = this.crossing;
       this.roadSpace.sweep(group, /^(serrated_kerbs$|pit_prop:)/, crossing ? (box) => {
@@ -1450,6 +1518,7 @@ export class Track {
       } : undefined);
     }
     if (this.isCalendarCircuit()) group.add(this.buildWeatherSurface());
+    this.banking?.apply(group, /^terrain$/);
 
     return group;
   }

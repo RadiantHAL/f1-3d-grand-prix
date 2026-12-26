@@ -50,9 +50,11 @@ export const PIT_CFG = {
  * the start line, so the zone has a fixed length in metres on every circuit.
  * `entryStartU` is negative: metres before the line, as a fraction of the lap.
  */
-export function pitLayout(totalLen: number): {
+export function pitLayout(totalLen: number, exitM?: number): {
   entryStartU: number;
   exitEndU: number;
+  /** the 60 km/h limit never runs past this, however long the exit road is */
+  limitEndU: number;
   boxProgress: number[];
   raceControlProgress: number;
 } {
@@ -63,7 +65,8 @@ export function pitLayout(totalLen: number): {
   });
   return {
     entryStartU: -(half + PIT_CFG.entryLenM) / totalLen,
-    exitEndU: (half + PIT_CFG.exitLenM) / totalLen,
+    exitEndU: (exitM ?? half + PIT_CFG.exitLenM) / totalLen,
+    limitEndU: exitM ? (half + PIT_CFG.exitLenM / 2) / totalLen : 1,
     boxProgress: bays.slice(0, PIT_CFG.teamBays),
     raceControlProgress: bays[PIT_CFG.teamBays],
   };
@@ -73,6 +76,7 @@ export interface PitTrackLike {
   readonly halfWidth: number;
   readonly kerbWidth: number;
   readonly totalLen: number;
+  readonly spec: { pitExitM?: number };
   readonly points: readonly TrackPoint[];
   pointAtProgress(p: number): TrackPoint;
 }
@@ -127,6 +131,7 @@ export class PitLane {
   private readonly uE1: number;
   private readonly uX0: number;
   private readonly uX1: number;
+  private readonly limitEndU: number;
   private exitLights: { red: THREE.MeshBasicMaterial[]; green: THREE.MeshBasicMaterial[] } = { red: [], green: [] };
 
   /** One pit box per team, in CAR_CATALOG order. */
@@ -135,7 +140,8 @@ export class PitLane {
 
   constructor(private readonly track: PitTrackLike) {
     const L = track.totalLen;
-    const layout = pitLayout(L);
+    const layout = pitLayout(L, track.spec.pitExitM);
+    this.limitEndU = layout.limitEndU;
     this.boxProgress = layout.boxProgress;
     this.raceControlProgress = layout.raceControlProgress;
     this.uE0 = layout.entryStartU;
@@ -195,7 +201,7 @@ export class PitLane {
     if (o < ROAD_EDGE_O) return NONE;
     const e = this.edges(p);
     if (e.phase === "none") return NONE;
-    const limiter = e.S >= 0.5;
+    const limiter = e.S >= 0.5 && this.unwrap(p) <= this.limitEndU;
     if (e.wallThickness > 0.05 && o >= e.wallInner && o <= e.inner) return { kind: "wall", limiter: false };
     if (o >= Math.max(ROAD_EDGE_O, e.inner) && o <= e.outer) return { kind: "lane", limiter };
     const apronEnd = e.wallThickness > 0.05 ? e.wallInner : e.inner;
@@ -784,12 +790,16 @@ export class PitLane {
     const fascia = PitLane.fasciaTexture();
     const paddockGlass = PitLane.paddockGlassTexture();
 
+    // the paddock ends after the last bay, even where the exit road runs much further
+    const bayEnd = (PIT_CFG.totalBays * PIT_CFG.bayPitch) / 2 + PIT_CFG.bayLeadM - 6;
+    const built = Math.min(span, (((bayEnd / L - pa) % 1) + 1) % 1);
+
     // paving from the lane edge back under the garages, so no grass shows between bays
     const apron: RibbonQuad[] = [];
-    const apronSteps = Math.ceil((span * L) / 4);
+    const apronSteps = Math.ceil((built * L) / 4);
     let from = this.track.pointAtProgress(pa);
     for (let i = 1; i <= apronSteps; i++) {
-      const to = this.track.pointAtProgress(pa + (span * i) / apronSteps);
+      const to = this.track.pointAtProgress(pa + (built * i) / apronSteps);
       this.band(apron, from, to, PIT_CFG.laneOuterO, APRON_OUTER_O, PIT_CFG.laneOuterO, APRON_OUTER_O, 0.02, 0x3d4450);
       from = to;
     }
@@ -851,14 +861,14 @@ export class PitLane {
     // 2) pit building: dark architectural anthracite cladding & brushed-steel roller shutters
     const garageHalf = GARAGE_HALF_M / L; // the facade closes the gaps between neighbouring garages
     const rel = (p: number): number => (((p - pa) % 1) + 1) % 1;
-    const gaps = this.boxProgress.map((bp) => rel(bp)).filter((r) => r < span).sort((a, b) => a - b);
+    const gaps = this.boxProgress.map((bp) => rel(bp)).filter((r) => r < built).sort((a, b) => a - b);
     let cursor = 0;
     const segs: Array<[number, number]> = [];
     for (const g of gaps) {
       if (g - garageHalf > cursor) segs.push([cursor, g - garageHalf]);
       cursor = Math.max(cursor, g + garageHalf);
     }
-    if (cursor < span) segs.push([cursor, span]);
+    if (cursor < built) segs.push([cursor, span]);
     const faceO = PIT_CFG.laneOuterO + 0.15;
     for (const [a, b] of segs) {
       if ((b - a) * L < 4) continue;
@@ -866,12 +876,12 @@ export class PitLane {
     }
 
     // 3) sleek dark carbon fascia (y = 4.9..5.85) + lower canopy overhang
-    out.push(this.vStrip(pa, span, faceO - 0.05, 4.9, 5.85, fascia, 28, 0));
+    out.push(this.vStrip(pa, built, faceO - 0.05, 4.9, 5.85, fascia, 28, 0));
     const canopy: RibbonQuad[] = [];
-    const steps = Math.ceil((span * L) / 4);
+    const steps = Math.ceil((built * L) / 4);
     let prev = this.track.pointAtProgress(pa);
     for (let i = 1; i <= steps; i++) {
-      const cur = this.track.pointAtProgress(pa + (span * i) / steps);
+      const cur = this.track.pointAtProgress(pa + (built * i) / steps);
       this.band(canopy, prev, cur, faceO - 1.6, faceO + 0.1, faceO - 1.6, faceO + 0.1, 4.78, 0x181d26);
       prev = cur;
     }
@@ -886,7 +896,7 @@ export class PitLane {
       metalness: 0.45,
       side: THREE.DoubleSide,
     });
-    out.push(this.vStrip(pa, span, faceO - 0.02, 5.85, 8.35, paddockGlass, 18, 0, false, glassMat));
+    out.push(this.vStrip(pa, built, faceO - 0.02, 5.85, 8.35, paddockGlass, 18, 0, false, glassMat));
 
     // cantilevered dark architectural roof overhang + fascia edge + soffit LED strip
     {
@@ -894,7 +904,7 @@ export class PitLane {
       const soffitLed: RibbonQuad[] = [];
       let pv = this.track.pointAtProgress(pa);
       for (let i = 1; i <= steps; i++) {
-        const cv = this.track.pointAtProgress(pa + (span * i) / steps);
+        const cv = this.track.pointAtProgress(pa + (built * i) / steps);
         this.band(roof, pv, cv, faceO - 2.2, faceO + 0.4, faceO - 2.2, faceO + 0.4, 8.42, 0x161b24);
         this.band(soffitLed, pv, cv, faceO - 1.6, faceO - 1.45, faceO - 1.6, faceO - 1.45, 8.36, 0xdbeafe);
         pv = cv;
@@ -914,7 +924,7 @@ export class PitLane {
         g.fillStyle = "#293241";
         g.fillRect(0, 0, w, 3);
       });
-      out.push(this.vStrip(pa, span, faceO - 2.2, 8.35, 8.75, roofEdgeTex, 12, 0));
+      out.push(this.vStrip(pa, built, faceO - 2.2, 8.35, 8.75, roofEdgeTex, 12, 0));
     }
 
     // 3c) structural pillars framing every garage bay, lintels, team-colored trim & cool-white LED bars
