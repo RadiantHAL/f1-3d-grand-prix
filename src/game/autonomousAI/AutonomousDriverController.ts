@@ -30,7 +30,7 @@ export class AutonomousDriverController {
       return { controls: fallback(), source: "fallback" };
     };
     if (!this.runner.hasPolicy(category)) return give(`No trained policy loaded for ${category}`);
-    const built = buildObservationVector(ctx, state);
+    const built = buildObservationVector({ ...ctx, category }, state);
     if (!built.valid) return give(built.reason ?? "Invalid observation");
     const res = this.runner.infer(category, built.obs);
     if (!res.output) return give(res.error ?? "Inference failed");

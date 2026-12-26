@@ -7,7 +7,7 @@ from pathlib import Path
 import numpy as np
 import torch
 
-from .config import CATEGORIES, CONT_DIM, MODE_HEADS, MODE_OBS, PREV_OBS, PPOConfig
+from .config import CATEGORIES, CONT_DIM, MODE_HEADS, MODE_OBS, PREV_OBS, PPOConfig, obs_dim_for
 from .demos import MIN_HUMAN_LAPS, load_laps
 from .ppo import RacingActorCritic
 
@@ -44,7 +44,7 @@ def main() -> None:
     order = rng.permutation(len(obs))
     split = int(0.9 * len(obs))
     x, y, w = (torch.from_numpy(a) for a in (obs, act, weight))
-    model = RacingActorCritic(PPOConfig().hidden_size)
+    model = RacingActorCritic(PPOConfig().hidden_size, obs_dim=obs_dim_for(args.category))
     opt = torch.optim.Adam(model.actor_net.parameters(), lr=1.5e-3)
     for epoch in range(args.epochs):
         for idx in torch.from_numpy(rng.permutation(order[:split])).split(512):

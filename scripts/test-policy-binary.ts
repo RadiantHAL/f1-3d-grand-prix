@@ -6,7 +6,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { PolicyRunner } from "../src/game/autonomousAI/PolicyRunner";
 import { decodePolicyBinary } from "../src/game/autonomousAI/policyBinary";
-import { AUTONOMOUS_ACTION_DIM, AUTONOMOUS_OBS_DIM, AUTONOMOUS_SCHEMA_VERSION, type AutonomousPolicyWeights } from "../src/game/autonomousAI/types";
+import { AUTONOMOUS_ACTION_DIM, AUTONOMOUS_F1_OBS_DIM, AUTONOMOUS_SCHEMA_VERSION, obsDimForCategory, type AutonomousPolicyWeights } from "../src/game/autonomousAI/types";
 import { observations } from "./policyObservations";
 
 const read = (dir: string) => {
@@ -19,7 +19,7 @@ const run = (weights: unknown, category: AutonomousPolicyWeights["category"]) =>
   const runner = new PolicyRunner();
   const res = runner.loadWeights(weights);
   assert.equal(res.ok, true, res.error ?? "");
-  return observations(AUTONOMOUS_OBS_DIM).map((obs) => Array.from(runner.infer(category, obs).output!));
+  return observations(obsDimForCategory(category)).map((obs) => Array.from(runner.infer(category, obs).output!));
 };
 
 const close = (got: number[][], want: number[][], label: string) =>
@@ -32,9 +32,9 @@ try {
   const matrix = (rows: number, cols: number) =>
     Array.from({ length: rows }, (_, r) => Array.from({ length: cols }, (_, c) => float(r * cols + c + 1)));
   const json: AutonomousPolicyWeights = {
-    schemaVersion: AUTONOMOUS_SCHEMA_VERSION, category: "f1", version: "test", obsDim: AUTONOMOUS_OBS_DIM, actionDim: AUTONOMOUS_ACTION_DIM,
+    schemaVersion: AUTONOMOUS_SCHEMA_VERSION, category: "f1", version: "test", obsDim: AUTONOMOUS_F1_OBS_DIM, actionDim: AUTONOMOUS_ACTION_DIM,
     layers: [
-      { type: "linear", weight: matrix(16, AUTONOMOUS_OBS_DIM), bias: matrix(1, 16)[0] },
+      { type: "linear", weight: matrix(16, AUTONOMOUS_F1_OBS_DIM), bias: matrix(1, 16)[0] },
       { type: "tanh" },
       { type: "linear", weight: matrix(AUTONOMOUS_ACTION_DIM, 16), bias: matrix(1, AUTONOMOUS_ACTION_DIM)[0] },
       { type: "tanh_head", n: 3 },

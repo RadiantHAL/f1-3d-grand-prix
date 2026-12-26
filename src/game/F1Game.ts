@@ -1,9 +1,32 @@
-import { AI_MODES, isAiMode, type AiMode } from "./AiMode";
+import {
+  F1_AI_DIFFICULTY,
+  f1DifficultyLevel,
+  isF1AiDifficulty,
+  nearestF1Difficulty,
+  type F1AiDifficultyId,
+} from "./F1AiDifficulty";
 import { pickTyre } from "./TyreStrategy";
 import { pickSprintRounds } from "./SprintCalendar";
 import { newDuo, renderDuo, scoreDuo } from "../ui/careerDuo";
-import { AGENTS, afterRace, applyRoster, offSeason, puPenalty, renderTeam, type Roster } from "../ui/team";
-import { paySponsors, renderSponsors } from "../ui/sponsors";
+import { AGENTS, PARTS, afterRace, applyRoster, offSeason, puPenalty, renderTeam, type Roster } from "../ui/team";
+import { OFFERS, paySponsors, renderSponsors } from "../ui/sponsors";
+import {
+  advanceAiTeamsRd,
+  computeGridRanking,
+  driverRatingsFor,
+  ensureActiveRival,
+  maybeTriggerDilemma,
+  newCareerDynamics,
+  normalizeCareerDynamics,
+  resolvePaddockDilemma,
+  scoreQualiH2H,
+  scoreRaceRivalryAndH2H,
+  type CareerDynamicsState,
+} from "./CareerDynamics";
+import { useTelemetryStore, type ErsDeployLevel, type FuelMixMode, type MfdTab } from "../store/useTelemetryStore";
+import { useCareerStore } from "../store/useCareerStore";
+import { useRaceSetupStore } from "../store/useRaceSetupStore";
+import type { CareerModeKey, CareerRuleKey, GameUiActions } from "../ui/gameBridge";
 import { LapRecorder } from "./autonomousAI/LapRecorder";
 import { mountRecorderPanel } from "./autonomousAI/recorderPanel";
 import * as THREE from "three";
@@ -249,14 +272,14 @@ const GP_POINTS = [25, 18, 15, 12, 10, 8, 6, 4, 2, 1];
 const PRIZE_MONEY = [8.0, 6.0, 4.5, 3.0, 2.0, 1.0];
 const SIMPLE_COINS_TABLE = [500, 300, 200, 120, 80, 50];
 
-type AiDifficulty = "easy" | "medium" | "hard" | "expert" | "legend";
+type AiDifficulty = F1AiDifficultyId;
 
 const AI_DIFFICULTY_MULT: Record<AiDifficulty, number> = {
-  easy: 0.78,
-  medium: 0.9,
-  hard: 1.0,
-  expert: 1.08,
-  legend: 1.16,
+  easy: F1_AI_DIFFICULTY.easy.paceMult,
+  medium: F1_AI_DIFFICULTY.medium.paceMult,
+  hard: F1_AI_DIFFICULTY.hard.paceMult,
+  expert: F1_AI_DIFFICULTY.expert.paceMult,
+  legend: F1_AI_DIFFICULTY.legend.paceMult,
 };
 
 type GameMode =
@@ -310,6 +333,7 @@ export class F1Game implements Game3D {
   private playerSetup: CarSetup = defaultCarSetup();
   private careerRound = 0;
   private careerDuo = newDuo();
+  private careerDynamics: CareerDynamicsState = newCareerDynamics();
   private nextRoster: Roster = {};
   /** True once the finished weekend has already advanced careerRound. */
   private careerRoundCommitted = false;
@@ -456,8 +480,305 @@ export class F1Game implements Game3D {
   private gpLaps = 20;
   private simpleLaps = 3;
   private aiDifficulty: AiDifficulty = "medium";
-  private aiMode: AiMode = "balanced";
   private teammateTow = false;
+  private lastTelemetrySyncMs = 0;
+  private lowFpsAccumSecs = 0;
+  private radarPointsCache: Array<[number, number]> = [];
+  private radarDrsCache: Array<[number, number]> = [];
+  private radarBounds = { minX: -100, maxX: 100, minZ: -100, maxZ: 100 };
+  private lastTeamOrderSlot: number | null = null;
+  private lastTeamOrderMs = 0;
+  private _pushMpRoomSettings?: () => void;
+  private _syncMpGathering?: () => void;
+
+  public readonly uiActions: GameUiActions = {
+    setF1Difficulty: (id) => {
+      if (this.mpActiveRoom) {
+        const me = (this.mpUser ?? "Driver").trim().toLowerCase();
+        if (!this.mpIsHost && this.mpActiveRoom.host.toLowerCase() !== me) return;
+      }
+      this.applyF1Difficulty(id);
+      if (this.phase.kind === "title") this.spawnGrid(null, false);
+      this._syncMpGathering?.();
+      this._pushMpRoomSettings?.();
+      this.autoSave();
+    },
+    startCareerRound: () => {
+      const cal = this.getActiveCalendar();
+      const preset = cal[this.careerRound] ?? cal[0];
+      if (!preset) return;
+      this.selectedTrackId = preset.id;
+      this.loadTrack(preset);
+      this.startWeekend();
+    },
+    returnToMainMenu: () => this.returnToMenu(),
+    setCareerWeather: (w) => {
+      this.weatherMode = w;
+      this.rollWeatherIfRandom();
+      this.saveActiveCareerProfile();
+      this.renderCareerHq();
+    },
+    setCareerLaps: (n) => {
+      const clamped = Math.max(1, Math.min(this.getMaxLapsFor305km(), Math.round(n)));
+      this.raceRules.customLaps = clamped;
+      this.gpLaps = clamped;
+      this.saveActiveCareerProfile();
+      this.renderCareerHq();
+    },
+    buyUpgrade: (key, rush) => {
+      const partKey = key as RdPartKey;
+      const costs: Record<string, { title: string; cost: number }> = {
+        frontWing: { title: "Front Wing Aero", cost: 2.2 },
+        rearWing: { title: "Rear Wing & Diffuser", cost: 2.3 },
+        floor: { title: "Venturi Floor", cost: 2.8 },
+        ice: { title: "ICE Power Unit", cost: 2.8 },
+        ersBattery: { title: "MGU-K / ERS Pack", cost: 2.4 },
+        chassis: { title: "Chassis Tub", cost: 2.6 },
+        cooling: { title: "Brake & Tyre Cooling", cost: 1.9 },
+        pitCrew: { title: "Pit Crew & Guns", cost: 1.8 },
+      };
+      const meta = costs[key];
+      if (!meta) return;
+      const lv = this.careerUpgrades[partKey] ?? 0;
+      if (lv >= 4 || this.careerPendingUpgrades.some((p) => p.partKey === partKey)) return;
+      const stdCost = Number((meta.cost * (1 + lv * 0.18)).toFixed(1));
+      const finalCost = rush ? Number((stdCost * 1.35).toFixed(1)) : stdCost;
+      if (!this.unlimitedMoney && this.careerBudget < finalCost) return;
+      this.careerBudget = this.unlimitedMoney ? 999999 : this.careerBudget - finalCost;
+      this.careerPendingUpgrades.push({
+        id: `rd-${Date.now()}-${partKey}`,
+        partKey,
+        title: meta.title,
+        targetLevel: lv + 1,
+        arrivesAtRound: this.careerRound + (rush ? 1 : 2),
+        rushed: rush,
+        successChance: rush ? 0.62 : 0.95,
+        cost: finalCost,
+      });
+      this.saveActiveCareerProfile();
+      this.renderCareerHq();
+    },
+    selectEngine: (id) => {
+      const puId = id as EngineSupplierId;
+      if (!(puId in ENGINE_SUPPLIERS)) return;
+      const pu = ENGINE_SUPPLIERS[puId];
+      const cost = this.careerRound === 0 ? 0 : 2.0;
+      if (!this.unlimitedMoney && this.careerBudget < cost) return;
+      if (this.careerUpgrades.engineSupplier === puId) return;
+      this.careerBudget = this.unlimitedMoney ? 999999 : this.careerBudget - cost;
+      this.careerUpgrades.engineSupplier = puId;
+      this.careerRdLog.unshift(`OK [R${this.careerRound + 1}] Fitted ${pu.name} power unit.`);
+      this.saveActiveCareerProfile();
+      this.renderCareerHq();
+    },
+    selectPuCar: (carIdx) => {
+      this.careerDuo.team.car = carIdx;
+      this.saveActiveCareerProfile();
+      this.renderCareerHq();
+    },
+    fitPuUnit: (partIdx, unitIdx) => {
+      const p = this.careerDuo.team.pu[this.careerDuo.team.car]?.[partIdx];
+      if (!p || unitIdx < 0 || unitIdx >= p.wear.length) return;
+      p.fit = unitIdx;
+      this.saveActiveCareerProfile();
+      this.renderCareerHq();
+    },
+    addPuUnit: (partIdx) => {
+      const t = this.careerDuo.team;
+      const p = t.pu[t.car]?.[partIdx];
+      const partMeta = PARTS[partIdx];
+      if (!p || !partMeta) return;
+      if (p.wear.length >= partMeta[1]) t.penalty[t.car] += 10;
+      p.fit = p.wear.push(0) - 1;
+      this.saveActiveCareerProfile();
+      this.renderCareerHq();
+    },
+    renewTeammate: () => {
+      const t = this.careerDuo.team;
+      if (t.left > 2 || (!this.unlimitedMoney && this.careerBudget < 0.5)) return;
+      t.left = 8;
+      t.morale = Math.min(100, t.morale + 8);
+      this.careerBudget = this.unlimitedMoney ? 999999 : this.careerBudget - 0.5;
+      this.saveActiveCareerProfile();
+      this.renderCareerHq();
+    },
+    signAgent: (name) => {
+      if (!this.unlimitedMoney && this.careerBudget < 1.5) return;
+      const d = this.careerDuo;
+      d.roster[this.selectedCarId] = name;
+      d.team.left = 8;
+      d.team.morale = 60;
+      d.matePts = d.ahead = d.behind = d.mate = 0;
+      this.careerBudget = this.unlimitedMoney ? 999999 : this.careerBudget - 1.5;
+      applyRoster(d.roster, this.selectedCarId);
+      this.saveActiveCareerProfile();
+      this.renderCareerHq();
+    },
+    signSponsor: (id) => {
+      const offer = OFFERS.find((o) => o.id === id);
+      if (!offer || this.careerDuo.deals.includes(offer.id)) return;
+      this.careerDuo.deals.push(offer.id);
+      this.careerBudget += offer.signing;
+      this.saveActiveCareerProfile();
+      this.renderCareerHq();
+    },
+    setCareerType: (mode: CareerModeKey) => {
+      this.gameMode = mode;
+      this.raceRules.marioMode = mode === "mario_kart";
+      if (mode === "mario_kart") {
+        this.raceRules.flagsEnabled = false;
+        this.raceRules.safetyCar = false;
+      }
+      this.renderCareerHq();
+      this.syncRaceRulesUI();
+      this.syncSelectorHighlights();
+      this.rebuildMarioKartProps();
+    },
+    toggleRule: (rule: CareerRuleKey) => {
+      this.raceRules[rule] = !this.raceRules[rule];
+      this.syncRaceRulesUI();
+      this.renderCareerHq();
+      this.autoSave();
+    },
+    setCalendarPreset: (count) => {
+      this.setCalendarPreset(count);
+      this.renderCareerHq();
+    },
+    toggleCalendarTrack: (trackId) => {
+      this.toggleCalendarTrack(trackId as TrackId);
+      this.renderCareerHq();
+    },
+    toggleRacingSeries: () => {
+      this.racingSeriesEnabled = !this.racingSeriesEnabled;
+      this.renderCareerHq();
+      this.autoSave();
+    },
+    sendTeamOrder: (slot) => this.issueTeamOrder(slot),
+    setFuelMix: (mix: FuelMixMode) => {
+      this.playerSetup.fuelMix = mix;
+      const p = this.cars[this.playerIdx];
+      if (p) p.setup = { ...p.setup, fuelMix: mix };
+      this.syncSetupUI();
+    },
+    setErsLevel: (lvl: ErsDeployLevel) => {
+      this.playerSetup.ersLevel = lvl;
+      const p = this.cars[this.playerIdx];
+      if (p) p.setup = { ...p.setup, ersLevel: lvl };
+      this.syncSetupUI();
+    },
+    commandTeammatePit: (tire) => {
+      const tm = this.aiTeammate();
+      if (!tm) return;
+      tm.pitRequested = true;
+      tm.nextTireCompound = tire;
+      this.announceRadio(`Teammate: box this lap for ${tire.toUpperCase()}.`);
+    },
+    finishFromPitWall: () => {
+      if (this.phase.kind === "active") this.finishCurrentSession();
+    },
+    resolveDilemma: (choice) => {
+      const res = resolvePaddockDilemma(this.careerDynamics, choice, this.careerRound);
+      if (!res.note) return;
+      this.careerBudget = this.unlimitedMoney ? 999999 : Math.max(0, this.careerBudget + res.budgetDelta);
+      this.careerDuo.team.morale = Math.max(0, Math.min(100, this.careerDuo.team.morale + res.moraleDelta));
+      this.careerRdLog.unshift(`[R${this.careerRound + 1}] ${res.note}`);
+      if (this.careerRdLog.length > 6) this.careerRdLog = this.careerRdLog.slice(0, 6);
+      this.saveActiveCareerProfile();
+      this.renderCareerHq();
+    },
+    jumpToPuPool: (carIdx) => {
+      this.careerDuo.team.car = carIdx;
+      useCareerStore.getState().setTab("car");
+      this.renderCareerHq();
+    },
+    setGraphicsQuality: (q) => {
+      if (this.engine) this.engine.setGraphicsQuality(q);
+      useTelemetryStore.getState().syncTelemetry({ graphicsQuality: q, lowFpsPrompt: false });
+      this.syncPauseUI();
+    },
+    resumeSession: () => {
+      this.paused = false;
+      this.syncPauseUI();
+      this.updateOverlays();
+    },
+    restartSession: () => {
+      this.paused = false;
+      this.restartCurrentSession();
+    },
+    cycleCamera: () => {
+      this.cameraRig.cycleMode();
+      this.syncPauseUI();
+    },
+    setCameraMode: (mode) => {
+      this.cameraRig.setMode(mode as never);
+      this.syncPauseUI();
+    },
+    setFov: (fov) => {
+      if (this.engine) {
+        this.engine.camera.fov = Math.max(48, Math.min(88, fov));
+        this.engine.camera.updateProjectionMatrix();
+      }
+      this.syncPauseUI();
+    },
+    toggleAudioMute: () => {
+      this.sound.setMuted(!this.sound.muted);
+      this.syncPauseUI();
+      this.autoSave();
+    },
+    toggleRadioVoice: () => {
+      this.radioVoice.enabled = !this.radioVoice.enabled;
+      this.syncPauseUI();
+    },
+    toggleRacingLine: () => {
+      this.racingLineVisible = !this.racingLineVisible;
+      if (this.racingLineMesh) this.racingLineMesh.visible = this.racingLineVisible;
+      this.syncPauseUI();
+      this.autoSave();
+    },
+    setNextPitTire: (tire) => {
+      this.nextPitTire = tire;
+      this.playerChosePitTire = true;
+      const p = this.cars[this.playerIdx];
+      if (p) p.nextTireCompound = tire;
+    },
+    requestBox: () => {
+      const p = this.cars[this.playerIdx];
+      if (!p) return;
+      p.pitRequested = !p.pitRequested;
+      if (p.pitRequested) {
+        p.nextTireCompound = this.nextPitTire;
+        this.announceRadio(`Box this lap confirmed. Fitting ${this.nextPitTire.toUpperCase()}.`);
+      } else {
+        this.announceRadio("Box cancelled. Stay out.");
+      }
+    },
+    proceedNextSession: () => {
+      if (this.mpActiveRoom && !this.mpIsHost) return;
+      if (this.phase.kind === "finished") this.advanceToNextSession();
+    },
+    cycleMfdTab: () => {
+      const order: MfdTab[] = ["tyres", "weather", "pit", "car", "radio"];
+      const next = order[(order.indexOf(this.cockpitTab as MfdTab) + 1) % order.length];
+      this.cockpitTab = next;
+      useTelemetryStore.getState().setMfdTab(next);
+    },
+    setMfdTab: (tab) => {
+      this.cockpitTab = tab;
+      useTelemetryStore.getState().setMfdTab(tab);
+    },
+    setTeammateFuelMix: (mix) => {
+      const tm = this.aiTeammate();
+      if (!tm) return;
+      tm.setup = { ...tm.setup, fuelMix: mix };
+      this.announceRadio(`Teammate fuel mode set to ${mix.toUpperCase()}.`);
+    },
+    setTeammateErsLevel: (lvl) => {
+      const tm = this.aiTeammate();
+      if (!tm) return;
+      tm.setup = { ...tm.setup, ersLevel: lvl };
+      this.announceRadio(`Teammate ERS mode set to ${lvl === 1 ? "HARVEST" : lvl === 2 ? "MEDIUM" : "OVERTAKE"}.`);
+    },
+  };
   private raceRules: {
     customLaps: number | null;
     mandatoryPit: boolean;
@@ -1420,30 +1741,21 @@ export class F1Game implements Game3D {
       });
     });
 
+    const bindDiffPreview = (btn: HTMLElement, id: string | undefined): void => {
+      if (!isF1AiDifficulty(id)) return;
+      btn.addEventListener("mouseenter", () => this.renderF1DifficultyCards(id));
+      btn.addEventListener("mouseleave", () => this.renderF1DifficultyCards(this.aiDifficulty));
+    };
+
     document.querySelectorAll<HTMLElement>("[data-ai-diff]").forEach((btn) => {
+      bindDiffPreview(btn, btn.dataset.aiDiff);
       btn.addEventListener("click", () => {
-        this.aiDifficulty = (btn.dataset.aiDiff as AiDifficulty) ?? "medium";
-        const mult = AI_DIFFICULTY_MULT[this.aiDifficulty];
-        for (const c of this.cars) {
-          c.aiDifficultyMult = mult;
-        }
-        this.syncSelectorHighlights();
+        const diff = btn.dataset.aiDiff;
+        if (!isF1AiDifficulty(diff)) return;
+        this.applyF1Difficulty(diff);
         if (this.phase.kind === "title") {
           this.spawnGrid(null, false);
         }
-        this.autoSave();
-      });
-    });
-
-    document.querySelectorAll<HTMLElement>("[data-ai-mode]").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        const m = btn.dataset.aiMode;
-        const room = this.mpActiveRoom;
-        const me = (this.mpUser ?? "Driver").trim().toLowerCase();
-        if (!isAiMode(m) || (room && !this.mpIsHost && room.host.toLowerCase() !== me)) return;
-        this.aiMode = m;
-        for (const c of this.cars) c.aiMode = m;
-        this.syncSelectorHighlights();
         this.autoSave();
       });
     });
@@ -1891,6 +2203,8 @@ export class F1Game implements Game3D {
   private issueTeamOrder(n: number) {
     const tm = this.aiTeammate();
     if (!tm) return;
+    this.lastTeamOrderSlot = n;
+    this.lastTeamOrderMs = typeof performance !== "undefined" ? performance.now() : Date.now();
     if (n === 1 || n === 2) {
       tm.teamOrder = n === 1 ? "push" : "conserve";
       tm.yieldSecs = 0;
@@ -1905,22 +2219,7 @@ export class F1Game implements Game3D {
 
   private updateTeamOrders(dt: number) {
     const tm = this.aiTeammate();
-    if (!this.teamOrderBar && tm) {
-      const bar = document.createElement("div");
-      bar.style.cssText =
-        "position:fixed;left:50%;transform:translateX(-50%);top:calc(env(safe-area-inset-top,0px) + 64px);display:flex;gap:6px;z-index:30";
-      ["Push", "Conserve", "Box", "Let me pass"].forEach((label, i) => {
-        const b = document.createElement("button");
-        b.type = "button";
-        b.className = "mini-btn";
-        b.textContent = `⇧${i + 1} ${label}`;
-        b.addEventListener("click", () => this.issueTeamOrder(i + 1));
-        bar.appendChild(b);
-      });
-      document.body.appendChild(bar);
-      this.teamOrderBar = bar;
-    }
-    if (this.teamOrderBar) this.teamOrderBar.style.display = tm ? "flex" : "none";
+    if (this.teamOrderBar) this.teamOrderBar.style.display = "none";
     if (tm && !this.paused) tm.yieldSecs = Math.max(0, tm.yieldSecs - dt);
   }
 
@@ -1928,7 +2227,7 @@ export class F1Game implements Game3D {
   private static readonly PREFS_KEY = "f1_3d_gp_prefs_v1";
   private static readonly PREF_FIELDS = [
     "gameMode", "vehicleClass", "selectedCarId", "selectedRacerSlot", "selectedTrackId", "selectedTire",
-    "weatherMode", "forecastAccuracy", "aiDifficulty", "aiMode", "gpLaps", "simpleLaps", "lapsByMode", "raceRules",
+    "weatherMode", "forecastAccuracy", "aiDifficulty", "gpLaps", "simpleLaps", "lapsByMode", "raceRules",
     "playerSetup", "enabledSessions", "practiceCount", "practiceDurationMins", "qualiCount",
     "qualiDurationMins", "racingLineVisible",
   ];
@@ -2067,11 +2366,12 @@ export class F1Game implements Game3D {
 
   /** AI pit walls judge the road and the radar, each with its own nerve, and can get it wrong. */
   private runWeatherStrategy(wx: WeekendWeather): void {
+    if (this.mpActiveRoom && !this.mpIsHost) return;
     const c = wx.condition;
     const next = wx.forecast()[0];
     const lapSecs = this.track.totalLen / 55;
     for (const car of this.cars) {
-      if (car.isPlayer || car.pitting || car.finished) continue;
+      if (car.isPlayer || car.isRemoteControlled || car.pitting || car.finished) continue;
       const s = this.strategistOf(car);
       const call = aiTyreCall(s, {
         nowMins: wx.clockMins,
@@ -2117,7 +2417,7 @@ export class F1Game implements Game3D {
         trackC: c.trackC,
       };
       car.drsBanned = c.drsDisabled;
-      car.weatherManaged = !car.isPlayer;
+      car.weatherManaged = !car.isPlayer && !car.isRemoteControlled && !(this.mpActiveRoom && !this.mpIsHost);
     }
     if (!running) return;
 
@@ -2302,25 +2602,7 @@ export class F1Game implements Game3D {
       el.style.borderColor = active ? "#22d3ee" : "";
       el.style.background = active ? "rgba(34, 211, 238, 0.18)" : "";
     });
-    document.querySelectorAll<HTMLElement>("[data-ai-diff]").forEach((el) => {
-      const active = el.dataset.aiDiff === this.aiDifficulty;
-      el.classList.toggle("selected", active);
-      el.classList.toggle("active", active);
-      const red = el.dataset.aiDiff === "legend";
-      el.style.borderColor = active ? (red ? "#ff303b" : "#facc15") : "";
-      el.style.background = active ? (red ? "rgba(255, 48, 59, 0.2)" : "rgba(250, 204, 21, 0.18)") : "";
-    });
-    document.querySelectorAll<HTMLElement>("[data-ai-mode]").forEach((el) => {
-      const m = el.dataset.aiMode as AiMode;
-      const active = m === this.aiMode;
-      el.classList.toggle("active", active);
-      el.classList.toggle("selected", active);
-      el.style.borderColor = active ? AI_MODES[m].color : "";
-      el.style.background = active ? `${AI_MODES[m].color}33` : "";
-    });
-    document.querySelectorAll<HTMLElement>("[data-ai-mode-desc]").forEach((el) => {
-      el.textContent = AI_MODES[this.aiMode].desc;
-    });
+    this.renderF1DifficultyCards(this.aiDifficulty);
     this.carGridEl.querySelectorAll<HTMLElement>(".car-option").forEach((el) => {
       el.classList.toggle("selected", el.dataset.carId === this.selectedCarId);
     });
@@ -2359,6 +2641,7 @@ export class F1Game implements Game3D {
     }
 
     this.track = new Track(trackSpec);
+    this.buildRadarCache();
     this.trackGroup = this.track.buildSceneObjects(this.mats);
     this.pitCrew = new PitCrewManager(this.track, this.mats);
     this.racingLineMesh = this.track.buildRacingLine();
@@ -2452,11 +2735,12 @@ export class F1Game implements Game3D {
       );
       car.seat = entry.seat;
       car.equalMachinery = this.gameMode === "driver_only";
+      car.aiDifficulty = this.aiDifficulty;
+      car.aiDifficultyLevel = f1DifficultyLevel(this.aiDifficulty);
       car.aiDifficultyMult =
         this.gameMode === "creator"
           ? this.creatorProject.driver.aiDifficulty
           : AI_DIFFICULTY_MULT[this.aiDifficulty];
-      car.aiMode = this.aiMode;
       car.teammateTow = this.teammateTow;
       car.physics =
         this.gameMode === "creator"
@@ -3078,6 +3362,18 @@ export class F1Game implements Game3D {
     this.careerRound = 0;
     this.careerSprintRounds = null;
     this.careerDuo = { ...newDuo(), roster: this.nextRoster };
+    if (Object.keys(this.nextRoster).length > 0) {
+      advanceAiTeamsRd(
+        this.careerDynamics,
+        this.selectedCarId,
+        this.careerUpgrades,
+        this.constructorPoints,
+        this.careerRound + 1,
+        true
+      );
+    } else {
+      this.careerDynamics = newCareerDynamics();
+    }
     this.nextRoster = {};
     this.careerBudget = 10.0;
     this.careerUpgrades = defaultTeamUpgrades();
@@ -3248,6 +3544,11 @@ export class F1Game implements Game3D {
     }
     this.getSprintRounds();
     this.resolvePendingCareerUpgrades();
+    const wccOrder = [...CAR_CATALOG]
+      .sort((a, b) => (this.constructorPoints.get(b.id) ?? 0) - (this.constructorPoints.get(a.id) ?? 0))
+      .map((c) => c.id);
+    ensureActiveRival(this.careerDynamics, this.selectedCarId, wccOrder);
+    maybeTriggerDilemma(this.careerDynamics, this.careerRound);
     const cal = this.getActiveCalendar();
     const roundPreset = cal[this.careerRound] ?? cal[0];
     this.selectedTrackId = roundPreset.id;
@@ -3287,6 +3588,7 @@ export class F1Game implements Game3D {
       seasonCalendar: [...this.seasonCalendar],
       careerSprintRounds: [...this.getSprintRounds()],
       careerDuo: { ...this.careerDuo },
+      careerDynamics: this.careerDynamics,
       careerPoints: Array.from(this.careerPoints.entries()),
       constructorPoints: Array.from(this.constructorPoints.entries()),
       updatedAt: Date.now(),
@@ -3533,6 +3835,153 @@ export class F1Game implements Game3D {
         return `<tr${isP ? ' class="player-row"' : ""}><td>P${pos + 1}</td><td>${driver}</td><td>${spec.teamName}</td><td>${pts}</td></tr>`;
       })
       .join("");
+    this.syncCareerToStore();
+  }
+
+  private syncCareerToStore(): void {
+    const cal = this.getActiveCalendar();
+    const preset = cal[this.careerRound] ?? cal[0];
+    const playerSpec = getCarSpec(this.selectedCarId);
+    const accent = `#${playerSpec.primaryHex.toString(16).padStart(6, "0")}`;
+    document.documentElement.style.setProperty("--team-accent", accent);
+    const sprintRounds = this.getSprintRounds();
+    const pd = this.progression.data;
+    const u = this.careerUpgrades;
+    const activeIds = new Set(cal.map((c) => c.id));
+    const driverSorted = [...CAR_CATALOG].sort(
+      (a, b) => (this.careerPoints.get(b.id) ?? 0) - (this.careerPoints.get(a.id) ?? 0)
+    );
+    const teamSorted = [...CAR_CATALOG].sort(
+      (a, b) => (this.constructorPoints.get(b.id) ?? 0) - (this.constructorPoints.get(a.id) ?? 0)
+    );
+    const spent = this.careerPendingUpgrades.reduce((sum, x) => sum + x.cost, 0) +
+      ((u.frontWing ?? 0) + (u.rearWing ?? 0) + (u.floor ?? 0) + (u.ice ?? 0) + (u.ersBattery ?? 0) + (u.chassis ?? 0) + (u.cooling ?? 0) + (u.pitCrew ?? 0)) * 2.4;
+    const mateName = playerSpec.driver2Name;
+    const mateAgent = AGENTS.find((a) => a[0] === mateName);
+    const pWccPos = teamSorted.findIndex((c) => c.id === playerSpec.id) + 1;
+    const gridFilter = useCareerStore.getState().gridRankFilter;
+    const gridRanking = computeGridRanking(this.careerDynamics, this.selectedCarId, u, gridFilter);
+    const matePace = mateAgent ? mateAgent[1] : Math.max(0.84, playerSpec.aiPace - 0.015);
+    const teamIdx = CAR_CATALOG.findIndex((c) => c.id === playerSpec.id) + 1;
+    const seasonalTarget =
+      playerSpec.aiPace >= 0.93
+        ? "Fight for Top 3 in Constructors"
+        : playerSpec.aiPace >= 0.89
+          ? "Finish Top 6 in Constructors"
+          : "Score points & beat midfield rivals";
+
+    useCareerStore.getState().syncCareer({
+      open: this.phase.kind === "career_hq",
+      gameMode: this.gameMode,
+      round: this.careerRound + 1,
+      totalRounds: cal.length,
+      budget: this.careerBudget,
+      costCapLimit: 135,
+      costCapSpent: Math.min(135, spent),
+      nextTrack: preset
+        ? {
+            id: preset.id,
+            name: preset.name,
+            country: preset.country,
+            isSprint: sprintRounds.includes(preset.id),
+            laps: this.raceRules.customLaps ?? this.gpLaps,
+          }
+        : null,
+      driverName: this.selectedRacerSlot === 2 ? playerSpec.driver2Name : playerSpec.driverName,
+      teamName: playerSpec.teamName,
+      teamId: playerSpec.id,
+      teamAccent: accent,
+      carNumber: this.selectedRacerSlot === 2 ? playerSpec.car2Number : playerSpec.carNumber,
+      driver2Number: this.selectedRacerSlot === 2 ? playerSpec.carNumber : playerSpec.car2Number,
+      driverLevel: pd.level,
+      driverXp: pd.xp,
+      driverXpNext: 200 + (pd.level - 1) * 120,
+      myPoints: this.careerPoints.get(playerSpec.id) ?? 0,
+      weatherMode: this.weatherMode,
+      customLaps: this.raceRules.customLaps ?? this.gpLaps,
+      maxLaps: this.getMaxLapsFor305km(),
+      racingSeriesEnabled: this.racingSeriesEnabled,
+      rules: {
+        mandatoryPit: this.raceRules.mandatoryPit,
+        safetyCar: this.raceRules.safetyCar,
+        flagsEnabled: this.raceRules.flagsEnabled,
+      },
+      upgrades: {
+        frontWing: u.frontWing ?? 0,
+        rearWing: u.rearWing ?? 0,
+        floor: u.floor ?? 0,
+        ice: u.ice ?? 0,
+        ersBattery: u.ersBattery ?? 0,
+        chassis: u.chassis ?? 0,
+        cooling: u.cooling ?? 0,
+        pitCrew: u.pitCrew ?? 0,
+      },
+      engineSupplier: u.engineSupplier ?? "honda",
+      pendingUpgrades: this.careerPendingUpgrades.map((x) => ({
+        label: x.title,
+        mode: x.rushed ? "rush" : "standard",
+        readyRound: x.arrivesAtRound + 1,
+        riskFail: x.rushed,
+      })),
+      rdLog: [...this.careerRdLog],
+      carStats: {
+        aero: Math.min(100, 48 + (u.frontWing ?? 0) * 5 + (u.rearWing ?? 0) * 5 + (u.floor ?? 0) * 6),
+        power: Math.min(100, 50 + (u.ice ?? 0) * 6 + (u.ersBattery ?? 0) * 5 + (u.chassis ?? 0) * 3),
+        chassis: Math.min(100, 50 + (u.chassis ?? 0) * 8 + (u.floor ?? 0) * 3),
+        reliability: Math.min(100, 55 + (u.cooling ?? 0) * 8),
+        pit: Math.min(100, 45 + (u.pitCrew ?? 0) * 11),
+      },
+      driverStats: {
+        pace: Math.min(99, 72 + pd.level * 2),
+        racecraft: Math.min(99, 70 + pd.level * 2),
+        awareness: Math.min(99, 69 + Math.min(20, pd.totalPodiums)),
+        tyreMgmt: Math.min(99, 70 + pd.level),
+      },
+      playerRatings: driverRatingsFor(playerSpec.aiPace, teamIdx + pd.level, this.careerDynamics.playerGripBonus),
+      teammateRatings: driverRatingsFor(matePace, teamIdx + 3, this.careerDynamics.teammatePaceBonus),
+      constructorsRank: pWccPos,
+      seasonalTarget,
+      dynamics: {
+        ...this.careerDynamics,
+        teamPerf: { ...this.careerDynamics.teamPerf },
+        teammateH2H: { ...this.careerDynamics.teammateH2H },
+        rivalry: this.careerDynamics.rivalry ? { ...this.careerDynamics.rivalry } : null,
+      },
+      gridRanking,
+      duo: { ...this.careerDuo },
+      teammateName: mateName,
+      teammateSalary: mateAgent?.[2] ?? 0.3,
+      driverStandings: driverSorted.map((spec, idx) => ({
+        pos: idx + 1,
+        name: spec.id === playerSpec.id && this.selectedRacerSlot === 2 ? spec.driver2Name : spec.driverName,
+        team: spec.teamName,
+        color: `#${spec.primaryHex.toString(16).padStart(6, "0")}`,
+        pts: this.careerPoints.get(spec.id) ?? 0,
+        isPlayer: spec.id === playerSpec.id,
+      })),
+      constructorStandings: teamSorted.map((spec, idx) => ({
+        pos: idx + 1,
+        team: spec.teamName,
+        color: `#${spec.primaryHex.toString(16).padStart(6, "0")}`,
+        pts: this.constructorPoints.get(spec.id) ?? 0,
+        isPlayer: spec.id === playerSpec.id,
+      })),
+      calendar: TRACK_PRESETS.map((spec) => {
+        const active = activeIds.has(spec.id);
+        const rIdx = active ? cal.findIndex((c) => c.id === spec.id) : -1;
+        return {
+          id: spec.id,
+          name: spec.name,
+          country: spec.country,
+          roundNum: active ? rIdx + 1 : null,
+          active,
+          isSprint: active && sprintRounds.includes(spec.id),
+          status: !active ? "off" : rIdx < this.careerRound ? "done" : rIdx === this.careerRound ? "next" : "upcoming",
+        };
+      }),
+      boardConfidence: this.careerDynamics.boardConfidence,
+      regulationNote: this.careerDynamics.regulationNote,
+    });
   }
 
   private buildPauseAndLeaderboardControls(): void {
@@ -4349,7 +4798,7 @@ export class F1Game implements Game3D {
       practiceCount: this.practiceCount,
       qualiCount: this.qualiCount,
       aiDifficulty: this.aiDifficulty,
-      aiMode: this.aiMode,
+      aiDifficultyLevel: f1DifficultyLevel(this.aiDifficulty),
       sprintEnabled: !!(this.enabledSessions.sprint_quali && this.enabledSessions.sprint_race),
       formationLapEnabled: this.formationLapEnabled,
       weatherMode: this.weatherMode,
@@ -4367,10 +4816,11 @@ export class F1Game implements Game3D {
         this.qualiCount = s.qualiCount;
         this.enabledSessions.quali = s.qualiCount > 0;
       }
-      if (s.aiDifficulty in AI_DIFFICULTY_MULT) {
-        this.aiDifficulty = s.aiDifficulty as AiDifficulty;
+      if (isF1AiDifficulty(s.aiDifficulty)) {
+        this.applyF1Difficulty(s.aiDifficulty);
+      } else if (typeof s.aiDifficultyLevel === "number" && Number.isFinite(s.aiDifficultyLevel)) {
+        this.applyF1Difficulty(nearestF1Difficulty(s.aiDifficultyLevel));
       }
-      if (isAiMode(s.aiMode)) this.aiMode = s.aiMode;
       if (typeof s.sprintEnabled === "boolean") {
         this.enabledSessions.sprint_quali = s.sprintEnabled;
         this.enabledSessions.sprint_race = s.sprintEnabled;
@@ -4394,6 +4844,8 @@ export class F1Game implements Game3D {
         trackId: this.selectedTrackId,
       });
     };
+    this._pushMpRoomSettings = pushAdminRoomSettings;
+    this._syncMpGathering = () => syncGatheringRoom();
     const launchMultiplayerRace = async (): Promise<void> => {
       const user = ensureMpUser();
       stopMpRoomPoll();
@@ -4943,11 +5395,16 @@ export class F1Game implements Game3D {
       });
     });
     document.querySelectorAll<HTMLElement>("[data-mp-diff]").forEach((b) => {
+      const id = b.dataset.mpDiff;
+      if (isF1AiDifficulty(id)) {
+        b.addEventListener("mouseenter", () => this.renderF1DifficultyCards(id));
+        b.addEventListener("mouseleave", () => this.renderF1DifficultyCards(this.aiDifficulty));
+      }
       b.addEventListener("click", () => {
         if (!isCurrentUserRoomAdmin()) return;
-        const d = b.dataset.mpDiff as AiDifficulty;
-        if (d in AI_DIFFICULTY_MULT) {
-          this.aiDifficulty = d;
+        const d = b.dataset.mpDiff;
+        if (isF1AiDifficulty(d)) {
+          this.applyF1Difficulty(d);
           syncGatheringRoom();
           pushAdminRoomSettings();
         }
@@ -5415,12 +5872,16 @@ export class F1Game implements Game3D {
       this.startWeekend();
     });
     document.querySelectorAll<HTMLElement>("[data-ws-diff]").forEach((btn) => {
+      const id = btn.dataset.wsDiff;
+      if (isF1AiDifficulty(id)) {
+        btn.addEventListener("mouseenter", () => this.renderF1DifficultyCards(id));
+        btn.addEventListener("mouseleave", () => this.renderF1DifficultyCards(this.aiDifficulty));
+      }
       btn.addEventListener("click", () => {
-        const diff = btn.dataset.wsDiff as AiDifficulty;
-        if (diff in AI_DIFFICULTY_MULT) {
-          this.aiDifficulty = diff;
+        const diff = btn.dataset.wsDiff;
+        if (isF1AiDifficulty(diff)) {
+          this.applyF1Difficulty(diff);
           this.syncWeekendSetupUI();
-          this.syncSelectorHighlights();
           this.autoSave();
         }
       });
@@ -5550,11 +6011,10 @@ export class F1Game implements Game3D {
     });
     document.querySelectorAll<HTMLElement>("[data-gb-diff]").forEach((btn) => {
       btn.addEventListener("click", () => {
-        const diff = btn.dataset.gbDiff as AiDifficulty;
-        if (diff in AI_DIFFICULTY_MULT) {
-          this.aiDifficulty = diff;
+        const diff = btn.dataset.gbDiff;
+        if (isF1AiDifficulty(diff)) {
+          this.applyF1Difficulty(diff);
           this.syncGridBriefingChoices();
-          this.syncSelectorHighlights();
           this.autoSave();
         }
       });
@@ -5707,6 +6167,7 @@ export class F1Game implements Game3D {
     }
     this.careerSprintRounds = data.careerSprintRounds ? [...data.careerSprintRounds] : null;
     this.careerDuo = { ...newDuo(), ...data.careerDuo };
+    this.careerDynamics = normalizeCareerDynamics(data.careerDynamics);
     this.careerPoints = new Map(data.careerPoints);
     this.constructorPoints = new Map(data.constructorPoints);
     this.openCareerHq();
@@ -5770,10 +6231,42 @@ export class F1Game implements Game3D {
     overlay.classList.remove("hidden");
   }
 
-  private syncWeekendSetupUI(): void {
-    document.querySelectorAll<HTMLElement>("[data-ws-diff]").forEach((b) => {
-      b.classList.toggle("active", b.dataset.wsDiff === this.aiDifficulty);
+  private applyF1Difficulty(diff: F1AiDifficultyId): void {
+    this.aiDifficulty = diff;
+    const spec = F1_AI_DIFFICULTY[diff];
+    for (const c of this.cars) {
+      c.aiDifficulty = diff;
+      c.aiDifficultyLevel = spec.level;
+      if (this.gameMode !== "creator") {
+        c.aiDifficultyMult = spec.paceMult;
+      }
+    }
+    this.syncRaceSetupToStore();
+    this.renderF1DifficultyCards(diff);
+  }
+
+  private syncRaceSetupToStore(): void {
+    const teamSpec = getCarSpec(this.selectedCarId);
+    const accent = `#${teamSpec.primaryHex.toString(16).padStart(6, "0")}`;
+    document.documentElement.style.setProperty("--team-accent", accent);
+    const inMpRoom = Boolean(this.mpActiveRoom);
+    const me = (this.mpUser ?? "Driver").trim().toLowerCase();
+    const isMpHost = !inMpRoom || this.mpIsHost || this.mpActiveRoom!.host.toLowerCase() === me;
+    useRaceSetupStore.getState().syncSetup({
+      aiDifficulty: this.aiDifficulty,
+      aiDifficultyLevel: f1DifficultyLevel(this.aiDifficulty),
+      teamAccent: accent,
+      inMpRoom,
+      isMpHost,
     });
+  }
+
+  private renderF1DifficultyCards(_preview: F1AiDifficultyId): void {
+    this.syncRaceSetupToStore();
+  }
+
+  private syncWeekendSetupUI(): void {
+    this.renderF1DifficultyCards(this.aiDifficulty);
     document.querySelectorAll<HTMLElement>("[data-ws-fp-count]").forEach((b) => {
       b.classList.toggle("active", Number(b.dataset.wsFpCount) === this.practiceCount);
     });
@@ -6080,7 +6573,6 @@ export class F1Game implements Game3D {
       gpLaps: this.gpLaps,
       simpleLaps: this.simpleLaps,
       aiDifficulty: this.aiDifficulty,
-      aiMode: this.aiMode,
       racingCoins: this.racingCoins,
       unlimitedMoney: this.unlimitedMoney,
       simpleUpgrades: { ...this.simpleUpgrades },
@@ -6135,8 +6627,7 @@ export class F1Game implements Game3D {
     this.forecastAccuracy = s.forecastAccuracy ?? this.forecastAccuracy;
     this.gpLaps = s.gpLaps;
     this.simpleLaps = Math.max(3, s.simpleLaps ?? 3);
-    this.aiDifficulty = s.aiDifficulty ?? "medium";
-    this.aiMode = isAiMode(s.aiMode) ? s.aiMode : "balanced";
+    this.aiDifficulty = isF1AiDifficulty(s.aiDifficulty) ? s.aiDifficulty : "medium";
     this.unlimitedMoney = !!s.unlimitedMoney;
     this.racingCoins = this.unlimitedMoney ? 999999 : (s.racingCoins ?? 0);
     this.simpleUpgrades = { ...defaultTeamUpgrades(), ...(s.simpleUpgrades ?? {}) };
@@ -6164,6 +6655,7 @@ export class F1Game implements Game3D {
     }
     this.careerSprintRounds = s.careerSprintRounds ? [...s.careerSprintRounds] : null;
     this.careerDuo = { ...newDuo(), ...s.careerDuo };
+    this.careerDynamics = normalizeCareerDynamics(s.careerDynamics);
     this.careerRoundCommitted = Boolean(s.careerRoundCommitted);
     this.racingSeriesEnabled = Boolean(s.racingSeriesEnabled);
     this.careerPoints = new Map(s.careerPoints);
@@ -6195,12 +6687,17 @@ export class F1Game implements Game3D {
             : this.gpLaps;
 
     if (s.cars.length === this.cars.length) {
-      s.cars.forEach((savedCar) => {
-        const match = this.cars.find(
-          (c) => c.team.id === savedCar.teamId && c.isPlayer === savedCar.isPlayer
+      const used = new Set<number>();
+      s.cars.forEach((savedCar, idx) => {
+        let matchIdx = this.cars.findIndex(
+          (c, i) => !used.has(i) && c.team.id === savedCar.teamId && c.isPlayer === savedCar.isPlayer
         );
-        if (match) {
-          match.restoreState(savedCar);
+        if (matchIdx < 0 && !used.has(idx)) {
+          matchIdx = idx;
+        }
+        if (matchIdx >= 0) {
+          used.add(matchIdx);
+          this.cars[matchIdx].restoreState(savedCar);
         }
       });
     }
@@ -6286,6 +6783,13 @@ export class F1Game implements Game3D {
     if (meta.isTimed) {
       this.ensureAiQualiTimes();
       const order = sortQualifyingStandings(this.cars);
+      if (this.isCareerWeekend() && (session === "quali" || session === "quali_q3")) {
+        const pPos = order.findIndex((i) => this.cars[i].isPlayer) + 1;
+        const mPos = order.findIndex((i) => !this.cars[i].isPlayer && this.cars[i].team.id === this.selectedCarId) + 1;
+        const rv = this.careerDynamics.rivalry;
+        const rPos = rv ? order.findIndex((i) => this.cars[i].team.id === rv.rivalTeamId) + 1 : 0;
+        scoreQualiH2H(this.careerDynamics, this.careerRound, pPos, mPos, rPos);
+      }
       const entriesOrder = order.map((idx) => this.carToGridEntry(this.cars[idx]));
       const idOrder = entriesOrder.map((e) => e.teamId);
       if (session === "sprint_quali") {
@@ -6382,6 +6886,50 @@ export class F1Game implements Game3D {
           this.careerBudget -= salary * (t.left ? 1 : 2);
           afterRace(t, mine + 1, mate + 1);
           this.careerBudget += paySponsors(this.careerDuo, { me: mine + 1, mate: mate + 1, fastest });
+          const rv = this.careerDynamics.rivalry;
+          const rivalIdx = rv ? order.findIndex((i) => this.cars[i].team.id === rv.rivalTeamId) : -1;
+          const rivalBest = rivalIdx >= 0 ? this.cars[order[rivalIdx]].bestLap : null;
+          const rivalFastest =
+            rivalBest !== null && this.cars.every((c) => c.bestLap === null || c.bestLap >= rivalBest);
+          const dyn = scoreRaceRivalryAndH2H(this.careerDynamics, {
+            round: this.careerRound,
+            playerPos: mine + 1,
+            matePos: mate + 1,
+            rivalPos: rivalIdx >= 0 ? rivalIdx + 1 : 0,
+            playerFastestLap: fastest,
+            rivalFastestLap: rivalFastest,
+          });
+          t.morale = Math.max(0, Math.min(100, t.morale + dyn.moraleDelta));
+          if (dyn.repDelta !== 0) {
+            this.progression.data.reputation = Math.max(0, this.progression.data.reputation + dyn.repDelta);
+          }
+          if (dyn.xpDelta > 0) this.progression.data.xp += dyn.xpDelta;
+          if (dyn.arcSummary) this.careerRdLog.unshift(dyn.arcSummary);
+          const ch = this.careerDynamics.activeSponsorChallenge;
+          if (ch) {
+            const met = ch.kind === "double_points" ? mine + 1 <= 10 && mate + 1 <= 10 : mine + 1 <= 3 || mate + 1 <= 3;
+            if (met) {
+              this.careerBudget += ch.bonus;
+              this.careerDuo.notes.push(`Sponsor Challenge met: +$${ch.bonus.toFixed(1)}M`);
+            } else {
+              this.careerDynamics.boardConfidence = Math.max(0, this.careerDynamics.boardConfidence - 5);
+              this.careerDuo.notes.push(`Sponsor Challenge missed (-5 Board)`);
+            }
+            this.careerDynamics.activeSponsorChallenge = null;
+          }
+          advanceAiTeamsRd(
+            this.careerDynamics,
+            this.selectedCarId,
+            this.careerUpgrades,
+            this.constructorPoints,
+            this.careerRound + 1,
+            false
+          );
+          maybeTriggerDilemma(this.careerDynamics, this.careerRound + 1);
+          const nextOrder = [...CAR_CATALOG]
+            .sort((a, b) => (this.constructorPoints.get(b.id) ?? 0) - (this.constructorPoints.get(a.id) ?? 0))
+            .map((c) => c.id);
+          ensureActiveRival(this.careerDynamics, this.selectedCarId, nextOrder);
         }
       }
       order.forEach((idx, pos) => {
@@ -6529,6 +7077,7 @@ export class F1Game implements Game3D {
       this.cockpitTab = tabOrder[nextIdx];
       this.cockpitCollapsed = false;
       this.syncCockpitTabs();
+      useTelemetryStore.getState().setMfdTab(this.cockpitTab);
     }
     if (input.wasPressed("KeyL")) {
       this.racingLineVisible = !this.racingLineVisible;
@@ -8379,10 +8928,40 @@ export class F1Game implements Game3D {
     document.getElementById("overlay-mp-room")?.classList.toggle("hidden", !this.mpRoomPageOpen);
     this.overlayProfiles.classList.toggle("hidden", !this.profilesOpen);
     this.overlayPause.classList.toggle("hidden", !this.paused);
+    document.body.classList.toggle("react-pause-active", this.paused);
     if (this.paused) {
       (this as unknown as { _syncPauseMpBox?: () => void })._syncPauseMpBox?.();
     }
     this.overlayCareer.classList.toggle("hidden", this.phase.kind !== "career_hq");
+    document.body.classList.toggle("react-career-active", this.phase.kind === "career_hq");
+    useCareerStore.getState().syncCareer({ open: this.phase.kind === "career_hq" });
+    this.syncRaceSetupToStore();
+    const hudActive =
+      !this.paused &&
+      (this.phase.kind === "active" ||
+        this.phase.kind === "formation" ||
+        this.phase.kind === "countdown");
+    document.body.classList.toggle("react-hud-active", hudActive);
+    document.body.classList.toggle("react-finish-active", this.phase.kind === "finished");
+    useTelemetryStore.getState().syncTelemetry({
+      active: hudActive,
+      phaseKind: this.phase.kind,
+      graphicsQuality: this.engine?.graphicsQuality ?? "high",
+      pauseState: {
+        open: this.paused,
+        cameraMode: this.cameraRig.getMode(),
+        fov: Math.round(this.engine?.camera.fov ?? 62),
+        muted: this.sound.muted,
+        radioVoice: this.radioVoice.enabled,
+        racingLine: this.racingLineVisible,
+        isMultiplayer: Boolean(this.mpActiveRoom),
+        roomCode: this.mpActiveRoom?.code ?? "",
+      },
+      finishState: {
+        ...useTelemetryStore.getState().finishState,
+        open: this.phase.kind === "finished",
+      },
+    });
     this.overlayCreator.classList.toggle("hidden", this.phase.kind !== "creator");
     this.overlayGarage.classList.toggle("hidden", this.phase.kind !== "garage");
     this.overlayGridBriefing.classList.toggle("hidden", this.phase.kind !== "grid_briefing");
@@ -8513,8 +9092,69 @@ export class F1Game implements Game3D {
         return `<tr${cls}><td>P${pos + 1}</td><td>${c.name}</td><td>${c.team.teamName}</td><td>${timeStr}</td><td>${bestStr}</td><td>${pts}</td></tr>`;
       })
       .join("");
+    useTelemetryStore.getState().syncTelemetry({
+      finishState: {
+        open: this.phase.kind === "finished",
+        title: this.finishTitle.textContent ?? "CHECKERED FLAG",
+        subtitle: this.finishSubtitle.textContent ?? "",
+        nextLabel: this.btnNextSession.textContent ?? "Continue (Enter)",
+        canRestart: !(isMpGuestFinish || this.careerRoundCommitted),
+        isMpGuest: isMpGuestFinish,
+        xpEarned: this.progression.data.xp,
+        repEarned: this.progression.data.reputation,
+        prizeEarned: this.lastPrizeEarned,
+        sponsorNotes: [...this.careerDuo.notes],
+        rows: order.map((idx, pos) => {
+          const c = this.cars[idx];
+          const timeStr = meta.isTimed
+            ? session === "quali_q1"
+              ? pos < 16 ? "Q2" : "OUT"
+              : session === "quali_q2"
+                ? pos < 10 ? "Q3" : "OUT"
+                : session === "quali_q3"
+                  ? pos === 0 ? "POLE" : `P${pos + 1}`
+                  : c.bestLap !== null ? "TIMED" : "NO TIME"
+            : c.finishTime !== null ? formatTime(c.finishTime) : "RACING";
+          return {
+            pos: pos + 1,
+            driver: c.name,
+            team: c.team.teamName,
+            teamColor: `#${c.team.primaryHex.toString(16).padStart(6, "0")}`,
+            timeStr,
+            bestLap: c.bestLap !== null ? formatTime(c.bestLap) : "--:--.--",
+            stops: c.pitStopsCompleted,
+            pts: this.weekendPoints.get(c.team.id) ?? 0,
+            isPlayer: c.isPlayer,
+          };
+        }),
+      },
+    });
   }
 
+  private buildRadarCache(): void {
+    const samples = 84;
+    const pts: Array<{ x: number; z: number; drs: boolean }> = [];
+    let minX = Infinity, maxX = -Infinity, minZ = Infinity, maxZ = -Infinity;
+    for (let i = 0; i < samples; i++) {
+      const p = i / samples;
+      const pt = this.track.pointAtProgress(p);
+      const q = this.track.query(pt.x, pt.z, pt.y);
+      pts.push({ x: pt.x, z: pt.z, drs: q.isDrsZone });
+      if (pt.x < minX) minX = pt.x;
+      if (pt.x > maxX) maxX = pt.x;
+      if (pt.z < minZ) minZ = pt.z;
+      if (pt.z > maxZ) maxZ = pt.z;
+    }
+    const padX = Math.max(20, (maxX - minX) * 0.1);
+    const padZ = Math.max(20, (maxZ - minZ) * 0.1);
+    minX -= padX; maxX += padX; minZ -= padZ; maxZ += padZ;
+    this.radarBounds = { minX, maxX, minZ, maxZ };
+    const span = Math.max(maxX - minX, maxZ - minZ, 1);
+    const offX = (span - (maxX - minX)) * 0.5;
+    const offZ = (span - (maxZ - minZ)) * 0.5;
+    this.radarPointsCache = pts.map((p) => [(p.x - minX + offX) / span, (p.z - minZ + offZ) / span]);
+    this.radarDrsCache = pts.filter((p) => p.drs).map((p) => [(p.x - minX + offX) / span, (p.z - minZ + offZ) / span]);
+  }
   private updateHud(): void {
     const p = this.cars[this.playerIdx];
     if (!p) return;
@@ -8545,6 +9185,196 @@ export class F1Game implements Game3D {
     this.elTrackName.textContent = this.track.spec.name;
     this.elCarName.textContent = `${p.team.carCode} #${p.team.carNumber}`;
     this.elPos.textContent = `P${pos}/${this.cars.length}`;
+
+    const nowMs = typeof performance !== "undefined" ? performance.now() : Date.now();
+    const gfxQ = this.engine?.graphicsQuality ?? "high";
+    const throttleMs = gfxQ === "low" ? 85 : gfxQ === "medium" ? 60 : 50;
+    if (nowMs - this.lastTelemetrySyncMs >= throttleMs) {
+      const dtSec = Math.min(0.25, Math.max(0.01, (nowMs - this.lastTelemetrySyncMs) / 1000));
+      this.lastTelemetrySyncMs = nowMs;
+      const curFps = Math.round(this.engine?.currentFps ?? 60);
+      if (gfxQ !== "low" && curFps < 35 && this.phase.kind === "active" && !this.paused) {
+        this.lowFpsAccumSecs += dtSec;
+      } else {
+        this.lowFpsAccumSecs = Math.max(0, this.lowFpsAccumSecs - dtSec * 0.5);
+      }
+      const storeNow = useTelemetryStore.getState();
+      const showLowFpsPrompt =
+        !storeNow.lowFpsDismissed && gfxQ !== "low" && this.lowFpsAccumSecs >= 5.0;
+
+      const teamColor = `#${p.team.primaryHex.toString(16).padStart(6, "0")}`;
+      const leaderProg = this.cars[order[0]]?.totalProgress ?? p.totalProgress;
+      const activeHud =
+        !this.paused &&
+        (this.phase.kind === "active" ||
+          this.phase.kind === "formation" ||
+          this.phase.kind === "countdown");
+      const isTerminalDmg = (c: Car) =>
+        Math.round(((c.frontWingDamage + c.rearWingDamage + c.suspensionDamage) / 3) * 100) >= 100 ||
+        c.suspensionDamage >= 0.995;
+      const playerRetired = isTerminalDmg(p);
+      const mateCar = this.cars.find((c, i) => i !== this.playerIdx && c.team.id === p.team.id && !isTerminalDmg(c)) ?? null;
+      const takeoverMate = playerRetired && mateCar && !mateCar.finished ? mateCar : null;
+      const matePos = takeoverMate ? order.indexOf(this.cars.indexOf(takeoverMate)) + 1 : 0;
+      const mateGapS = takeoverMate ? Math.max(0, ((leaderProg - takeoverMate.totalProgress) * this.track.totalLen) / 55) : 0;
+      const pQ = this.track.query(p.x, p.z, p.trackY);
+
+      // Fastest lap lookup
+      let fastestIdx = -1;
+      let fastestTime = Infinity;
+      this.cars.forEach((c, idx) => {
+        if (c.bestLap !== null && c.bestLap < fastestTime) {
+          fastestTime = c.bestLap;
+          fastestIdx = idx;
+        }
+      });
+
+      // Flag / VSC / SC / Red Flag banner
+      const flagBanner =
+        this.redFlagTimer > 0
+          ? { kind: "red" as const, label: "RED FLAG — SESSION SUSPENDED", deltaText: `${Math.ceil(this.redFlagTimer)}s` }
+          : this.safetyCar.active
+            ? {
+                kind: "sc" as const,
+                label: this.safetyCar.inThisLap ? "SAFETY CAR IN THIS LAP" : "SAFETY CAR DEPLOYED",
+                deltaText: `${Math.ceil(this.safetyCar.timer)}s`,
+              }
+            : this.vscTimer > 0
+              ? { kind: "vsc" as const, label: "VIRTUAL SAFETY CAR", deltaText: `${Math.ceil(this.vscTimer)}s` }
+              : this.elFlag.textContent?.includes("YELLOW")
+                ? { kind: "yellow" as const, label: "YELLOW FLAG — CAUTION" }
+                : { kind: "none" as const, label: "GREEN" };
+
+      const dmgPct = Math.round(((p.frontWingDamage + p.rearWingDamage + p.suspensionDamage) / 3) * 100);
+      const { minX, maxX, minZ, maxZ } = this.radarBounds;
+      const span = Math.max(maxX - minX, maxZ - minZ, 1);
+      const offX = (span - (maxX - minX)) * 0.5;
+      const offZ = (span - (maxZ - minZ)) * 0.5;
+
+      const cornerWear: [number, number, number, number] = [
+        Math.round(p.tireWearCorners.fl),
+        Math.round(p.tireWearCorners.fr),
+        Math.round(p.tireWearCorners.rl),
+        Math.round(p.tireWearCorners.rr),
+      ];
+      const cornerTemps: [number, number, number, number] = [
+        Math.round(p.tireTemps.fl),
+        Math.round(p.tireTemps.fr),
+        Math.round(p.tireTemps.rl),
+        Math.round(p.tireTemps.rr),
+      ];
+      const wxSnap = this.wx?.snapshot();
+
+      storeNow.syncTelemetry({
+        active: activeHud,
+        phaseKind: this.phase.kind,
+        teamAccent: teamColor,
+        graphicsQuality: gfxQ,
+        fps: curFps,
+        lowFpsPrompt: showLowFpsPrompt,
+        mfdTab: this.cockpitTab as MfdTab,
+        speedKmh: p.displayKmh(),
+        gear: p.gear(),
+        rpmRatio: p.rpmRatio(),
+        throttlePct: p.throttlePct,
+        brakePct: p.brakePct,
+        drsAvailable: p.hasDrs() && pQ.isDrsZone && !p.drsBanned,
+        drsActive: p.drsActive,
+        ersPct: p.ers,
+        ersLevel: p.setup.ersLevel === 1 || p.setup.ersLevel === 3 ? p.setup.ersLevel : 2,
+        fuelPct: p.fuel,
+        fuelMix: p.setup.fuelMix === "lean" || p.setup.fuelMix === "rich" ? p.setup.fuelMix : "standard",
+        lap: Math.max(1, Math.min(this.totalLaps, p.lap)),
+        totalLaps: this.totalLaps,
+        position: pos,
+        gridCount: this.cars.length,
+        lapTime: p.lapTime,
+        bestLap: p.bestLap,
+        sectors: [...p.sectorTimes] as [number | null, number | null, number | null],
+        tyreCompound: p.tireCompound,
+        tyreWear: p.tireWear,
+        tyreTemps: cornerTemps,
+        tyreCornerWear: cornerWear,
+        nextPitTire: this.nextPitTire,
+        pitRequested: p.pitRequested,
+        pitCountdown: p.pitting
+          ? { active: true, text: `BOX STOP · ${p.tireCompound.toUpperCase()}` }
+          : p.pitRequested
+            ? { active: true, text: "BOX THIS LAP" }
+            : null,
+        weather: this.weather.toUpperCase(),
+        weatherDetail: {
+          trackC: Math.round(wxSnap?.trackC ?? 32),
+          airC: Math.round(wxSnap?.airC ?? 23),
+          wetnessPct: Math.round(wxSnap?.wetnessPct ?? 0),
+          forecast: this.wx?.forecastText() ?? "Dry conditions",
+        },
+        damagePct: dmgPct,
+        engineTempC: Math.round(p.engineTemp ?? 94),
+        brakeTempC: Math.round(p.brakeTemp ?? 260),
+        flagBanner,
+        stewardBanner:
+          p.penaltySeconds > 0 || p.trackWarnings > 0
+            ? {
+                text: p.penaltySeconds > 0 ? "TIME PENALTY" : "TRACK LIMITS WARNING",
+                penaltySecs: p.penaltySeconds,
+                warnings: p.trackWarnings,
+              }
+            : null,
+        activeTeamOrder: nowMs - this.lastTeamOrderMs < 4000 ? this.lastTeamOrderSlot : null,
+        orderCooldown: Math.max(0, (4000 - (nowMs - this.lastTeamOrderMs)) / 1000),
+        trackName: this.track.spec.name,
+        sessionLabel: meta.badge,
+        radarPoints: this.radarPointsCache,
+        radarDrs: this.radarDrsCache,
+        radarCars: this.cars.map((c) => ({
+          x: (c.x - minX + offX) / span,
+          y: (c.z - minZ + offZ) / span,
+          yaw: c.yaw,
+          color: `#${c.team.primaryHex.toString(16).padStart(6, "0")}`,
+          isPlayer: c.isPlayer,
+          isTeammate: !c.isPlayer && c.team.id === p.team.id,
+        })),
+        timingTower: order.slice(0, 22).map((idx, rank) => {
+          const c = this.cars[idx];
+          const gapS = Math.max(0, ((leaderProg - c.totalProgress) * this.track.totalLen) / 55);
+          const prevCar = rank > 0 ? this.cars[order[rank - 1]] : c;
+          const intS = Math.max(0, ((prevCar.totalProgress - c.totalProgress) * this.track.totalLen) / 55);
+          return {
+            pos: rank + 1,
+            code: c.name.slice(0, 3).toUpperCase(),
+            teamColor: `#${c.team.primaryHex.toString(16).padStart(6, "0")}`,
+            compound: c.tireCompound,
+            gap: rank === 0 ? "LDR" : `+${gapS.toFixed(1)}`,
+            interval: rank === 0 ? "LDR" : `+${intS.toFixed(1)}`,
+            isPlayer: c.isPlayer,
+            isTeammate: !c.isPlayer && c.team.id === p.team.id,
+            hasFastestLap: idx === fastestIdx,
+            pitting: c.pitting,
+            retired: isTerminalDmg(c),
+          };
+        }),
+        pitWallTakeover: {
+          active: Boolean(takeoverMate),
+          reason: p.suspensionDamage >= 0.995 ? "Terminal chassis damage" : "Car retired from session",
+          teammateName: takeoverMate?.name ?? "",
+          teammatePos: matePos,
+          teammateTire: takeoverMate?.tireCompound ?? "medium",
+          teammateWear: takeoverMate?.tireWear ?? 100,
+          teammateGap: takeoverMate ? (matePos === 1 ? "LDR" : `+${mateGapS.toFixed(1)}s`) : "--",
+          teammateMorale: this.careerDuo.team.morale,
+          teammateFuelMix:
+            takeoverMate?.setup.fuelMix === "lean" || takeoverMate?.setup.fuelMix === "rich"
+              ? takeoverMate.setup.fuelMix
+              : "standard",
+          teammateErsLevel:
+            takeoverMate?.setup.ersLevel === 1 || takeoverMate?.setup.ersLevel === 3
+              ? takeoverMate.setup.ersLevel
+              : 2,
+          activeOrder: takeoverMate?.teamOrder ?? null,
+        },
+      });
+    }
 
     if (meta.isTimed) {
       this.elLapLabel.textContent = "LAPS";
@@ -10074,6 +10904,14 @@ export class F1Game implements Game3D {
     this.engineerMsg.textContent = msg;
     this.engineerRadio.classList.remove("hidden");
     this.engineerTimer = 7.5;
+    const upper = msg.toUpperCase();
+    const urgency =
+      upper.includes("RED FLAG") || upper.includes("OUT") || upper.includes("DAMAGE")
+        ? "critical"
+        : upper.includes("YELLOW") || upper.includes("VSC") || upper.includes("SAFETY CAR") || upper.includes("RAIN") || upper.includes("BOX")
+          ? "warn"
+          : "normal";
+    useTelemetryStore.getState().pushRadio("RACE ENGINEER", msg, urgency);
     gsap.killTweensOf(this.engineerRadio);
     gsap.fromTo(
       this.engineerRadio,

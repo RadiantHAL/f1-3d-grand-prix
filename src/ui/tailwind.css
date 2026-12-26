@@ -1,0 +1,118 @@
+/* Tailwind v4 theme + utilities without global preflight reset, keeping legacy HTML screens intact.
+   Keep utilities unlayered so they override legacy unlayered element rules (like `button { background: red }`) inside React UI. */
+@import "tailwindcss/theme.css";
+@import "tailwindcss/utilities.css";
+
+@theme {
+  --color-carbon: #0b0e14;
+  --color-panel: #11151e;
+  --color-surface: #171c28;
+  --color-f1-red: #e10600;
+  --color-team: var(--team-accent, #e10600);
+  --font-sans: "Inter", system-ui, -apple-system, sans-serif;
+  --font-display: "Rajdhani", "Inter", system-ui, sans-serif;
+}
+
+:root {
+  --team-accent: #e10600;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Persistent React UI layer floating over the Three.js canvas */
+#ui-root {
+  position: fixed;
+  inset: 0;
+  z-index: 25;
+  pointer-events: none;
+}
+
+body.react-career-active #ui-root,
+body.react-pause-active #ui-root,
+body.react-finish-active #ui-root {
+  z-index: 50;
+}
+
+/* When React Career Hub is active, hide the legacy HTML overlay while keeping its DOM nodes mounted */
+body.react-career-active #overlay-career,
+body.react-career-active #hud-top,
+body.react-career-active #hud-bottom,
+body.react-career-active #minimap {
+  display: none !important;
+}
+
+/* When React On-Track HUD, Pause, or Debrief is active, hide all duplicate legacy on-track strips so React owns the viewport cleanly */
+body.react-hud-active #hud-top,
+body.react-hud-active #hud-bottom,
+body.react-hud-active #minimap,
+body.react-hud-active #cockpit-hud-box,
+body.react-hud-active #timing-tower,
+body.react-hud-active #broadcast-telemetry-pod,
+body.react-hud-active #moment-toast,
+body.react-hud-active #engineer-radio-banner,
+body.react-pause-active #hud-top,
+body.react-pause-active #hud-bottom,
+body.react-pause-active #minimap,
+body.react-pause-active #cockpit-hud-box,
+body.react-pause-active #timing-tower,
+body.react-pause-active #broadcast-telemetry-pod,
+body.react-pause-active #moment-toast,
+body.react-pause-active #engineer-radio-banner,
+body.react-finish-active #hud-top,
+body.react-finish-active #hud-bottom,
+body.react-finish-active #minimap,
+body.react-finish-active #cockpit-hud-box,
+body.react-finish-active #timing-tower,
+body.react-finish-active #broadcast-telemetry-pod,
+body.react-finish-active #moment-toast,
+body.react-finish-active #engineer-radio-banner {
+  display: none !important;
+}
+
+body.react-pause-active #overlay-pause,
+body.react-finish-active #overlay-finish {
+  display: none !important;
+}
+
+/* Scalable Graphics / HUD Performance Presets for integrated / older GPUs */
+body[data-gfx-preset="low"] #ui-root * {
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  box-shadow: none !important;
+}
+body[data-gfx-preset="low"] #ui-root .hud-glass {
+  background-color: rgba(11, 14, 20, 0.94) !important;
+}
+body[data-gfx-preset="medium"] #ui-root .hud-glass {
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+
+@keyframes shiftFlash {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.45; }
+}
+.shift-flash {
+  animation: shiftFlash 140ms linear infinite;
+}
+
+/* Ensure React buttons aren't stamped with legacy gradient/red/shadow button styles */
+#ui-root button,
+[data-react-portal] button {
+  background-image: none;
+  box-shadow: none;
+  font-family: "Inter", system-ui, -apple-system, sans-serif;
+  text-transform: none;
+}
+
+/* Reset border-box inside React UI containers cleanly */
+#ui-root *,
+#ui-root *::before,
+#ui-root *::after,
+[data-react-portal] *,
+[data-react-portal] *::before,
+[data-react-portal] *::after {
+  box-sizing: border-box;
+}

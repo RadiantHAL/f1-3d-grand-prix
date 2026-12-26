@@ -152,11 +152,16 @@ export function preloadBlenderAssets(onReady?: () => void): void {
     "pit_crew_figure",
   ];
 
-  const vehicleLoads: Array<{ cacheKey: string; url: string }> = [];
-  for (const vid of UNIQUE_VEHICLE_IDS) {
-    vehicleLoads.push({ cacheKey: `f1_${vid}_lod0`, url: "/models/vehicles/f1/custom_f1_lod0.glb" });
-    vehicleLoads.push({ cacheKey: `f1_${vid}_lod1`, url: "/models/vehicles/f1/custom_f1_lod1.glb" });
-  }
+  const vehicleLoads: Array<{ cacheKeys: string[]; url: string }> = [
+    {
+      url: "/models/vehicles/f1/custom_f1_lod0.glb",
+      cacheKeys: UNIQUE_VEHICLE_IDS.map((vid) => `f1_${vid}_lod0`),
+    },
+    {
+      url: "/models/vehicles/f1/custom_f1_lod1.glb",
+      cacheKeys: UNIQUE_VEHICLE_IDS.map((vid) => `f1_${vid}_lod1`),
+    },
+  ];
   // Background-preload flagship GT3 & Rally GLBs so class switches render 1:1 vehicles seamlessly
   const secondaryLoads: Array<{ cacheKey: string; url: string }> = [];
   for (const gid of UNIQUE_GT_IDS) {
@@ -234,7 +239,9 @@ export function preloadBlenderAssets(onReady?: () => void): void {
             obj.receiveShadow = true;
           }
         });
-        vehicleCache.set(item.cacheKey, gltf.scene);
+        for (const k of item.cacheKeys) {
+          vehicleCache.set(k, gltf.scene);
+        }
         doneOne();
       },
       undefined,

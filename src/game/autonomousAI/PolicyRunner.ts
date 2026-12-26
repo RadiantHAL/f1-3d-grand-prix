@@ -1,7 +1,7 @@
 import {
   AUTONOMOUS_ACTION_DIM,
-  AUTONOMOUS_OBS_DIM,
   AUTONOMOUS_SCHEMA_VERSION,
+  obsDimForCategory,
   type AutonomousCategory,
   type AutonomousPolicyWeights,
 } from "./types";
@@ -19,11 +19,15 @@ export function validatePolicyWeights(
   if (w.schemaVersion !== AUTONOMOUS_SCHEMA_VERSION) {
     return { valid: false, weights: null, error: `Unsupported schemaVersion: ${String(w.schemaVersion)}` };
   }
-  if (w.obsDim !== AUTONOMOUS_OBS_DIM || w.actionDim !== AUTONOMOUS_ACTION_DIM) {
+  const expectedObsDim =
+    w.category === "f1" || w.category === "gt" || w.category === "rally" || w.category === "nascar"
+      ? obsDimForCategory(w.category)
+      : null;
+  if (expectedObsDim === null || w.obsDim !== expectedObsDim || w.actionDim !== AUTONOMOUS_ACTION_DIM) {
     return {
       valid: false,
       weights: null,
-      error: `Shape mismatch: expected obs=${AUTONOMOUS_OBS_DIM}, act=${AUTONOMOUS_ACTION_DIM}`,
+      error: `Shape mismatch: expected obs=${String(expectedObsDim)}, act=${AUTONOMOUS_ACTION_DIM}`,
     };
   }
   if (!Array.isArray(w.layers) || w.layers.length === 0) {

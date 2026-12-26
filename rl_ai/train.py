@@ -12,7 +12,7 @@ from typing import Dict, List
 import numpy as np
 import torch
 
-from .config import CATEGORIES, QUALIFYING, RACE, PPOConfig
+from .config import CATEGORIES, QUALIFYING, RACE, PPOConfig, obs_dim_for
 from .demos import best_lap_times, load_laps
 from .metrics import Logger, telemetry_overlay
 from .ppo import RacingActorCritic, gae, update
@@ -77,7 +77,7 @@ def train(args: argparse.Namespace) -> None:
     bench = {t: human.get(t, v["expert"]) for t, v in scripted.items() if human.get(t) or v["expert"]}
     bench_label = "human best laps" if human else "scripted expert (no human laps yet)"
 
-    model = RacingActorCritic(cfg.hidden_size)
+    model = RacingActorCritic(cfg.hidden_size, obs_dim=obs_dim_for(cat))
     optimizer = torch.optim.Adam(model.parameters(), lr=cfg.lr, eps=1e-5)
     anchor = None
     steps, stage, good_evals, best_key, fallback_key = 0, args.stage, 0, None, None
@@ -206,7 +206,7 @@ def train(args: argparse.Namespace) -> None:
 
 def write_overlay(sim: Sim, model_dir: Path, logger: Logger, cat: str, args, cfg: PPOConfig) -> None:
     """Overlay one reference lap with the best model's lap on the same track."""
-    model = RacingActorCritic(cfg.hidden_size)
+    model = RacingActorCritic(cfg.hidden_size, obs_dim=obs_dim_for(cat))
     best = model_dir / "best.pt"
     if not best.exists():
         best = model_dir / "fallback.pt"

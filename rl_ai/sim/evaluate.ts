@@ -4,7 +4,7 @@ import { LapRecorder, type RecordedLap } from "../../src/game/autonomousAI/LapRe
 import { getRacingLine, lineAhead } from "../../src/game/autonomousAI/RacingLine";
 import type { AutonomousCategory, AutonomousPolicyWeights } from "../../src/game/autonomousAI/types";
 import { DT, expertControls, expertModes, getTrack, makeCar, placeCar, trackIds } from "./world";
-import { RED_FLAG_HIT, VSC_HIT } from "./env";
+import { F1_DIFFICULTY_LEVELS, RED_FLAG_HIT, VSC_HIT } from "./env";
 import { ERS_MODE_LEVEL, FUEL_MIXES } from "../../src/game/autonomousAI/decodeAction";
 
 const offRoad = (c: Car): boolean => c.surface === "Gravel" || c.surface === "OffTrack" || c.surface === "Barrier";
@@ -67,8 +67,14 @@ export function recordExpertLaps(category: AutonomousCategory, perTrack: number)
     for (let n = 0; n < perTrack; n++) {
       const car = makeCar(category, track, n, false);
       const rec = new LapRecorder("expert");
-      // Varied pace and lane, and both session types, so the clone sees each mode.
-      const pace = 0.95 + 0.02 * (n % 4);
+      // Varied pace, difficulty tier (for F1), and lane, and both session types.
+      const f1Tier = n % F1_DIFFICULTY_LEVELS.length;
+      const diffLevel = category === "f1" ? F1_DIFFICULTY_LEVELS[f1Tier] : undefined;
+      const pace =
+        category === "f1"
+          ? [0.78, 0.88, 0.96, 1.01, 1.05][f1Tier]
+          : 0.95 + 0.02 * (n % 4);
+      if (diffLevel !== undefined) car.aiDifficultyLevel = diffLevel;
       const lane = ((n % 5) - 2) * 1.0;
       const sessionMode = n % 3 === 2 ? 0 : 1;
       const totalLaps = sessionMode === 1 ? 999 : 5;
@@ -83,7 +89,11 @@ export function recordExpertLaps(category: AutonomousCategory, perTrack: number)
         // Occasional steering slips teach the clone how to get back on line.
         const slip = k % 240 < 8 && n % 2 === 1;
         const drive: Controls = slip ? { ...clean, steerAxis: k % 480 < 240 ? 0.8 : -0.8 } : clean;
-        rec.record(DT, { car, track, others: [], sessionMode, weather: "dry", totalLaps }, clean);
+        rec.record(
+          DT,
+          { car, track, others: [], sessionMode, weather: "dry", totalLaps, category, difficultyLevel: diffLevel },
+          clean
+        );
         car.update(DT, drive, track, totalLaps, time, [car], 0, "dry");
         time += DT;
         k++;
@@ -113,6 +123,10 @@ function pack(category: AutonomousCategory, id: string, usePolicy: boolean) {
       const lat = Math.max(-(track.halfWidth - 2), Math.min(track.halfWidth - 2, at.offset + (i % 2 ? 3 : -3)));
       placeCar(c, track, p, Math.min(30, at.speed), lat);
       c.aiDifficultyMult = 1;
+      if (category === "f1") {
+        c.aiDifficulty = "legend";
+        c.aiDifficultyLevel = 1.0;
+      }
     });
     const bad = cars.map(() => false);
     const last = new Map<string, number>();
@@ -172,8 +186,15 @@ export function gameEvaluate(category: AutonomousCategory, weights: AutonomousPo
     let soloCrashes = 0;
     let best: number | null = null;
     const trace: number[][] = [];
+    const tierNames = ["easy", "medium", "hard", "expert", "legend"] as const;
     for (let team = 0; team < 8; team++) {
       const car = makeCar(category, track, team, false);
+      if (category === "f1") {
+        // Test peak pace on first 3 runs and sweep all 5 difficulty tiers across remaining runs.
+        const tier = team < 3 ? 4 : team % 5;
+        car.aiDifficulty = tierNames[tier];
+        car.aiDifficultyLevel = F1_DIFFICULTY_LEVELS[tier];
+      }
       let crashed = false;
       const r = flyingLap(
         car,
@@ -182,7 +203,7 @@ export function gameEvaluate(category: AutonomousCategory, weights: AutonomousPo
         (c) => {
           if (offRoad(car)) crashed = true;
           if (team === 0) {
-            const q = track.query(car.x, car.z);
+            const q = track.query(car.x, car.z, car.trackY);
             trace.push([q.progress * track.totalLen, car.speed, c.throttleAxis ?? 0, c.brakeAxis ?? 0]);
           }
         }

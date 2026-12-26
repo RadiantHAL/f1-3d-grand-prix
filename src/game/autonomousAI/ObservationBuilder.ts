@@ -3,7 +3,7 @@ import type { Car } from "../Car";
 import type { Track } from "../Track";
 import { distancesAhead, getRacingLine, lineAhead } from "./RacingLine";
 import type { DriverState, TrafficNear } from "./decodeAction";
-import { AUTONOMOUS_OBS_DIM } from "./types";
+import { obsDimForCategory, type AutonomousCategory } from "./types";
 
 export interface ObservationContext {
   car: Car;
@@ -14,6 +14,10 @@ export interface ObservationContext {
   weather: "dry" | "damp" | "wet";
   /** Session length; 100 or more means untimed or timed running. */
   totalLaps: number;
+  /** Explicit policy category (defaults to car/track inference). */
+  category?: AutonomousCategory;
+  /** Normalized F1 AI difficulty level (0.0 to 1.0); ignored for non-F1 classes. */
+  difficultyLevel?: number;
 }
 
 /** Nearest car ahead and alongside, in this car's own frame. */
@@ -147,9 +151,23 @@ export function buildObservationVector(
     state.ersHeld,
   ];
 
-  const obs = new Float32Array(AUTONOMOUS_OBS_DIM);
-  if (v.length !== AUTONOMOUS_OBS_DIM) {
-    return { obs, valid: false, reason: `Observation has ${v.length} features` };
+  const cat: AutonomousCategory =
+    ctx.category ??
+    (track.spec.id.startsWith("nascar_")
+      ? "nascar"
+      : car.vehicleClass === "rally"
+        ? "rally"
+        : car.vehicleClass === "gt"
+          ? "gt"
+          : "f1");
+  if (cat === "f1") {
+    v.push(clamp(ctx.difficultyLevel ?? car.aiDifficultyLevel ?? 0.25, 0, 1));
+  }
+
+  const expectedDim = obsDimForCategory(cat);
+  const obs = new Float32Array(expectedDim);
+  if (v.length !== expectedDim) {
+    return { obs, valid: false, reason: `Observation has ${v.length} features (expected ${expectedDim})` };
   }
   for (let i = 0; i < v.length; i++) {
     if (!Number.isFinite(v[i])) {

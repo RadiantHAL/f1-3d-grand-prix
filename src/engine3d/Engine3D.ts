@@ -41,6 +41,7 @@ export class Engine3D {
   public readonly input: InputManager;
   public postProcessingEnabled = true;
   public graphicsQuality: GraphicsQuality = "high";
+  public currentFps = 60;
   private readonly composer: EffectComposer;
   private readonly bloomPass: UnrealBloomPass;
   private readonly envTex: THREE.Texture;
@@ -155,21 +156,33 @@ export class Engine3D {
     this.graphicsQuality = quality;
     const dpr = typeof window !== "undefined" ? window.devicePixelRatio || 1 : 1;
     if (quality === "low") {
-      this.renderer.setPixelRatio(1);
+      this.renderer.setPixelRatio(Math.min(dpr, 0.9));
       this.renderer.shadowMap.enabled = false;
+      if (this.sunLight) this.sunLight.castShadow = false;
       this.postProcessingEnabled = false;
     } else if (quality === "medium") {
-      this.renderer.setPixelRatio(Math.min(dpr, 1.5));
+      this.renderer.setPixelRatio(Math.min(dpr, 1.25));
       this.renderer.shadowMap.enabled = true;
       this.renderer.shadowMap.type = THREE.PCFShadowMap;
-      this.postProcessingEnabled = true;
+      if (this.sunLight) {
+        this.sunLight.castShadow = true;
+        this.sunLight.shadow.mapSize.set(1024, 1024);
+      }
+      this.postProcessingEnabled = false;
     } else {
       this.renderer.setPixelRatio(Math.min(dpr, 2));
       this.renderer.shadowMap.enabled = true;
       this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+      if (this.sunLight) {
+        this.sunLight.castShadow = true;
+        this.sunLight.shadow.mapSize.set(2048, 2048);
+      }
       this.postProcessingEnabled = true;
     }
     this.renderer.shadowMap.needsUpdate = true;
+    if (typeof document !== "undefined" && document.body) {
+      document.body.dataset.gfxPreset = quality;
+    }
     try {
       if (typeof localStorage !== "undefined") {
         localStorage.setItem("f1_graphics_quality", quality);
@@ -193,6 +206,7 @@ export class Engine3D {
     this.rafId = requestAnimationFrame(this.loop);
     const dt = Math.min(Math.max((now - this.lastTime) / 1000, 0.001), 0.05);
     this.lastTime = now;
+    this.currentFps = this.currentFps * 0.92 + (1 / dt) * 0.08;
 
     try {
       if (this.game) {

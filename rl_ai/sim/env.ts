@@ -9,6 +9,7 @@ const STEPS_PER_DECISION = Math.round(AUTONOMOUS_DECISION_SECS / DT);
 /** resolveCarCollisions intensities at which the game calls VSC and a red flag. */
 export const VSC_HIT = 0.55;
 export const RED_FLAG_HIT = 0.85;
+export const F1_DIFFICULTY_LEVELS = [0.0, 0.25, 0.5, 0.75, 1.0] as const;
 
 export interface EnvOptions {
   sessionMode: 0 | 1;
@@ -16,6 +17,8 @@ export interface EnvOptions {
   /** Flying lap from a fixed point, for measuring lap time. */
   evaluate: boolean;
   trace: boolean;
+  /** Optional fixed difficulty_level (0..1) for F1; undefined samples uniformly. */
+  difficultyLevel?: number;
 }
 
 export interface EpisodeEnd {
@@ -54,6 +57,7 @@ export class RacingEnv {
   private distance = 0;
   private redFlagHits = 0;
   private overtakes = 0;
+  private difficultyLevel = 0.5;
   private trace: number[][] = [];
   private cumulative = new Map<string, number[]>();
   private random: () => number;
@@ -111,6 +115,15 @@ export class RacingEnv {
     const cars = this.cars;
     this.car = cars[0];
     this.others = cars.slice(1, 1 + o.opponents);
+    if (this.category === "f1") {
+      this.difficultyLevel =
+        o.difficultyLevel !== undefined
+          ? o.difficultyLevel
+          : o.evaluate
+            ? F1_DIFFICULTY_LEVELS[this.index % F1_DIFFICULTY_LEVELS.length]
+            : F1_DIFFICULTY_LEVELS[Math.floor(this.random() * F1_DIFFICULTY_LEVELS.length)];
+      this.car.aiDifficultyLevel = this.difficultyLevel;
+    }
 
     const start = o.evaluate
       ? (o.opponents ? 0.9 : 0.92) - 0.012 * Math.floor(this.index / this.trackList.length)
@@ -162,6 +175,8 @@ export class RacingEnv {
       sessionMode: this.options.sessionMode,
       weather: "dry",
       totalLaps: this.totalLaps,
+      category: this.category,
+      difficultyLevel: this.category === "f1" ? this.difficultyLevel : undefined,
     }, this.state);
     if (!built.valid) throw new Error(built.reason ?? "invalid observation");
     return Array.from(built.obs);
@@ -172,7 +187,7 @@ export class RacingEnv {
   }
 
   private lateralRatio(): number {
-    const q = this.track.query(this.car.x, this.car.z);
+    const q = this.track.query(this.car.x, this.car.z, this.car.trackY);
     return ((this.car.x - q.closestX) * q.nx + (this.car.z - q.closestZ) * q.nz) / this.track.halfWidth;
   }
 
@@ -188,7 +203,7 @@ export class RacingEnv {
       saveFuel: fuelShort(car, track.totalLen, this.totalLaps, this.state.fuelMode === 0),
     });
     car.setup = { ...car.setup, fuelMix: d.fuelMix, ersLevel: d.ersLevel };
-    const before = track.query(car.x, car.z).progress;
+    const before = track.query(car.x, car.z, car.trackY).progress;
     const boostWasLegal = car.ersLockReason === null;
     let reward = 0;
     let reason: EpisodeEnd["reason"] | null = null;
@@ -216,14 +231,14 @@ export class RacingEnv {
         }
         this.lapStart = this.time;
       }
-      const q = track.query(car.x, car.z);
+      const q = track.query(car.x, car.z, car.trackY);
       if (q.dist > track.barrierDist - 1.1) reason = "wall";
       else if (car.surface === "Gravel" || car.surface === "OffTrack" || car.surface === "Barrier") reason = "offtrack";
       else if (Math.abs(wrapAngle(Math.atan2(-track.pointAtProgress(q.progress).tz, track.pointAtProgress(q.progress).tx) - car.yaw)) > 1.75)
         reason = "spin";
     }
 
-    const q = track.query(car.x, car.z);
+    const q = track.query(car.x, car.z, car.trackY);
     const sNow = this.lineDistance(q.progress);
     let ds = sNow - this.prevS;
     if (ds > line.length / 2) ds -= line.length;
@@ -232,17 +247,25 @@ export class RacingEnv {
     this.distance += ds;
 
     // Progress along the racing line, not raw speed.
-    reward += 0.06 * ds;
-    reward -= 0.05; // every tick costs time
+    const diff = this.category === "f1" ? this.difficultyLevel : 1.0;
+    const isF1 = this.category === "f1";
     const here = lineAhead(line, q.progress, 0);
     const lateral = (car.x - q.closestX) * q.nx + (car.z - q.closestZ) * q.nz;
     const offLine = Math.abs(lateral - here.offset);
+    reward += (isF1 ? 0.045 + 0.025 * diff : 0.06) * ds;
+    reward -= 0.05; // every tick costs time
+    if (isF1 && diff < 0.75) {
+      const targetPaceScale = 0.78 + 0.24 * diff;
+      if (car.speed > here.speed * targetPaceScale + 3) {
+        reward -= 0.025 * (1 - diff);
+      }
+    }
     if (ds > 0.3) {
       reward += 0.03 * Math.max(0, 1 - offLine / 5);
       const from = lineIndex(line, before);
       const to = lineIndex(line, q.progress);
       for (let i = from; i !== to && offLine < 3; i = (i + 1) % line.points.length) {
-        if (line.points[i].apex) reward += 0.4;
+        if (line.points[i].apex) reward += isF1 ? 0.4 * (0.5 + 0.75 * diff) : 0.4;
         if ((to - i + line.points.length) % line.points.length > 20) break;
       }
     }
@@ -285,6 +308,7 @@ export class RacingEnv {
     if (car.speed > 40 && q.dist > track.halfWidth + track.kerbWidth - 1.5) reward -= 0.06;
 
     // Do not dive into the back of a car: lift or move over while there is room.
+    // For F1 difficulty >= 0.50 reward slipstream/tow on straights; >= 0.75 reward inside-line defense.
     for (const o of this.others) {
       const dx = o.x - car.x;
       const dz = o.z - car.z;
@@ -293,6 +317,25 @@ export class RacingEnv {
       const closing = car.speed - o.speed;
       if (f > 0 && f < 6 + 0.5 * closing && Math.abs(r) < 3 && closing > 2) reward -= 0.012 * Math.min(closing, 25);
       else if (Math.abs(f) < 5 && Math.abs(r) < 3) reward -= 0.08;
+      if (isF1 && diff >= 0.5 && straight && f > 7 && f < 45 && Math.abs(r) < 2.4) {
+        reward += 0.03 * (diff >= 0.75 ? 1.35 : 1.0);
+      }
+      if (
+        isF1 &&
+        diff >= 0.75 &&
+        f < -2 &&
+        f > -22 &&
+        Math.abs(r) < 5 &&
+        o.speed > car.speed &&
+        dist.brake < 90 &&
+        Math.abs(lateral) < track.halfWidth * 0.65
+      ) {
+        reward += 0.025 * diff;
+      }
+    }
+    if (isF1 && dist.brake > 0 && dist.brake < 45 && car.brakePct > 10) {
+      const speedErr = Math.abs(car.speed - here.speed);
+      if (speedErr < 8) reward += 0.015 * diff * (1 - speedErr / 8);
     }
 
     // Clean passes.
@@ -301,7 +344,7 @@ export class RacingEnv {
       if (this.ahead[i] && gap < -6) {
         this.ahead[i] = false;
         this.overtakes++;
-        reward += 3;
+        reward += isF1 && diff >= 0.75 ? 3 + 2.5 * ((diff - 0.5) / 0.5) : 3;
       }
     });
 

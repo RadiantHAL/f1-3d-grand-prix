@@ -5,10 +5,13 @@ import json
 from pathlib import Path
 from typing import Dict, List, Optional
 
-import matplotlib
+try:
+    import matplotlib
 
-matplotlib.use("Agg")
-import matplotlib.pyplot as plt
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+except ImportError:
+    plt = None
 
 try:
     from torch.utils.tensorboard import SummaryWriter
@@ -35,6 +38,9 @@ class Logger:
                     self.writer.add_scalar(key, value, row["steps"])
 
     def plot_curves(self, benchmark_label: str) -> None:
+        if plt is None:
+            print("Note: matplotlib not installed; skipping PNG charts (metrics.json written).")
+            return
         def series(key):
             pts = [(r["steps"], r[key]) for r in self.rows if r.get(key) is not None]
             return ([p[0] / 1e6 for p in pts], [p[1] for p in pts])
@@ -68,7 +74,7 @@ class Logger:
 
 def telemetry_overlay(folder: Path, track_id: str, ref: List[List[float]], ai: List[List[float]], ref_label: str) -> Optional[Path]:
     """Both traces are [track distance, speed, throttle, brake, fuel mode, boost mode] rows."""
-    if not ref or not ai:
+    if plt is None or not ref or not ai:
         return None
     ref, ai = sorted(ref), sorted(ai)
     fig, axes = plt.subplots(5, 1, figsize=(12, 11), sharex=True, height_ratios=[3, 1, 1, 1, 1])

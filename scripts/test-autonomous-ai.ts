@@ -3,8 +3,10 @@ const noop: any = new Proxy(function () {}, { get: () => noop, apply: () => noop
 import assert from "node:assert/strict";
 import {
   AUTONOMOUS_ACTION_DIM,
+  AUTONOMOUS_F1_OBS_DIM,
   AUTONOMOUS_OBS_DIM,
   AUTONOMOUS_SCHEMA_VERSION,
+  obsDimForCategory,
   AutonomousDriverController,
   buildObservationVector,
   decodeAction,
@@ -28,9 +30,10 @@ car.setRollingStart(0.32, 60, track);
 const ctx = (): ObservationContext => ({ car, track, others: [car], sessionMode: 1, weather: "dry", totalLaps: 999 });
 
 function makeDummyWeights(category: AutonomousPolicyWeights["category"] = "f1"): AutonomousPolicyWeights {
+  const obsDim = obsDimForCategory(category);
   const hidden = 8;
   const w1 = Array.from({ length: hidden }, (_, r) =>
-    Array.from({ length: AUTONOMOUS_OBS_DIM }, (_, c) => Math.sin((r + 1) * (c + 1)) * 0.05)
+    Array.from({ length: obsDim }, (_, c) => Math.sin((r + 1) * (c + 1)) * 0.05)
   );
   const b1 = Array.from({ length: hidden }, () => 0.0);
   const w2 = Array.from({ length: AUTONOMOUS_ACTION_DIM }, (_, r) =>
@@ -41,7 +44,7 @@ function makeDummyWeights(category: AutonomousPolicyWeights["category"] = "f1"):
     schemaVersion: AUTONOMOUS_SCHEMA_VERSION,
     category,
     version: "test-v1",
-    obsDim: AUTONOMOUS_OBS_DIM,
+    obsDim,
     actionDim: AUTONOMOUS_ACTION_DIM,
     layers: [
       { type: "linear", weight: w1, bias: b1 },
@@ -64,10 +67,19 @@ const fallbackFn = () => ({ throttle: true, brake: false, left: false, right: fa
 check("1. Observation vector builds finite normalized features", () => {
   const res = buildObservationVector(ctx(), newDriverState());
   assert.equal(res.valid, true);
-  assert.equal(res.obs.length, AUTONOMOUS_OBS_DIM);
+  assert.equal(res.obs.length, AUTONOMOUS_F1_OBS_DIM);
   for (let i = 0; i < res.obs.length; i++) {
     assert.ok(Number.isFinite(res.obs[i]));
   }
+  for (const level of [0.0, 0.25, 0.5, 0.75, 1.0]) {
+    const f1Res = buildObservationVector({ ...ctx(), category: "f1", difficultyLevel: level }, newDriverState());
+    assert.equal(f1Res.valid, true);
+    assert.equal(f1Res.obs.length, AUTONOMOUS_F1_OBS_DIM);
+    assert.equal(f1Res.obs[AUTONOMOUS_OBS_DIM], level);
+  }
+  const gtRes = buildObservationVector({ ...ctx(), category: "gt" }, newDriverState());
+  assert.equal(gtRes.valid, true);
+  assert.equal(gtRes.obs.length, AUTONOMOUS_OBS_DIM);
 });
 
 check("2. NaN/Infinity observations are rejected safely", () => {

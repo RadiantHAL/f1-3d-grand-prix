@@ -1,232 +1,255 @@
 {
  "monza_park": {
   "soloCrashRate": 0,
-  "bestLap": 24.449999999999758,
+  "bestLap": 66.14999999999723,
   "race": {
    "incidentsPer100km": 0,
    "redFlagsPer100km": 0,
-   "offRoadCarShare": 0.9166666666666666,
-   "offRoadTimeShare": 0.03729247670184534,
-   "km": 89.24077154810547,
+   "offRoadCarShare": 0.041666666666666664,
+   "offRoadTimeShare": 7.714620749243968e-06,
+   "km": 106.73308076088509,
    "touches": 0
   },
   "builtinRace": {
-   "incidentsPer100km": 4.055984714356813,
+   "incidentsPer100km": 1.1466927340594983,
    "redFlagsPer100km": 0,
-   "offRoadCarShare": 1,
-   "offRoadTimeShare": 0.0983459853113621,
-   "km": 73.96477578875027,
-   "touches": 3
+   "offRoadCarShare": 0,
+   "offRoadTimeShare": 0,
+   "km": 87.20731982488634,
+   "touches": 1
   },
-  "builtinLap": 50.24999999999822,
-  "expertLap": 27.533333333332912,
+  "builtinLap": 123.11666666666322,
+  "expertLap": 69.83333333333034,
   "approved": true
  },
  "yas_twilight": {
   "soloCrashRate": 0,
-  "bestLap": 39.616666666665495,
+  "bestLap": 42.24999999999868,
   "race": {
-   "incidentsPer100km": 3.9440312427128212,
+   "incidentsPer100km": 1.1102673116381463,
    "redFlagsPer100km": 0,
-   "offRoadCarShare": 1,
-   "offRoadTimeShare": 0.19376041473801148,
-   "km": 76.06430617259795,
-   "touches": 3
+   "offRoadCarShare": 0.125,
+   "offRoadTimeShare": 0.00040887489970993024,
+   "km": 90.06839970137892,
+   "touches": 1
   },
   "builtinRace": {
-   "incidentsPer100km": 22.292996100419124,
-   "redFlagsPer100km": 1.8577496750349267,
-   "offRoadCarShare": 1,
-   "offRoadTimeShare": 0.33381163981978645,
-   "km": 53.82856546489232,
-   "touches": 12
+   "incidentsPer100km": 0,
+   "redFlagsPer100km": 0,
+   "offRoadCarShare": 0.041666666666666664,
+   "offRoadTimeShare": 0.00026229710547429487,
+   "km": 79.22343109207102,
+   "touches": 0
   },
-  "builtinLap": 93.16666666666208,
-  "expertLap": 43.46666666666526,
+  "builtinLap": 70.59999999999697,
+  "expertLap": 43.51666666666526,
   "approved": true
  },
  "monte_azur": {
   "soloCrashRate": 0,
-  "bestLap": 33.59999999999923,
+  "bestLap": 45.46666666666518,
   "race": {
-   "incidentsPer100km": 7.827504245612404,
-   "redFlagsPer100km": 2.609168081870801,
-   "offRoadCarShare": 1,
-   "offRoadTimeShare": 0.1361244831204098,
-   "km": 76.65278499674037,
+   "incidentsPer100km": 5.875823556338155,
+   "redFlagsPer100km": 3.525494133802893,
+   "offRoadCarShare": 0.16666666666666666,
+   "offRoadTimeShare": 0.003255569956180954,
+   "km": 85.09445445492626,
    "touches": 6
   },
   "builtinRace": {
-   "incidentsPer100km": 11.915986067643686,
-   "redFlagsPer100km": 2.9789965169109216,
-   "offRoadCarShare": 1,
-   "offRoadTimeShare": 0.24814077639943222,
-   "km": 67.13670152504594,
-   "touches": 8
+   "incidentsPer100km": 3.1175425182659207,
+   "redFlagsPer100km": 0,
+   "offRoadCarShare": 0,
+   "offRoadTimeShare": 0,
+   "km": 64.1530945699007,
+   "touches": 2
   },
-  "builtinLap": 74.33333333333016,
-  "expertLap": 37.01666666666569,
-  "approved": true
+  "builtinLap": 94.48333333332899,
+  "expertLap": 49.04999999999831,
+  "approved": false
  },
  "sakura_alps": {
   "soloCrashRate": 0,
-  "bestLap": 28.49999999999952,
+  "bestLap": 67.98333333333045,
   "race": {
    "incidentsPer100km": 0,
    "redFlagsPer100km": 0,
-   "offRoadCarShare": 1,
-   "offRoadTimeShare": 0.11018021354070234,
-   "km": 81.50504730698663,
+   "offRoadCarShare": 0.041666666666666664,
+   "offRoadTimeShare": 7.714620749243968e-06,
+   "km": 101.07721509211065,
    "touches": 0
   },
   "builtinRace": {
-   "incidentsPer100km": 1.4249663003044877,
+   "incidentsPer100km": 0,
    "redFlagsPer100km": 0,
-   "offRoadCarShare": 1,
-   "offRoadTimeShare": 0.18609208171326297,
-   "km": 70.17709820830986,
-   "touches": 1
+   "offRoadCarShare": 0,
+   "offRoadTimeShare": 0,
+   "km": 80.26839708538874,
+   "touches": 0
   },
-  "builtinLap": 58.06666666666446,
-  "expertLap": 30.866666666666053,
+  "builtinLap": 133.21666666667127,
+  "expertLap": 71.1666666666636,
   "approved": true
  },
  "silver_moor": {
   "soloCrashRate": 0,
-  "bestLap": 29.483333333332777,
+  "bestLap": 70.23333333333031,
   "race": {
-   "incidentsPer100km": 0,
-   "redFlagsPer100km": 0,
-   "offRoadCarShare": 1,
-   "offRoadTimeShare": 0.0845908165154601,
-   "km": 81.06337847288219,
-   "touches": 0
+   "incidentsPer100km": 2.036469873908154,
+   "redFlagsPer100km": 1.018234936954077,
+   "offRoadCarShare": 0.041666666666666664,
+   "offRoadTimeShare": 7.714620749243968e-06,
+   "km": 98.2091621204214,
+   "touches": 2
   },
   "builtinRace": {
-   "incidentsPer100km": 13.655474214614921,
-   "redFlagsPer100km": 2.7310948429229844,
-   "offRoadCarShare": 1,
-   "offRoadTimeShare": 0.17170431401592298,
-   "km": 73.23070471838605,
-   "touches": 11
+   "incidentsPer100km": 3.8885085040945464,
+   "redFlagsPer100km": 1.2961695013648487,
+   "offRoadCarShare": 0.041666666666666664,
+   "offRoadTimeShare": 6.94315867431957e-05,
+   "km": 77.15040347323507,
+   "touches": 3
   },
-  "builtinLap": 60.36666666666427,
-  "expertLap": 32.399999999999274,
+  "builtinLap": 135.11666666667395,
+  "expertLap": 73.81666666666342,
   "approved": true
  },
  "inter_hills": {
   "soloCrashRate": 0,
-  "bestLap": 42.14999999999871,
+  "bestLap": 52.96666666666471,
   "race": {
-   "incidentsPer100km": 2.6550837407008285,
+   "incidentsPer100km": 0,
    "redFlagsPer100km": 0,
-   "offRoadCarShare": 1,
-   "offRoadTimeShare": 0.3039097697957168,
-   "km": 75.32719097861997,
-   "touches": 2
+   "offRoadCarShare": 0,
+   "offRoadTimeShare": 0,
+   "km": 96.19026835057684,
+   "touches": 0
   },
   "builtinRace": {
-   "incidentsPer100km": 18.6740499476768,
-   "redFlagsPer100km": 3.7348099895353593,
-   "offRoadCarShare": 1,
-   "offRoadTimeShare": 0.36227087576374745,
-   "km": 53.55024768606277,
-   "touches": 10
+   "incidentsPer100km": 0,
+   "redFlagsPer100km": 0,
+   "offRoadCarShare": 0.041666666666666664,
+   "offRoadTimeShare": 0.00039344565821144235,
+   "km": 78.64200040627927,
+   "touches": 0
   },
-  "builtinLap": 107.96666666666154,
-  "expertLap": 46.78333333333177,
+  "builtinLap": 104.88333333332834,
+  "expertLap": 55.21666666666458,
   "approved": true
  },
  "spa_francorchamps": {
   "soloCrashRate": 0,
-  "bestLap": 24.349999999999767,
+  "bestLap": 82.14999999999613,
   "race": {
-   "incidentsPer100km": 0,
-   "redFlagsPer100km": 0,
-   "offRoadCarShare": 1,
-   "offRoadTimeShare": 0.0509550700487564,
-   "km": 88.87216711584522,
-   "touches": 0
-  },
-  "builtinRace": {
-   "incidentsPer100km": 11.878247117240257,
-   "redFlagsPer100km": 0,
-   "offRoadCarShare": 1,
-   "offRoadTimeShare": 0.10283589458742208,
-   "km": 75.7687553657414,
-   "touches": 9
-  },
-  "builtinLap": 49.49999999999828,
-  "expertLap": 27.51666666666625,
-  "approved": true
- },
- "red_bull_ring": {
-  "soloCrashRate": 0,
-  "bestLap": 24.883333333333066,
-  "race": {
-   "incidentsPer100km": 1.193410570566061,
-   "redFlagsPer100km": 0,
-   "offRoadCarShare": 1,
-   "offRoadTimeShare": 0.02484879343331482,
-   "km": 83.79345923890031,
+   "incidentsPer100km": 0.9789127321342633,
+   "redFlagsPer100km": 0.9789127321342633,
+   "offRoadCarShare": 0,
+   "offRoadTimeShare": 0,
+   "km": 102.15415196610647,
    "touches": 1
   },
   "builtinRace": {
-   "incidentsPer100km": 5.824607364964569,
+   "incidentsPer100km": 2.3619323646555346,
    "redFlagsPer100km": 0,
-   "offRoadCarShare": 1,
-   "offRoadTimeShare": 0.07965345923594395,
-   "km": 68.6741568892744,
-   "touches": 4
+   "offRoadCarShare": 0.3333333333333333,
+   "offRoadTimeShare": 0.0036027278898969326,
+   "km": 84.67642977116667,
+   "touches": 2
   },
-  "builtinLap": 49.449999999998276,
-  "expertLap": 28.349999999999536,
+  "builtinLap": 154.9500000000265,
+  "expertLap": 86.41666666666251,
+  "approved": false
+ },
+ "red_bull_ring": {
+  "soloCrashRate": 0,
+  "bestLap": 50.44999999999819,
+  "race": {
+   "incidentsPer100km": 1.9245004165076467,
+   "redFlagsPer100km": 0,
+   "offRoadCarShare": 0.4166666666666667,
+   "offRoadTimeShare": 0.004327902240325866,
+   "km": 103.92307441685885,
+   "touches": 2
+  },
+  "builtinRace": {
+   "incidentsPer100km": 1.1486022568380196,
+   "redFlagsPer100km": 0,
+   "offRoadCarShare": 0.625,
+   "offRoadTimeShare": 0.006318274393630809,
+   "km": 87.06233981751821,
+   "touches": 1
+  },
+  "builtinLap": 93.89999999999563,
+  "expertLap": 52.94999999999804,
   "approved": true
  },
  "cota_austin": {
   "soloCrashRate": 0,
-  "bestLap": 34.51666666666584,
+  "bestLap": 38.033333333332294,
   "race": {
-   "incidentsPer100km": 3.8202967417487574,
+   "incidentsPer100km": 1.1340430733170663,
    "redFlagsPer100km": 0,
-   "offRoadCarShare": 1,
-   "offRoadTimeShare": 0.057689933962846385,
-   "km": 78.52793127862462,
-   "touches": 3
+   "offRoadCarShare": 0.08333333333333333,
+   "offRoadTimeShare": 0.00010029006974017157,
+   "km": 88.18007212680278,
+   "touches": 1
   },
   "builtinRace": {
-   "incidentsPer100km": 13.89743207872959,
-   "redFlagsPer100km": 4.169229623618877,
-   "offRoadCarShare": 1,
-   "offRoadTimeShare": 0.12730667160402395,
-   "km": 71.95573932903245,
-   "touches": 11
+   "incidentsPer100km": 1.2117138206118323,
+   "redFlagsPer100km": 0,
+   "offRoadCarShare": 0.16666666666666666,
+   "offRoadTimeShare": 0.0008331790409183484,
+   "km": 82.52773740709408,
+   "touches": 1
   },
-  "builtinLap": 65.41666666666401,
-  "expertLap": 40.016666666665515,
+  "builtinLap": 60.19999999999766,
+  "expertLap": 40.049999999998846,
   "approved": true
  },
  "zandvoort_dunes": {
   "soloCrashRate": 0,
-  "bestLap": 24.21666666666644,
+  "bestLap": 25.949999999999676,
   "race": {
-   "incidentsPer100km": 1.1112901739011432,
+   "incidentsPer100km": 1.0336492269350468,
    "redFlagsPer100km": 0,
-   "offRoadCarShare": 1,
-   "offRoadTimeShare": 0.020991483058692834,
-   "km": 89.98549825105867,
+   "offRoadCarShare": 0.041666666666666664,
+   "offRoadTimeShare": 7.714620749243968e-06,
+   "km": 96.74461838134172,
    "touches": 1
   },
   "builtinRace": {
-   "incidentsPer100km": 2.8456649645858123,
+   "incidentsPer100km": 0,
    "redFlagsPer100km": 0,
-   "offRoadCarShare": 1,
-   "offRoadTimeShare": 0.06588286119854347,
-   "km": 70.28234261200531,
-   "touches": 2
+   "offRoadCarShare": 0.041666666666666664,
+   "offRoadTimeShare": 8.486082824168364e-05,
+   "km": 90.74757806707201,
+   "touches": 0
   },
-  "builtinLap": 43.06666666666533,
-  "expertLap": 27.38333333333293,
+  "builtinLap": 42.33333333333205,
+  "expertLap": 27.366666666666266,
+  "approved": true
+ },
+ "marina_bay": {
+  "soloCrashRate": 0,
+  "bestLap": 63.83333333333072,
+  "race": {
+   "incidentsPer100km": 0,
+   "redFlagsPer100km": 0,
+   "offRoadCarShare": 0.041666666666666664,
+   "offRoadTimeShare": 7.714620749243968e-06,
+   "km": 95.6708502249895,
+   "touches": 0
+  },
+  "builtinRace": {
+   "incidentsPer100km": 1.3781522800040418,
+   "redFlagsPer100km": 0,
+   "offRoadCarShare": 0,
+   "offRoadTimeShare": 0,
+   "km": 72.56092193215885,
+   "touches": 1
+  },
+  "builtinLap": 129.63333333333486,
+  "expertLap": 66.49999999999723,
   "approved": true
  }
 }

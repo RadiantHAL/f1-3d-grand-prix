@@ -6,7 +6,7 @@ import json
 from pathlib import Path
 from typing import Dict, List
 
-from .config import CATEGORIES, OBS_DIM, SCHEMA_VERSION
+from .config import CATEGORIES, SCHEMA_VERSION, obs_dim_for
 from .sim_env import Sim, build_sim
 
 MIN_HUMAN_LAPS = 15
@@ -25,7 +25,8 @@ def load_laps(folder: Path, category: str) -> List[Dict]:
             # NASCAR shares the f1 car class; its models are told apart by track id.
             if cls == "f1" and str(lap["trackId"]).startswith("nascar_") != (category == "nascar"):
                 continue
-            if lap["samples"] and len(lap["samples"][0]["o"]) == OBS_DIM:
+            expected_obs = obs_dim_for(category)
+            if lap["samples"] and len(lap["samples"][0]["o"]) == expected_obs:
                 laps.append(lap)
     return laps
 

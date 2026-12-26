@@ -1,0 +1,286 @@
+import { create } from "zustand";
+import type { GraphicsQuality } from "../engine3d/Engine3D";
+
+export type HudMode = "pro" | "casual" | "immersive";
+export type FuelMixMode = "lean" | "standard" | "rich";
+export type ErsDeployLevel = 1 | 2 | 3;
+export type MfdTab = "tyres" | "weather" | "pit" | "car" | "radio";
+
+export interface TimingTowerEntry {
+  pos: number;
+  code: string;
+  teamColor: string;
+  compound: string;
+  gap: string;
+  interval: string;
+  isPlayer: boolean;
+  isTeammate: boolean;
+  hasFastestLap: boolean;
+  pitting: boolean;
+  retired: boolean;
+}
+
+export interface RadioTickerMessage {
+  id: number;
+  speaker: string;
+  text: string;
+  urgency: "normal" | "warn" | "critical";
+}
+
+export interface FlagBannerState {
+  kind: "none" | "yellow" | "vsc" | "sc" | "red";
+  label: string;
+  deltaText?: string;
+}
+
+export interface StewardBannerState {
+  text: string;
+  penaltySecs: number;
+  warnings: number;
+}
+
+export interface RadarCarDot {
+  x: number;
+  y: number;
+  yaw: number;
+  color: string;
+  isPlayer: boolean;
+  isTeammate: boolean;
+}
+
+export interface PitWallTakeoverState {
+  active: boolean;
+  reason: string;
+  teammateName: string;
+  teammatePos: number;
+  teammateTire: string;
+  teammateWear: number;
+  teammateGap: string;
+  teammateMorale: number;
+  teammateFuelMix: FuelMixMode;
+  teammateErsLevel: ErsDeployLevel;
+  activeOrder: string | null;
+}
+
+export interface PauseOverlayState {
+  open: boolean;
+  cameraMode: string;
+  fov: number;
+  muted: boolean;
+  radioVoice: boolean;
+  racingLine: boolean;
+  isMultiplayer: boolean;
+  roomCode: string;
+}
+
+export interface DebriefRow {
+  pos: number;
+  driver: string;
+  team: string;
+  teamColor: string;
+  timeStr: string;
+  bestLap: string;
+  stops: number;
+  pts: number;
+  isPlayer: boolean;
+}
+
+export interface DebriefOverlayState {
+  open: boolean;
+  title: string;
+  subtitle: string;
+  nextLabel: string;
+  canRestart: boolean;
+  isMpGuest: boolean;
+  xpEarned: number;
+  repEarned: number;
+  prizeEarned: number;
+  sponsorNotes: string[];
+  rows: DebriefRow[];
+}
+
+export interface TelemetryState {
+  active: boolean;
+  phaseKind: string;
+  hudMode: HudMode;
+  teamAccent: string;
+
+  graphicsQuality: GraphicsQuality;
+  fps: number;
+  lowFpsPrompt: boolean;
+  lowFpsDismissed: boolean;
+
+  mfdTab: MfdTab;
+  speedKmh: number;
+  gear: number;
+  rpmRatio: number;
+  throttlePct: number;
+  brakePct: number;
+
+  drsAvailable: boolean;
+  drsActive: boolean;
+  ersPct: number;
+  ersLevel: ErsDeployLevel;
+  fuelPct: number;
+  fuelMix: FuelMixMode;
+
+  lap: number;
+  totalLaps: number;
+  position: number;
+  gridCount: number;
+  lapTime: number;
+  bestLap: number | null;
+  sectors: [number | null, number | null, number | null];
+
+  tyreCompound: string;
+  tyreWear: number;
+  tyreTemps: [number, number, number, number];
+  tyreCornerWear: [number, number, number, number];
+  nextPitTire: string;
+  pitRequested: boolean;
+  pitCountdown: { active: boolean; text: string } | null;
+
+  weather: string;
+  weatherDetail: { trackC: number; airC: number; wetnessPct: number; forecast: string };
+  damagePct: number;
+  engineTempC: number;
+  brakeTempC: number;
+
+  flag: string;
+  flagBanner: FlagBannerState;
+  stewardBanner: StewardBannerState | null;
+  pttActive: boolean;
+  activeTeamOrder: number | null;
+  orderCooldown: number;
+
+  trackName: string;
+  sessionLabel: string;
+
+  radarPoints: Array<[number, number]>;
+  radarDrs: Array<[number, number]>;
+  radarCars: RadarCarDot[];
+
+  timingTower: TimingTowerEntry[];
+  radioTicker: RadioTickerMessage | null;
+  pitWallTakeover: PitWallTakeoverState;
+  pauseState: PauseOverlayState;
+  finishState: DebriefOverlayState;
+
+  syncTelemetry: (
+    partial: Partial<Omit<TelemetryState, "syncTelemetry" | "pushRadio" | "clearRadio" | "dismissLowFps" | "setMfdTab">>
+  ) => void;
+  pushRadio: (speaker: string, text: string, urgency?: "normal" | "warn" | "critical") => void;
+  clearRadio: () => void;
+  dismissLowFps: () => void;
+  setMfdTab: (tab: MfdTab) => void;
+}
+
+let radioSeq = 0;
+
+export const useTelemetryStore = create<TelemetryState>((set) => ({
+  active: false,
+  phaseKind: "title",
+  hudMode: "pro",
+  teamAccent: "#e10600",
+
+  graphicsQuality: "high",
+  fps: 60,
+  lowFpsPrompt: false,
+  lowFpsDismissed: false,
+
+  mfdTab: "tyres",
+  speedKmh: 0,
+  gear: 1,
+  rpmRatio: 0,
+  throttlePct: 0,
+  brakePct: 0,
+
+  drsAvailable: false,
+  drsActive: false,
+  ersPct: 100,
+  ersLevel: 2,
+  fuelPct: 100,
+  fuelMix: "standard",
+
+  lap: 1,
+  totalLaps: 5,
+  position: 1,
+  gridCount: 22,
+  lapTime: 0,
+  bestLap: null,
+  sectors: [null, null, null],
+
+  tyreCompound: "soft",
+  tyreWear: 100,
+  tyreTemps: [85, 85, 85, 85],
+  tyreCornerWear: [100, 100, 100, 100],
+  nextPitTire: "medium",
+  pitRequested: false,
+  pitCountdown: null,
+
+  weather: "DRY",
+  weatherDetail: { trackC: 32, airC: 23, wetnessPct: 0, forecast: "Dry conditions" },
+  damagePct: 0,
+  engineTempC: 94,
+  brakeTempC: 260,
+
+  flag: "GREEN",
+  flagBanner: { kind: "none", label: "GREEN" },
+  stewardBanner: null,
+  pttActive: false,
+  activeTeamOrder: null,
+  orderCooldown: 0,
+
+  trackName: "",
+  sessionLabel: "RACE",
+
+  radarPoints: [],
+  radarDrs: [],
+  radarCars: [],
+
+  timingTower: [],
+  radioTicker: null,
+  pitWallTakeover: {
+    active: false,
+    reason: "",
+    teammateName: "",
+    teammatePos: 0,
+    teammateTire: "medium",
+    teammateWear: 100,
+    teammateGap: "--",
+    teammateMorale: 60,
+    teammateFuelMix: "standard",
+    teammateErsLevel: 2,
+    activeOrder: null,
+  },
+  pauseState: {
+    open: false,
+    cameraMode: "chase",
+    fov: 62,
+    muted: false,
+    radioVoice: true,
+    racingLine: true,
+    isMultiplayer: false,
+    roomCode: "",
+  },
+  finishState: {
+    open: false,
+    title: "CHECKERED FLAG",
+    subtitle: "",
+    nextLabel: "Continue (Enter)",
+    canRestart: true,
+    isMpGuest: false,
+    xpEarned: 0,
+    repEarned: 0,
+    prizeEarned: 0,
+    sponsorNotes: [],
+    rows: [],
+  },
+
+  syncTelemetry: (partial) => set((state) => ({ ...state, ...partial })),
+  pushRadio: (speaker, text, urgency = "normal") =>
+    set({ radioTicker: { id: ++radioSeq, speaker, text, urgency } }),
+  clearRadio: () => set({ radioTicker: null }),
+  dismissLowFps: () => set({ lowFpsPrompt: false, lowFpsDismissed: true }),
+  setMfdTab: (mfdTab) => set({ mfdTab }),
+}));

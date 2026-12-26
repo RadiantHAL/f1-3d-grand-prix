@@ -20,6 +20,7 @@ createInterface({ input: process.stdin }).on("line", (text) => {
           opponents: msg.opponents,
           evaluate: msg.evaluate,
           trace: msg.trace,
+          difficultyLevel: typeof msg.difficultyLevel === "number" ? msg.difficultyLevel : undefined,
         };
         // A share of race-stage episodes stays solo so baseline pace is not forgotten.
         envs = Array.from({ length: msg.envs }, (_, i) => {

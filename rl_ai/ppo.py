@@ -18,9 +18,9 @@ class TanhHead(nn.Module):
         return torch.cat([torch.tanh(x[..., :CONT_DIM]), x[..., CONT_DIM:]], dim=-1)
 
 
-def _mlp(out: int, hidden: int, head: Optional[nn.Module]) -> nn.Sequential:
+def _mlp(obs_dim: int, out: int, hidden: int, head: Optional[nn.Module]) -> nn.Sequential:
     layers = [
-        nn.Linear(OBS_DIM, hidden), nn.Tanh(),
+        nn.Linear(obs_dim, hidden), nn.Tanh(),
         nn.Linear(hidden, hidden), nn.Tanh(),
         nn.Linear(hidden, out),
     ]
@@ -32,10 +32,11 @@ def _mlp(out: int, hidden: int, head: Optional[nn.Module]) -> nn.Sequential:
 class RacingActorCritic(nn.Module):
     """Gaussian steering and pedals plus two categorical mode switches."""
 
-    def __init__(self, hidden_size: int = 128) -> None:
+    def __init__(self, hidden_size: int = 128, obs_dim: int = OBS_DIM) -> None:
         super().__init__()
-        self.actor_net = _mlp(ACTION_DIM, hidden_size, TanhHead())
-        self.critic_net = _mlp(1, hidden_size, None)
+        self.obs_dim = obs_dim
+        self.actor_net = _mlp(obs_dim, ACTION_DIM, hidden_size, TanhHead())
+        self.critic_net = _mlp(obs_dim, 1, hidden_size, None)
         self.log_std = nn.Parameter(torch.full((CONT_DIM,), -1.2))
         self.log_std_max = -0.8  # lowered during training so exploration converges
 

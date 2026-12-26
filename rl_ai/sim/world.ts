@@ -75,7 +75,7 @@ export function placeCar(car: Car, track: Track, progress: number, speed: number
  * until some are recorded, and drives the traffic in race training.
  */
 export function expertControls(car: Car, track: Track, pace: number, laneM: number): Controls {
-  const q = track.query(car.x, car.z);
+  const q = track.query(car.x, car.z, car.trackY);
   const line = getRacingLine(track);
   const v = Math.max(0, car.speed);
   const look = 12 + 0.22 * v;
@@ -107,7 +107,7 @@ export function expertControls(car: Car, track: Track, pace: number, laneM: numb
 
 /** Fuel and boost modes a sensible driver would pick: 0, 1 or 2 for each. */
 export function expertModes(car: Car, track: Track, sessionMode: number, boost: boolean): [number, number] {
-  const dist = distancesAhead(getRacingLine(track), track.query(car.x, car.z).progress);
+  const dist = distancesAhead(getRacingLine(track), track.query(car.x, car.z, car.trackY).progress);
   const straight = dist.straight > 60 && dist.brake > 40;
   if (sessionMode === 1) return [straight ? 2 : 1, boost ? 2 : 0];
   return [car.fuel < 20 ? 0 : 1, boost ? 1 : 0];

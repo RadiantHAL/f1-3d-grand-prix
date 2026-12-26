@@ -56,13 +56,17 @@ class Sim:
         evaluate: bool = False,
         trace: bool = False,
         solo_share: float = 0.0,
+        difficulty_level: Optional[float] = None,
         tracks: Optional[Sequence[str]] = None,
         seed: int = 1,
     ) -> tuple[np.ndarray, list[str]]:
-        reply = self.call(
-            "make", category=category, envs=envs, sessionMode=session_mode, opponents=opponents,
+        kwargs: Dict[str, Any] = dict(
+            category=category, envs=envs, sessionMode=session_mode, opponents=opponents,
             evaluate=evaluate, trace=trace, soloShare=solo_share, tracks=list(tracks or []), seed=seed,
         )
+        if difficulty_level is not None:
+            kwargs["difficultyLevel"] = float(difficulty_level)
+        reply = self.call("make", **kwargs)
         return np.asarray(reply["obs"], dtype=np.float32), reply["tracks"]
 
     def step(self, actions: np.ndarray):

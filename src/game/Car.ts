@@ -1,4 +1,5 @@
 import { RACECRAFT, resolveAiMode, type AiMode } from "./AiMode";
+import { F1_AI_DIFFICULTY, f1DifficultyLevel, type F1AiDifficultyId } from "./F1AiDifficulty";
 import { CLIFF_WEAR_LEFT, pitDecision, switchThreshold } from "./TyreStrategy";
 import { brakingFactor, compoundGripAt, tyreAmbientC, weatherWearMult } from "./weather/grip";
 import * as THREE from "three";
@@ -554,6 +555,8 @@ export class Car extends Entity3D {
   public readonly aiPace: number;
   public readonly aiLaneOffset: number;
   public aiDifficultyMult = 0.9;
+  public aiDifficulty: F1AiDifficultyId = "medium";
+  public aiDifficultyLevel = f1DifficultyLevel("medium");
   public aiMode: AiMode = "balanced";
   public teammateTow = false; // radio "tow" request
   public teamOrder: "push" | "conserve" | null = null;
@@ -1268,6 +1271,14 @@ export class Car extends Entity3D {
       Math.abs(farPt.curvature)
     );
 
+    const cat: AutonomousCategory = track.spec.id.startsWith("nascar_")
+      ? "nascar"
+      : this.vehicleClass === "rally"
+        ? "rally"
+        : this.vehicleClass === "gt"
+          ? "gt"
+          : "f1";
+    const isF1 = cat === "f1";
     const isHardPlus = this.aiDifficultyMult >= 1.0;
     let position = 1;
     let fighting = false;
@@ -1276,7 +1287,14 @@ export class Car extends Entity3D {
       if (o.totalProgress > this.totalProgress) position++;
       if (Math.hypot(o.x - this.x, o.z - this.z) < 20) fighting = true;
     }
-    const craft = RACECRAFT[resolveAiMode(this.aiMode, { timed: isTimedSession, lap: this.lap, totalLaps, position, fighting })];
+    const f1Spec = F1_AI_DIFFICULTY[this.aiDifficulty] ?? F1_AI_DIFFICULTY.medium;
+    const craft = isF1
+      ? isTimedSession
+        ? { ...f1Spec.racecraft, block: 0, room: Math.max(f1Spec.racecraft.room, 4.0) }
+        : f1Spec.racecraft
+      : RACECRAFT[resolveAiMode(this.aiMode, { timed: isTimedSession, lap: this.lap, totalLaps, position, fighting })];
+    const aggroTow = isF1 ? !isTimedSession && f1Spec.aggroTow : craft === RACECRAFT.aggressive;
+    const towEnabled = isF1 ? !isTimedSession && this.aiDifficultyLevel >= 0.5 : craft !== RACECRAFT.clean;
 
     // AI tire wear & weather strategy: box when tires wear down or weather mismatches compound
     if (!this.finished && !this.pitting && this.pitCooldown <= 0 && totalLaps > 1 && this.totalProgress > 0.25) {
@@ -1428,7 +1446,7 @@ export class Car extends Entity3D {
             f > 0 && f < craft.pullOut && Math.abs(r) < 4.0 &&
             (this.speed > other.speed + craft.closing || f < 8)
           ) {
-            const dive = craft === RACECRAFT.aggressive && maxCurv >= 0.008;
+            const dive = aggroTow && maxCurv >= 0.008;
             const push = dive ? apexSign * 5.1 : r >= 0 ? -5.1 : 5.1;
             laneOffset = Math3D.clamp(
               laneOffset + push,
@@ -1448,7 +1466,7 @@ export class Car extends Entity3D {
             Math.abs(r) < 4.8 &&
             maxCurv < 0.011
           ) {
-            const inside = craft === RACECRAFT.aggressive ? apexSign * 1.2 : 0;
+            const inside = aggroTow ? apexSign * 1.2 : 0;
             const block = Math3D.clamp(r * craft.block + inside, -3.2, 3.2);
             laneOffset = Math3D.clamp(
               laneOffset + block,
@@ -1520,7 +1538,7 @@ export class Car extends Entity3D {
       this.teamOrder !== "conserve" &&
       this.ers > (this.teamOrder === "push" ? 8 : craft.ers) &&
       Math.abs(diff) < 0.14 &&
-      (q.isDrsZone || (attackingRival && craft !== RACECRAFT.clean && maxCurv < 0.01) ||
+      (q.isDrsZone || (attackingRival && towEnabled && maxCurv < 0.01) ||
         (this.teamOrder === "push" && maxCurv < 0.01));
 
     const fallbackControls: Controls = {
@@ -1531,13 +1549,14 @@ export class Car extends Entity3D {
       boost: canBoost,
     };
 
-    // Trained drivers: Hard and above only, so easier settings keep their pace.
+    // F1 uses a single difficulty-conditioned policy across all 5 tiers and traffic.
+    // GT, Rally, and NASCAR keep their existing Hard+ non-traffic gating unchanged.
     const offRoad = this.surface === "Gravel" || this.surface === "OffTrack" || this.surface === "Barrier";
+    const policyAllowed = isF1 ? true : isHardPlus && !fighting;
     if (
       Car.useAutonomousPolicy &&
-      isHardPlus &&
+      policyAllowed &&
       !offRoad &&
-      !fighting && // battles use the AI Mode rules
       !this.teamOrder && this.yieldSecs <= 0 && // team orders override the policy
       !this.pitRequested &&
       !this.inPitLane &&
@@ -1546,14 +1565,6 @@ export class Car extends Entity3D {
       !this.finished &&
       weather === "dry"
     ) {
-      const cat: AutonomousCategory =
-        track.spec.id.startsWith("nascar_")
-          ? "nascar"
-          : this.vehicleClass === "rally"
-            ? "rally"
-            : this.vehicleClass === "gt"
-              ? "gt"
-              : "f1";
       // Spun or stopped cars are recovered by the built-in driver.
       const fwd = Math3D.forwardFromYaw(this.yaw);
       // Judged against the road here: further ahead it can point backwards in a hairpin.
@@ -1568,7 +1579,16 @@ export class Car extends Entity3D {
         }
         const res = Car.autonomousController.computeAction(
           cat,
-          { car: this, track, others: otherCars, sessionMode: isTimedSession ? 1 : 0, weather, totalLaps: this.sessionLaps },
+          {
+            car: this,
+            track,
+            others: otherCars,
+            sessionMode: isTimedSession ? 1 : 0,
+            weather,
+            totalLaps: this.sessionLaps,
+            category: cat,
+            difficultyLevel: isF1 ? this.aiDifficultyLevel : undefined,
+          },
           this.driverState,
           () => fallbackControls
         );
