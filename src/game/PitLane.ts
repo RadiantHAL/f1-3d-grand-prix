@@ -1,6 +1,6 @@
 import * as THREE from "three";
 import { MeshBuilder, type MaterialLibrary, type RibbonQuad } from "../engine3d";
-import { cloneBlenderAsset } from "./BlenderAssets";
+import { stampAsset, type PitAsset, type Stamp } from "./pitProps";
 import { CAR_CATALOG } from "./CarCatalog";
 import type { TrackPoint } from "./Track";
 
@@ -50,9 +50,11 @@ export const PIT_CFG = {
  * the start line, so the zone has a fixed length in metres on every circuit.
  * `entryStartU` is negative: metres before the line, as a fraction of the lap.
  */
-export function pitLayout(totalLen: number): {
+export function pitLayout(totalLen: number, exitM?: number): {
   entryStartU: number;
   exitEndU: number;
+  /** the 60 km/h limit never runs past this, however long the exit road is */
+  limitEndU: number;
   boxProgress: number[];
   raceControlProgress: number;
 } {
@@ -63,7 +65,8 @@ export function pitLayout(totalLen: number): {
   });
   return {
     entryStartU: -(half + PIT_CFG.entryLenM) / totalLen,
-    exitEndU: (half + PIT_CFG.exitLenM) / totalLen,
+    exitEndU: (exitM ?? half + PIT_CFG.exitLenM) / totalLen,
+    limitEndU: exitM ? (half + PIT_CFG.exitLenM / 2) / totalLen : 1,
     boxProgress: bays.slice(0, PIT_CFG.teamBays),
     raceControlProgress: bays[PIT_CFG.teamBays],
   };
@@ -73,6 +76,7 @@ export interface PitTrackLike {
   readonly halfWidth: number;
   readonly kerbWidth: number;
   readonly totalLen: number;
+  readonly spec: { pitExitM?: number };
   readonly points: readonly TrackPoint[];
   pointAtProgress(p: number): TrackPoint;
 }
@@ -95,6 +99,22 @@ export interface PitEdges {
 
 /** The track asphalt ends 0.8 m inside halfWidth (kerb starts there). */
 const ROAD_EDGE_O = -0.8;
+/** Top of the pit-lane paving; floor props stand here. */
+const FLOOR_Y = 0.026;
+const APRON_OUTER_O = 24;
+const GARAGE_HALF_M = 4.8;
+const POD_LENGTH = 6;
+/** The pod is as deep as the wall (2.0..3.2). */
+const POD_CENTRE_O = 2.58;
+/** The start gantry's inner pillar stands in the pit wall this far past the line. */
+const GANTRY_PILLAR_M = 6;
+/** file, metres along the bay, metres out from the track edge: inside the garage threshold, clear of the car's way out */
+const EQUIPMENT: [PitAsset, number, number][] = [
+  ["pit_equip_front_jack", 3.6, 14.6],
+  ["pit_equip_rear_jack", -3.6, 14.6],
+  ["pit_equip_tyre_trolley", -3.45, 16.2],
+  ["pit_equip_wing_trolley", 3.3, 16.2],
+];
 const NONE: PitClass = { kind: "none", limiter: false };
 const sstep = (x: number): number => {
   const t = Math.min(1, Math.max(0, x));
@@ -111,6 +131,7 @@ export class PitLane {
   private readonly uE1: number;
   private readonly uX0: number;
   private readonly uX1: number;
+  private readonly limitEndU: number;
   private exitLights: { red: THREE.MeshBasicMaterial[]; green: THREE.MeshBasicMaterial[] } = { red: [], green: [] };
 
   /** One pit box per team, in CAR_CATALOG order. */
@@ -119,7 +140,8 @@ export class PitLane {
 
   constructor(private readonly track: PitTrackLike) {
     const L = track.totalLen;
-    const layout = pitLayout(L);
+    const layout = pitLayout(L, track.spec.pitExitM);
+    this.limitEndU = layout.limitEndU;
     this.boxProgress = layout.boxProgress;
     this.raceControlProgress = layout.raceControlProgress;
     this.uE0 = layout.entryStartU;
@@ -179,7 +201,7 @@ export class PitLane {
     if (o < ROAD_EDGE_O) return NONE;
     const e = this.edges(p);
     if (e.phase === "none") return NONE;
-    const limiter = e.S >= 0.5;
+    const limiter = e.S >= 0.5 && this.unwrap(p) <= this.limitEndU;
     if (e.wallThickness > 0.05 && o >= e.wallInner && o <= e.inner) return { kind: "wall", limiter: false };
     if (o >= Math.max(ROAD_EDGE_O, e.inner) && o <= e.outer) return { kind: "lane", limiter };
     const apronEnd = e.wallThickness > 0.05 ? e.wallInner : e.inner;
@@ -451,23 +473,8 @@ export class PitLane {
         g.fillText(String(k + 1), w / 2, h / 2 + 4);
       }));
 
-      // optional kit assets (public/models/pit_gantry.glb, pit_wall_pod.glb)
-      const rotY = Math.atan2(-pt.tz, pt.tx); // local +Z -> +normal (towards the track)
-      const gantry = k % 2 === 0 ? cloneBlenderAsset("pit_gantry", hex) : null;
-      if (gantry) {
-        const [x, , z] = this.P(pt, PIT_CFG.boxCenterO + 1.7, 0);
-        gantry.position.set(x, 0, z);
-        gantry.rotation.y = rotY;
-        out.push(gantry);
-      }
-      const pod = k === 0 || k === this.boxProgress.length - 1 ? cloneBlenderAsset("pit_wall_pod", hex) : null;
-      if (pod) {
-        const [x, , z] = this.P(pt, (PIT_CFG.wallInnerO + PIT_CFG.wallOuterO) / 2, PIT_CFG.wallHeight);
-        pod.position.set(x, PIT_CFG.wallHeight, z);
-        pod.rotation.y = rotY;
-        out.push(pod);
-      }
     });
+    out.push(...this.buildBayProps());
     const fm = MeshBuilder.createRibbonMesh(fill, 0.8);
     const lm = MeshBuilder.createRibbonMesh(lines, 0.55);
     for (const [m, f] of [[fm, -1], [lm, -3]] as const) {
@@ -477,6 +484,66 @@ export class PitLane {
       mat.polygonOffsetUnits = f;
     }
     out.push(fm, lm);
+    return out;
+  }
+
+  /** Metres from the start line (negative before it). */
+  private metres(p: number): number {
+    return this.unwrap(p) * this.track.totalLen;
+  }
+
+  /** Where each team's pit-wall pod sits, in metres from the line: opposite its box, clear of the start gantry. */
+  public podCentres(): number[] {
+    return this.boxProgress.map((bp) => {
+      const m = this.metres(bp);
+      return Math.abs(m - GANTRY_PILLAR_M) < 4 ? GANTRY_PILLAR_M + 4 : m;
+    });
+  }
+
+  /** Stretches of pit wall (metres from the line) where the catch screen is left out. */
+  private wallBreaks(): [number, number][] {
+    const breaks: [number, number][] = this.podCentres().map((m) => [m - POD_LENGTH / 2 - 0.15, m + POD_LENGTH / 2 + 0.15]);
+    breaks.push([GANTRY_PILLAR_M - 0.7, GANTRY_PILLAR_M + 0.7]);
+    return breaks.sort((a, b) => a[0] - b[0]);
+  }
+
+  /** Gantry, pit-wall pod and the four pieces of pit equipment for every team. */
+  private buildBayProps(): THREE.Object3D[] {
+    const stamps = new Map<PitAsset, Stamp[]>();
+    const add = (key: PitAsset, m: number, o: number, y: number, hex: number): void => {
+      const pt = this.track.pointAtProgress(m / this.track.totalLen);
+      const [x, , z] = this.P(pt, o, y);
+      let list = stamps.get(key);
+      if (!list) stamps.set(key, (list = []));
+      // local +Z -> +normal: towards the track, so equipment faces its box and engineers face the circuit
+      list.push({ position: new THREE.Vector3(x, pt.y + y, z), rotationY: Math.atan2(-pt.tz, pt.tx), teamHex: hex });
+    };
+    // a pod is rigid and the wall may bend: lay it along the chord, centred between chord and arc
+    const addPod = (m: number, hex: number): void => {
+      const at = (d: number): THREE.Vector3 => {
+        const pt = this.track.pointAtProgress((m + d) / this.track.totalLen);
+        const [x, , z] = this.P(pt, POD_CENTRE_O, 0);
+        return new THREE.Vector3(x, pt.y + PIT_CFG.wallHeight, z);
+      };
+      const a = at(-POD_LENGTH / 2), b = at(POD_LENGTH / 2), mid = at(0);
+      let list = stamps.get("pit_wall_pod");
+      if (!list) stamps.set("pit_wall_pod", (list = []));
+      list.push({ position: mid.add(a.clone().add(b).multiplyScalar(0.5)).multiplyScalar(0.5),
+        rotationY: Math.atan2(-(b.z - a.z), b.x - a.x), teamHex: hex });
+    };
+    const pods = this.podCentres();
+    this.boxProgress.forEach((bp, k) => {
+      const hex = CAR_CATALOG[k % CAR_CATALOG.length].primaryHex;
+      const m = this.metres(bp);
+      add("pit_gantry", m, PIT_CFG.boxCenterO, FLOOR_Y, hex);
+      addPod(pods[k], hex);
+      for (const [key, along, o] of EQUIPMENT) add(key, m + along, o, FLOOR_Y, hex);
+    });
+    const out: THREE.Object3D[] = [];
+    for (const [key, list] of stamps) {
+      const prop = stampAsset(key, list);
+      if (prop) out.push(prop);
+    }
     return out;
   }
 
@@ -723,6 +790,21 @@ export class PitLane {
     const fascia = PitLane.fasciaTexture();
     const paddockGlass = PitLane.paddockGlassTexture();
 
+    // the paddock ends after the last bay, even where the exit road runs much further
+    const bayEnd = (PIT_CFG.totalBays * PIT_CFG.bayPitch) / 2 + PIT_CFG.bayLeadM - 6;
+    const built = Math.min(span, (((bayEnd / L - pa) % 1) + 1) % 1);
+
+    // paving from the lane edge back under the garages, so no grass shows between bays
+    const apron: RibbonQuad[] = [];
+    const apronSteps = Math.ceil((built * L) / 4);
+    let from = this.track.pointAtProgress(pa);
+    for (let i = 1; i <= apronSteps; i++) {
+      const to = this.track.pointAtProgress(pa + (built * i) / apronSteps);
+      this.band(apron, from, to, PIT_CFG.laneOuterO, APRON_OUTER_O, PIT_CFG.laneOuterO, APRON_OUTER_O, 0.02, 0x3d4450);
+      from = to;
+    }
+    out.push(MeshBuilder.createRibbonMesh(apron, 0.9));
+
     // 1) modern dark-charcoal sponsor ribbon on the lane side of the pit wall
     out.push(this.vStrip(pa, span, PIT_CFG.laneInnerO + 0.02, 0.1, 1.05, ads, 18, 0, true));
 
@@ -737,12 +819,26 @@ export class PitLane {
       depthWrite: false,
       side: THREE.DoubleSide,
     });
-    out.push(this.vStrip(pa, span, wallCenterO, PIT_CFG.wallHeight, 2.55, fenceTex, 8, 0, false, fenceMat));
+    // the screen stops at each pit-wall pod and at the start gantry's pillar
+    const startM = this.metres(pa);
+    const runs: [number, number][] = [];
+    let reached = startM;
+    for (const [a, b] of this.wallBreaks()) {
+      if (a > reached) runs.push([reached, Math.min(a, startM + span * L)]);
+      reached = Math.max(reached, b);
+    }
+    if (reached < startM + span * L) runs.push([reached, startM + span * L]);
+    for (const [a, b] of runs) {
+      if (b - a < 0.3) continue;
+      out.push(this.vStrip((a / L + 1) % 1, (b - a) / L, wallCenterO, PIT_CFG.wallHeight, 2.55, fenceTex, 8, a - startM, false, fenceMat));
+    }
+    const broken = (p: number): boolean => this.wallBreaks().some(([a, b]) => this.metres(p) > a && this.metres(p) < b);
 
     const stanchionMat = new THREE.MeshStandardMaterial({ color: 0x1e2530, roughness: 0.35, metalness: 0.65 });
     const stanchionGeo = new THREE.BoxGeometry(0.08, 1.55, 0.14);
     for (let a = 0; a <= span; a += 6 / L) {
       const pt = this.track.pointAtProgress(pa + a);
+      if (broken(pt.progress)) continue;
       const [x, , z] = this.P(pt, wallCenterO, 1.82);
       const post = new THREE.Mesh(stanchionGeo, stanchionMat);
       post.position.set(x, 1.82, z);
@@ -755,23 +851,24 @@ export class PitLane {
       let pv = this.track.pointAtProgress(pa);
       for (let i = 1; i <= rSteps; i++) {
         const cv = this.track.pointAtProgress(pa + (span * i) / rSteps);
-        this.band(rail, pv, cv, wallCenterO - 0.06, wallCenterO + 0.06, wallCenterO - 0.06, wallCenterO + 0.06, 2.56, 0x1c232e);
+        if (!broken(pv.progress) && !broken(cv.progress))
+          this.band(rail, pv, cv, wallCenterO - 0.06, wallCenterO + 0.06, wallCenterO - 0.06, wallCenterO + 0.06, 2.56, 0x1c232e);
         pv = cv;
       }
       out.push(MeshBuilder.createRibbonMesh(rail, 0.45));
     }
 
     // 2) pit building: dark architectural anthracite cladding & brushed-steel roller shutters
-    const garageHalf = PIT_CFG.bayPitch / 2 / L;
+    const garageHalf = GARAGE_HALF_M / L; // the facade closes the gaps between neighbouring garages
     const rel = (p: number): number => (((p - pa) % 1) + 1) % 1;
-    const gaps = this.boxProgress.map((bp) => rel(bp)).filter((r) => r < span).sort((a, b) => a - b);
+    const gaps = this.boxProgress.map((bp) => rel(bp)).filter((r) => r < built).sort((a, b) => a - b);
     let cursor = 0;
     const segs: Array<[number, number]> = [];
     for (const g of gaps) {
       if (g - garageHalf > cursor) segs.push([cursor, g - garageHalf]);
       cursor = Math.max(cursor, g + garageHalf);
     }
-    if (cursor < span) segs.push([cursor, span]);
+    if (cursor < built) segs.push([cursor, span]);
     const faceO = PIT_CFG.laneOuterO + 0.15;
     for (const [a, b] of segs) {
       if ((b - a) * L < 4) continue;
@@ -779,12 +876,12 @@ export class PitLane {
     }
 
     // 3) sleek dark carbon fascia (y = 4.9..5.85) + lower canopy overhang
-    out.push(this.vStrip(pa, span, faceO - 0.05, 4.9, 5.85, fascia, 28, 0));
+    out.push(this.vStrip(pa, built, faceO - 0.05, 4.9, 5.85, fascia, 28, 0));
     const canopy: RibbonQuad[] = [];
-    const steps = Math.ceil((span * L) / 4);
+    const steps = Math.ceil((built * L) / 4);
     let prev = this.track.pointAtProgress(pa);
     for (let i = 1; i <= steps; i++) {
-      const cur = this.track.pointAtProgress(pa + (span * i) / steps);
+      const cur = this.track.pointAtProgress(pa + (built * i) / steps);
       this.band(canopy, prev, cur, faceO - 1.6, faceO + 0.1, faceO - 1.6, faceO + 0.1, 4.78, 0x181d26);
       prev = cur;
     }
@@ -799,7 +896,7 @@ export class PitLane {
       metalness: 0.45,
       side: THREE.DoubleSide,
     });
-    out.push(this.vStrip(pa, span, faceO - 0.02, 5.85, 8.35, paddockGlass, 18, 0, false, glassMat));
+    out.push(this.vStrip(pa, built, faceO - 0.02, 5.85, 8.35, paddockGlass, 18, 0, false, glassMat));
 
     // cantilevered dark architectural roof overhang + fascia edge + soffit LED strip
     {
@@ -807,7 +904,7 @@ export class PitLane {
       const soffitLed: RibbonQuad[] = [];
       let pv = this.track.pointAtProgress(pa);
       for (let i = 1; i <= steps; i++) {
-        const cv = this.track.pointAtProgress(pa + (span * i) / steps);
+        const cv = this.track.pointAtProgress(pa + (built * i) / steps);
         this.band(roof, pv, cv, faceO - 2.2, faceO + 0.4, faceO - 2.2, faceO + 0.4, 8.42, 0x161b24);
         this.band(soffitLed, pv, cv, faceO - 1.6, faceO - 1.45, faceO - 1.6, faceO - 1.45, 8.36, 0xdbeafe);
         pv = cv;
@@ -827,7 +924,7 @@ export class PitLane {
         g.fillStyle = "#293241";
         g.fillRect(0, 0, w, 3);
       });
-      out.push(this.vStrip(pa, span, faceO - 2.2, 8.35, 8.75, roofEdgeTex, 12, 0));
+      out.push(this.vStrip(pa, built, faceO - 2.2, 8.35, 8.75, roofEdgeTex, 12, 0));
     }
 
     // 3c) structural pillars framing every garage bay, lintels, team-colored trim & cool-white LED bars
@@ -835,7 +932,7 @@ export class PitLane {
     const lintelMat = new THREE.MeshStandardMaterial({ color: 0x181d26, roughness: 0.45, metalness: 0.45 });
     const lampMat = new THREE.MeshBasicMaterial({ color: 0xe2e8f0 });
     const pillarGeo = new THREE.BoxGeometry(0.5, 4.9, 0.85);
-    const lintelGeo = new THREE.BoxGeometry(14.4, 0.42, 0.88);
+    const lintelGeo = new THREE.BoxGeometry(PIT_CFG.bayPitch, 0.42, 0.88);
     const teamBarGeo = new THREE.BoxGeometry(13.6, 0.14, 0.18);
     const lampGeo = new THREE.BoxGeometry(6.8, 0.1, 0.28);
     const placeAt = (prog: number, o: number, y: number, mesh: THREE.Mesh): void => {
@@ -847,7 +944,7 @@ export class PitLane {
       out.push(mesh);
     };
     gaps.forEach((g, idx) => {
-      for (const sgn of [-1, 1]) placeAt(pa + g + sgn * garageHalf, faceO - 0.15, 2.45, new THREE.Mesh(pillarGeo, pillarMat));
+      for (const sgn of [-1, 1]) placeAt(pa + g + sgn * garageHalf, faceO + 0.5, 2.45, new THREE.Mesh(pillarGeo, pillarMat));
       placeAt(pa + g, faceO - 0.15, 4.58, new THREE.Mesh(lintelGeo, lintelMat));
       const teamMat = new THREE.MeshStandardMaterial({
         color: CAR_CATALOG[idx % CAR_CATALOG.length].primaryHex,
@@ -857,18 +954,6 @@ export class PitLane {
       placeAt(pa + g, faceO - 0.56, 4.58, new THREE.Mesh(teamBarGeo, teamMat));
       placeAt(pa + g, faceO - 1.0, 4.52, new THREE.Mesh(lampGeo, lampMat));
     });
-    // dark architectural basalt plinth at the foot of the building
-    {
-      const plinth: RibbonQuad[] = [];
-      let pv = this.track.pointAtProgress(pa);
-      const st = Math.ceil((span * L) / 4);
-      for (let i = 1; i <= st; i++) {
-        const cv = this.track.pointAtProgress(pa + (span * i) / st);
-        this.band(plinth, pv, cv, faceO - 0.5, faceO + 0.1, faceO - 0.5, faceO + 0.1, 0.35, 0x262d38);
-        pv = cv;
-      }
-      out.push(MeshBuilder.createRibbonMesh(plinth, 0.8));
-    }
     return out;
   }
 
@@ -990,9 +1075,11 @@ export class PitLane {
     // speed-limit signs: both sides at the entry line, every ~90 m on the wall, end sign on the exit road
     const uEntryLine = this.uAtS(true, 0.5);
     this.signPost(g, this.ptAtU(uEntryLine), this.edges(uEntryLine).outer + 0.9, 0, discs.s60, true);
-    this.signPost(g, this.ptAtU(this.uE1 + 3 / L), 2.6, H, discs.s60, false);
+    // wall signs stand between bays, never inside a pod
+    const between = (u: number): number => (Math.round((u * L) / PIT_CFG.bayPitch) * PIT_CFG.bayPitch) / L;
+    this.signPost(g, this.ptAtU(between(this.uE1 + 3 / L)), 2.6, H, discs.s60, false);
     for (let u = this.uE1 + 90 / L; u < this.uX0 - 60 / L; u += 90 / L)
-      this.signPost(g, this.ptAtU(u), 2.6, H, discs.s60, false);
+      this.signPost(g, this.ptAtU(between(u)), 2.6, H, discs.s60, false);
     const uExitLine = this.uAtS(false, 0.5);
     this.signPost(g, this.ptAtU(uExitLine), this.edges(uExitLine).outer + 0.9, 0, discs.end, true);
 
@@ -1040,12 +1127,18 @@ export class PitLane {
     for (const [da, o] of [[-3.0, 0.7], [-3.0, 1.55], [-4.6, 0.7], [-4.6, 1.55], [-6.2, 1.1]] as const) spots.push([uNose, o, da]);
     const uTail = this.uAtS(false, 0.9);
     for (const [da, o] of [[3.0, 0.8], [4.4, 1.2]] as const) spots.push([uTail, o, da]);
-    const barrels = new THREE.InstancedMesh(barrelGeo, barrelMat, spots.length);
+    // barrels stand on the closed wedge only: pull each one inside it, or leave it out
+    const placed = spots.flatMap(([u, o, along]) => {
+      const inner = this.edges(u + along / L).inner;
+      const clamped = Math.min(o, inner - 0.65);
+      return clamped > 0.3 ? [[u, clamped, along] as [number, number, number]] : [];
+    });
+    const barrels = new THREE.InstancedMesh(barrelGeo, barrelMat, placed.length);
     const m4 = new THREE.Matrix4();
-    spots.forEach(([u, o, a], i) => {
+    placed.forEach(([u, o, a], i) => {
       const pt = this.ptAtU(u);
       const [x, , z] = this.P(pt, o, 0.48, a);
-      barrels.setMatrixAt(i, m4.makeTranslation(x, 0.48, z));
+      barrels.setMatrixAt(i, m4.makeTranslation(x, 0.5, z));
     });
     barrels.castShadow = true;
     out.push(barrels);
@@ -1064,7 +1157,7 @@ export class PitLane {
     if (posts.length) {
       const pm = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.05, 0.07, 0.9, 8),
         new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.5 }), posts.length);
-      posts.forEach(([x, z], i) => pm.setMatrixAt(i, m4.makeTranslation(x, 0.45, z)));
+      posts.forEach(([x, z], i) => pm.setMatrixAt(i, m4.makeTranslation(x, 0.475, z)));
       out.push(pm);
     }
     out.push(g);

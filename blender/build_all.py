@@ -41,7 +41,8 @@ INSTALL = {
         "grandstand", "tyre_wall", "braking_board", "drs_board", "track_trees",
         "catch_fence", "floodlight_tower")},
     "pitstop": {f"{n}.glb": f"{n}.glb" for n in (
-        "pit_gantry", "pit_wall_pod", "pit_equipment", "pit_crew_figure")},
+        "pit_gantry", "pit_wall_pod", "pit_crew_figure",
+        "pit_equip_front_jack", "pit_equip_rear_jack", "pit_equip_wing_trolley", "pit_equip_tyre_trolley")},
 }
 
 

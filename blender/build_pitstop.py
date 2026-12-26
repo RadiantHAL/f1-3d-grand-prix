@@ -308,6 +308,7 @@ def make_materials():
     M["GreenStrip"] = make_mat("GreenStrip", srgb(0x10FF40), 0.0, 0.15, emit=srgb(0x10FF40), emit_strength=4.0)
     M["Glass"] = make_mat("Glass", srgb(0x98C0D6), 0.0, 0.04, alpha=0.28, coat=1.0)
     M["Concrete"] = make_mat("Concrete", srgb(0x4B525E), 0.0, 0.88)
+    M["Skin"] = make_mat("Skin", srgb(0xC89173), 0.0, 0.62)
     if np is not None and HAS_PIL:
         M["GarageFloor"] = make_mat("GarageFloor", (1, 1, 1), 0.15, 0.12, base_img=to_blender_image("FloorTex", tex_floor()))
         M["TelemetryScreen"] = make_mat("TelemetryScreen", (0.01, 0.02, 0.03), 0.0, 0.15,
@@ -811,45 +812,41 @@ def build_garage(M):
 # 2. pit_gantry.glb  (4.6 H, 5.2 wide along X, cantilevered from the garage side at -Z)
 # --------------------------------------------------------------------------
 def build_gantry(M):
+    """Origin is the centre of the pit box. Two masts stand at the garage threshold
+    (z = -4.6), outside the pit lane, and carry the arm out over the box."""
     a = Asset("PitGantry", M)
-    TOP = 4.25
-    mz = -1.3
-    # mast + plinth
-    a.box("Concrete", (0, 0.1, mz), (1.0, 0.2, 1.0), bevel=0.02)
-    a.box("Steel", (0, 0.3, mz), (0.6, 0.2, 0.6), bevel=0.02)
-    a.box("Steel", (0, 2.3, mz), (0.34, 4.0, 0.34), bevel=0.02)
-    a.box("GarageTrim", (0, 1.4, mz + 0.18), (0.22, 1.6, 0.02), bevel=0.0)
-    a.box("Steel", (0, TOP - 0.05, mz), (0.5, 0.3, 0.5), bevel=0.02)
-    # cantilevered carbon truss arm + steel bracing
-    a.truss("CarbonFiber", (0, TOP, mz), (0, TOP, 2.5), (0, 1, 0), 0.3, 0.4, 6, 0.04, 0.02)
-    a.rod("Steel", (0, 2.6, mz + 0.17), (0, TOP, 0.9), 0.035, 6)
-    a.rod("Steel", (0, 3.4, mz + 0.17), (0, TOP, -0.2), 0.03, 6)
+    TOP = 5.25  # clears the chase camera (4.4 m) when driving over a box
+    k_drop = (TOP - 2.73) / 1.52  # guns stay at working height
+    mz = -4.6
     for sx in (-1, 1):
-        a.box("GarageTrim", (sx * 0.23, TOP + 0.15, 0.6), (0.02, 0.22, 3.4), bevel=0.0)
-    # rectangular overhead frame carrying the wheel-gun drops
-    for rz in (0.9, 2.5):
+        mx = sx * 2.75
+        a.box("Concrete", (mx, 0.1, mz), (0.6, 0.2, 0.55), bevel=0.02)
+        a.box("Steel", (mx, TOP / 2 + 0.125, mz), (0.24, TOP - 0.15, 0.24), bevel=0.02)
+        a.box("GarageTrim", (mx, 1.4, mz + 0.13), (0.16, 1.6, 0.02), bevel=0.0)
+        a.box("Steel", (mx, TOP - 0.02, mz), (0.4, 0.3, 0.4), bevel=0.02)
+        a.truss("CarbonFiber", (mx, TOP, mz), (sx * 2.5, TOP, 0.95), (0, 1, 0), 0.28, 0.3, 10, 0.04, 0.02)
+        a.rod("Steel", (mx, 2.9, mz + 0.13), (sx * 2.66, TOP - 0.1, mz + 1.9), 0.035, 6)
+        a.box("GarageTrim", (sx * 2.78, TOP + 0.15, -1.9), (0.02, 0.2, 5.2), bevel=0.0)
+    a.truss("CarbonFiber", (-2.75, TOP, mz), (2.75, TOP, mz), (0, 1, 0), 0.3, 0, 12, 0.04, 0.02)
+    # overhead frame carrying the wheel-gun drops, one rail over each side of the car
+    for rz in (-0.95, 0.95):
         a.truss("CarbonFiber", (-2.5, TOP, rz), (2.5, TOP, rz), (0, 1, 0), 0.3, 0, 12, 0.04, 0.02)
-        a.box("GarageTrim", (0, TOP + 0.15, rz + (0.05 if rz > 1 else -0.05)), (5.2, 0.2, 0.015), bevel=0.0)
-    for sx in (-1, 1):
-        a.beam("CarbonFiber", (sx * 2.5, TOP + 0.15, 0.9), (sx * 2.5, TOP + 0.15, 2.5), 0.12, 0.22, bevel=0.01)
-        a.box("GarageTrim", (sx * 2.56, TOP + 0.15, 1.7), (0.02, 0.2, 1.6), bevel=0.0)
-        a.box("Steel", (sx * 2.5, TOP - 0.02, 0.9), (0.14, 0.08, 0.14), bevel=0.01)
-        a.box("Steel", (sx * 2.5, TOP - 0.02, 2.5), (0.14, 0.08, 0.14), bevel=0.01)
+        a.box("GarageTrim", (0, TOP + 0.15, rz + (0.05 if rz > 0 else -0.05)), (5.2, 0.2, 0.015), bevel=0.0)
     # four pneumatic wheel-gun drop hoses (animatable pivots)
-    guns = {"FL": (1.75, 2.5), "FR": (1.75, 0.9), "RL": (-1.75, 2.5), "RR": (-1.75, 0.9)}
+    guns = {"FL": (1.75, 0.95), "FR": (1.75, -0.95), "RL": (-1.75, 0.95), "RR": (-1.75, -0.95)}
     for k, (gx, gz) in guns.items():
         p = a.pivot(f"WheelGun_{k}", None, (gx, TOP - 0.06, gz))
         a.use(p)
         a.cyl("Steel", (0, 0.0, 0), 0.05, 0.06, 8)
-        pts = [(0, -0.05, 0), (0, -0.2, 0)]
+        pts = [(0, -0.05, 0), (0, -0.2 * k_drop, 0)]
         n, turns = 36, 4
         for i in range(n + 1):
             t = i / n
             ang = t * turns * 2 * math.pi
-            pts.append((0.09 * math.sin(ang), -0.25 - t * 0.85, 0.09 * math.cos(ang) - 0.09))
-        pts += [(0.0, -1.2, 0.0), (0.03, -1.4, 0.03), (0.05, -1.52, 0.05)]
+            pts.append((0.09 * math.sin(ang), (-0.25 - t * 0.85) * k_drop, 0.09 * math.cos(ang) - 0.09))
+        pts += [(0.0, -1.2 * k_drop, 0.0), (0.03, -1.4 * k_drop, 0.03), (0.05, -1.52 * k_drop, 0.05)]
         a.tube("TireRubber", pts, 0.02, 5)
-        a.push((0.05, -1.52, 0.05))
+        a.push((0.05, -1.52 * k_drop, 0.05))
         a.cyl("Steel", (0, -0.08, 0), 0.04, 0.18, 8)
         a.box("CarbonFiber", (0, -0.18, 0.06), (0.05, 0.22, 0.05), bevel=0.006, rot=(0.25, 0, 0))
         a.box("Housing", (0, -0.02, 0.02), (0.07, 0.1, 0.1), bevel=0.006)
@@ -857,7 +854,7 @@ def build_gantry(M):
         a.pop()
         a.use(None)
     # stop/go traffic-light rig hung from the front rail
-    rz = 2.5
+    rz = 0.95
     for sz in (-0.4, 0.4):
         a.rod("Steel", (0, TOP - 0.06, rz + sz), (0, 3.78, rz + sz), 0.015, 4)
     a.box("Housing", (0, 3.45, rz), (0.18, 0.62, 1.1), bevel=0.02)
@@ -874,70 +871,86 @@ def build_gantry(M):
 
 
 # --------------------------------------------------------------------------
-# 3. pit_wall_pod.glb  (6.0 long x 1.8 wide; strategists face +Z, toward the track)
+# 3. pit_wall_pod.glb  (6.0 long x 1.2 deep: exactly the pit wall's deck; engineers face +Z, toward the track)
 # --------------------------------------------------------------------------
+def engineer(a, x):
+    """A seated race engineer on the chair at (x, 0.14, -0.22), hands on the desk."""
+    a.push((x, 0.14, -0.22))
+    a.box("CarbonFiber", (0, 0.52, 0.0), (0.34, 0.14, 0.26), bevel=0.04)                   # hips
+    a.box("GarageTrim", (0, 0.81, -0.03), (0.38, 0.48, 0.22), rot=(0.06, 0, 0), bevel=0.06)  # team shirt
+    a.box("Banner", (0, 0.89, -0.02), (0.39, 0.07, 0.23), rot=(0.06, 0, 0), bevel=0.01)
+    a.cyl("Skin", (0, 1.08, -0.01), 0.05, 0.1, 10)
+    a.sphere("Skin", (0, 1.19, 0.0), (0.095, 0.11, 0.1), 14, 10)
+    a.sphere("CarbonFiber", (0, 1.225, -0.02), (0.102, 0.092, 0.105), 14, 8)               # hair / cap
+    for sx in (-1, 1):
+        a.cyl("Housing", (sx * 0.105, 1.19, 0.0), 0.045, 0.035, 10, rot=(0, 0, math.pi / 2))  # headset cups
+        a.rod("GarageTrim", (sx * 0.21, 0.98, -0.03), (sx * 0.25, 0.78, 0.1), 0.05, 8)      # upper arm
+        a.rod("GarageTrim", (sx * 0.25, 0.78, 0.1), (sx * 0.15, 0.82, 0.34), 0.04, 8)       # forearm
+        a.sphere("Skin", (sx * 0.15, 0.81, 0.37), (0.038, 0.028, 0.05), 8, 6)
+        a.rod("CarbonFiber", (sx * 0.1, 0.52, 0.02), (sx * 0.12, 0.52, 0.34), 0.075, 8)     # thigh
+        a.rod("CarbonFiber", (sx * 0.12, 0.52, 0.34), (sx * 0.12, 0.08, 0.36), 0.055, 8)    # shin
+        a.box("TireRubber", (sx * 0.12, 0.04, 0.41), (0.11, 0.08, 0.22), bevel=0.02)
+    a.box("Housing", (0, 1.31, 0.0), (0.24, 0.022, 0.05), bevel=0.008)                     # headset band
+    a.rod("Steel", (0.11, 1.17, 0.02), (0.02, 1.13, 0.11), 0.007, 5)                       # mic boom
+    a.pop()
+
+
 def build_pod(M):
     a = Asset("PitWallPod", M)
-    a.box("Concrete", (0, 0.06, 0), (6.0, 0.12, 1.8), bevel=0.01)
-    a.box("CarbonFiber", (0, 0.13, 0), (5.8, 0.02, 1.6), bevel=0.0)
-    a.box("GarageWall", (0, 0.27, 0.88), (5.9, 0.28, 0.04), bevel=0.008)
-    a.box("Banner", (0, 0.27, 0.905), (4.2, 0.16, 0.012), bevel=0.0)
-    a.box("GarageTrim", (0, 0.1, 0.91), (6.0, 0.05, 0.02), bevel=0.0)
+    a.box("Concrete", (0, 0.06, 0), (6.0, 0.12, 1.2), bevel=0.01)
+    a.box("CarbonFiber", (0, 0.13, 0), (5.8, 0.02, 1.1), bevel=0.0)
+    a.box("GarageWall", (0, 0.27, 0.555), (5.9, 0.28, 0.04), bevel=0.008)
+    a.box("Banner", (0, 0.27, 0.581), (4.2, 0.16, 0.012), bevel=0.0)
+    a.box("GarageTrim", (0, 0.1, 0.588), (6.0, 0.05, 0.02), bevel=0.0)
     # desk shelf + legs
-    a.box("CarbonFiber", (0, 0.9, 0.5), (5.6, 0.04, 0.5), bevel=0.01)
-    a.box("GarageTrim", (0, 0.9, 0.765), (5.6, 0.035, 0.02), bevel=0.0)
-    a.box("GarageWall", (0, 0.45, 0.5), (5.4, 0.025, 0.4), bevel=0.008)
-    for lx in (-2.7, -0.9, 0.9, 2.7):
-        a.box("Steel", (lx, 0.5, 0.5), (0.05, 0.76, 0.05), bevel=0.008)
-    # 6 angled telemetry screens + 6 swivel chairs
+    a.box("CarbonFiber", (0, 0.9, 0.25), (5.6, 0.04, 0.36), bevel=0.01)
+    a.box("GarageTrim", (0, 0.9, 0.44), (5.6, 0.035, 0.02), bevel=0.0)
+    for lx in (-2.75, -1.0, 1.0, 2.75):
+        a.box("Steel", (lx, 0.51, 0.34), (0.05, 0.76, 0.05), bevel=0.008)
+    # six telemetry screens, chairs and engineers
     for i in range(6):
         x = -2.5 + i * 1.0
         yaw = math.pi - x * 0.045
-        a.box("CarbonFiber", (x, 1.28, 0.56), (0.84, 0.52, 0.04), rot=(-0.15, yaw, 0), bevel=0.01)
-        a.curved_screen("TelemetryScreen", (x, 1.28, 0.535), 0.78, 0.46, 0.15, 3,
-                        ((i % 3) / 3, 0.02, (i % 3 + 1) / 3, 0.98), rot=(-0.15, yaw, 0))
-        a.rod("Steel", (x, 0.92, 0.6), (x, 1.05, 0.6), 0.02, 6)
-        a.box("Steel", (x, 0.93, 0.6), (0.22, 0.012, 0.16), bevel=0.0)
+        a.box("CarbonFiber", (x, 1.19, 0.45), (0.76, 0.46, 0.035), rot=(-0.1, yaw, 0), bevel=0.01)
+        a.curved_screen("TelemetryScreen", (x, 1.19, 0.428), 0.7, 0.4, 0.15, 3,
+                        ((i % 3) / 3, 0.02, (i % 3 + 1) / 3, 0.98), rot=(-0.1, yaw, 0))
+        a.rod("Steel", (x, 0.92, 0.43), (x, 1.0, 0.45), 0.02, 6)
+        a.box("Steel", (x, 0.927, 0.3), (0.3, 0.012, 0.11), bevel=0.0)                      # keyboard
         cp = a.pivot(f"Chair_{i + 1}", None, (x, 0.14, -0.22))
         a.use(cp)
         for k in range(5):
             ang = k * 2 * math.pi / 5 + 0.3
-            ex, ez = 0.3 * math.cos(ang), 0.3 * math.sin(ang)
+            ex, ez = 0.27 * math.cos(ang), 0.27 * math.sin(ang)
             a.rod("Steel", (0, 0.09, 0), (ex, 0.07, ez), 0.018, 4)
-            a.cyl("TireRubber", (ex, 0.04, ez), 0.04, 0.04, 8)
-        a.cyl("Steel", (0, 0.27, 0), 0.03, 0.36, 6)
-        a.box("CarbonFiber", (0, 0.47, 0), (0.5, 0.06, 0.48), bevel=0.02)
-        a.box("TireRubber", (0, 0.52, 0.01), (0.4, 0.06, 0.4), bevel=0.02)
-        for sx in (-1, 1):
-            a.box("CarbonFiber", (sx * 0.24, 0.56, 0.0), (0.06, 0.16, 0.44), bevel=0.015)
-        a.box("CarbonFiber", (0, 0.85, -0.25), (0.5, 0.68, 0.07), rot=(-0.14, 0, 0), bevel=0.02)
-        a.box("TireRubber", (0, 0.82, -0.2), (0.4, 0.5, 0.05), rot=(-0.14, 0, 0), bevel=0.015)
-        a.box("CarbonFiber", (0, 1.25, -0.29), (0.34, 0.2, 0.08), rot=(-0.14, 0, 0), bevel=0.02)
-        a.box("GarageTrim", (0, 0.86, -0.29), (0.07, 0.6, 0.012), rot=(-0.14, 0, 0), bevel=0.0)
+            a.cyl("TireRubber", (ex, 0.04, ez), 0.04, 0.04, 6)
+        a.cyl("Steel", (0, 0.23, 0), 0.03, 0.28, 6)
+        a.box("CarbonFiber", (0, 0.39, 0), (0.46, 0.05, 0.42), bevel=0.015)
+        a.box("TireRubber", (0, 0.43, 0.0), (0.38, 0.05, 0.36), bevel=0.015)
+        a.box("CarbonFiber", (0, 0.76, -0.235), (0.42, 0.56, 0.05), rot=(-0.06, 0, 0), bevel=0.015)
         a.use(None)
-    # covered cantilevered canopy
-    a.box("CarbonFiber", (0, 2.6, 0.15), (6.0, 0.07, 1.9), rot=(0.05, 0, 0), bevel=0.015)
-    a.box("GarageTrim", (0, 2.53, 1.08), (6.0, 0.16, 0.05), rot=(0.05, 0, 0), bevel=0.008)
+        engineer(a, x)
+    # canopy on three slim rear posts; the back stays open so the pit boxes are in view
+    a.box("CarbonFiber", (0, 2.3, 0.0), (6.0, 0.07, 1.25), rot=(0.05, 0, 0), bevel=0.015)
+    a.box("GarageTrim", (0, 2.23, 0.6), (6.0, 0.15, 0.04), rot=(0.05, 0, 0), bevel=0.008)
+    a.box("GarageTrim", (0, 2.27, -0.59), (6.0, 0.14, 0.03), bevel=0.008)
     for sx in (-1, 1):
-        a.box("GarageTrim", (sx * 2.99, 2.45, 0.15), (0.03, 0.3, 1.9), bevel=0.005)
-    a.box("GarageLight", (0, 2.545, 0.3), (5.6, 0.015, 0.16), bevel=0.0)
-    for px in (-2.85, 0.0, 2.85):
-        a.box("Steel", (px, 1.36, -0.8), (0.12, 2.5, 0.12), bevel=0.012)
-        a.beam("CarbonFiber", (px, 2.5, -0.8), (px, 2.56, 1.0), 0.08, 0.12, bevel=0.008)
-    a.box("CarbonFiber", (0, 1.5, -0.88), (5.8, 2.0, 0.03), bevel=0.005)   # rear windscreen frame backing
-    # safety glass shield along the front of the desk
-    a.box("Glass", (0, 1.4, 0.9), (5.8, 0.9, 0.015), rot=(-0.15, 0, 0), bevel=0.0)
-    a.box("Steel", (0, 0.96, 0.91), (5.8, 0.04, 0.05), bevel=0.008)
-    a.box("Steel", (0, 1.84, 0.82), (5.8, 0.035, 0.04), bevel=0.008)
+        a.box("GarageTrim", (sx * 2.98, 2.2, 0.0), (0.03, 0.22, 1.2), bevel=0.005)
+    a.box("GarageLight", (0, 2.255, 0.1), (5.6, 0.015, 0.12), bevel=0.0)
+    for px in (-2.94, 0.0, 2.94):
+        a.box("Steel", (px, 1.21, -0.56), (0.07, 2.18, 0.07), bevel=0.01)
+    a.box("CarbonFiber", (0, 0.35, -0.575), (5.9, 0.42, 0.03), bevel=0.005)
+    # safety glass along the front of the desk
+    a.box("Glass", (0, 1.45, 0.54), (5.8, 0.8, 0.012), rot=(-0.08, 0, 0), bevel=0.0)
+    a.box("Steel", (0, 1.04, 0.57), (5.8, 0.03, 0.03), bevel=0.006)
+    a.box("Steel", (0, 1.85, 0.51), (5.8, 0.03, 0.03), bevel=0.006)
     for gx in (-2.9, -1.45, 0.0, 1.45, 2.9):
-        a.beam("Steel", (gx, 0.96, 0.91), (gx, 1.84, 0.82), 0.04, 0.04, bevel=0.005)
+        a.beam("Steel", (gx, 1.04, 0.57), (gx, 1.85, 0.51), 0.03, 0.03, bevel=0.004)
     # antenna masts
-    for ax, ah in ((-2.6, 4.2), (0.2, 3.7), (2.6, 4.5)):
-        a.cyl("Steel", (ax, 2.7, -0.5), 0.08, 0.1, 10)
-        a.rod("Steel", (ax, 2.7, -0.5), (ax, ah, -0.5), 0.014, 5)
-        a.sphere("Steel", (ax, ah, -0.5), 0.03, 6, 4)
-        a.rod("Steel", (ax - 0.25, ah - 0.35, -0.5), (ax + 0.25, ah - 0.35, -0.5), 0.01, 4)
-        a.box("Housing", (ax, ah - 0.9, -0.5), (0.08, 0.2, 0.08), bevel=0.01)
+    for ax, ah in ((-2.6, 3.9), (0.2, 3.4), (2.6, 4.2)):
+        a.rod("Steel", (ax, 2.34, -0.45), (ax, ah, -0.45), 0.014, 5)
+        a.sphere("Steel", (ax, ah, -0.45), 0.03, 6, 4)
+        a.rod("Steel", (ax - 0.25, ah - 0.35, -0.45), (ax + 0.25, ah - 0.35, -0.45), 0.01, 4)
+        a.box("Housing", (ax, ah - 0.9, -0.45), (0.08, 0.2, 0.08), bevel=0.01)
     return a
 
 
@@ -995,32 +1008,23 @@ def build_crew(M):
 
 
 # --------------------------------------------------------------------------
-# 5. pit_equipment.glb  (prop kit laid out along X, each prop its own group)
+# 5-8. pit equipment: one file per piece, origin on the floor at its centre, +Z toward the pit box
 # --------------------------------------------------------------------------
-def build_equipment(M):
-    a = Asset("PitEquipment", M)
-    # --- 60 km/h pit-lane speed limit sign
-    a.pivot("SpeedLimit60", None, (-5.4, 0, 0))
-    a.use("SpeedLimit60")
-    a.box("Concrete", (0, 0.07, 0), (0.7, 0.14, 0.7), bevel=0.02)
-    a.cyl("Steel", (0, 0.2, 0), 0.07, 0.12, 10)
-    a.rod("Steel", (0, 0.14, 0), (0, 2.25, 0), 0.035, 8)
-    a.box("Steel", (0, 1.7, 0.0), (0.84, 1.04, 0.03), bevel=0.01)
-    a.panel("SpeedLimitSign", [(-0.4, 1.2, 0.017), (-0.4, 2.2, 0.017), (0.4, 2.2, 0.017), (0.4, 1.2, 0.017)],
-            (0, 0, 1), uvs=[(0, 0), (0, 1), (1, 1), (1, 0)])
-    for cy in (1.4, 2.0):
-        a.box("Steel", (0, cy, -0.04), (0.1, 0.05, 0.06), bevel=0.006)
-    # --- front quick-lift jack
-    a.pivot("FrontJack", None, (-3.7, 0, 0))
-    a.use("FrontJack")
+def build_front_jack(M):
+    a = Asset("PitEquipFrontJack", M)
     front_jack(a, (0, 0, 0))
-    # --- rear jack
-    a.pivot("RearJack", None, (-2.0, 0, 0))
-    a.use("RearJack")
+    return a
+
+
+def build_rear_jack(M):
+    a = Asset("PitEquipRearJack", M)
     rear_jack(a, (0, 0, 0))
-    # --- spare front wing on trolley (span along X)
-    a.pivot("FrontWingTrolley", None, (0.5, 0, 0))
-    a.use("FrontWingTrolley")
+    return a
+
+
+def build_wing_trolley(M):
+    """Spare front wing on a trolley (span along X)."""
+    a = Asset("PitEquipWingTrolley", M)
     for z in (-0.3, 0.3):
         a.box("Steel", (0, 0.3, z), (1.8, 0.05, 0.05), bevel=0.008)
     for x in (-0.85, 0.85):
@@ -1040,9 +1044,12 @@ def build_equipment(M):
         a.box("GarageTrim", (sx * 0.97, 0.7, 0.0), (0.03, 0.3, 0.75), bevel=0.006)
         a.box("CarbonFiber", (sx * 0.93, 0.6, 0.25), (0.05, 0.1, 0.25), bevel=0.006)
         a.box("GarageTrim", (sx * 0.6, 0.62, 0.34), (0.3, 0.012, 0.06), bevel=0.0)
-    # --- tyre trolley with a stack of four slicks
-    a.pivot("TyreTrolley", None, (3.4, 0, 0))
-    a.use("TyreTrolley")
+    return a
+
+
+def build_tyre_trolley(M):
+    """Trolley carrying a stack of four slicks."""
+    a = Asset("PitEquipTyreTrolley", M)
     a.box("Steel", (0, 0.2, 0), (1.1, 0.06, 0.9), bevel=0.012)
     a.box("GarageTrim", (0, 0.2, 0.46), (0.6, 0.05, 0.02), bevel=0.0)
     for x in (-0.48, 0.48):
@@ -1062,8 +1069,9 @@ def build_equipment(M):
 # --------------------------------------------------------------------------
 # main
 # --------------------------------------------------------------------------
-BUDGET = {"pit_garage.glb": 20000, "pit_gantry.glb": 10000, "pit_wall_pod.glb": 10000,
-          "pit_crew_figure.glb": 10000, "pit_equipment.glb": 10000}
+BUDGET = {"pit_garage.glb": 20000, "pit_gantry.glb": 10000, "pit_wall_pod.glb": 20000,
+          "pit_crew_figure.glb": 10000, "pit_equip_front_jack.glb": 4000, "pit_equip_rear_jack.glb": 4000,
+          "pit_equip_wing_trolley.glb": 4000, "pit_equip_tyre_trolley.glb": 6000}
 REQUIRED = ["GarageTrim", "Banner", "Steel", "CarbonFiber", "GarageWall", "GarageFloor", "GarageLight",
             "TelemetryScreen", "ToolChest", "SafetyBollard", "TireRubber", "StartLight", "Housing",
             "GreenStrip", "Glass", "Concrete"]
@@ -1072,7 +1080,8 @@ REQUIRED = ["GarageTrim", "Banner", "Steel", "CarbonFiber", "GarageWall", "Garag
 def main():
     jobs = [("pit_garage.glb", build_garage), ("pit_gantry.glb", build_gantry),
             ("pit_wall_pod.glb", build_pod), ("pit_crew_figure.glb", build_crew),
-            ("pit_equipment.glb", build_equipment)]
+            ("pit_equip_front_jack.glb", build_front_jack), ("pit_equip_rear_jack.glb", build_rear_jack),
+            ("pit_equip_wing_trolley.glb", build_wing_trolley), ("pit_equip_tyre_trolley.glb", build_tyre_trolley)]
     if SKIP_GARAGE:
         jobs = [j for j in jobs if j[0] != "pit_garage.glb"]
     report, used = [], set()

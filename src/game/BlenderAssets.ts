@@ -16,7 +16,10 @@ export type BlenderModelKey =
   | "track_trees"
   | "pit_gantry"
   | "pit_wall_pod"
-  | "pit_equipment"
+  | "pit_equip_front_jack"
+  | "pit_equip_rear_jack"
+  | "pit_equip_wing_trolley"
+  | "pit_equip_tyre_trolley"
   | "pit_crew_figure";
 
 const TEAM_TO_VEHICLE_ID: Record<CarModelId, string> = {
@@ -148,7 +151,10 @@ export function preloadBlenderAssets(onReady?: () => void): void {
     "track_trees",
     "pit_gantry",
     "pit_wall_pod",
-    "pit_equipment",
+    "pit_equip_front_jack",
+    "pit_equip_rear_jack",
+    "pit_equip_wing_trolley",
+    "pit_equip_tyre_trolley",
     "pit_crew_figure",
   ];
 
@@ -721,6 +727,11 @@ export function buildBlenderCarRig(
   return null;
 }
 
+/** Put an already-parsed model in the cache (headless tests load the GLBs themselves). */
+export function registerBlenderAsset(key: string, scene: THREE.Group): void {
+  cache.set(key as BlenderModelKey, scene);
+}
+
 export function cloneBlenderAsset(
   key:
     | "pit_garage"
@@ -734,7 +745,10 @@ export function cloneBlenderAsset(
     | "track_trees"
     | "pit_gantry"
     | "pit_wall_pod"
-    | "pit_equipment"
+    | "pit_equip_front_jack"
+    | "pit_equip_rear_jack"
+    | "pit_equip_wing_trolley"
+    | "pit_equip_tyre_trolley"
     | "pit_crew_figure",
   trimHex?: number
 ): THREE.Group | null {

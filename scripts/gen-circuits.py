@@ -41,6 +41,15 @@ CIRCUITS = {
                    (73, 10)]),
     "marina": dict(id="sg-2008", start=0, reverse=True, min_radius=10.5, drs=[(4, 110), (84, 70)],
         elevation=[(14, 0), (28, 3), (42, 0), (70, 2), (91, 0)]),
+    # Turn 1 at the top of a climb of about 11%; lowest at the far hairpin: 41 m from top to bottom
+    "cota": dict(id="us-2012", start=0, shift_m=-110, min_radius=14, drs=[(92, 100), (168, 3)],
+        elevation=[(0.6, 0), (8, 15.5), (14, 15), (32, 4), (44, 7), (56, -2), (76, -10), (90, -25.5), (101, -22),
+                   (112, -15), (128, -17), (144, -10), (158, -11), (166, -3)]),
+    # banking: (from index, to index, degrees); Hugenholtzbocht and Arie Luyendykbocht
+    "zandvoort": dict(id="nl-1948", start=0, min_radius=15, drs=[(115, 1), (80, 87)],
+        elevation=[(6, 0), (14, 1), (20, 3), (26, 9), (34, 7), (40, 11), (46, 12), (54, 4), (62, 2),
+                   (72, 7), (82, 5), (90, 3), (100, 2), (108, 1)],
+        banking=[(19.5, 27, 18), (104, 116, 17)]),
 }
 
 
@@ -135,6 +144,7 @@ def build(cfg):
         elevation=elevation,
         drs=sorted(drs),
         metres=round(total),
+        banking=[(progress(a), progress(b), deg) for a, b, deg in cfg.get("banking", [])],
     )
     return result
 
@@ -165,6 +175,8 @@ def main():
         "  controlPoints: [number, number][];",
         "  elevationProfile: [number, number][];",
         "  drsZones: [number, number][];",
+        "  /** [from progress, to progress, degrees]: the outside of the corner is raised. */",
+        "  banking?: [number, number, number][];",
         "}",
         "",
     ]
@@ -177,6 +189,7 @@ def main():
             f"  controlPoints: {compact(r['points'])},",
             f"  elevationProfile: {compact(r['elevation'])},",
             f"  drsZones: {compact(r['drs'])},",
+            *([f"  banking: {compact(r['banking'])},"] if r["banking"] else []),
             "};",
             "",
         ]

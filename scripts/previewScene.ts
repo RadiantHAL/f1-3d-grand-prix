@@ -15,8 +15,8 @@ const COLLECTIONS: [RegExp, string][] = [
   [/^(road|kerbs|gravel|markings|finish_line|weather_surface|racing_line|skid_marks|sausage_kerbs|serrated_kerbs|flyover)$/, "Track_Surface"],
 >>>>>>> dynamic-weather
   [/^(walls|tecpro|armco|tyre_barriers|fence_posts|catch_fence|bollards)$/, "Safety_Barriers"],
-  [/^(pit_complex|pit_garage|pit_equipment)$/, "Pit_Complex"],
-  [/^(start_gantry|drs_board|brake_boards|brake_150|marshal_posts|marshals|flag_panels|cranes|crane_booms|safety_vehicles|light_bars|sector_boards|weather_mast|weather_sensors|floodlight_tower|light_masts|light_heads)$/, "Racing_Infrastructure"],
+  [/^(pit_complex|pit_garage|pit_prop:.*)$/, "Pit_Complex"],
+  [/^(start_gantry|drs_board|brake_boards|brake_boards_\d+|brake_board_legs_\d+|marshal_posts|marshals|flag_panels|cranes|crane_booms|safety_vehicles|light_bars|sector_boards|weather_mast|weather_sensors|floodlight_tower|light_masts|light_heads)$/, "Racing_Infrastructure"],
   [/^(ad_boards|flags|poles|screens|screen_stands|grandstand.*|crowd|podium|media_tower.*|team_trucks|truck_roofs|hospitality|glass)$/, "Track_Decorations"],
 ];
 
