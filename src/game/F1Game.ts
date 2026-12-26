@@ -107,7 +107,11 @@ import {
   type MpTransportMode,
   type MpVisibility,
 } from "./MultiplayerBackend";
-import { getRegionalClimate, rollRegionalWeather } from "./RegionalWeather";
+import { getRegionalClimate } from "./RegionalWeather";
+import {
+  WeekendWeather, generateWeekend, climateFor, aiTyreCall, strategistFor, sprayDensity, dryingLine,
+  SKY_STATES, SKY_LABEL, DAYS, levelAt, type ForecastAccuracy, type Strategist,
+} from "./weather";
 import {
   ENGINEER_PERSONAS,
   type EngineerPersona,
@@ -322,7 +326,18 @@ export class F1Game implements Game3D {
   private careerPoints = new Map<CarModelId, number>();
   private constructorPoints = new Map<CarModelId, number>();
   private lastPrizeEarned = 0;
-  private weatherMode: "random" | TrackWeather = "random";
+  private weatherMode: "random" | "chaos" | TrackWeather = "random";
+  private forecastAccuracy: ForecastAccuracy = "approximate";
+  private weatherSeed = F1Game.newSeed();
+  /** Set while a seed has been shown in weekend setup but the weekend has not started. */
+  private weatherSeedShown = false;
+  private wx: WeekendWeather | null = null;
+  private strategists = new Map<Car, Strategist>();
+  private wxTick = 0;
+  private wxDrsDisabled = false;
+  private wxAlertQueue: string[] = [];
+  private wxSessionSecs = 600;
+  private fogBase = new WeakMap<THREE.Fog, { near: number; far: number }>();
   private weather: TrackWeather = "dry";
   private racingLineVisible = true;
   private racingLineMesh: THREE.Mesh | null = null;
@@ -408,7 +423,6 @@ export class F1Game implements Game3D {
     opacity: 0.65,
   });
   private rainPoints: THREE.Points | null = null;
-  private weatherShiftTimer = 0;
   private mkLiquids: Array<{
     kind: "oil" | "water" | "goo" | "ice" | "foam" | "tar";
     mesh: THREE.Mesh;
@@ -1197,22 +1211,20 @@ export class F1Game implements Game3D {
       if (el) el.textContent = v;
     };
     const w = this.weather;
-    const climate = getRegionalClimate(this.track.spec.id);
+    const wx = this.wxNow();
+    const c = wx.condition;
     const pill = document.getElementById("ck-w-pill");
     if (pill) pill.className = `ck-pill ${w}`;
     set("ck-w-pill", w.toUpperCase());
     set("ck-w-icon", w === "dry" ? "☀" : w === "damp" ? "🌦" : "🌧");
-    set("ck-w-note", w === "dry" ? "Track: Dry • Optimal Grip" : w === "damp" ? "Track: Damp • Slippery Kerbs" : "Track: Wet • Aquaplane Risk");
-    if (this.weatherMode === "random") {
-      const secsLeft = Math.max(1, Math.ceil(climate.shiftIntervalSecs - this.weatherShiftTimer));
-      set("ck-w-fc", `${climate.climateLabel} • shift ~${secsLeft}s`);
-    } else {
-      set("ck-w-fc", `${climate.regionName} • Fixed`);
-    }
-    set("ck-w-track", `${climate.trackTempC[w]}°C`);
-    set("ck-w-air", `${climate.airTempC[w]}°C`);
+    const line = Math.round(dryingLine(c) * 100);
+    set("ck-w-note", w === "dry" ? "Track: Dry • Optimal Grip"
+      : `Track: ${Math.round(c.wetness * 100)}% wet • line ${Math.round(c.lineWetness * 100)}%${line > 15 ? " • drying line" : ""}`);
+    set("ck-w-fc", wx.forecastText());
+    set("ck-w-track", `${Math.round(c.trackC)}°C`);
+    set("ck-w-air", `${Math.round(c.airC)}°C`);
     set("ck-w-tyre", w === "wet" ? "Full Wet" : w === "damp" ? "Intermediate" : "Soft / Medium");
-    set("ck-w-rain", `${Math.round((climate.dampChance + climate.wetChance) * 100)}%`);
+    set("ck-w-rain", `${wx.weekend.days.sun.rainChancePct}%`);
   }
 
   private syncGarageDebrief(): void {
@@ -1610,7 +1622,7 @@ export class F1Game implements Game3D {
     });
     document.querySelectorAll<HTMLElement>("[data-career-weather]").forEach((btn) => {
       btn.addEventListener("click", () => {
-        const w = btn.dataset.careerWeather as "random" | TrackWeather;
+        const w = btn.dataset.careerWeather as "random" | "chaos" | TrackWeather;
         this.weatherMode = w;
         this.rollWeatherIfRandom();
         this.syncRaceRulesUI();
@@ -1637,14 +1649,16 @@ export class F1Game implements Game3D {
     });
 
     this.weatherGridEl.innerHTML = "";
-    for (const w of ["random", "dry", "damp", "wet"] as const) {
+    for (const w of ["random", "chaos", "dry", "damp", "wet"] as const) {
       const btn = document.createElement("button");
       btn.type = "button";
       btn.className = "mini-btn";
       btn.dataset.weatherId = w;
       btn.textContent =
         w === "random"
-          ? "🎲 Random"
+          ? "Realistic"
+          : w === "chaos"
+          ? "🎲 Chaos"
           : w === "dry"
             ? "Dry"
             : w === "damp"
@@ -1652,7 +1666,7 @@ export class F1Game implements Game3D {
               : "Wet (Rain)";
       btn.addEventListener("click", () => {
         this.weatherMode = w;
-        if (w !== "random") {
+        if (w !== "random" && w !== "chaos") {
           this.weather = w;
         }
         this.syncSelectorHighlights();
@@ -1851,7 +1865,7 @@ export class F1Game implements Game3D {
   private buildTeamStrategyText(): string {
     const laps = this.phase.kind === "title" ? this.gpLaps : this.totalLaps;
     const pitLap = Math.max(1, Math.min(Math.max(1, laps - 1), Math.round(laps * 0.45)));
-    if (this.weatherMode === "random" && this.phase.kind === "title") {
+    if ((this.weatherMode === "random" || this.weatherMode === "chaos") && this.phase.kind === "title") {
       return `Random Weather active — prepare Dry (Soft → Medium, Lap ${pitLap}) or Wet/Inter crossover strategy.`;
     }
     if (this.weather === "wet") {
@@ -1914,7 +1928,7 @@ export class F1Game implements Game3D {
   private static readonly PREFS_KEY = "f1_3d_gp_prefs_v1";
   private static readonly PREF_FIELDS = [
     "gameMode", "vehicleClass", "selectedCarId", "selectedRacerSlot", "selectedTrackId", "selectedTire",
-    "weatherMode", "aiDifficulty", "aiMode", "gpLaps", "simpleLaps", "lapsByMode", "raceRules",
+    "weatherMode", "forecastAccuracy", "aiDifficulty", "aiMode", "gpLaps", "simpleLaps", "lapsByMode", "raceRules",
     "playerSetup", "enabledSessions", "practiceCount", "practiceDurationMins", "qualiCount",
     "qualiDurationMins", "racingLineVisible",
   ];
@@ -1974,6 +1988,7 @@ export class F1Game implements Game3D {
 
   private restorePrefs(): void {
     this.loadPrefs();
+    this.initWeatherDebug();
     const lapSliders = ["custom-laps-slider", "career-laps-slider", "ws-laps-slider", this.gpLapsSlider.id, this.simpleLapsSlider.id];
     document.addEventListener("input", (e) => {
       const el = e.target as HTMLInputElement;
@@ -1995,12 +2010,199 @@ export class F1Game implements Game3D {
     window.addEventListener("beforeunload", () => this.savePrefs());
   }
 
+  private static newSeed(): number {
+    const forced = typeof location !== "undefined" ? Number(new URLSearchParams(location.search).get("wxseed")) : 0;
+    return forced > 0 ? Math.floor(forced) : 1 + Math.floor(Math.random() * 999_999);
+  }
+
+  private weatherConfig() {
+    // Challenge is always wet and the creator uses its own preset, without touching the saved choice.
+    const m = this.gameMode === "challenge" ? "wet"
+      : this.gameMode === "creator" ? weatherPresetToTrackWeather(this.creatorProject.weather.preset)
+      : this.weatherMode;
+    return {
+      seed: this.weatherSeed,
+      trackId: this.selectedTrackId,
+      model: m === "chaos" ? ("chaos" as const) : ("realistic" as const),
+      accuracy: this.forecastAccuracy,
+      fixed: m === "dry" || m === "damp" || m === "wet" ? m : null,
+    };
+  }
+
+  /** (Re)builds the weekend from the current seed and settings. Same inputs, same weather. */
   private rollWeatherIfRandom(): void {
-    if (this.weatherMode !== "random") {
-      this.weather = this.weatherMode;
-      return;
+    this.wx = new WeekendWeather(this.weatherConfig());
+    this.weather = this.wx.surface;
+    this.strategists.clear();
+    this.wxAlertQueue = [];
+  }
+
+  private wxNow(): WeekendWeather {
+    if (!this.wx || this.wx.config.trackId !== this.selectedTrackId) this.rollWeatherIfRandom();
+    return this.wx!;
+  }
+
+  private startSessionWeather(gameSeconds: number): void {
+    const wx = this.wxNow();
+    this.wxSessionSecs = gameSeconds;
+    wx.startSession(this.currentSession(), gameSeconds);
+    this.weather = wx.surface;
+    this.wxDrsDisabled = wx.condition.drsDisabled;
+    this.wxAlertQueue = [];
+    this.strategists.clear(); // cars are respawned each session
+  }
+
+  private strategistOf(car: Car): Strategist {
+    let s = this.strategists.get(car);
+    if (!s) {
+      s = strategistFor(this.weatherSeed, car.name);
+      // Parc fermé: wing is chosen for the race when qualifying starts, on that morning's forecast.
+      const raceRisk = this.wxNow().weekend.days.sun.rainChancePct / 100;
+      s.wetSetup = raceRisk > 0.3 + s.risk * 0.45;
+      if (s.wetSetup) car.setup = { ...car.setup, downforce: Math.min(10, car.setup.downforce + 2) };
+      this.strategists.set(car, s);
     }
-    this.weather = rollRegionalWeather(this.selectedTrackId);
+    return s;
+  }
+
+  /** AI pit walls judge the road and the radar, each with its own nerve, and can get it wrong. */
+  private runWeatherStrategy(wx: WeekendWeather): void {
+    const c = wx.condition;
+    const next = wx.forecast()[0];
+    const lapSecs = this.track.totalLen / 55;
+    for (const car of this.cars) {
+      if (car.isPlayer || car.pitting || car.finished) continue;
+      const s = this.strategistOf(car);
+      const call = aiTyreCall(s, {
+        nowMins: wx.clockMins,
+        compound: car.tireCompound,
+        lineWetness: c.lineWetness,
+        raining: c.rain > 0.05,
+        rainInMins: next && next.inMins > 0 ? next.inMins : null,
+        rainProbability: next?.probability ?? 0,
+        rainStopsInMins: next && next.inMins <= 0 ? next.endsInMins : null,
+        lapMins: wx.toWeatherMins(lapSecs),
+        lapsLeft: this.currentMeta().isTimed ? 10 : this.totalLaps - car.lap + 1,
+      });
+      if (!call) continue;
+      car.nextTireCompound = call;
+      if (car.waitingInGarage) car.setTireCompound(call);
+      else car.pitRequested = true;
+      s.pending = null;
+    }
+  }
+
+  /** Once per frame: advance the sky and road, then hand each car the grip under it. */
+  private stepWeather(dt: number): void {
+    const wx = this.wxNow();
+    const kind = this.phase.kind;
+    const running = !this.paused && (kind === "active" || kind === "garage");
+    const gameDt = this.currentMeta().isTimed ? dt * this.sessionTimeScale : dt;
+    if (running) wx.update(gameDt, this.cars.filter((c) => !c.waitingInGarage).length);
+    const c = wx.condition;
+    const prev = this.weather;
+    this.weather = wx.surface;
+    this.track.setRoadWetness(c.wetness, c.lineWetness, c.standingWater);
+    for (const car of this.cars) {
+      // The drying line only helps a car that is on it; AI drivers are taken to follow it.
+      let off = 0;
+      if (car.isPlayer) {
+        const q = this.track.query(car.x, car.z, car.trackY);
+        const lateral = (car.x - q.closestX) * q.nx + (car.z - q.closestZ) * q.nz;
+        off = Math.max(0, Math.min(1, (Math.abs(lateral - this.track.racingLineAt(q.progress)) - 2) / 2));
+      }
+      car.surfaceWeather = {
+        wetness: c.lineWetness + (c.wetness - c.lineWetness) * off,
+        standing: c.standingWater * (car.isPlayer ? 0.35 + 0.65 * off : 0.4),
+        trackC: c.trackC,
+      };
+      car.drsBanned = c.drsDisabled;
+      car.weatherManaged = !car.isPlayer;
+    }
+    if (!running) return;
+
+    if (c.drsDisabled !== this.wxDrsDisabled) {
+      this.wxDrsDisabled = c.drsDisabled;
+      if (this.vehicleClass === "f1") this.wxAlertQueue.push(c.drsDisabled ? "Race control: DRS disabled, wet track." : "Race control: DRS enabled again.");
+    }
+    this.wxTick -= dt;
+    if (this.wxTick <= 0) {
+      this.wxTick = 0.5;
+      this.runWeatherStrategy(wx);
+      this.wxAlertQueue.push(...wx.pollAlerts());
+    }
+    if (this.wxAlertQueue.length && this.engineerTimer <= 0) this.announceRadio(this.wxAlertQueue.shift()!);
+
+    if (this.weather !== prev) {
+      // Suggest the matching tyre without overwriting a manual choice.
+      const recommended: TireCompound = this.weather === "wet" ? "wet" : this.weather === "damp" ? "inter" : "medium";
+      if (!this.playerChosePitTire) {
+        this.nextPitTire = recommended;
+        const pCar = this.cars[this.playerIdx];
+        if (pCar) pCar.nextTireCompound = recommended;
+      }
+      if (kind === "garage") this.syncGarageWeather();
+    }
+  }
+
+  /** Telemetry for debugging: window.f1Weather.snapshot(), and ?wxdebug=1 for an on-screen readout. */
+  private initWeatherDebug(): void {
+    const w = window as unknown as { f1Weather?: unknown };
+    w.f1Weather = {
+      snapshot: () => this.wxNow().snapshot(),
+      weekend: () => this.wxNow().weekend,
+      seed: () => this.weatherSeed,
+      replay: (seed: number) => {
+        this.weatherSeed = seed;
+        this.rollWeatherIfRandom();
+        this.startSessionWeather(this.wxSessionSecs);
+        return this.wxNow().snapshot();
+      },
+    };
+    if (!new URLSearchParams(location.search).has("wxdebug")) return;
+    const box = document.createElement("pre");
+    box.id = "wx-debug";
+    box.style.cssText = "position:fixed;left:8px;top:110px;z-index:9999;margin:0;padding:8px;font:11px/1.4 monospace;background:#000b;color:#7fffd4;pointer-events:none";
+    document.body.appendChild(box);
+    setInterval(() => {
+      const t = this.wxNow().snapshot();
+      box.textContent = [
+        `seed ${t.seed} (${t.model}, ${t.accuracy})`,
+        `${t.session} +${t.clockMins} min • ${t.sky}`,
+        `wet ${t.wetnessPct}% line ${t.lineWetnessPct}% drying-line ${t.dryingLinePct}% standing ${t.standingWaterPct}%`,
+        `track ${t.trackC}°C air ${t.airC}°C • DRS ${t.drs}`,
+        t.next ? `next: ${t.next.sky} in ${t.next.inMins} min` : "next: none",
+      ].join("\n");
+    }, 500);
+  }
+
+  /** Friday to Sunday at a glance, for the weekend setup screen. */
+  private renderWeekendForecast(): void {
+    const el = document.getElementById("ws-forecast");
+    if (!el) return;
+    const weekend = generateWeekend(this.weatherConfig());
+    const names = { fri: "FRI • Practice", sat: "SAT • Qualifying", sun: "SUN • Race" };
+    const icons = ["☀", "🌤", "☁", "🌦", "🌧"];
+    const exact = this.forecastAccuracy === "perfect";
+    el.innerHTML = DAYS.map((day) => {
+      const plan = weekend.days[day];
+      // Perfect shows what will happen; approximate shows only what the radar expects.
+      const showers = exact ? plan.showers.map((x) => ({ ...x, probability: 1 })) : plan.forecast;
+      const strip = [0.05, 0.3, 0.55, 0.8].map((f) => {
+        const minute = f * plan.minutes;
+        const wet = showers.find((x) => minute >= x.start - 8 && minute <= x.end + 8);
+        const level = exact ? levelAt(plan, minute) : wet ? wet.peak : Math.min(2, levelAt(plan, minute));
+        return `<span title="${SKY_LABEL[SKY_STATES[level]]}">${icons[level]}</span>`;
+      }).join("");
+      const windows = showers.length
+        ? showers.map((x) => `${x.peak === 4 ? "heavy" : "light"} ${exact ? "" : "~"}${x.start}-${x.end} min${exact ? "" : ` (${Math.round(x.probability * 100)}%)`}`).join(", ")
+        : "no rain expected";
+      return `<div class="ws-fc-day"><strong>${names[day]}</strong><div class="ws-fc-icons">${strip}</div><div>Rain ${plan.rainChancePct}%</div><small>${windows}</small></div>`;
+    }).join("");
+    const note = document.getElementById("ws-climate");
+    if (note) note.textContent = weekend.config.fixed ? "Fixed conditions" : climateFor(this.selectedTrackId, weekend.config.model).label;
+    const seed = document.getElementById("ws-seed") as HTMLInputElement | null;
+    if (seed && document.activeElement !== seed) seed.value = String(this.weatherSeed);
   }
 
   private launchSelectedMode(): void {
@@ -2019,7 +2221,6 @@ export class F1Game implements Game3D {
         this.startCareerSeason();
       }
     } else if (this.gameMode === "time_trial" || this.gameMode === "free_roam") {
-      this.rollWeatherIfRandom();
       this.startWeekend();
     } else {
       this.openWeekendSetup();
@@ -4152,6 +4353,8 @@ export class F1Game implements Game3D {
       sprintEnabled: !!(this.enabledSessions.sprint_quali && this.enabledSessions.sprint_race),
       formationLapEnabled: this.formationLapEnabled,
       weatherMode: this.weatherMode,
+      weatherSeed: this.weatherSeed,
+      forecastAccuracy: this.forecastAccuracy,
       trackId: this.selectedTrackId,
     });
     const applyMpRoomSettings = (s: MpRoomSettings | null | undefined): void => {
@@ -4175,7 +4378,9 @@ export class F1Game implements Game3D {
       if (typeof s.formationLapEnabled === "boolean") {
         this.formationLapEnabled = s.formationLapEnabled;
       }
-      if (s.weatherMode === "random" || s.weatherMode === "dry" || s.weatherMode === "damp" || s.weatherMode === "wet") {
+      if (s.weatherSeed) this.weatherSeed = s.weatherSeed;
+      if (s.forecastAccuracy) this.forecastAccuracy = s.forecastAccuracy;
+      if (s.weatherMode === "chaos" || s.weatherMode === "random" || s.weatherMode === "dry" || s.weatherMode === "damp" || s.weatherMode === "wet") {
         this.weatherMode = s.weatherMode;
       }
       if (s.trackId && s.trackId !== this.selectedTrackId && TRACK_PRESETS.some((t) => t.id === s.trackId)) {
@@ -4225,6 +4430,7 @@ export class F1Game implements Game3D {
       } else {
         if (isCurrentUserRoomAdmin()) {
           this.mpIsHost = true;
+          this.weatherSeed = F1Game.newSeed();
           this.rollWeatherIfRandom();
           void this.mpBackend.updateRoomMeta(this.mpActiveRoom.code, this.mpActiveRoom.host, {
             status: "started",
@@ -5205,11 +5411,7 @@ export class F1Game implements Game3D {
     });
     document.getElementById("btn-ws-confirm")?.addEventListener("click", () => {
       document.getElementById("overlay-weekend-setup")?.classList.add("hidden");
-      if (this.gameMode === "challenge") {
-        this.weather = "wet";
-      } else {
-        this.rollWeatherIfRandom();
-      }
+      this.weatherSeedShown = true;
       this.startWeekend();
     });
     document.querySelectorAll<HTMLElement>("[data-ws-diff]").forEach((btn) => {
@@ -5263,16 +5465,32 @@ export class F1Game implements Game3D {
     });
     document.querySelectorAll<HTMLElement>("[data-ws-weather]").forEach((btn) => {
       btn.addEventListener("click", () => {
-        const w = btn.dataset.wsWeather as "random" | TrackWeather;
-        if (w === "random" || w === "dry" || w === "damp" || w === "wet") {
+        const w = btn.dataset.wsWeather as "random" | "chaos" | TrackWeather;
+        if (w === "random" || w === "chaos" || w === "dry" || w === "damp" || w === "wet") {
           this.weatherMode = w;
-          if (w !== "random") this.weather = w;
+          this.rollWeatherIfRandom();
           this.syncWeekendSetupUI();
           this.syncSelectorHighlights();
           this.autoSave();
         }
       });
     });
+    document.querySelectorAll<HTMLElement>("[data-ws-accuracy]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        this.forecastAccuracy = btn.dataset.wsAccuracy === "perfect" ? "perfect" : "approximate";
+        this.rollWeatherIfRandom();
+        this.syncWeekendSetupUI();
+        this.autoSave();
+      });
+    });
+    const useSeed = (seed: number): void => {
+      if (!(seed >= 1)) return;
+      this.weatherSeed = Math.floor(seed);
+      this.rollWeatherIfRandom();
+      this.syncWeekendSetupUI();
+    };
+    document.getElementById("ws-seed")?.addEventListener("change", (ev) => useSeed(Number((ev.target as HTMLInputElement).value)));
+    document.getElementById("btn-ws-reroll")?.addEventListener("click", () => useSeed(F1Game.newSeed()));
     document.getElementById("btn-ws-sprint")?.addEventListener("click", () => {
       const next = !(this.enabledSessions.sprint_quali && this.enabledSessions.sprint_race);
       this.enabledSessions.sprint_quali = next;
@@ -5344,19 +5562,13 @@ export class F1Game implements Game3D {
     document.querySelectorAll<HTMLElement>("[data-gb-weather]").forEach((btn) => {
       btn.addEventListener("click", () => {
         if (this.mpActiveRoom && !this.mpIsHost) return;
-        const w = btn.dataset.gbWeather as "random" | TrackWeather;
-        if (w !== "random" && w !== "dry" && w !== "damp" && w !== "wet") return;
+        const w = btn.dataset.gbWeather as "random" | "chaos" | TrackWeather;
+        if (w !== "random" && w !== "chaos" && w !== "dry" && w !== "damp" && w !== "wet") return;
         this.weatherMode = w;
         this.rollWeatherIfRandom();
-        const climate = getRegionalClimate(this.track.spec.id);
-        const rainPct = Math.round((climate.dampChance + climate.wetChance) * 100);
-        this.gbWeatherInfo.textContent =
-          `${climate.climateLabel} (${this.weather.toUpperCase()}) • ${rainPct}% rain chance • ` +
-          `Track ${climate.trackTempC[this.weather]}°C / Air ${climate.airTempC[this.weather]}°C. ${climate.forecastNote}`;
+        this.startSessionWeather(this.wxSessionSecs);
+        this.syncBriefingWeather();
         this.gbPitStrategy.textContent = this.buildTeamStrategyText();
-        if (this.gbTvEnv) {
-          this.gbTvEnv.textContent = `TRACK ${climate.trackTempC[this.weather]}°C • AIR ${climate.airTempC[this.weather]}°C • ${this.weather.toUpperCase()}`;
-        }
         const autoTire: TireCompound =
           this.weather === "wet" ? "wet" : this.weather === "damp" ? "inter" : "soft";
         this.briefingTire = autoTire;
@@ -5543,6 +5755,9 @@ export class F1Game implements Game3D {
   }
 
   private openWeekendSetup(): void {
+    this.weatherSeed = F1Game.newSeed();
+    this.weatherSeedShown = true;
+    this.rollWeatherIfRandom();
     const overlay = document.getElementById("overlay-weekend-setup");
     if (!overlay) {
       this.rollWeatherIfRandom();
@@ -5574,6 +5789,10 @@ export class F1Game implements Game3D {
     document.querySelectorAll<HTMLElement>("[data-ws-weather]").forEach((b) => {
       b.classList.toggle("active", b.dataset.wsWeather === this.weatherMode);
     });
+    document.querySelectorAll<HTMLElement>("[data-ws-accuracy]").forEach((b) => {
+      b.classList.toggle("active", b.dataset.wsAccuracy === this.forecastAccuracy);
+    });
+    this.renderWeekendForecast();
     const sprintOn = !!(this.enabledSessions.sprint_quali && this.enabledSessions.sprint_race);
     const btnSprint = document.getElementById("btn-ws-sprint");
     if (btnSprint) {
@@ -5607,6 +5826,10 @@ export class F1Game implements Game3D {
   }
 
   private startWeekend(): void {
+    // A new weekend gets new weather, unless the player has just been shown this one.
+    if (!this.weatherSeedShown && !this.mpActiveRoom) this.weatherSeed = F1Game.newSeed();
+    this.weatherSeedShown = false;
+    this.rollWeatherIfRandom();
     this.careerRoundCommitted = false;
     applyRoster(this.isCareerWeekend() ? this.careerDuo.roster : {}, this.selectedCarId);
     this.playerChosePitTire = false;
@@ -5669,8 +5892,8 @@ export class F1Game implements Game3D {
   }
 
   private isSetupLocked(): boolean {
-    const sq = this.weekendQueue.indexOf("sprint_quali");
-    return this.phase.kind === "garage" && this.isCareerWeekend() && sq >= 0 && this.sessionIdx > sq;
+    const firstQuali = this.weekendQueue.findIndex((s) => s === "sprint_quali" || s.startsWith("quali"));
+    return this.phase.kind === "garage" && firstQuali >= 0 && this.sessionIdx > firstQuali;
   }
 
   private beginCurrentSession(): void {
@@ -5773,7 +5996,8 @@ export class F1Game implements Game3D {
       this.syncSetupUI();
       this.phase = { kind: "garage" };
       if (this.isSetupLocked()) {
-        this.garageSubtitle.textContent = "Parc fermé: wing, brake bias and gearing are locked";
+        const rain = this.wxNow().weekend.days.sun.rainChancePct;
+        this.garageSubtitle.textContent = `Parc fermé: wing, brake bias and gearing are locked • race-day rain ${rain}%`;
       }
     } else {
       this.totalLaps =
@@ -5790,6 +6014,7 @@ export class F1Game implements Game3D {
                   : this.gpLaps;
       this.sessionTimeLeft = 0;
       this.missedMandatoryPit = false;
+      this.startSessionWeather((this.totalLaps * this.track.totalLen) / 55);
       const gridOrder =
         session === "sprint_race"
           ? this.sprintGridEntries
@@ -5848,6 +6073,9 @@ export class F1Game implements Game3D {
       nextPitTire: this.nextPitTire,
       weatherMode: this.weatherMode,
       weather: this.weather,
+      weatherSeed: this.weatherSeed,
+      forecastAccuracy: this.forecastAccuracy,
+      weatherState: this.wx?.exportState(),
       gpLaps: this.gpLaps,
       simpleLaps: this.simpleLaps,
       aiDifficulty: this.aiDifficulty,
@@ -5902,6 +6130,8 @@ export class F1Game implements Game3D {
     this.nextPitTire = s.nextPitTire;
     this.weatherMode = s.weatherMode ?? "random";
     this.weather = s.weather;
+    this.weatherSeed = s.weatherSeed ?? this.weatherSeed;
+    this.forecastAccuracy = s.forecastAccuracy ?? this.forecastAccuracy;
     this.gpLaps = s.gpLaps;
     this.simpleLaps = Math.max(3, s.simpleLaps ?? 3);
     this.aiDifficulty = s.aiDifficulty ?? "medium";
@@ -5947,6 +6177,11 @@ export class F1Game implements Game3D {
     );
     this.raceTime = s.raceTime;
     this.sessionTimeLeft = s.sessionTimeLeft;
+    this.rollWeatherIfRandom();
+    if (s.weatherState) {
+      this.wx!.importState(s.weatherState);
+      this.weather = this.wx!.surface;
+    }
     const meta = this.currentMeta();
     this.totalLaps = meta.isTimed
       ? 999
@@ -7416,18 +7651,17 @@ export class F1Game implements Game3D {
                     }
                   }
                 }
-                if (hostSync.weather !== this.weather) {
-                  this.weather = hostSync.weather;
-                  if (this.phase.kind === "garage") {
-                    this.syncGarageWeather();
-                  }
-                }
                 if (Math.abs(this.sessionTimeLeft - hostSync.sessionTimeLeft) > 0.35) {
                   this.sessionTimeLeft = hostSync.sessionTimeLeft;
                 }
                 if (Math.abs(this.raceTime - hostSync.raceTime) > 0.35) {
                   this.raceTime = hostSync.raceTime;
                 }
+                // Same seed everywhere; this keeps a guest's weather clock level with the host's.
+                this.wx?.syncElapsed(
+                  this.currentMeta().isTimed ? this.wxSessionSecs - this.sessionTimeLeft : this.raceTime,
+                  this.cars.length
+                );
                 if (
                   hostSync.sessionIdx !== undefined &&
                   hostSync.sessionIdx !== this.sessionIdx &&
@@ -7568,7 +7802,8 @@ export class F1Game implements Game3D {
     this.mkHazards = [];
     this.mkLiquids = [];
 
-    if (this.weather === "wet") {
+    // Calendar circuits grow puddles from the weather itself; NASCAR venues keep fixed ones.
+    if (this.weather === "wet" && this.track.spec.id.startsWith("nascar_")) {
       for (const prog of [0.14, 0.42, 0.68, 0.88]) {
         const pt = this.track.pointAtProgress(prog);
         this.spawnLiquidPool("water", pt.x, pt.z, 6.2, 999);
@@ -8068,7 +8303,10 @@ export class F1Game implements Game3D {
 
     // Emit 3D water spray particles behind cars on wet tracks or puddles
     for (const car of this.cars) {
-      if ((this.weather === "wet" || car.onPuddle) && Math.abs(car.speed) > 22 && Math.random() < 0.45) {
+      if (!car.pitting && this.track.onStandingWater(car.x, car.z)) car.onPuddle = true;
+      const sw = car.surfaceWeather;
+      const spray = car.onPuddle ? 0.7 : sw ? sprayDensity(this.wx?.condition.rain ?? 0, sw.wetness, sw.standing) : 0;
+      if (Math.abs(car.speed) > 22 && Math.random() < spray * 0.8) {
         const fx = Math.cos(car.yaw);
         const fz = -Math.sin(car.yaw);
         const mesh = new THREE.Mesh(this.sparkGeo, this.sprayMat);
@@ -8090,49 +8328,29 @@ export class F1Game implements Game3D {
   }
 
   private updateWeatherAndRain(dt: number, engine: Engine3D): void {
-    // Dynamic weather transitions driven by the circuit's regional climate
-    if (this.phase.kind === "active" && this.weatherMode === "random") {
-      const climate = getRegionalClimate(this.track.spec.id);
-      this.weatherShiftTimer += dt;
-      if (this.weatherShiftTimer >= climate.shiftIntervalSecs) {
-        this.weatherShiftTimer = 0;
-        this.weather = rollRegionalWeather(this.track.spec.id);
-        // Recommend tire for weather change without overwriting a player's manual selection back to hard
-        const recommended: TireCompound =
-          this.weather === "wet" ? "wet" : this.weather === "damp" ? "inter" : "medium";
-        if (!this.playerChosePitTire) {
-          this.nextPitTire = recommended;
-          const pCar = this.cars[this.playerIdx];
-          if (pCar) pCar.nextTireCompound = recommended;
-        } else if (this.weather === "wet" || this.weather === "damp") {
-          const pCar = this.cars[this.playerIdx];
-          const drySelected =
-            this.nextPitTire === "soft" ||
-            this.nextPitTire === "medium" ||
-            this.nextPitTire === "hard";
-          if (pCar && drySelected) {
-            this.announceRadio(
-              `Weather shifted to ${this.weather.toUpperCase()} — recommend switching next stop to ${TIRE_SPECS[recommended].label}s.`
-            );
-          }
-        }
-        if (this.weather === "wet" && this.mkLiquids.length < 4) {
-          for (const prog of [0.18, 0.55]) {
-            const pt = this.track.pointAtProgress(prog);
-            this.spawnLiquidPool("water", pt.x, pt.z, 6.2, 35);
-          }
-        }
-      }
+    if (this.inMenu() || !this.cars.length) {
+      if (this.rainPoints) this.rainPoints.visible = false;
+      return;
     }
-
+    this.stepWeather(dt);
+    const c = this.wxNow().condition;
+    // Spray and rain close in the view.
+    const fog = engine.scene.fog as THREE.Fog | null;
+    if (fog && "far" in fog) {
+      let base = this.fogBase.get(fog);
+      if (!base) this.fogBase.set(fog, (base = { near: fog.near, far: fog.far }));
+      const murk = sprayDensity(c.rain, c.lineWetness, c.standingWater);
+      fog.near = base.near * (1 - 0.65 * murk);
+      fog.far = base.far * (1 - 0.6 * murk);
+    }
     if (!this.rainPoints) return;
-    const raining = this.weather === "damp" || this.weather === "wet";
+    const raining = c.rain > 0.02;
     this.rainPoints.visible = raining;
     if (!raining) return;
-
+    (this.rainPoints.material as THREE.PointsMaterial).opacity = 0.15 + 0.6 * c.rain;
     this.rainPoints.position.set(engine.camera.position.x, 0, engine.camera.position.z);
     const pos = this.rainPoints.geometry.getAttribute("position") as THREE.BufferAttribute;
-    const fallSpeed = this.weather === "wet" ? 48 : 28;
+    const fallSpeed = 24 + 26 * c.rain;
     for (let i = 0; i < pos.count; i++) {
       let y = pos.getY(i) - fallSpeed * dt;
       if (y < 0) y = 42;
@@ -8572,14 +8790,7 @@ export class F1Game implements Game3D {
         this.elSwWeatherPill.textContent = "🌧 RAIN";
         this.elSwSurfaceNote.textContent = "Track: Wet • Aquaplane Risk";
       }
-      const climate = getRegionalClimate(this.track.spec.id);
-      if (this.weatherMode === "random") {
-        const secsLeft = Math.max(1, Math.ceil(climate.shiftIntervalSecs - this.weatherShiftTimer));
-        const rainPct = Math.round((climate.dampChance + climate.wetChance) * 100);
-        this.elSwForecast.textContent = `${climate.climateLabel} • ${rainPct}% rain (~${secsLeft}s)`;
-      } else {
-        this.elSwForecast.textContent = `${climate.regionName} • Fixed`;
-      }
+      this.elSwForecast.textContent = this.wxNow().forecastText();
 
       // Tire Recommendations (Longest vs Fastest vs Best Now)
       const effectiveLaps = this.totalLaps >= 100 ? 20 : Math.max(this.totalLaps, 3);
@@ -8616,7 +8827,8 @@ export class F1Game implements Game3D {
                 ? "Hard (Longest Stint)"
                 : "Medium (Balance)";
 
-      this.elSwTrackTemp.textContent = `${climate.trackTempC[this.weather]}° / ${climate.airTempC[this.weather]}°C`;
+      const road = this.wxNow().condition;
+      this.elSwTrackTemp.textContent = `${Math.round(road.trackC)}° / ${Math.round(road.airC)}°C`;
       const psi = 21.6 + Math.max(0, (p.tireTemp - 65) * 0.085);
       this.elSwTyrePsi.textContent = `${psi.toFixed(1)} PSI`;
       this.elSwFuelPct.textContent = `${Math.round(p.fuel)}% (${this.playerSetup.fuelMix.toUpperCase()})`;
@@ -9447,9 +9659,9 @@ export class F1Game implements Game3D {
       },
       env: {
         weather: this.weather,
-        airTempC: null,
-        trackTempC: null,
-        rainIntensityPct: null,
+        airTempC: Math.round(this.wxNow().condition.airC),
+        trackTempC: Math.round(this.wxNow().condition.trackC),
+        rainIntensityPct: Math.round(this.wxNow().condition.rain * 100),
         trackGripPct: null,
         forecast: null,
         windSpeedKmh: null,
@@ -9609,16 +9821,25 @@ export class F1Game implements Game3D {
     this.finishCurrentSession();
   }
 
+  private syncBriefingWeather(): void {
+    const wx = this.wxNow();
+    const c = wx.condition;
+    const temps = `Track ${Math.round(c.trackC)}°C / Air ${Math.round(c.airC)}°C`;
+    this.gbWeatherInfo.textContent =
+      `${climateFor(this.selectedTrackId, wx.config.model).label} • ${wx.sky} (${this.weather.toUpperCase()}) • ` +
+      `${wx.weekend.days.sun.rainChancePct}% rain • ${wx.forecastText()} • ${temps}`;
+    if (this.gbTvEnv) {
+      this.gbTvEnv.textContent = `TRACK ${Math.round(c.trackC)}°C • AIR ${Math.round(c.airC)}°C • ${this.weather.toUpperCase()}`;
+    }
+  }
+
   private openGridBriefing(): void {
     const climate = getRegionalClimate(this.track.spec.id);
     this.gbCircuitTitle.textContent = `${this.track.spec.name} — ${climate.regionName}`;
     this.gbTrackInfo.textContent =
       `${climate.realLengthKm.toFixed(3)} km • ${this.totalLaps} Laps • ` +
       `${this.track.spec.drsZones.length} DRS Zone${this.track.spec.drsZones.length === 1 ? "" : "s"} • 60 km/h Pit Limit`;
-    const rainPct = Math.round((climate.dampChance + climate.wetChance) * 100);
-    this.gbWeatherInfo.textContent =
-      `${climate.climateLabel} (${this.weather.toUpperCase()}) • ${rainPct}% rain chance • ` +
-      `Track ${climate.trackTempC[this.weather]}°C / Air ${climate.airTempC[this.weather]}°C. ${climate.forecastNote}`;
+    this.syncBriefingWeather();
     this.gbPitStrategy.textContent = this.buildTeamStrategyText();
     // Auto-match starting compound to weather if mismatch
     const pCar = this.cars[this.playerIdx];
@@ -9633,9 +9854,6 @@ export class F1Game implements Game3D {
     this.briefingTire = startTire;
     if (pCar) pCar.setTireCompound(startTire);
     this.syncGridBriefingChoices();
-    if (this.gbTvEnv) {
-      this.gbTvEnv.textContent = `TRACK ${climate.trackTempC[this.weather]}°C • AIR ${climate.airTempC[this.weather]}°C • ${this.weather.toUpperCase()}`;
-    }
     this.briefingCamMode = "orbit";
     document.querySelectorAll<HTMLElement>("[data-gb-cam]").forEach((b) => {
       b.classList.toggle("active", b.dataset.gbCam === "orbit");

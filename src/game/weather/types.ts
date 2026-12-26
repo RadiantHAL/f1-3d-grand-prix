@@ -1,97 +1,61 @@
-import type { TrackWeather } from "../Car";
+/** Sky/rain states, ordered. Weather only ever moves one step along this list. */
+export const SKY_STATES = ["clear", "light_cloud", "overcast", "light_rain", "heavy_rain"] as const;
+export type SkyState = (typeof SKY_STATES)[number];
+export type Level = 0 | 1 | 2 | 3 | 4;
 
-export type WeatherMode = "FIXED" | "DYNAMIC" | "RANDOM";
-export type WeatherIntensity = "low" | "medium" | "high";
-export type WeatherVariability = "realistic" | "unpredictable" | "extreme";
-export type SessionWeatherBehavior = "independent" | "weekend_continuity";
-
-export type WeatherCondition =
-  | "sunny"
-  | "partly_cloudy"
-  | "overcast"
-  | "light_rain"
-  | "moderate_rain"
-  | "heavy_rain"
-  | "thunderstorm"
-  | "fog";
-
-export interface WeatherProbabilities {
-  sunny: number;
-  partly_cloudy: number;
-  overcast: number;
-  light_rain: number;
-  moderate_rain: number;
-  heavy_rain: number;
-  fog: number;
-  thunderstorm: number;
-}
-
-export interface WeatherConfig {
-  mode: WeatherMode;
-  fixedCondition: WeatherCondition;
-  intensity: WeatherIntensity;
-  variability: WeatherVariability;
-  forecastEnabled: boolean;
-  sessionBehavior: SessionWeatherBehavior;
-  seed: number;
-  minEventDurationSecs: number;
-  maxEventDurationSecs: number;
-}
-
-export const DEFAULT_WEATHER_CONFIG: WeatherConfig = {
-  mode: "RANDOM",
-  fixedCondition: "sunny",
-  intensity: "medium",
-  variability: "realistic",
-  forecastEnabled: true,
-  sessionBehavior: "weekend_continuity",
-  seed: 202601,
-  minEventDurationSecs: 45,
-  maxEventDurationSecs: 140,
+export const SKY_LABEL: Record<SkyState, string> = {
+  clear: "Clear",
+  light_cloud: "Light Cloud",
+  overcast: "Overcast",
+  light_rain: "Light Rain",
+  heavy_rain: "Heavy Rain",
 };
 
-export interface WeatherSectorState {
-  sectorId: 1 | 2 | 3;
-  wetness: number; // 0..1
-  standingWater: number; // 0..1
-  racingLineDryness: number; // 0..1 (1 = dry line)
-  drainageRate: number; // relative multiplier
-}
+export type WeatherModel = "realistic" | "chaos";
+export type ForecastAccuracy = "perfect" | "approximate";
+export type FixedSurface = "dry" | "damp" | "wet";
+export type Day = "fri" | "sat" | "sun";
+export const DAYS: readonly Day[] = ["fri", "sat", "sun"];
+export type ClimateClass = "changeable" | "arid" | "humid" | "cool" | "temperate";
 
-export interface WeatherForecastEntry {
-  horizonMins: 5 | 10 | 15;
-  predictedCondition: WeatherCondition;
-  rainProbabilityPct: number;
-  confidencePct: number;
-}
-
-export interface WeatherState {
+export interface WeekendConfig {
   seed: number;
   trackId: string;
-  mode: WeatherMode;
-  condition: WeatherCondition;
-  targetCondition: WeatherCondition;
-  legacyWeather: TrackWeather;
-  elapsedSecs: number;
-  eventRemainingSecs: number;
-  cloudCover: number; // 0..1
-  rainIntensity: number; // 0..1
-  fogDensity: number; // 0..1
-  humidityPct: number; // 0..100
-  airTempC: number;
-  trackTempC: number;
-  windSpeedKmh: number;
-  windDirectionDeg: number; // 0..360
-  trackWetness: number; // 0..1 average
-  sectors: [WeatherSectorState, WeatherSectorState, WeatherSectorState];
-  forecast: WeatherForecastEntry[];
+  model: WeatherModel;
+  accuracy: ForecastAccuracy;
+  /** Forces one condition all weekend (the Dry / Damp / Wet choices). */
+  fixed?: FixedSurface | null;
 }
 
-export interface TyreWeatherPhysics {
-  gripMult: number;
-  aquaplaningRisk: number; // 0..1
-  brakingDistMult: number; // >= 1
-  corneringStability: number; // 0..1
-  wearMult: number;
-  windAeroDelta: number; // -0.15..0.15
+/** A shower in minutes from the start of its day. `peak` is 3 (light) or 4 (heavy). */
+export interface Shower {
+  start: number;
+  end: number;
+  peak: 3 | 4;
+}
+
+export interface ForecastShower extends Shower {
+  probability: number; // 0..1
+  /** Index of the shower that really happens, or null if it misses the circuit. */
+  actual: number | null;
+}
+
+export interface Segment {
+  at: number; // minutes from the start of the day
+  level: Level;
+}
+
+export interface DayPlan {
+  day: Day;
+  minutes: number;
+  segments: Segment[];
+  showers: Shower[]; // what actually happens
+  forecast: ForecastShower[]; // what the radar says beforehand
+  rainChancePct: number;
+}
+
+export interface Weekend {
+  config: WeekendConfig;
+  climate: ClimateClass;
+  days: Record<Day, DayPlan>;
 }
