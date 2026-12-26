@@ -273,7 +273,6 @@ export function buildTrackside(track: Track): THREE.Group {
 
   // ---- barriers: TecPro in the big stops, Armco rails on the straights -----
   const tecpro: Item[] = [];
-  const marker150: Item[] = [];
   for (const c of corners) {
     if (c.angle < 1.4) continue;
     let i = 0;
@@ -283,11 +282,8 @@ export function buildTrackside(track: Track): THREE.Group {
         tecpro.push({ ...s, y: s.y + 0.6, color: i % 2 ? 0xdc2626 : 0x1d4ed8 });
       }
     }
-    const board = spot(c.start - 150, -c.inside, kerb + 1.4);
-    if (!pitSide(c.start - 150, -c.inside) && clear(board.x, board.z, hw + 1)) marker150.push({ ...board, y: board.y + 1.1 });
   }
   instanced("tecpro", box(2.0, 1.2, 0.9), tecpro);
-  instanced("brake_150", box(0.18, 1.7, 2.0), marker150, 0x2563eb);
 
   const armco: Item[] = [];
   for (let m = 0; m < L; m += 4) {
@@ -364,13 +360,18 @@ export function buildTrackside(track: Track): THREE.Group {
       const probe = spot(metres + along, side, gap + 4.5);
       if (pitSide(metres + along, side) || !clear(probe.x, probe.z, gap - 1)) return;
     }
+    if (!track.footprintClear(centre.x, centre.z, centre.yaw ?? 0, half + 1, 6, centre.y, 9.4)) return;
     if (tiers.some((t) => Math.hypot(t.x - centre.x, t.z - centre.z) < 34)) return;
     const p = centre.p;
     const base = centre.y;
+    // tiers and posts reach down to the lowest ground under the stand; no stand over a big drop
+    const [fx, fz] = [centre.x + p.nx * 1 * side, centre.z + p.nz * 1 * side];
+    const foot = Math.min(base, track.footingAt(fx, fz, centre.yaw ?? 0, half + 1, 6));
+    if (base - foot > 5) return;
     const out = (o: number): [number, number] => [centre.x + p.nx * o * side, centre.z + p.nz * o * side];
     for (let row = 0; row < 5; row++) {
       const [x, z] = out(-4 + row * 2);
-      tiers.push({ x, z, y: base + (row + 1) * 0.5, yaw: centre.yaw, sy: row + 1 });
+      tiers.push({ x, z, y: (base + row + 1 + foot) / 2, yaw: centre.yaw, sy: base + row + 1 - foot });
       for (let k = 0; k < 34; k++) {
         if (rand() < 0.18) continue;
         const a = -half + 0.6 + k * 0.87;
@@ -386,7 +387,7 @@ export function buildTrackside(track: Track): THREE.Group {
     roofs.push({ x: rx, z: rz, y: base + 9.2, yaw: centre.yaw, color: spec.kerbColorA });
     for (const a of [-half, -half / 3, half / 3, half]) {
       const [x, z] = out(5.2);
-      roofPosts.push({ x: x + p.tx * a, z: z + p.tz * a, y: base + 4.6 });
+      roofPosts.push({ x: x + p.tx * a, z: z + p.tz * a, y: (base + 9.2 + foot) / 2, sy: (base + 9.2 - foot) / 9.2 });
     }
   };
   standAt(-70, 1);
