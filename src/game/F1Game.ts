@@ -380,6 +380,15 @@ export class F1Game implements Game3D {
   private racingLineVisible = true;
   private racingLineMesh: THREE.Mesh | null = null;
   private paused = false;
+  private showKeyHints = (() => {
+    try {
+      return typeof localStorage === "undefined" || localStorage.getItem("f1_show_key_hints") !== "false";
+    } catch {
+      return true;
+    }
+  })();
+  private lastEngineerMsg = "";
+  private visibilityListenerBound = false;
   private hudVisible = true;
   private leaderboardsOpen = false;
   private multiplayerOpen = false;
@@ -412,6 +421,13 @@ export class F1Game implements Game3D {
   private activeGridCount = 22;
   private engineerPersona: EngineerPersona = "gianpiero";
   private engineerListening = false;
+  private eKeyHoldSecs = 0;
+  private eKeyWasHeld = false;
+  private eKeyPttTriggered = false;
+  private radioMenuOpen = false;
+  private radioMenuTimer = 0;
+  private radioStatus: "standby" | "listening" | "thinking" | "mic_blocked" = "standby";
+  private radioStatusText = "";
   private activeRecognition: { stop: () => void; abort: () => void } | null = null;
   private localSpeech = new LocalSpeechRecognizer();
   private preferOfflineSpeech = false;
@@ -726,11 +742,14 @@ export class F1Game implements Game3D {
     },
     resumeSession: () => {
       this.paused = false;
+      this.sound.resumeAudio();
       this.syncPauseUI();
       this.updateOverlays();
     },
     restartSession: () => {
       this.paused = false;
+      this.sound.stopAll();
+      this.sound.resumeAudio();
       this.restartCurrentSession();
     },
     cycleCamera: () => {
@@ -762,6 +781,37 @@ export class F1Game implements Game3D {
       if (this.racingLineMesh) this.racingLineMesh.visible = this.racingLineVisible;
       this.syncPauseUI();
       this.autoSave();
+    },
+    setF1EngineSound: (mode) => {
+      this.sound.setF1EngineMode(mode);
+      this.applyAuthenticEngineSound();
+      this.syncPauseUI();
+    },
+    toggleKeyHints: () => {
+      this.showKeyHints = !this.showKeyHints;
+      document.body.classList.toggle("hide-key-hints", !this.showKeyHints);
+      try {
+        localStorage.setItem("f1_show_key_hints", String(this.showKeyHints));
+      } catch {
+        // Ignore storage errors
+      }
+      this.syncPauseUI();
+    },
+    adjustBrakeBias: (delta) => {
+      const p = this.cars[this.playerIdx];
+      const nextBias = Math.max(52, Math.min(62, Math.round(this.playerSetup.brakeBias + delta)));
+      this.playerSetup.brakeBias = nextBias;
+      if (p) p.setup.brakeBias = nextBias;
+      this.syncSetupUI();
+    },
+    adjustFrontWing: (delta) => {
+      const cur = this.pitWingTarget ?? this.playerSetup.downforce;
+      this.setPitWing(Math.max(0, Math.min(10, cur + delta)));
+    },
+    toggleAutoRepairWing: () => {
+      this.repairWingMode = this.repairWingMode === "No" ? "Auto" : "No";
+      this.cars[this.playerIdx]?.requestPitRepair(this.repairWingMode);
+      if (this.pwRepValEl) this.pwRepValEl.textContent = this.repairWingMode;
     },
     setNextPitTire: (tire) => {
       this.nextPitTire = tire;
@@ -805,6 +855,13 @@ export class F1Game implements Game3D {
       if (!tm) return;
       tm.setup = { ...tm.setup, ersLevel: lvl };
       this.announceRadio(`Teammate ERS mode set to ${lvl === 1 ? "HARVEST" : lvl === 2 ? "MEDIUM" : "OVERTAKE"}.`);
+    },
+    toggleRadioMenu: () => this.toggleRadioMenu(),
+    executeRadioCommand: (cmd) => this.executeRadioCommand(cmd),
+    startVoiceRadio: () => this.startVoiceRadio(),
+    stopVoiceRadio: () => this.stopVoiceRadio(),
+    sendTypedRadioMessage: (text) => {
+      void this.queryAiRaceEngineer(text);
     },
   };
   private raceRules: {
@@ -5823,14 +5880,18 @@ export class F1Game implements Game3D {
     });
     document.getElementById("pause-btn-resume")?.addEventListener("click", () => {
       this.paused = false;
+      this.sound.resumeAudio();
       this.updateOverlays();
     });
     document.getElementById("pause-btn-restart")?.addEventListener("click", () => {
       this.paused = false;
+      this.sound.stopAll();
+      this.sound.resumeAudio();
       this.restartCurrentSession();
     });
     document.getElementById("pause-btn-menu")?.addEventListener("click", () => {
       this.paused = false;
+      this.sound.stopAll();
       this.returnToMenu();
     });
 
@@ -6114,6 +6175,7 @@ export class F1Game implements Game3D {
         const pCar = this.cars[this.playerIdx];
         if (pCar) pCar.setTireCompound(comp);
         this.briefingTire = comp;
+        this.gbPitStrategy.textContent = this.buildGridBriefingStrategy();
         this.syncGridBriefingChoices();
       });
     });
@@ -6185,6 +6247,7 @@ export class F1Game implements Game3D {
     document.getElementById("btn-gb-pit")?.addEventListener("click", () => {
       if (this.mpActiveRoom && !this.mpIsHost) return;
       this.raceRules.mandatoryPit = !this.raceRules.mandatoryPit;
+      this.gbPitStrategy.textContent = this.buildGridBriefingStrategy();
       this.syncGridBriefingChoices();
       this.autoSave();
     });
@@ -6230,6 +6293,20 @@ export class F1Game implements Game3D {
     this.pauseBtnHud.textContent = `HUD: ${this.hudVisible ? "ON" : "OFF"}`;
     this.pauseBtnAudio.textContent = `Audio: ${this.sound.muted ? "OFF" : "ON"}`;
     this.pauseBtnLine.textContent = `Racing Line: ${this.racingLineVisible ? "ON" : "OFF"}`;
+    useTelemetryStore.getState().syncTelemetry({
+      pauseState: {
+        open: this.paused,
+        cameraMode: camMode,
+        fov,
+        muted: this.sound.muted,
+        radioVoice: this.radioVoice.enabled,
+        racingLine: this.racingLineVisible,
+        isMultiplayer: Boolean(this.mpActiveRoom),
+        roomCode: this.mpActiveRoom?.code ?? "",
+        f1EngineSound: this.sound.f1EngineMode,
+        showKeyHints: this.showKeyHints,
+      },
+    });
   }
 
   private renderCareerProfiles(): void {
@@ -7163,12 +7240,17 @@ export class F1Game implements Game3D {
   private restartCurrentSession(): void {
     if (this.careerRoundCommitted) return;
     this.paused = false;
+    this.cancelActiveRadio();
+    this.sound.stopAll();
+    this.sound.resumeAudio();
     this.mudSplashOverlay.classList.add("hidden");
     this.beginCurrentSession();
   }
 
   private returnToMenu(): void {
     this.paused = false;
+    this.cancelActiveRadio();
+    this.sound.stopAll();
     this.mudSplashOverlay.classList.add("hidden");
     this.overlayPit.classList.add("hidden");
     this.spawnGrid(null, false);
@@ -7201,6 +7283,17 @@ export class F1Game implements Game3D {
         return;
       }
     }
+    if (!this.visibilityListenerBound) {
+      this.visibilityListenerBound = true;
+      document.body.classList.toggle("hide-key-hints", !this.showKeyHints);
+      document.addEventListener("visibilitychange", () => {
+        if (document.hidden) {
+          this.sound.pauseAudio();
+        } else if (!this.paused && !this.sound.muted) {
+          this.sound.resumeAudio();
+        }
+      });
+    }
     if (
       input.wasPressed("Escape") &&
       (this.phase.kind === "active" ||
@@ -7208,6 +7301,12 @@ export class F1Game implements Game3D {
         this.phase.kind === "countdown")
     ) {
       this.paused = !this.paused;
+      if (this.paused) {
+        this.cancelActiveRadio();
+        this.sound.pauseAudio();
+      } else {
+        this.sound.resumeAudio();
+      }
       this.syncPauseUI();
       this.updateOverlays();
       return;
@@ -7216,9 +7315,14 @@ export class F1Game implements Game3D {
     if (this.paused) {
       if (input.wasPressed("KeyR")) {
         this.paused = false;
+        this.cancelActiveRadio();
+        this.sound.stopAll();
+        this.sound.resumeAudio();
         this.restartCurrentSession();
       } else if (input.wasPressed("KeyM")) {
         this.paused = false;
+        this.cancelActiveRadio();
+        this.sound.stopAll();
         this.returnToMenu();
       }
       return;
@@ -7253,12 +7357,51 @@ export class F1Game implements Game3D {
       this.sound.unlock();
       this.sound.setMuted(!this.sound.muted);
     }
-    if (input.wasPressed("KeyE") && this.phase.kind !== "title") {
-      this.sound.unlock();
-      this.cockpitTab = "radio";
-      this.cockpitCollapsed = false;
-      this.syncCockpitTabs();
-      this.startEngineerVoiceListen();
+    // Dual-Mode F1 Team Radio: Tap E (<250ms) = Quick Command Menu; Hold E (>=250ms) = Push-to-Talk AI Engineer
+    if (this.phase.kind !== "title") {
+      const eHeld = input.isHeld("KeyE");
+      if (eHeld) {
+        if (!this.eKeyWasHeld) {
+          this.eKeyWasHeld = true;
+          this.eKeyHoldSecs = 0;
+          this.eKeyPttTriggered = false;
+        }
+        this.eKeyHoldSecs += dt;
+        if (this.eKeyHoldSecs >= 0.25 && !this.eKeyPttTriggered) {
+          this.eKeyPttTriggered = true;
+          this.startVoiceRadio();
+        }
+      } else if (this.eKeyWasHeld) {
+        this.eKeyWasHeld = false;
+        if (this.eKeyPttTriggered) {
+          this.stopVoiceRadio();
+        } else {
+          this.toggleRadioMenu();
+        }
+        this.eKeyHoldSecs = 0;
+        this.eKeyPttTriggered = false;
+      }
+      if (this.radioMenuOpen) {
+        this.radioMenuTimer -= dt;
+        if (this.radioMenuTimer <= 0) {
+          this.radioMenuOpen = false;
+          useTelemetryStore.getState().syncTelemetry({ radioMenuOpen: false });
+        } else {
+          for (let d = 1; d <= 5; d++) {
+            if (input.wasPressed(`Digit${d}`)) {
+              this.executeRadioCommand(d as 1 | 2 | 3 | 4 | 5);
+              break;
+            }
+          }
+          if (input.wasPressed("Digit6")) {
+            this.radioMenuOpen = false;
+            this.cockpitTab = "radio";
+            this.cockpitCollapsed = false;
+            this.syncCockpitTabs();
+            useTelemetryStore.getState().syncTelemetry({ radioMenuOpen: false, mfdTab: "radio" });
+          }
+        }
+      }
     }
     if (this.engineerTimer > 0 && !this.engineerListening) {
       this.engineerTimer = Math.max(this.engineerTimer - dt, 0);
@@ -8657,7 +8800,8 @@ export class F1Game implements Game3D {
         activePlayer.speed,
         this.phase.kind === "active" && !activePlayer.pitting,
         activePlayer.boosting,
-        activePlayer.hasErs()
+        activePlayer.hasErs(),
+        activePlayer.brakePct > 10
       );
       if (this.exhaustPopCooldown > 0) this.exhaustPopCooldown -= dt;
       if (this.flutterCooldown > 0) this.flutterCooldown -= dt;
@@ -9379,6 +9523,8 @@ export class F1Game implements Game3D {
         racingLine: this.racingLineVisible,
         isMultiplayer: Boolean(this.mpActiveRoom),
         roomCode: this.mpActiveRoom?.code ?? "",
+        f1EngineSound: this.sound.f1EngineMode,
+        showKeyHints: this.showKeyHints,
       },
       finishState: {
         ...useTelemetryStore.getState().finishState,
@@ -9715,6 +9861,58 @@ export class F1Game implements Game3D {
         Math.round(p.tireTemps.rr),
       ];
       const wxSnap = this.wx?.snapshot();
+      const wxNow = this.wx;
+      const wxFc = wxNow ? wxNow.forecast() : [];
+      const wxWetPct = Math.round(wxSnap?.wetnessPct ?? 0);
+      const wxSurface: "DRY" | "DAMP" | "WET" | "DRYING" =
+        this.weather === "wet"
+          ? "WET"
+          : (wxNow && wxNow.condition.rain < 0.05 && wxNow.condition.wetness > 0.15)
+            ? "DRYING"
+            : this.weather === "damp"
+              ? "DAMP"
+              : "DRY";
+      const optimalTyreTag: "SLICK" | "INTER" | "WET" =
+        wxSurface === "WET" ? "WET" : wxSurface === "DAMP" || wxSurface === "DRYING" ? "INTER" : "SLICK";
+      const wxIconFor = (pct: number, wet: boolean, heavy: boolean) =>
+        heavy && pct >= 40 ? "⛈️" : pct >= 35 || (wet && pct >= 20) ? "🌧️" : pct >= 15 || wet ? "⛅" : "☀️";
+      const wxWindows = [
+        { label: "NOW", min: 0 },
+        { label: "+5m", min: 5 },
+        { label: "+10m", min: 10 },
+      ].map((w, idx) => {
+        let pct = idx === 0 && wxNow ? Math.round(wxNow.condition.rain * 100) : 0;
+        let heavy = idx === 0 && Boolean(wxNow && wxNow.condition.rain > 0.55);
+        for (const f of wxFc) {
+          if (w.min >= f.inMins - 3 && w.min <= f.endsInMins + 2) {
+            pct = Math.max(pct, Math.round(f.probability * 100));
+            if (f.heavy) heavy = true;
+          }
+        }
+        if (idx === 0 && pct === 0) {
+          pct = wxSurface === "WET" ? 90 : wxSurface === "DAMP" ? 45 : 0;
+        }
+        return { label: w.label, icon: wxIconFor(pct, idx === 0 && wxSurface !== "DRY", heavy), rainPct: pct };
+      });
+      const effLapsForFuel = Math.max(1, this.totalLaps >= 100 ? 20 : this.totalLaps);
+      const remLaps = Math.max(0.2, effLapsForFuel - p.totalProgress);
+      const fuelDeltaLaps = Number(((p.fuel / 100) * effLapsForFuel - remLaps).toFixed(1));
+      const mateOrder = mateCar?.teamOrder
+        ? mateCar.teamOrder === "push"
+          ? "PUSHING"
+          : "MANAGING"
+        : mateCar?.pitRequested
+          ? "BOXING"
+          : mateCar && mateCar.yieldSecs > 0
+            ? "SWAPPING"
+            : "NORMAL";
+      const tyreSetsRemaining: Record<string, number> = {
+        soft: Math.max(0, 3 - Math.floor(p.pitStopsCompleted * 0.5)),
+        medium: Math.max(0, 2 - Math.floor((p.pitStopsCompleted + 1) * 0.3)),
+        hard: 2,
+        inter: 4,
+        wet: 3,
+      };
 
       storeNow.syncTelemetry({
         active: activeHud,
@@ -9745,10 +9943,15 @@ export class F1Game implements Game3D {
         sectors: [...p.sectorTimes] as [number | null, number | null, number | null],
         tyreCompound: p.tireCompound,
         tyreWear: p.tireWear,
+        tyreAgeLaps: Math.max(1, p.lap),
         tyreTemps: cornerTemps,
         tyreCornerWear: cornerWear,
         nextPitTire: this.nextPitTire,
         pitRequested: p.pitRequested,
+        frontWingSetting: this.pitWingTarget ?? this.playerSetup.downforce,
+        autoRepairWing: this.repairWingMode !== "No",
+        estPitLossSec: this.track.spec.streetCircuit ? 22.8 : 20.5,
+        tyreSetsRemaining,
         pitCountdown: p.pitting
           ? {
               active: true,
@@ -9762,15 +9965,28 @@ export class F1Game implements Game3D {
             : null,
         pitPenaltyCountdown: pitPenCountdown,
         weather: this.weather.toUpperCase(),
+        weatherSurface: wxSurface,
+        optimalTyreTag,
+        weatherForecast: wxWindows,
         weatherDetail: {
           trackC: Math.round(wxSnap?.trackC ?? 32),
           airC: Math.round(wxSnap?.airC ?? 23),
-          wetnessPct: Math.round(wxSnap?.wetnessPct ?? 0),
+          wetnessPct: wxWetPct,
           forecast: this.wx?.forecastText() ?? "Dry conditions",
         },
         damagePct: dmgPct,
+        damageParts: {
+          frontLeft: Math.round(p.frontWingDamage * 100),
+          frontRight: Math.round(Math.min(1, p.frontWingDamage * 0.92 + p.suspensionDamage * 0.15) * 100),
+          floor: Math.round(p.suspensionDamage * 100),
+          rearWing: Math.round(p.rearWingDamage * 100),
+        },
         engineTempC: Math.round(p.engineTemp ?? 94),
         brakeTempC: Math.round(p.brakeTemp ?? 260),
+        brakeBiasPct: Math.round(p.setup.brakeBias),
+        fuelDeltaLaps,
+        lastEngineerMsg: this.lastEngineerMsg,
+        teammateOrderStatus: mateOrder,
         flagBanner,
         activePenalties: activePenaltyBadges,
         stewardBanner:
@@ -10526,6 +10742,242 @@ export class F1Game implements Game3D {
     });
   }
 
+  private syncRadioUi(): void {
+    useTelemetryStore.getState().syncTelemetry({
+      pttActive: this.engineerListening,
+      radioStatus: this.radioStatus,
+      radioStatusText: this.radioStatusText,
+      radioMenuOpen: this.radioMenuOpen,
+    });
+  }
+
+  private cancelActiveRadio(): void {
+    this.eKeyWasHeld = false;
+    this.eKeyHoldSecs = 0;
+    this.eKeyPttTriggered = false;
+    this.radioMenuOpen = false;
+    this.radioMenuTimer = 0;
+    this.engineerListening = false;
+    this.radioStatus = "standby";
+    this.radioStatusText = "";
+    if (this.activeRecognition) {
+      try {
+        this.activeRecognition.abort();
+      } catch {
+        // Ignore
+      }
+      this.activeRecognition = null;
+    }
+    if (typeof window !== "undefined" && "speechSynthesis" in window) {
+      try {
+        window.speechSynthesis.cancel();
+      } catch {
+        // Ignore
+      }
+    }
+    this.syncRadioUi();
+  }
+
+  private toggleRadioMenu(): void {
+    this.sound.unlock();
+    this.radioMenuOpen = !this.radioMenuOpen;
+    this.cockpitTab = "radio";
+    this.cockpitCollapsed = false;
+    this.syncCockpitTabs();
+    this.radioMenuTimer = this.radioMenuOpen ? 6.0 : 0;
+    this.sound.playRadioBeep(this.radioMenuOpen);
+    useTelemetryStore.getState().setMfdTab("radio");
+    this.syncRadioUi();
+  }
+
+  private executeRadioCommand(cmd: 1 | 2 | 3 | 4 | 5): void {
+    this.sound.unlock();
+    this.radioMenuOpen = false;
+    this.radioMenuTimer = 0;
+    this.syncRadioUi();
+    const p = this.cars[this.playerIdx];
+    if (!p) return;
+
+    const order = sortStandings(this.cars);
+    const pos = Math.max(0, order.indexOf(this.playerIdx));
+    let reply = "";
+    if (cmd === 1) {
+      p.pitRequested = !p.pitRequested;
+      if (p.pitRequested) {
+        p.nextTireCompound = this.nextPitTire;
+        const loss = this.track.spec.streetCircuit ? "22.8" : "20.5";
+        reply = `Copy, box this lap. ${this.nextPitTire.toUpperCase()} tyres ready, pit loss ~${loss}s.`;
+      } else {
+        reply = "Copy, box cancelled. Stay out, push on current tyres.";
+      }
+    } else if (cmd === 2) {
+      const wxSnap = this.wx?.snapshot();
+      const wet = Math.round(wxSnap?.wetnessPct ?? 0);
+      const fc = this.wx?.forecast()?.[0];
+      const rainTxt = fc
+        ? `${fc.heavy ? "heavy" : "light"} rain ${Math.round(fc.probability * 100)}% in ~${Math.max(1, Math.ceil(fc.inMins))} min`
+        : "no rain expected";
+      const rec = this.weather === "wet" ? "stay on Wets" : this.weather === "damp" ? "stay on Inters" : "stay on Slicks";
+      reply = `Track ${this.weather.toUpperCase()} (${wet}% wet), ${rainTxt} — ${rec}.`;
+    } else if (cmd === 3) {
+      const corners = [
+        ["FL", p.tireWearCorners.fl, p.tireTemps.fl],
+        ["FR", p.tireWearCorners.fr, p.tireTemps.fr],
+        ["RL", p.tireWearCorners.rl, p.tireTemps.rl],
+        ["RR", p.tireWearCorners.rr, p.tireTemps.rr],
+      ] as const;
+      const worst = [...corners].sort((a, b) => a[1] - b[1])[0];
+      const fw = Math.round(p.frontWingDamage * 100);
+      const rw = Math.round(p.rearWingDamage * 100);
+      const tempState = worst[2] < 70 ? "cold" : worst[2] <= 105 ? "optimal" : "hot";
+      reply = `${worst[0]} worst at ${Math.round(worst[1])}% (${Math.round(worst[2])}°C, ${tempState}). Front wing ${fw}% dmg, rear ${rw}%.`;
+    } else if (cmd === 4) {
+      const ahead = pos > 0 ? this.cars[order[pos - 1]] : null;
+      const behind = pos < order.length - 1 ? this.cars[order[pos + 1]] : null;
+      const gapAhead = ahead ? Math.max(0, ((ahead.totalProgress - p.totalProgress) * this.track.totalLen) / 55) : null;
+      const gapBehind = behind ? Math.max(0, ((p.totalProgress - behind.totalProgress) * this.track.totalLen) / 55) : null;
+      const drsTxt = gapAhead !== null && gapAhead < 1.0 ? " DRS available!" : "";
+      reply =
+        gapAhead === null
+          ? `You lead the race.${gapBehind !== null ? ` Gap behind +${gapBehind.toFixed(1)}s.` : ""}`
+          : `Gap ahead +${gapAhead.toFixed(1)}s.${drsTxt}${gapBehind !== null ? ` Behind +${gapBehind.toFixed(1)}s.` : ""}`;
+    } else {
+      const effLaps = Math.max(1, this.totalLaps >= 100 ? 20 : this.totalLaps);
+      const rem = Math.max(0.2, effLaps - p.totalProgress);
+      const delta = (p.fuel / 100) * effLaps - rem;
+      const mixRec = delta < -0.2 ? "switch to LEAN" : delta > 0.6 ? "RICH available" : "hold STD";
+      reply = `Fuel ${Math.round(p.fuel)}% (${delta >= 0 ? "+" : ""}${delta.toFixed(1)} laps), ${mixRec}. ERS at ${Math.round(p.ers)}%.`;
+    }
+    this.sound.playRadioBeep(true);
+    this.announceRadio(reply);
+    this.sound.playRadioBeep(false);
+  }
+
+  private startVoiceRadio(): void {
+    this.sound.unlock();
+    this.radioMenuOpen = false;
+    this.cockpitTab = "radio";
+    this.cockpitCollapsed = false;
+    this.syncCockpitTabs();
+    useTelemetryStore.getState().setMfdTab("radio");
+    this.sound.playRadioBeep(true);
+    if (typeof window !== "undefined" && !window.isSecureContext) {
+      this.radioStatus = "mic_blocked";
+      this.radioStatusText = "MIC BLOCKED (INSECURE) — USE PRE-DEFINED OR TYPE";
+      this.syncRadioUi();
+      return;
+    }
+    this.startEngineerVoiceListen();
+  }
+
+  private stopVoiceRadio(): void {
+    if (this.activeRecognition) {
+      try {
+        this.activeRecognition.stop();
+      } catch {
+        // Ignore
+      }
+    }
+    if (this.engineerListening) {
+      this.sound.playRadioBeep(false);
+    }
+  }
+
+  private async queryAiRaceEngineer(question: string): Promise<void> {
+    const q = question.trim();
+    if (!q) return;
+    this.sound.unlock();
+    this.radioStatus = "thinking";
+    this.radioStatusText = "ENGINEER THINKING...";
+    this.syncRadioUi();
+
+    const p = this.cars[this.playerIdx];
+    const order = sortStandings(this.cars);
+    const pos = Math.max(1, order.indexOf(this.playerIdx) + 1);
+    const wxSnap = this.wx?.snapshot();
+    const effLaps = Math.max(1, this.totalLaps >= 100 ? 20 : this.totalLaps);
+    const rem = Math.max(0.2, effLaps - (p?.totalProgress ?? 0));
+    const telemetry = p
+      ? {
+          pos,
+          lap: p.lap,
+          totalLaps: this.totalLaps,
+          tyre: p.tireCompound,
+          wearPct: Math.round(p.tireWear),
+          tempsC: [Math.round(p.tireTemps.fl), Math.round(p.tireTemps.fr), Math.round(p.tireTemps.rl), Math.round(p.tireTemps.rr)],
+          frontWingDmgPct: Math.round(p.frontWingDamage * 100),
+          rearWingDmgPct: Math.round(p.rearWingDamage * 100),
+          fuelPct: Math.round(p.fuel),
+          fuelDeltaLaps: Number((((p.fuel / 100) * effLaps) - rem).toFixed(1)),
+          ersPct: Math.round(p.ers),
+          weather: this.weather,
+          wetnessPct: Math.round(wxSnap?.wetnessPct ?? 0),
+          forecast: this.wx?.forecastText() ?? "Clear",
+          flag: this.raceControlManager.phase,
+        }
+      : {};
+
+    const sysPrompt =
+      "You are an authentic F1 Race Engineer talking over team radio. Reply in 1-2 short, calm, technical sentences using ONLY the live telemetry provided. " +
+      "If the driver asks to pit/box or change compound, append an action tag at the end: [BOX], [STAY_OUT], or [TIRE:SOFT|MEDIUM|HARD|INTER|WET]. " +
+      `Live telemetry: ${JSON.stringify(telemetry)}`;
+
+    try {
+      const res = await fetch("/api/engineer", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        signal: AbortSignal.timeout(7000),
+        body: JSON.stringify({
+          messages: [
+            { role: "system", content: sysPrompt },
+            { role: "user", content: q },
+          ],
+          temperature: 0.4,
+          max_tokens: 140,
+        }),
+      });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const data = (await res.json()) as {
+        choices?: Array<{ message?: { content?: string } }>;
+      };
+      const raw = String(data.choices?.[0]?.message?.content ?? "").trim();
+      if (!raw) throw new Error("Empty reply");
+
+      let reply = raw;
+      if (p) {
+        if (/\[BOX\]/i.test(reply)) p.pitRequested = true;
+        if (/\[STAY_OUT\]/i.test(reply)) p.pitRequested = false;
+        const tireMatch = reply.match(/\[TIRE:(SOFT|MEDIUM|HARD|INTER|WET)\]/i);
+        if (tireMatch) {
+          const comp = tireMatch[1].toLowerCase() as TireCompound;
+          this.setPitCompound(comp);
+        }
+      }
+      reply = reply.replace(/\[(BOX|STAY_OUT|TIRE:[A-Z]+)\]/gi, "").trim();
+      this.radioStatus = "standby";
+      this.radioStatusText = "";
+      this.syncRadioUi();
+      this.announceRadio(reply);
+      this.sound.playRadioBeep(false);
+    } catch {
+      // Graceful local telemetry fallback so Team Radio never dead-ends offline / without API key
+      this.radioStatus = "standby";
+      this.radioStatusText = "";
+      this.syncRadioUi();
+      if (/weather|rain|wet|inter/i.test(q)) {
+        this.executeRadioCommand(2);
+      } else if (/tyre|tire|wear|damage|wing/i.test(q)) {
+        this.executeRadioCommand(3);
+      } else if (/gap|drs|behind|ahead|pace/i.test(q)) {
+        this.executeRadioCommand(4);
+      } else if (/fuel|ers|battery|energy/i.test(q)) {
+        this.executeRadioCommand(5);
+      } else {
+        this.handleEngineerVoiceCommand(q);
+      }
+    }
+  }
+
   private startEngineerVoiceListen(): void {
     this.engineerRadio.classList.remove("hidden");
     this.engineerTimer = 14.0;
@@ -10564,7 +11016,9 @@ export class F1Game implements Game3D {
     };
     const SpeechRec = win.SpeechRecognition ?? win.webkitSpeechRecognition;
     if (!SpeechRec || this.preferOfflineSpeech) {
-      void this.startOfflineVoiceListen();
+      this.radioStatus = "mic_blocked";
+      this.radioStatusText = "MIC UNAVAILABLE — USE PRE-DEFINED OR TYPE";
+      this.syncRadioUi();
       return;
     }
 
@@ -10584,6 +11038,9 @@ export class F1Game implements Game3D {
     rec.maxAlternatives = 3;
     this.activeRecognition = rec;
     this.engineerListening = true;
+    this.radioStatus = "listening";
+    this.radioStatusText = "TRANSMITTING...";
+    this.syncRadioUi();
     let handledFinal = false;
     let latestTranscript = "";
     let lastErr: string | null = null;
@@ -10594,9 +11051,12 @@ export class F1Game implements Game3D {
     }
     if (heardEl) heardEl.textContent = 'Listening... say "Box Box", "Stay Out", "Softs", "Hammer Time"';
 
-    const resetMic = () => {
+    const resetMic = (status: "standby" | "mic_blocked" = "standby", statusText = "") => {
       this.engineerListening = false;
       this.activeRecognition = null;
+      this.radioStatus = status;
+      this.radioStatusText = statusText;
+      this.syncRadioUi();
       if (micBtn) {
         micBtn.textContent = "🎤 Listen (E)";
         micBtn.classList.remove("listening");
@@ -10628,13 +11088,17 @@ export class F1Game implements Game3D {
       if (isFinal && picked && !handledFinal) {
         handledFinal = true;
         resetMic();
-        this.handleEngineerVoiceCommand(picked);
+        void this.queryAiRaceEngineer(picked);
       }
     };
     rec.onerror = (ev) => {
       const err = ev?.error ?? "unknown";
       lastErr = err;
-      resetMic();
+      const blocked = err === "not-allowed" || err === "service-not-allowed" || err === "audio-capture";
+      resetMic(
+        blocked ? "mic_blocked" : "standby",
+        blocked ? "MIC BLOCKED — USE PRE-DEFINED OR TYPE" : ""
+      );
       if (!heardEl) return;
       if (err === "not-allowed" || err === "service-not-allowed") {
         if (err === "service-not-allowed") {
@@ -10659,10 +11123,10 @@ export class F1Game implements Game3D {
     };
     rec.onend = () => {
       const fallback = !handledFinal && !lastErr ? latestTranscript : "";
-      resetMic();
+      if (!lastErr) resetMic();
       if (fallback) {
         handledFinal = true;
-        this.handleEngineerVoiceCommand(fallback);
+        void this.queryAiRaceEngineer(fallback);
       }
     };
     try {
@@ -11140,26 +11604,227 @@ export class F1Game implements Game3D {
     this.finishCurrentSession();
   }
 
+  private getGridForecastSummary(): {
+    surfaceLabel: string;
+    surfaceKey: "dry" | "damp" | "wet" | "drying";
+    liveIcon: string;
+    overallRainPct: number;
+    modeTag: string;
+    accuracyTag: string;
+    hint: string;
+    rainLap: number | null;
+    dryLap: number | null;
+    slots: Array<{ label: string; icon: string; rainPct: number; state: string }>;
+  } {
+    const wx = this.wxNow();
+    const c = wx.condition;
+    const forecasts = wx.forecast();
+    const laps = Math.max(1, this.totalLaps);
+    const raceMins = this.currentSession() === "sprint_race" ? 35 : 95;
+    const isDrying = c.rain < 0.05 && c.wetness > 0.15;
+    const surfaceKey: "dry" | "damp" | "wet" | "drying" =
+      this.weather === "wet"
+        ? "wet"
+        : isDrying
+          ? "drying"
+          : this.weather === "damp"
+            ? "damp"
+            : "dry";
+    const surfaceLabel =
+      surfaceKey === "wet"
+        ? "WET"
+        : surfaceKey === "drying"
+          ? "DRYING LINE"
+          : surfaceKey === "damp"
+            ? "DAMP"
+            : "DRY";
+
+    const modeTag =
+      this.weatherMode === "chaos"
+        ? "CHAOS"
+        : this.weatherMode === "random"
+          ? "DYNAMIC"
+          : "FIXED";
+    const accuracyTag = this.forecastAccuracy === "perfect" ? "EXACT" : "APPROX";
+
+    const windowIcon = (rainPct: number, heavy: boolean, wetStart: boolean) => {
+      if (heavy && rainPct >= 40) return "⛈️";
+      if (rainPct >= 35 || (wetStart && rainPct >= 20)) return "🌧️";
+      if (rainPct >= 15 || wetStart) return "⛅";
+      return "☀️";
+    };
+
+    const fracs = [0, 0.5, 0.92];
+    const labels = [
+      "L1",
+      `L${Math.max(1, Math.min(laps, Math.ceil(laps * 0.5)))}`,
+      `L${laps}`,
+    ];
+    let rainLap: number | null = null;
+    let dryLap: number | null = null;
+    const slots = fracs.map((frac, idx) => {
+      const tMin = frac * raceMins;
+      let rainPct = idx === 0 ? Math.round(c.rain * 100) : 0;
+      let heavy = idx === 0 && c.rain > 0.55;
+      for (const f of forecasts) {
+        if (tMin >= f.inMins - 6 && tMin <= f.endsInMins + 4) {
+          rainPct = Math.max(rainPct, Math.round(f.probability * 100));
+          if (f.heavy) heavy = true;
+        }
+      }
+      if (idx === 0 && rainPct === 0) {
+        rainPct =
+          surfaceKey === "wet"
+            ? 90
+            : surfaceKey === "damp"
+              ? 45
+              : wx.weekend.days.sun.rainChancePct > 0
+                ? Math.min(25, wx.weekend.days.sun.rainChancePct)
+                : 0;
+      }
+      if (idx > 0 && surfaceKey !== "dry" && rainPct < 35 && dryLap === null) {
+        dryLap = Math.max(2, Math.min(laps, Math.round(frac * laps)));
+      }
+      if (idx > 0 && surfaceKey === "dry" && rainPct >= 35 && rainLap === null) {
+        rainLap = Math.max(2, Math.min(laps, Math.round(frac * laps)));
+      }
+      const state =
+        heavy && rainPct >= 40
+          ? "Storm"
+          : rainPct >= 35
+            ? "Rain"
+            : idx === 0 && surfaceKey === "drying"
+              ? "Drying"
+              : idx === 0 && surfaceKey === "damp"
+                ? "Damp"
+                : rainPct >= 15
+                  ? "Cloudy"
+                  : "Clear";
+      return {
+        label: labels[idx],
+        icon: windowIcon(rainPct, heavy, idx === 0 && surfaceKey !== "dry"),
+        rainPct,
+        state,
+      };
+    });
+
+    const liveIcon =
+      surfaceKey === "wet"
+        ? c.rain > 0.55
+          ? "⛈️"
+          : "🌧️"
+        : surfaceKey === "damp" || surfaceKey === "drying"
+          ? "⛅"
+          : "☀️";
+    const overallRainPct = Math.max(
+      slots[0].rainPct,
+      forecasts[0] ? Math.round(forecasts[0].probability * 100) : wx.weekend.days.sun.rainChancePct
+    );
+
+    const hint =
+      surfaceKey === "wet"
+        ? dryLap !== null
+          ? `Wets required • Inter/Slick window ~L${dryLap}`
+          : "Wets required — heavy standing water"
+        : surfaceKey === "drying"
+          ? `Drying track • Slicks expected ~L${dryLap ?? Math.min(laps, 2)}`
+          : surfaceKey === "damp"
+            ? dryLap !== null
+              ? `Inters now • Slicks ~L${dryLap}`
+              : "Intermediates optimal"
+            : rainLap !== null
+              ? `Intermediates expected ~Lap ${rainLap}`
+              : "Slicks Optimal";
+
+    return {
+      surfaceLabel,
+      surfaceKey,
+      liveIcon,
+      overallRainPct,
+      modeTag,
+      accuracyTag,
+      hint,
+      rainLap,
+      dryLap,
+      slots,
+    };
+  }
+
+  private buildGridBriefingStrategy(): string {
+    const laps = Math.max(1, this.totalLaps);
+    const midPit = Math.max(1, Math.min(Math.max(1, laps - 1), Math.round(laps * 0.5)));
+    const startName = (this.briefingTire ?? "soft").toUpperCase();
+    const wx = this.getGridForecastSummary();
+    const mandatory = this.raceRules.mandatoryPit;
+
+    if (wx.surfaceKey === "wet") {
+      if (wx.dryLap !== null) {
+        return `Wet Start: Start ${startName} → Watch drying line to INTER (~L${wx.dryLap}).`;
+      }
+      return mandatory
+        ? `Heavy Wet: Start WET → Box Lap ${midPit} for fresh WET/INTER.`
+        : `Heavy Wet: Start WET — stay out unless track dries.`;
+    }
+    if (wx.surfaceKey === "damp" || wx.surfaceKey === "drying") {
+      if (wx.dryLap !== null) {
+        return `Drying Crossover: Start INTER → Box Lap ${wx.dryLap} for MEDIUM.`;
+      }
+      return mandatory
+        ? `Damp Track: Start INTER → Box Lap ${midPit} for fresh INTER.`
+        : `Damp Track: Start INTER — hold track position on damp tarmac.`;
+    }
+    if (wx.rainLap !== null) {
+      return `Weather Crossover: Start ${startName} → Box Lap ${wx.rainLap} for INTER.`;
+    }
+    const nextComp = this.briefingTire === "medium" ? "SOFT" : this.briefingTire === "hard" ? "SOFT" : "MEDIUM";
+    if (laps <= 3) {
+      return mandatory
+        ? `Mandatory 1-Stop: Start ${startName} → Box Lap ${Math.max(2, laps - 1)} for ${nextComp}.`
+        : `${laps}-Lap Sprint: Start ${startName} — no-stop to the flag.`;
+    }
+    return mandatory
+      ? `Dry 1-Stop: Start ${startName} → Box Lap ${midPit} for ${nextComp}.`
+      : `Dry Race: Start ${startName} — optional pit around Lap ${midPit} (${nextComp}).`;
+  }
+
   private syncBriefingWeather(): void {
     const wx = this.wxNow();
     const c = wx.condition;
-    const temps = `Track ${Math.round(c.trackC)}°C / Air ${Math.round(c.airC)}°C`;
-    this.gbWeatherInfo.textContent =
-      `${climateFor(this.selectedTrackId, wx.config.model).label} • ${wx.sky} (${this.weather.toUpperCase()}) • ` +
-      `${wx.weekend.days.sun.rainChancePct}% rain • ${wx.forecastText()} • ${temps}`;
+    const info = this.getGridForecastSummary();
     if (this.gbTvEnv) {
-      this.gbTvEnv.textContent = `TRACK ${Math.round(c.trackC)}°C • AIR ${Math.round(c.airC)}°C • ${this.weather.toUpperCase()}`;
+      this.gbTvEnv.textContent = `${info.liveIcon} ${info.surfaceLabel} • TRACK ${Math.round(c.trackC)}°C • AIR ${Math.round(c.airC)}°C`;
     }
+    const slotsHtml = info.slots
+      .map(
+        (s, i) =>
+          `${i > 0 ? `<span class="gb-wx-arrow">→</span>` : ""}` +
+          `<div class="gb-wx-slot">` +
+          `<span class="gb-wx-lap">${s.label}</span>` +
+          `<span class="gb-wx-icon" aria-label="${s.state}">${s.icon}</span>` +
+          `<span class="gb-wx-pct">${s.rainPct}%</span>` +
+          `</div>`
+      )
+      .join("");
+    this.gbWeatherInfo.innerHTML =
+      `<div class="gb-wx-head">` +
+      `<span class="gb-wx-state is-${info.surfaceKey}">${info.surfaceLabel} • ${info.overallRainPct}% RAIN</span>` +
+      `<span class="gb-wx-mode">${info.modeTag} • ${info.accuracyTag}</span>` +
+      `</div>` +
+      `<div class="gb-wx-timeline">${slotsHtml}</div>` +
+      `<div class="gb-wx-hint">${info.hint}</div>`;
   }
 
   private openGridBriefing(): void {
     const climate = getRegionalClimate(this.track.spec.id);
+    const sessionTag = document.getElementById("gb-session-tag");
+    if (sessionTag) {
+      sessionTag.textContent = this.currentSession() === "sprint_race" ? "GRID / SPRINT" : "GRID / RACE";
+    }
     this.gbCircuitTitle.textContent = `${this.track.spec.name} — ${climate.regionName}`;
     this.gbTrackInfo.textContent =
       `${climate.realLengthKm.toFixed(3)} km • ${this.totalLaps} Laps • ` +
       `${this.track.spec.drsZones.length} DRS Zone${this.track.spec.drsZones.length === 1 ? "" : "s"} • 60 km/h Pit Limit`;
     this.syncBriefingWeather();
-    this.gbPitStrategy.textContent = this.buildTeamStrategyText();
     // Auto-match starting compound to weather if mismatch
     const pCar = this.cars[this.playerIdx];
     const startTire: TireCompound =
@@ -11172,6 +11837,7 @@ export class F1Game implements Game3D {
             : this.briefingTire;
     this.briefingTire = startTire;
     if (pCar) pCar.setTireCompound(startTire);
+    this.gbPitStrategy.textContent = this.buildGridBriefingStrategy();
     this.syncGridBriefingChoices();
     this.briefingCamMode = "orbit";
     document.querySelectorAll<HTMLElement>("[data-gb-cam]").forEach((b) => {
@@ -11183,16 +11849,23 @@ export class F1Game implements Game3D {
 
   private renderGridBriefingTower(): void {
     if (!this.gbGridRows) return;
+    const countEl = document.getElementById("gb-grid-count");
+    if (countEl) {
+      countEl.textContent = `${this.cars.length} CARS`;
+    }
     let html = "";
     this.cars.forEach((c, idx) => {
       const hex = `#${c.colorHex.toString(16).padStart(6, "0")}`;
       const tSpec = TIRE_SPECS[c.tireCompound];
-      const name = c.isPlayer ? `${c.name} (YOU)` : c.name;
+      const cleanName = c.name.replace(/^YOU\s*\((.+)\)$/i, "$1").replace(/\s*\(YOU\)$/i, "").trim();
+      const nameHtml = c.isPlayer
+        ? `<span class="tv-grid-name">${cleanName}<span class="tv-you-tag">YOU</span></span>`
+        : `<span class="tv-grid-name">${cleanName}</span>`;
       html +=
         `<div class="tv-grid-row${c.isPlayer ? " is-player" : ""}">` +
         `<span class="tv-grid-pos">${idx + 1}</span>` +
         `<span class="tv-grid-stripe" style="background:${hex}"></span>` +
-        `<span class="tv-grid-name">${name}</span>` +
+        nameHtml +
         `<span class="tv-grid-tire" style="background:${tSpec.cssColor}">${tSpec.short}</span>` +
         `</div>`;
     });
@@ -11220,13 +11893,13 @@ export class F1Game implements Game3D {
     }
     const btnLine = document.getElementById("btn-gb-line");
     if (btnLine) {
-      btnLine.textContent = this.racingLineVisible ? "Line: ON" : "Line: OFF";
       btnLine.classList.toggle("active", this.racingLineVisible);
+      btnLine.setAttribute("aria-checked", this.racingLineVisible ? "true" : "false");
     }
     const btnPit = document.getElementById("btn-gb-pit");
     if (btnPit) {
-      btnPit.textContent = this.raceRules.mandatoryPit ? "Mand. Pit: ON" : "Mand. Pit: OFF";
       btnPit.classList.toggle("active", this.raceRules.mandatoryPit);
+      btnPit.setAttribute("aria-checked", this.raceRules.mandatoryPit ? "true" : "false");
     }
     const isMpGuestGrid = Boolean(this.mpActiveRoom && !this.mpIsHost);
     document
@@ -11236,7 +11909,11 @@ export class F1Game implements Game3D {
       });
     const btnStart = document.getElementById("btn-gb-start") as HTMLButtonElement | null;
     if (btnStart) {
-      btnStart.textContent = isMpGuestGrid ? "Waiting for Host..." : "Start (Enter)";
+      btnStart.textContent = isMpGuestGrid
+        ? "Waiting for Host..."
+        : this.currentSession() === "sprint_race"
+          ? "Start Sprint (Enter)"
+          : "Start Race (Enter)";
       btnStart.disabled = isMpGuestGrid;
     }
     this.renderGridBriefingTower();
@@ -11256,7 +11933,7 @@ export class F1Game implements Game3D {
   private applyAuthenticEngineSound(): void {
     const id = this.selectedCarId;
     if (this.vehicleClass === "f1") {
-      this.sound.setEngineProfile("f1_v6_hybrid");
+      this.sound.setEngineProfile(this.sound.f1EngineMode === "v8" ? "f1_v8" : "f1_v6_hybrid");
     } else if (this.vehicleClass === "endurance") {
       this.sound.setEngineProfile("endurance_proto");
     } else if (this.vehicleClass === "rally") {
@@ -11432,6 +12109,7 @@ export class F1Game implements Game3D {
   }
 
   private announceRadio(msg: string): void {
+    this.lastEngineerMsg = msg;
     this.engineerMsg.textContent = msg;
     this.engineerRadio.classList.remove("hidden");
     this.engineerTimer = 7.5;

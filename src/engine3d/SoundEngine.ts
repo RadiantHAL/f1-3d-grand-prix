@@ -1,7 +1,17 @@
 import { Howl, Howler } from "howler";
 
+export type F1EngineSoundMode = "v6_hybrid" | "v8";
+
+const F1_ENGINE_STORAGE_KEY = "f1_engine_sound_mode";
+
 export class SoundEngine {
   private ctx: AudioContext | null = null;
+  private limiter: DynamicsCompressorNode | null = null;
+  private masterGain: GainNode | null = null;
+  private masterVolume = 1.0;
+  private pauseTimer: ReturnType<typeof setTimeout> | null = null;
+  private audioPaused = false;
+
   private oscMain: OscillatorNode | null = null;
   private oscSub: OscillatorNode | null = null;
   private oscHarm: OscillatorNode | null = null;
@@ -16,6 +26,33 @@ export class SoundEngine {
   private readonly clips = new Map<string, Howl>();
   public muted = false;
   public lightweightMode = false;
+  public f1EngineMode: F1EngineSoundMode = "v6_hybrid";
+
+  constructor() {
+    try {
+      const saved =
+        typeof localStorage !== "undefined" ? localStorage.getItem(F1_ENGINE_STORAGE_KEY) : null;
+      if (saved === "v8" || saved === "v6_hybrid") {
+        this.f1EngineMode = saved;
+      }
+    } catch {
+      // Ignore storage access errors in headless/sandbox environments
+    }
+  }
+
+  public setF1EngineMode(mode: F1EngineSoundMode): void {
+    this.f1EngineMode = mode;
+    try {
+      if (typeof localStorage !== "undefined") {
+        localStorage.setItem(F1_ENGINE_STORAGE_KEY, mode);
+      }
+    } catch {
+      // Ignore storage errors
+    }
+    if (this.engineProfile === "f1_v6_hybrid" || this.engineProfile === "f1_v8") {
+      this.setEngineProfile(mode === "v8" ? "f1_v8" : "f1_v6_hybrid");
+    }
+  }
 
   public setLightweightMode(enabled: boolean): void {
     this.lightweightMode = enabled;
@@ -27,7 +64,13 @@ export class SoundEngine {
   public setEngineProfile(profile: string): void {
     this.engineProfile = profile;
     if (!this.oscMain || !this.oscSub) return;
-    if (profile === "gt_v8") {
+    if (profile === "f1_v8") {
+      // Iconic naturally aspirated 2.4L F1 V8 (~18,000 RPM scream)
+      this.oscMain.type = "sawtooth";
+      this.oscSub.type = "sawtooth";
+      if (this.oscHarm) this.oscHarm.type = "square";
+    } else if (profile === "gt_v8") {
+      // Deep, muscular Motorsport V8
       this.oscMain.type = "sawtooth";
       this.oscSub.type = "square";
       if (this.oscHarm) this.oscHarm.type = "sawtooth";
@@ -35,20 +78,21 @@ export class SoundEngine {
       this.oscMain.type = "sawtooth";
       this.oscSub.type = "square";
       if (this.oscHarm) this.oscHarm.type = "triangle";
-    } else if (profile === "gt_flat6" || profile === "gt_v10") {
-      this.oscMain.type = "sawtooth";
-      this.oscSub.type = "triangle";
-      if (this.oscHarm) this.oscHarm.type = "sawtooth";
     } else {
+      // Modern F1 1.6L V6 Turbo Hybrid & others
       this.oscMain.type = "sawtooth";
       this.oscSub.type = "triangle";
       if (this.oscHarm) this.oscHarm.type = "sawtooth";
     }
   }
 
+  private outputNode(): AudioNode | null {
+    return this.limiter ?? this.masterGain ?? this.ctx?.destination ?? null;
+  }
+
   public unlock(): void {
     if (this.ctx) {
-      if (this.ctx.state === "suspended") {
+      if (!this.audioPaused && this.ctx.state === "suspended") {
         void this.ctx.resume();
       }
       return;
@@ -58,6 +102,20 @@ export class SoundEngine {
     if (!AudioCtx) return;
 
     this.ctx = new AudioCtx();
+    // Soft-clipping DynamicsCompressor limiter -> masterGain -> destination
+    this.masterGain = this.ctx.createGain();
+    this.masterGain.gain.value = this.muted || this.audioPaused ? 0 : this.masterVolume;
+
+    this.limiter = this.ctx.createDynamicsCompressor();
+    this.limiter.threshold.value = -10;
+    this.limiter.knee.value = 18;
+    this.limiter.ratio.value = 8;
+    this.limiter.attack.value = 0.003;
+    this.limiter.release.value = 0.08;
+
+    this.limiter.connect(this.masterGain);
+    this.masterGain.connect(this.ctx.destination);
+
     this.oscMain = this.ctx.createOscillator();
     this.oscSub = this.ctx.createOscillator();
     this.filter = this.ctx.createBiquadFilter();
@@ -73,7 +131,7 @@ export class SoundEngine {
     this.oscMain.connect(this.filter);
     this.oscSub.connect(this.filter);
     this.filter.connect(this.engineGain);
-    this.engineGain.connect(this.ctx.destination);
+    this.engineGain.connect(this.limiter);
 
     // Metallic harmonic overtone / resonance layer (auto-muted in mobile lightweight mode)
     this.oscHarm = this.ctx.createOscillator();
@@ -86,9 +144,9 @@ export class SoundEngine {
     this.harmGain.gain.value = 0;
     this.oscHarm.connect(this.harmFilter);
     this.harmFilter.connect(this.harmGain);
-    this.harmGain.connect(this.ctx.destination);
+    this.harmGain.connect(this.limiter);
 
-    // Electric MGU-K / ERS / Turbo whine oscillators
+    // Electric MGU-K / ERS / Turbo spool & regen harvest whine layer
     this.oscErs = this.ctx.createOscillator();
     this.oscErsHarm = this.ctx.createOscillator();
     this.ersGain = this.ctx.createGain();
@@ -97,7 +155,7 @@ export class SoundEngine {
     this.ersGain.gain.value = 0;
     this.oscErs.connect(this.ersGain);
     this.oscErsHarm.connect(this.ersGain);
-    this.ersGain.connect(this.ctx.destination);
+    this.ersGain.connect(this.limiter);
 
     this.oscMain.start();
     this.oscSub.start();
@@ -107,23 +165,104 @@ export class SoundEngine {
     this.setEngineProfile(this.engineProfile);
   }
 
+  /** Smoothly ramp master gain down (~50ms) and suspend AudioContext on ESC Pause / tab blur. */
+  public pauseAudio(): void {
+    this.audioPaused = true;
+    if (this.pauseTimer !== null) {
+      clearTimeout(this.pauseTimer);
+      this.pauseTimer = null;
+    }
+    this.clips.forEach((h) => {
+      try {
+        if (h.playing()) h.pause();
+      } catch {
+        // Ignore clip pause error
+      }
+    });
+    if (!this.ctx || !this.masterGain) return;
+    const t = this.ctx.currentTime;
+    this.masterGain.gain.cancelScheduledValues(t);
+    this.masterGain.gain.setValueAtTime(Math.max(0.0001, this.masterGain.gain.value), t);
+    this.masterGain.gain.exponentialRampToValueAtTime(0.0001, t + 0.05);
+    this.engineGain?.gain.setTargetAtTime(0, t, 0.015);
+    this.harmGain?.gain.setTargetAtTime(0, t, 0.015);
+    this.ersGain?.gain.setTargetAtTime(0, t, 0.015);
+    this.pauseTimer = setTimeout(() => {
+      this.pauseTimer = null;
+      if (this.audioPaused && this.ctx && this.ctx.state === "running") {
+        void this.ctx.suspend().catch(() => {});
+      }
+    }, 60);
+  }
+
+  /** Smoothly resume AudioContext and fade master gain back in (~60ms). */
+  public resumeAudio(): void {
+    this.audioPaused = false;
+    if (this.pauseTimer !== null) {
+      clearTimeout(this.pauseTimer);
+      this.pauseTimer = null;
+    }
+    if (!this.ctx || !this.masterGain) return;
+    if (this.ctx.state === "suspended") {
+      void this.ctx.resume().catch(() => {});
+    }
+    const target = this.muted ? 0.0001 : Math.max(0.0001, this.masterVolume);
+    const t = this.ctx.currentTime;
+    this.masterGain.gain.cancelScheduledValues(t);
+    this.masterGain.gain.setValueAtTime(0.0001, t);
+    if (!this.muted) {
+      this.masterGain.gain.exponentialRampToValueAtTime(target, t + 0.06);
+    } else {
+      this.masterGain.gain.setValueAtTime(0, t + 0.01);
+    }
+  }
+
+  /** Hard-stop all looping session sounds cleanly on Restart / Exit to Menu. */
+  public stopAll(): void {
+    this.clips.forEach((h) => {
+      try {
+        h.stop();
+      } catch {
+        // Ignore clip stop error
+      }
+    });
+    if (!this.ctx) return;
+    const t = this.ctx.currentTime;
+    this.engineGain?.gain.cancelScheduledValues(t);
+    this.engineGain?.gain.setTargetAtTime(0, t, 0.012);
+    this.harmGain?.gain.cancelScheduledValues(t);
+    this.harmGain?.gain.setTargetAtTime(0, t, 0.012);
+    this.ersGain?.gain.cancelScheduledValues(t);
+    this.ersGain?.gain.setTargetAtTime(0, t, 0.012);
+  }
+
   public setMuted(muted: boolean): void {
     this.muted = muted;
     Howler.mute(muted);
-    if (!this.ctx || !muted) return;
+    if (!this.ctx || !this.masterGain) return;
     const t = this.ctx.currentTime;
-    this.engineGain?.gain.setTargetAtTime(0, t, 0.03);
-    this.harmGain?.gain.setTargetAtTime(0, t, 0.03);
-    this.ersGain?.gain.setTargetAtTime(0, t, 0.03);
+    this.masterGain.gain.cancelScheduledValues(t);
+    if (muted) {
+      this.masterGain.gain.setTargetAtTime(0, t, 0.025);
+      this.engineGain?.gain.setTargetAtTime(0, t, 0.025);
+      this.harmGain?.gain.setTargetAtTime(0, t, 0.025);
+      this.ersGain?.gain.setTargetAtTime(0, t, 0.025);
+    } else if (!this.audioPaused) {
+      this.masterGain.gain.setTargetAtTime(this.masterVolume, t, 0.035);
+    }
   }
 
   public setMasterVolume(vol: number): void {
     const clamped = Math.max(0, Math.min(1, vol));
+    this.masterVolume = clamped;
     Howler.volume(clamped);
+    if (this.ctx && this.masterGain && !this.muted && !this.audioPaused) {
+      this.masterGain.gain.setTargetAtTime(clamped, this.ctx.currentTime, 0.03);
+    }
   }
 
   public playClip(key: string, src: string, volume = 0.6, loop = false): void {
-    if (this.muted) return;
+    if (this.muted || this.audioPaused) return;
     let howl = this.clips.get(key);
     if (!howl) {
       howl = new Howl({ src: [src], volume, loop });
@@ -140,15 +279,16 @@ export class SoundEngine {
     speed: number,
     active: boolean,
     boosting: boolean,
-    ersEnabled = true
+    ersEnabled = true,
+    braking = false
   ): void {
     if (!this.ctx || !this.oscMain || !this.oscSub || !this.filter || !this.engineGain) return;
     const t = this.ctx.currentTime;
 
-    if (this.muted || !active) {
-      this.engineGain.gain.setTargetAtTime(0, t, 0.05);
-      this.harmGain?.gain.setTargetAtTime(0, t, 0.05);
-      this.ersGain?.gain.setTargetAtTime(0, t, 0.05);
+    if (this.muted || this.audioPaused || !active) {
+      this.engineGain.gain.setTargetAtTime(0, t, 0.045);
+      this.harmGain?.gain.setTargetAtTime(0, t, 0.045);
+      this.ersGain?.gain.setTargetAtTime(0, t, 0.045);
       return;
     }
 
@@ -156,22 +296,31 @@ export class SoundEngine {
     const absSpd = Math.abs(speed);
 
     // Authentic class-specific pitch, harmonic ratio, and turbo/hybrid whine curve
-    let baseHz = 72; // F1 1.6L V6 Turbo Hybrid scream
-    let spanHz = 188;
+    let baseHz = 76; // F1 1.6L V6 Turbo Hybrid (~12,500-13,000 RPM)
+    let spanHz = 204;
     let subRatio = 0.5;
     let harmRatio = 2.0;
-    let harmLevel = 0.018;
-    let filterBase = 480;
-    let filterSpan = 1480;
-    let whineBase = 560;
-    let whineSpan = 1120;
-    let whineIdle = 0.005;
-    let whineBoost = 0.036;
+    let harmLevel = 0.02;
+    let filterBase = 520;
+    let filterSpan = 1650;
+    let whineBase = 620;
+    let whineSpan = 1280;
+    let whineIdle = 0.008;
+    let whineBoost = 0.042;
+    let allowsHybridWhine = true;
 
-    if (this.engineProfile === "gt_v8") {
-      baseHz = 41; spanHz = 94; subRatio = 0.5; harmRatio = 1.5; harmLevel = 0.014;
-      filterBase = 240; filterSpan = 680; whineBase = 360; whineSpan = 420;
-      whineIdle = 0; whineBoost = 0.006;
+    if (this.engineProfile === "f1_v8") {
+      // Classic naturally aspirated 2.4L F1 V8 (~18,000 RPM piercing scream, zero electric whine)
+      baseHz = 96; spanHz = 258; subRatio = 0.5; harmRatio = 2.0; harmLevel = 0.032;
+      filterBase = 760; filterSpan = 2400; whineBase = 0; whineSpan = 0;
+      whineIdle = 0; whineBoost = 0;
+      allowsHybridWhine = false;
+    } else if (this.engineProfile === "gt_v8") {
+      // Deep, muscular Motorsport V8 (throaty rumble + aggressive mid-range roar)
+      baseHz = 38; spanHz = 88; subRatio = 0.5; harmRatio = 1.5; harmLevel = 0.017;
+      filterBase = 210; filterSpan = 680; whineBase = 340; whineSpan = 380;
+      whineIdle = 0; whineBoost = 0.004;
+      allowsHybridWhine = false;
     } else if (this.engineProfile === "gt_flat6") {
       baseHz = 54; spanHz = 136; subRatio = 0.75; harmRatio = 2.0; harmLevel = 0.019;
       filterBase = 340; filterSpan = 960; whineBase = 480; whineSpan = 620;
@@ -194,46 +343,65 @@ export class SoundEngine {
       whineIdle = 0.014; whineBoost = 0.038;
     }
 
-    const boostPitch = boosting ? (this.engineProfile === "f1_v6_hybrid" ? 42 : 24) : 0;
+    const boostPitch = boosting
+      ? this.engineProfile === "f1_v8"
+        ? 38
+        : this.engineProfile === "f1_v6_hybrid"
+          ? 44
+          : 24
+      : 0;
     const baseFreq = baseHz + r * spanHz + boostPitch;
-    this.oscMain.frequency.setTargetAtTime(baseFreq, t, 0.028);
-    this.oscSub.frequency.setTargetAtTime(baseFreq * subRatio, t, 0.028);
-    this.filter.frequency.setTargetAtTime(filterBase + r * filterSpan + (boosting ? 680 : 0), t, 0.035);
+    this.oscMain.frequency.setTargetAtTime(baseFreq, t, 0.024);
+    this.oscSub.frequency.setTargetAtTime(baseFreq * subRatio, t, 0.024);
+    this.filter.frequency.setTargetAtTime(filterBase + r * filterSpan + (boosting ? 720 : 0), t, 0.032);
 
-    const baseVol = Math.min(0.03 + (absSpd / 90) * 0.052, 0.088);
-    const vol = Math.min(baseVol * (boosting ? 1.32 : 1.0), 0.12);
-    this.engineGain.gain.setTargetAtTime(vol, t, 0.038);
+    const baseVol = Math.min(0.03 + (absSpd / 90) * 0.056, 0.095);
+    const vol = Math.min(baseVol * (boosting ? 1.3 : 1.0) * (braking ? 0.88 : 1.0), 0.125);
+    this.engineGain.gain.setTargetAtTime(vol, t, 0.035);
 
     // Metallic overtone layer (skipped in mobile lightweight mode for zero CPU crackling)
     if (this.oscHarm && this.harmFilter && this.harmGain) {
       if (this.lightweightMode) {
         this.harmGain.gain.setTargetAtTime(0, t, 0.05);
       } else {
-        this.oscHarm.frequency.setTargetAtTime(baseFreq * harmRatio, t, 0.03);
-        this.harmFilter.frequency.setTargetAtTime(filterBase * 2 + r * filterSpan * 1.4, t, 0.04);
-        this.harmGain.gain.setTargetAtTime(harmLevel * (0.35 + 0.65 * r) * (boosting ? 1.25 : 1), t, 0.04);
+        this.oscHarm.frequency.setTargetAtTime(baseFreq * harmRatio, t, 0.026);
+        this.harmFilter.frequency.setTargetAtTime(filterBase * 2 + r * filterSpan * 1.4, t, 0.036);
+        this.harmGain.gain.setTargetAtTime(
+          harmLevel * (0.35 + 0.65 * r) * (boosting ? 1.25 : 1),
+          t,
+          0.038
+        );
       }
     }
 
-    // Electric ERS / Hybrid / Turbo whine layer
+    // Electric ERS / MGU-K Hybrid / Turbo spool & regen harvest whine layer
     if (this.oscErs && this.oscErsHarm && this.ersGain) {
       const hasWhine =
-        ersEnabled ||
-        this.engineProfile === "endurance_proto" ||
-        this.engineProfile.startsWith("rally");
+        allowsHybridWhine &&
+        (ersEnabled ||
+          this.engineProfile === "endurance_proto" ||
+          this.engineProfile.startsWith("rally"));
       if (!hasWhine) {
         this.ersGain.gain.setTargetAtTime(0, t, 0.04);
       } else {
-        const ersFreq = whineBase + r * whineSpan + absSpd * 3.8;
-        this.oscErs.frequency.setTargetAtTime(ersFreq, t, 0.03);
-        this.oscErsHarm.frequency.setTargetAtTime(ersFreq * 1.5, t, 0.03);
-        const targetErsGain =
-          boosting
-            ? whineBoost
+        // Descending regen harvest whine under braking on F1 V6 Hybrid & Hypercar
+        const regenActive =
+          braking &&
+          absSpd > 10 &&
+          (this.engineProfile === "f1_v6_hybrid" || this.engineProfile === "endurance_proto");
+        const ersFreq = regenActive
+          ? Math.max(380, whineBase * 0.85 + r * whineSpan * 0.72)
+          : whineBase + r * whineSpan + absSpd * 3.8;
+        this.oscErs.frequency.setTargetAtTime(ersFreq, t, regenActive ? 0.05 : 0.028);
+        this.oscErsHarm.frequency.setTargetAtTime(ersFreq * (regenActive ? 1.25 : 1.5), t, 0.03);
+        const targetErsGain = boosting
+          ? whineBoost
+          : regenActive
+            ? 0.022
             : absSpd > 8
               ? whineIdle * (0.4 + 0.6 * r)
               : this.engineProfile === "endurance_proto" && absSpd > 1
-                ? 0.012 // EV pit-lane hum
+                ? 0.012
                 : 0;
         this.ersGain.gain.setTargetAtTime(targetErsGain, t, 0.04);
       }
@@ -242,16 +410,17 @@ export class SoundEngine {
 
   /** Crisp metallic ignition cut on upshift/downshift (especially F1 & Hypercar) */
   public playShiftCut(): void {
-    if (this.muted || !this.ctx || !this.engineGain) return;
+    if (this.muted || this.audioPaused || !this.ctx || !this.engineGain) return;
     const t = this.ctx.currentTime;
     this.engineGain.gain.cancelScheduledValues(t);
-    this.engineGain.gain.setValueAtTime(0.015, t);
-    this.engineGain.gain.linearRampToValueAtTime(0.075, t + 0.045);
+    this.engineGain.gain.setValueAtTime(this.engineProfile === "f1_v8" ? 0.025 : 0.015, t);
+    this.engineGain.gain.linearRampToValueAtTime(0.08, t + (this.engineProfile === "f1_v8" ? 0.032 : 0.045));
   }
 
   /** Rally WRC turbo wastegate flutter ("stututu") on throttle lift-off */
   public playTurboFlutter(): void {
-    if (this.muted || !this.ctx || this.lightweightMode) return;
+    const out = this.outputNode();
+    if (this.muted || this.audioPaused || !this.ctx || !out || this.lightweightMode) return;
     const t = this.ctx.currentTime;
     for (let i = 0; i < 4; i++) {
       const delay = i * 0.055;
@@ -262,15 +431,16 @@ export class SoundEngine {
       osc.frequency.exponentialRampToValueAtTime(620 - i * 90, t + delay + 0.048);
       g.gain.setValueAtTime(0.032 - i * 0.006, t + delay);
       g.gain.exponentialRampToValueAtTime(0.0008, t + delay + 0.05);
-      osc.connect(g).connect(this.ctx.destination);
+      osc.connect(g).connect(out);
       osc.start(t + delay);
       osc.stop(t + delay + 0.052);
     }
   }
 
-  /** Anti-lag exhaust pop / bang on downshift (Rally & GT3/Endurance) */
+  /** Anti-lag exhaust pop / bang on downshift (Rally & GT3/Endurance/V8) */
   public playExhaustPop(intensity = 0.8): void {
-    if (this.muted || !this.ctx) return;
+    const out = this.outputNode();
+    if (this.muted || this.audioPaused || !this.ctx || !out) return;
     const t = this.ctx.currentTime;
     const osc = this.ctx.createOscillator();
     const g = this.ctx.createGain();
@@ -279,13 +449,14 @@ export class SoundEngine {
     osc.frequency.exponentialRampToValueAtTime(34, t + 0.085);
     g.gain.setValueAtTime(Math.min(0.09, 0.045 * intensity), t);
     g.gain.exponentialRampToValueAtTime(0.001, t + 0.09);
-    osc.connect(g).connect(this.ctx.destination);
+    osc.connect(g).connect(out);
     osc.start(t);
     osc.stop(t + 0.095);
   }
 
   public playBeep(freq: number, duration = 0.12, gainVal = 0.08): void {
-    if (this.muted || !this.ctx) return;
+    const out = this.outputNode();
+    if (this.muted || this.audioPaused || !this.ctx || !out) return;
     const t = this.ctx.currentTime;
     const osc = this.ctx.createOscillator();
     const g = this.ctx.createGain();
@@ -294,13 +465,14 @@ export class SoundEngine {
     g.gain.setValueAtTime(gainVal, t);
     g.gain.exponentialRampToValueAtTime(0.001, t + duration);
     osc.connect(g);
-    g.connect(this.ctx.destination);
+    g.connect(out);
     osc.start(t);
     osc.stop(t + duration);
   }
 
   public playImpact(intensity: number): void {
-    if (this.muted || !this.ctx) return;
+    const out = this.outputNode();
+    if (this.muted || this.audioPaused || !this.ctx || !out) return;
     const t = this.ctx.currentTime;
     const osc = this.ctx.createOscillator();
     const g = this.ctx.createGain();
@@ -310,19 +482,20 @@ export class SoundEngine {
     g.gain.setValueAtTime(Math.min(0.14 * intensity + 0.04, 0.18), t);
     g.gain.exponentialRampToValueAtTime(0.001, t + 0.18);
     osc.connect(g);
-    g.connect(this.ctx.destination);
+    g.connect(out);
     osc.start(t);
     osc.stop(t + 0.19);
   }
 
   public playPowerupPickup(): void {
-    if (this.muted || !this.ctx) return;
+    if (this.muted || this.audioPaused || !this.ctx) return;
     this.playBeep(587, 0.08, 0.08);
     setTimeout(() => this.playBeep(880, 0.12, 0.09), 65);
   }
 
   public playBoostBurst(): void {
-    if (this.muted || !this.ctx) return;
+    const out = this.outputNode();
+    if (this.muted || this.audioPaused || !this.ctx || !out) return;
     const t = this.ctx.currentTime;
     const osc = this.ctx.createOscillator();
     const g = this.ctx.createGain();
@@ -332,13 +505,14 @@ export class SoundEngine {
     g.gain.setValueAtTime(0.09, t);
     g.gain.exponentialRampToValueAtTime(0.001, t + 0.28);
     osc.connect(g);
-    g.connect(this.ctx.destination);
+    g.connect(out);
     osc.start(t);
     osc.stop(t + 0.29);
   }
 
   public playMissileLaunch(): void {
-    if (this.muted || !this.ctx) return;
+    const out = this.outputNode();
+    if (this.muted || this.audioPaused || !this.ctx || !out) return;
     const t = this.ctx.currentTime;
     const osc = this.ctx.createOscillator();
     const g = this.ctx.createGain();
@@ -348,19 +522,20 @@ export class SoundEngine {
     g.gain.setValueAtTime(0.08, t);
     g.gain.exponentialRampToValueAtTime(0.001, t + 0.24);
     osc.connect(g);
-    g.connect(this.ctx.destination);
+    g.connect(out);
     osc.start(t);
     osc.stop(t + 0.25);
   }
 
   public playShieldActivate(): void {
-    if (this.muted || !this.ctx) return;
+    if (this.muted || this.audioPaused || !this.ctx) return;
     this.playBeep(440, 0.14, 0.07);
     setTimeout(() => this.playBeep(660, 0.18, 0.08), 70);
   }
 
   public playShockwave(): void {
-    if (this.muted || !this.ctx) return;
+    const out = this.outputNode();
+    if (this.muted || this.audioPaused || !this.ctx || !out) return;
     const t = this.ctx.currentTime;
     const osc = this.ctx.createOscillator();
     const g = this.ctx.createGain();
@@ -370,13 +545,13 @@ export class SoundEngine {
     g.gain.setValueAtTime(0.14, t);
     g.gain.exponentialRampToValueAtTime(0.001, t + 0.36);
     osc.connect(g);
-    g.connect(this.ctx.destination);
+    g.connect(out);
     osc.start(t);
     osc.stop(t + 0.37);
   }
 
   public playUltimate(): void {
-    if (this.muted || !this.ctx) return;
+    if (this.muted || this.audioPaused || !this.ctx) return;
     this.playBeep(523, 0.1, 0.09);
     setTimeout(() => this.playBeep(659, 0.1, 0.09), 80);
     setTimeout(() => this.playBeep(784, 0.12, 0.1), 160);
@@ -384,7 +559,8 @@ export class SoundEngine {
   }
 
   public playTireSqueal(intensity: number): void {
-    if (this.muted || !this.ctx || this.ctx.state !== "running") return;
+    const out = this.outputNode();
+    if (this.muted || this.audioPaused || !this.ctx || !out || this.ctx.state !== "running") return;
     const now = this.ctx.currentTime;
     const osc = this.ctx.createOscillator();
     const filter = this.ctx.createBiquadFilter();
@@ -398,13 +574,14 @@ export class SoundEngine {
     gain.gain.setValueAtTime(0.0001, now);
     gain.gain.linearRampToValueAtTime(vol, now + 0.03);
     gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.16);
-    osc.connect(filter).connect(gain).connect(this.ctx.destination);
+    osc.connect(filter).connect(gain).connect(out);
     osc.start(now);
     osc.stop(now + 0.17);
   }
 
   public playWheelGun(): void {
-    if (this.muted || !this.ctx) return;
+    const out = this.outputNode();
+    if (this.muted || this.audioPaused || !this.ctx || !out) return;
     const t = this.ctx.currentTime;
     const osc = this.ctx.createOscillator();
     const g = this.ctx.createGain();
@@ -415,8 +592,37 @@ export class SoundEngine {
     g.gain.setValueAtTime(0.075, t);
     g.gain.exponentialRampToValueAtTime(0.001, t + 0.19);
     osc.connect(g);
-    g.connect(this.ctx.destination);
+    g.connect(out);
     osc.start(t);
     osc.stop(t + 0.2);
+  }
+
+  /** Classic F1 Team Radio open/close squelch beep (zero click, through soft limiter). */
+  public playRadioBeep(opening: boolean): void {
+    const out = this.outputNode();
+    if (this.muted || this.audioPaused || !this.ctx || !out) return;
+    const t = this.ctx.currentTime;
+    const osc = this.ctx.createOscillator();
+    const g = this.ctx.createGain();
+    osc.type = "sine";
+    if (opening) {
+      osc.frequency.setValueAtTime(980, t);
+      osc.frequency.setValueAtTime(1320, t + 0.045);
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.linearRampToValueAtTime(0.065, t + 0.008);
+      g.gain.exponentialRampToValueAtTime(0.0008, t + 0.105);
+      osc.connect(g).connect(out);
+      osc.start(t);
+      osc.stop(t + 0.11);
+    } else {
+      osc.frequency.setValueAtTime(1120, t);
+      osc.frequency.exponentialRampToValueAtTime(740, t + 0.075);
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.linearRampToValueAtTime(0.05, t + 0.006);
+      g.gain.exponentialRampToValueAtTime(0.0008, t + 0.08);
+      osc.connect(g).connect(out);
+      osc.start(t);
+      osc.stop(t + 0.085);
+    }
   }
 }

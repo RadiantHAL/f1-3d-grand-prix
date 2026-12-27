@@ -1,5 +1,6 @@
 import { create } from "zustand";
 import type { GraphicsQuality } from "../engine3d/Engine3D";
+import type { F1EngineSoundMode } from "../engine3d/SoundEngine";
 
 export type HudMode = "pro" | "casual" | "immersive";
 export type FuelMixMode = "lean" | "standard" | "rich";
@@ -80,6 +81,8 @@ export interface PauseOverlayState {
   racingLine: boolean;
   isMultiplayer: boolean;
   roomCode: string;
+  f1EngineSound: F1EngineSoundMode;
+  showKeyHints: boolean;
 }
 
 export interface DebriefRow {
@@ -144,24 +147,40 @@ export interface TelemetryState {
 
   tyreCompound: string;
   tyreWear: number;
+  tyreAgeLaps: number;
   tyreTemps: [number, number, number, number];
   tyreCornerWear: [number, number, number, number];
   nextPitTire: string;
   pitRequested: boolean;
   pitCountdown: { active: boolean; text: string } | null;
   pitPenaltyCountdown: string | null;
+  frontWingSetting: number;
+  autoRepairWing: boolean;
+  estPitLossSec: number;
+  tyreSetsRemaining: Record<string, number>;
 
   weather: string;
+  weatherSurface: "DRY" | "DAMP" | "WET" | "DRYING";
+  optimalTyreTag: "SLICK" | "INTER" | "WET";
+  weatherForecast: Array<{ label: string; icon: string; rainPct: number }>;
   weatherDetail: { trackC: number; airC: number; wetnessPct: number; forecast: string };
   damagePct: number;
+  damageParts: { frontLeft: number; frontRight: number; floor: number; rearWing: number };
   engineTempC: number;
   brakeTempC: number;
+  brakeBiasPct: number;
+  fuelDeltaLaps: number;
+  lastEngineerMsg: string;
+  teammateOrderStatus: string;
 
   flag: string;
   flagBanner: FlagBannerState;
   stewardBanner: StewardBannerState | null;
   activePenalties: ActivePenaltyBadge[];
   pttActive: boolean;
+  radioStatus: "standby" | "listening" | "thinking" | "mic_blocked";
+  radioStatusText: string;
+  radioMenuOpen: boolean;
   activeTeamOrder: number | null;
   orderCooldown: number;
 
@@ -188,6 +207,7 @@ export interface TelemetryState {
 }
 
 let radioSeq = 0;
+let radioClearTimer: ReturnType<typeof setTimeout> | null = null;
 
 export const useTelemetryStore = create<TelemetryState>((set) => ({
   active: false,
@@ -225,24 +245,44 @@ export const useTelemetryStore = create<TelemetryState>((set) => ({
 
   tyreCompound: "soft",
   tyreWear: 100,
+  tyreAgeLaps: 1,
   tyreTemps: [85, 85, 85, 85],
   tyreCornerWear: [100, 100, 100, 100],
   nextPitTire: "medium",
   pitRequested: false,
   pitCountdown: null,
   pitPenaltyCountdown: null,
+  frontWingSetting: 5,
+  autoRepairWing: true,
+  estPitLossSec: 20.5,
+  tyreSetsRemaining: { soft: 3, medium: 2, hard: 2, inter: 4, wet: 3 },
 
   weather: "DRY",
+  weatherSurface: "DRY",
+  optimalTyreTag: "SLICK",
+  weatherForecast: [
+    { label: "NOW", icon: "☀️", rainPct: 0 },
+    { label: "+5m", icon: "☀️", rainPct: 0 },
+    { label: "+10m", icon: "☀️", rainPct: 0 },
+  ],
   weatherDetail: { trackC: 32, airC: 23, wetnessPct: 0, forecast: "Dry conditions" },
   damagePct: 0,
+  damageParts: { frontLeft: 0, frontRight: 0, floor: 0, rearWing: 0 },
   engineTempC: 94,
   brakeTempC: 260,
+  brakeBiasPct: 56,
+  fuelDeltaLaps: 0.8,
+  lastEngineerMsg: "",
+  teammateOrderStatus: "NORMAL",
 
   flag: "GREEN",
   flagBanner: { kind: "none", label: "GREEN" },
   stewardBanner: null,
   activePenalties: [],
   pttActive: false,
+  radioStatus: "standby",
+  radioStatusText: "",
+  radioMenuOpen: false,
   activeTeamOrder: null,
   orderCooldown: 0,
 
@@ -277,6 +317,8 @@ export const useTelemetryStore = create<TelemetryState>((set) => ({
     racingLine: true,
     isMultiplayer: false,
     roomCode: "",
+    f1EngineSound: "v6_hybrid",
+    showKeyHints: true,
   },
   finishState: {
     open: false,
@@ -293,9 +335,21 @@ export const useTelemetryStore = create<TelemetryState>((set) => ({
   },
 
   syncTelemetry: (partial) => set((state) => ({ ...state, ...partial })),
-  pushRadio: (speaker, text, urgency = "normal") =>
-    set({ radioTicker: { id: ++radioSeq, speaker, text, urgency } }),
-  clearRadio: () => set({ radioTicker: null }),
+  pushRadio: (speaker, text, urgency = "normal") => {
+    if (radioClearTimer) clearTimeout(radioClearTimer);
+    set({ radioTicker: { id: ++radioSeq, speaker, text, urgency } });
+    radioClearTimer = setTimeout(() => {
+      radioClearTimer = null;
+      set({ radioTicker: null });
+    }, 5000);
+  },
+  clearRadio: () => {
+    if (radioClearTimer) {
+      clearTimeout(radioClearTimer);
+      radioClearTimer = null;
+    }
+    set({ radioTicker: null });
+  },
   dismissLowFps: () => set({ lowFpsPrompt: false, lowFpsDismissed: true }),
   setMfdTab: (mfdTab) => set({ mfdTab }),
 }));

@@ -1637,10 +1637,11 @@ export class Car extends Entity3D {
     );
     const rcNeutralized = safetyCarActive || rcMaxSpeedMs !== null || rcSpeedFactor < 0.99;
     const rawRcCap = rcMaxSpeedMs !== null ? rcMaxSpeedMs : safetyCarActive ? 35 : 999;
-    // Smooth 3–4s deceleration ramp when Race Control deploys Yellow/VSC/SC/Red Flag
-    // (never instant speed clamping, preventing chain-reaction AI pile-ups).
+    // Clamp immediately from actual car speed (never ramp down from 999!) so AI obeys
+    // Yellow / VSC / SC / FCY / Red Flag smoothly in ~2-3s instead of taking ~68s.
     if (rcNeutralized) {
-      const rampRate = 14.0 / 60; // fallback per-tick approximation for smooth AI braking
+      this.rcSpeedCapSmooth = Math.min(this.rcSpeedCapSmooth, Math.max(this.speed + 1.5, rawRcCap));
+      const rampRate = 16.0 / 60;
       this.rcSpeedCapSmooth =
         this.rcSpeedCapSmooth > rawRcCap
           ? Math.max(rawRcCap, this.rcSpeedCapSmooth - rampRate)
@@ -1649,6 +1650,26 @@ export class Car extends Entity3D {
       this.rcSpeedCapSmooth = 999;
     }
     const scCap = rcNeutralized ? this.rcSpeedCapSmooth : 999;
+    // Enforce clean queue spacing behind the car directly ahead under Safety Car / VSC / FCY
+    let queueSpeedCap = 999;
+    if (rcNeutralized && !this.inPitLane && !this.pitting) {
+      const fwd = Math3D.forwardFromYaw(this.yaw);
+      for (let j = 0; j < otherCars.length; j++) {
+        if (j === selfIdx) continue;
+        const other = otherCars[j];
+        if (!other || other.finished || other.inPitLane || other.pitting) continue;
+        const dx = other.x - this.x;
+        const dz = other.z - this.z;
+        const along = dx * fwd.x + dz * fwd.z;
+        const lat = Math.abs(dx * -fwd.z + dz * fwd.x);
+        if (along > 0 && along < 22 && lat < 4.5) {
+          queueSpeedCap = Math.min(
+            queueSpeedCap,
+            along < 12 ? Math.max(0, other.speed - 4) : Math.max(8, other.speed * 0.92)
+          );
+        }
+      }
+    }
     const pitBoxDist = inPitApproach ? track.pit.metresAhead(q.progress, pitPose.progress) : 999;
     const rawTargetSpeed = inPitApproach
       ? pitBoxDist < 15
@@ -1671,9 +1692,28 @@ export class Car extends Entity3D {
     if (this.teamOrder) {
       const push = this.teamOrder === "push";
       this.setup = { ...this.setup, fuelMix: push ? "rich" : "lean", ersLevel: push ? 3 : 1 };
+    } else if (!this.setupBeforePolicy) {
+      // Dynamic AI Fuel Consumption (FC) & mix management
+      if (rcNeutralized) {
+        this.setup = { ...this.setup, fuelMix: "lean", ersLevel: 1 };
+      } else {
+        const effLaps = Math.max(1, this.sessionLaps >= 100 ? 20 : this.sessionLaps);
+        const remainLaps = Math.max(0.25, effLaps - this.totalProgress);
+        const remainFrac = Math.min(1, remainLaps / effLaps);
+        const marginPct = this.fuel - remainFrac * 100;
+        const desiredMix: FuelMix =
+          this.fuel < 12 || marginPct < -4
+            ? "lean"
+            : attackingRival && marginPct > 12
+              ? "rich"
+              : "standard";
+        if (this.setup.fuelMix !== desiredMix) {
+          this.setup = { ...this.setup, fuelMix: desiredMix };
+        }
+      }
     }
     const yielding = this.yieldSecs > 0;
-    const targetSpeed = Math.min(rawTargetSpeed, scCap, towSpeedCap) * (yielding ? 0.86 : 1);
+    const targetSpeed = Math.min(rawTargetSpeed, scCap, queueSpeedCap, towSpeedCap) * (yielding ? 0.86 : 1);
     const canBoost =
       this.hasErs() &&
       !safetyCarActive &&

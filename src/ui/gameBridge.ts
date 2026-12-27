@@ -1,4 +1,5 @@
 import type { GraphicsQuality } from "../engine3d/Engine3D";
+import type { F1EngineSoundMode } from "../engine3d/SoundEngine";
 import type { TireCompound, TrackWeather } from "../game/Car";
 import type { DamageMode } from "../game/DamageSystem";
 import type { F1AiDifficultyId } from "../game/F1AiDifficulty";
@@ -45,6 +46,11 @@ export interface GameUiActions {
   toggleAudioMute: () => void;
   toggleRadioVoice: () => void;
   toggleRacingLine: () => void;
+  setF1EngineSound: (mode: F1EngineSoundMode) => void;
+  toggleKeyHints: () => void;
+  adjustBrakeBias: (delta: number) => void;
+  adjustFrontWing: (delta: number) => void;
+  toggleAutoRepairWing: () => void;
   setNextPitTire: (tire: TireCompound) => void;
   requestBox: () => void;
   proceedNextSession: () => void;
@@ -52,4 +58,9 @@ export interface GameUiActions {
   setMfdTab: (tab: MfdTab) => void;
   setTeammateFuelMix: (mix: FuelMixMode) => void;
   setTeammateErsLevel: (lvl: ErsDeployLevel) => void;
+  toggleRadioMenu: () => void;
+  executeRadioCommand: (cmd: 1 | 2 | 3 | 4 | 5) => void;
+  startVoiceRadio: () => void;
+  stopVoiceRadio: () => void;
+  sendTypedRadioMessage: (text: string) => void;
 }

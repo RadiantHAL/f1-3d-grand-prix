@@ -4,7 +4,7 @@
           <div class="tv-bug">
             <div class="tv-bug-meta">
               <span class="tv-live-pill"><span class="tv-live-dot"></span>F1 LIVE</span>
-              <span class="tv-session-tag">PIT / GRID QUALI</span>
+              <span id="gb-session-tag" class="tv-session-tag">GRID / RACE</span>
             </div>
             <div class="tv-bug-main">
               <h2 id="gb-circuit-title">Autodromo Nazionale Monza — Lombardy, Italy</h2>
@@ -21,13 +21,16 @@
               <button type="button" class="tv-cam-btn" data-gb-cam="pitwall">PIT WALL</button>
               <button type="button" class="tv-cam-btn" data-gb-cam="heli">HELI CAM</button>
             </div>
-            <div id="gb-tv-env" class="tv-env-pill">TRACK 36°C &bull; AIR 28°C &bull; DRY</div>
+            <div id="gb-tv-env" class="tv-env-pill">☀️ DRY &bull; TRACK 36°C &bull; AIR 25°C</div>
           </div>
         </div>
 
         <div class="tv-middle-row">
           <aside class="tv-grid-tower" aria-label="Starting Grid">
-            <div class="tv-tower-head">STARTING GRID</div>
+            <div class="tv-tower-head">
+              <span>STARTING GRID</span>
+              <span id="gb-grid-count" class="tv-tower-count">22 CARS</span>
+            </div>
             <div id="gb-grid-rows" class="tv-grid-rows"></div>
           </aside>
         </div>
@@ -36,11 +39,11 @@
           <div class="tv-intel-strip">
             <div class="gb-info-card">
               <div class="gb-card-title">TRACK INFO</div>
-              <div id="gb-track-info" class="gb-card-body">5.793 km &bull; 20 Laps</div>
+              <div id="gb-track-info" class="gb-card-body">5.793 km &bull; 3 Laps</div>
             </div>
-            <div class="gb-info-card">
-              <div class="gb-card-title">REGIONAL WEATHER</div>
-              <div id="gb-weather-info" class="gb-card-body">Mediterranean Warm &bull; DRY</div>
+            <div class="gb-info-card gb-info-card-wx">
+              <div class="gb-card-title">RACE WEATHER FORECAST</div>
+              <div id="gb-weather-info" class="gb-card-body"></div>
             </div>
             <div class="gb-info-card">
               <div class="gb-card-title">PIT STRATEGY</div>
@@ -49,39 +52,32 @@
           </div>
 
           <div class="tv-control-strip">
-            <div class="gb-select-group">
-              <span class="gb-select-label">STARTING TYRE</span>
-              <div id="gb-tire-btns" class="chip-row">
-                <button type="button" class="mini-btn gb-tire-btn" data-gb-tire="soft"><span class="gb-dot soft"></span>Soft</button>
-                <button type="button" class="mini-btn gb-tire-btn" data-gb-tire="medium"><span class="gb-dot medium"></span>Med</button>
-                <button type="button" class="mini-btn gb-tire-btn" data-gb-tire="hard"><span class="gb-dot hard"></span>Hard</button>
-                <button type="button" class="mini-btn gb-tire-btn" data-gb-tire="inter"><span class="gb-dot inter"></span>Inter</button>
-                <button type="button" class="mini-btn gb-tire-btn" data-gb-tire="wet"><span class="gb-dot wet"></span>Wet</button>
+            <div class="tv-controls-grid">
+              <div class="gb-select-group">
+                <span class="gb-select-label">STARTING TYRE</span>
+                <div id="gb-tire-btns" class="chip-row">
+                  <button type="button" class="mini-btn gb-tire-btn" data-gb-tire="soft"><span class="gb-dot soft"></span>Soft</button>
+                  <button type="button" class="mini-btn gb-tire-btn" data-gb-tire="medium"><span class="gb-dot medium"></span>Med</button>
+                  <button type="button" class="mini-btn gb-tire-btn" data-gb-tire="hard"><span class="gb-dot hard"></span>Hard</button>
+                  <button type="button" class="mini-btn gb-tire-btn" data-gb-tire="inter"><span class="gb-dot inter"></span>Inter</button>
+                  <button type="button" class="mini-btn gb-tire-btn" data-gb-tire="wet"><span class="gb-dot wet"></span>Wet</button>
+                </div>
               </div>
-            </div>
 
-            <div class="gb-select-group">
-              <span class="gb-select-label">WEATHER</span>
-              <div id="gb-weather-btns" class="chip-row">
-                <button type="button" class="mini-btn" data-gb-weather="random">Realistic</button>
-                <button type="button" class="mini-btn" data-gb-weather="chaos">Chaos</button>
-                <button type="button" class="mini-btn" data-gb-weather="dry">Dry</button>
-                <button type="button" class="mini-btn" data-gb-weather="damp">Damp</button>
-                <button type="button" class="mini-btn" data-gb-weather="wet">Wet</button>
-              </div>
-            </div>
-
-            <div class="gb-select-group">
-              <span class="gb-select-label">EXTRAS &amp; SPRINT</span>
-              <div class="chip-row">
-                <button id="btn-gb-sprint" type="button" class="mini-btn">Sprint: ON</button>
-                <button id="btn-gb-line" type="button" class="mini-btn">Line: ON</button>
-                <button id="btn-gb-pit" type="button" class="mini-btn">Mand. Pit: ON</button>
+              <div class="gb-toggle-group">
+                <button id="btn-gb-line" type="button" class="gb-toggle" role="switch" aria-checked="true">
+                  <span class="gb-toggle-label">Racing Line</span>
+                  <span class="gb-toggle-track"><span class="gb-toggle-thumb"></span></span>
+                </button>
+                <button id="btn-gb-pit" type="button" class="gb-toggle" role="switch" aria-checked="true">
+                  <span class="gb-toggle-label">Mandatory Pit</span>
+                  <span class="gb-toggle-track"><span class="gb-toggle-thumb"></span></span>
+                </button>
               </div>
             </div>
 
             <div class="tv-cta-group">
-              <button id="btn-gb-start" type="button" class="btn primary">Start (Enter)</button>
+              <button id="btn-gb-start" type="button" class="btn primary">Start Race (Enter)</button>
             </div>
           </div>
         </div>

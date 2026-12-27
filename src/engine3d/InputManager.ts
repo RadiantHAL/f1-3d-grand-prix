@@ -10,6 +10,18 @@ export class InputManager {
   }
 
   private onKeyDown = (e: KeyboardEvent): void => {
+    const active = document.activeElement as HTMLElement | null;
+    if (
+      e.code !== "Escape" &&
+      active &&
+      (active.tagName === "INPUT" ||
+        active.tagName === "TEXTAREA" ||
+        active.tagName === "SELECT" ||
+        active.isContentEditable)
+    ) {
+      return;
+    }
+    if (e.repeat) return;
     if (
       ["Space", "Tab", "ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"].includes(e.code)
     ) {

@@ -1,5 +1,5 @@
-import React from "react";
-import { Pause, Play, RotateCcw, LogOut, Volume2, VolumeX, Radio, Eye } from "lucide-react";
+import React, { useState } from "react";
+import { Pause, Play, RotateCcw, LogOut, Volume2, VolumeX, Radio, Eye, Keyboard, X } from "lucide-react";
 import { useTelemetryStore } from "../../store/useTelemetryStore";
 import { SegmentedControl } from "../components/SegmentedControl";
 import type { GameUiActions } from "../gameBridge";
@@ -10,156 +10,303 @@ interface PauseOverlayProps {
 
 const CAMS = ["chase", "cockpit", "tv", "nose", "rear", "cinematic"] as const;
 
+const KEYBIND_GROUPS: Array<{
+  title: string;
+  items: Array<{ label: string; keys: string[] }>;
+}> = [
+  {
+    title: "Driving",
+    items: [
+      { label: "Steer Left / Right", keys: ["A / D", "← / →"] },
+      { label: "Throttle / Brake", keys: ["W / S", "↑ / ↓"] },
+      { label: "DRS / Boost / Overtake", keys: ["Space"] },
+      { label: "Fuel Mix / ERS Mode", keys: ["MFD CAR"] },
+      { label: "Brake Bias Adjust", keys: ["MFD CAR"] },
+      { label: "Front Wing Adjust", keys: ["[ / ]"] },
+    ],
+  },
+  {
+    title: "MFD & Strategy",
+    items: [
+      { label: "Cycle MFD Tabs", keys: ["Tab"] },
+      { label: "Request / Cancel Pit", keys: ["B"] },
+      { label: "Select Next Tyre", keys: ["T"] },
+      { label: "Pre-Defined Radio Menu (1–6)", keys: ["Tap E"] },
+      { label: "Push-to-Talk AI Engineer", keys: ["Hold E"] },
+      { label: "Quick Orders: PUSH / MGMT", keys: ["Shift+1", "Shift+2"] },
+      { label: "Quick Orders: BOX / SWAP", keys: ["Shift+3", "Shift+4"] },
+    ],
+  },
+  {
+    title: "Camera & Session",
+    items: [
+      { label: "Cycle Camera", keys: ["C"] },
+      { label: "Toggle Racing Line", keys: ["L"] },
+      { label: "Mute / Unmute Audio", keys: ["V"] },
+      { label: "Pause / Resume", keys: ["Esc"] },
+      { label: "Restart Session", keys: ["R"] },
+      { label: "Confirm / Exit Menu", keys: ["Enter", "M"] },
+    ],
+  },
+];
+
 export const PauseOverlay: React.FC<PauseOverlayProps> = ({ actions }) => {
   const p = useTelemetryStore((s) => s.pauseState);
   const gfx = useTelemetryStore((s) => s.graphicsQuality);
   const accent = useTelemetryStore((s) => s.teamAccent);
   const fps = useTelemetryStore((s) => s.fps);
+  const [showKeys, setShowKeys] = useState(false);
 
   if (!p.open) return null;
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/68 p-4 backdrop-blur-sm pointer-events-auto"
+      className={`fixed inset-0 z-50 flex items-center justify-center bg-black/72 p-4 pointer-events-auto ${
+        gfx === "low" ? "" : "backdrop-blur-sm"
+      }`}
       role="dialog"
       aria-label="Race Paused"
     >
       <div
-        className="w-full max-w-xl rounded-xl border border-white/15 bg-[#0b0e14]/95 p-5 text-slate-100 shadow-2xl"
-        style={{ borderTop: `3px solid ${accent}` }}
+        className="w-full max-w-2xl rounded-lg border border-white/12 bg-[#0b0e14]/96 p-5 text-slate-100 shadow-2xl"
+        style={{ borderTop: `2px solid ${accent}` }}
       >
         <div className="mb-4 flex items-center justify-between border-b border-white/10 pb-3">
           <div className="flex items-center gap-2.5">
-            <Pause className="h-4 w-4" style={{ color: accent }} />
+            {showKeys ? (
+              <Keyboard className="h-4 w-4" style={{ color: accent }} />
+            ) : (
+              <Pause className="h-4 w-4" style={{ color: accent }} />
+            )}
             <div>
               <h2 className="m-0 text-base font-extrabold uppercase tracking-[0.09em] text-white">
-                Session Paused
+                {showKeys ? "Controls & Keybindings" : "Session Paused"}
               </h2>
               <p className="m-0 text-[11px] text-slate-400 tabular-nums">
-                Press ESC to resume · Live {fps} FPS
+                {showKeys
+                  ? "Categorized driving, strategy, MFD, and camera controls"
+                  : `Audio paused · Press ESC to resume · Live ${fps} FPS`}
               </p>
             </div>
           </div>
-          {p.isMultiplayer && p.roomCode && (
-            <span className="rounded border border-sky-400/50 bg-sky-500/15 px-2 py-0.5 font-mono text-[10px] font-bold text-sky-200">
-              ROOM {p.roomCode}
-            </span>
-          )}
-        </div>
-
-        <div className="flex flex-col gap-3.5">
-          {/* Graphics & HUD Performance Preset */}
-          <div>
-            <div className="mb-1.5 flex items-center justify-between text-[10px] font-extrabold uppercase tracking-widest text-slate-400">
-              <span>Graphics &amp; HUD Preset</span>
-              <span className="font-mono text-slate-300">
-                {gfx === "low" ? "Performance (No Blur/Shadows)" : gfx === "medium" ? "Balanced" : "Broadcast"}
+          <div className="flex items-center gap-2">
+            {p.isMultiplayer && p.roomCode && (
+              <span className="rounded border border-sky-400/50 bg-sky-500/15 px-2 py-0.5 font-mono text-[10px] font-bold text-sky-200">
+                ROOM {p.roomCode}
               </span>
-            </div>
-            <SegmentedControl
-              options={[
-                { value: "low", label: "LOW (FAST)" },
-                { value: "medium", label: "MEDIUM" },
-                { value: "high", label: "HIGH (TV)" },
-              ]}
-              value={gfx}
-              onChange={(q) => actions.setGraphicsQuality(q)}
-              ariaLabel="Graphics Preset"
-            />
-          </div>
-
-          {/* Camera & FOV */}
-          <div>
-            <div className="mb-1.5 text-[10px] font-extrabold uppercase tracking-widest text-slate-400">
-              Camera View (C)
-            </div>
-            <div className="grid grid-cols-3 gap-1.5 sm:grid-cols-6">
-              {CAMS.map((cam) => {
-                const active = p.cameraMode === cam;
-                return (
-                  <button
-                    key={cam}
-                    type="button"
-                    onClick={(e) => {
-                      e.currentTarget.blur();
-                      actions.setCameraMode(cam);
-                    }}
-                    style={active ? { borderColor: accent, color: "#fff" } : undefined}
-                    className={`cursor-pointer rounded border px-1.5 py-1 text-[9.5px] font-extrabold uppercase ${
-                      active ? "bg-white/15 text-white" : "border-white/12 bg-[#11151e] text-slate-300 hover:text-white"
-                    }`}
-                  >
-                    {cam}
-                  </button>
-                );
-              })}
-            </div>
-            <div className="mt-2 flex items-center gap-3 text-[10px] font-bold uppercase tracking-wider text-slate-400 tabular-nums">
-              <span className="w-16">FOV {p.fov}°</span>
-              <input
-                type="range"
-                min={48}
-                max={88}
-                value={p.fov}
-                onChange={(e) => actions.setFov(Number(e.target.value))}
-                className="flex-1 cursor-pointer accent-[#e10600]"
-              />
-            </div>
-          </div>
-
-          {/* Audio / Line Toggles */}
-          <div className="grid grid-cols-3 gap-2">
-            <button
-              type="button"
-              onClick={(e) => {
-                e.currentTarget.blur();
-                actions.toggleAudioMute();
-              }}
-              className={`flex cursor-pointer items-center justify-center gap-1.5 rounded border py-1.5 text-[10.5px] font-bold ${
-                !p.muted
-                  ? "border-emerald-400/40 bg-emerald-500/12 text-emerald-200"
-                  : "border-white/15 bg-[#11151e] text-slate-400"
-              }`}
-            >
-              {p.muted ? <VolumeX className="h-3.5 w-3.5" /> : <Volume2 className="h-3.5 w-3.5" />}
-              {p.muted ? "Muted" : "Audio ON"}
-            </button>
-            <button
-              type="button"
-              onClick={(e) => {
-                e.currentTarget.blur();
-                actions.toggleRadioVoice();
-              }}
-              className={`flex cursor-pointer items-center justify-center gap-1.5 rounded border py-1.5 text-[10.5px] font-bold ${
-                p.radioVoice
-                  ? "border-sky-400/40 bg-sky-500/12 text-sky-200"
-                  : "border-white/15 bg-[#11151e] text-slate-400"
-              }`}
-            >
-              <Radio className="h-3.5 w-3.5" />
-              Radio {p.radioVoice ? "ON" : "OFF"}
-            </button>
-            <button
-              type="button"
-              onClick={(e) => {
-                e.currentTarget.blur();
-                actions.toggleRacingLine();
-              }}
-              className={`flex cursor-pointer items-center justify-center gap-1.5 rounded border py-1.5 text-[10.5px] font-bold ${
-                p.racingLine
-                  ? "border-amber-400/40 bg-amber-500/12 text-amber-200"
-                  : "border-white/15 bg-[#11151e] text-slate-400"
-              }`}
-            >
-              <Eye className="h-3.5 w-3.5" />
-              Line {p.racingLine ? "ON" : "OFF"}
-            </button>
+            )}
+            {showKeys && (
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.currentTarget.blur();
+                  setShowKeys(false);
+                }}
+                className="flex cursor-pointer items-center gap-1 rounded border border-white/15 bg-white/8 px-2.5 py-1 text-[10px] font-extrabold uppercase tracking-wider text-slate-200 hover:bg-white/15"
+              >
+                <X className="h-3.5 w-3.5" />
+                Back
+              </button>
+            )}
           </div>
         </div>
+
+        {showKeys ? (
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+            {KEYBIND_GROUPS.map((grp) => (
+              <div
+                key={grp.title}
+                className="rounded-md border border-white/10 bg-[#11151e]/90 p-3"
+              >
+                <div
+                  className="mb-2 border-b border-white/8 pb-1 text-[10px] font-extrabold uppercase tracking-[0.14em]"
+                  style={{ color: accent }}
+                >
+                  {grp.title}
+                </div>
+                <div className="flex flex-col gap-2">
+                  {grp.items.map((item) => (
+                    <div key={item.label} className="flex flex-col gap-0.5">
+                      <span className="text-[10.5px] font-semibold text-slate-300">{item.label}</span>
+                      <div className="flex flex-wrap gap-1">
+                        {item.keys.map((k) => (
+                          <kbd
+                            key={k}
+                            className="rounded border border-white/20 bg-black/50 px-1.5 py-0.5 font-mono text-[9.5px] font-bold text-white"
+                          >
+                            {k}
+                          </kbd>
+                        ))}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            ))}
+          </div>
+        ) : (
+          <div className="flex flex-col gap-3.5">
+            {/* Graphics & F1 Engine Sound */}
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <div>
+                <div className="mb-1.5 flex items-center justify-between text-[10px] font-extrabold uppercase tracking-widest text-slate-400">
+                  <span>Graphics Preset</span>
+                  <span className="font-mono text-slate-300">
+                    {gfx === "low" ? "Fast" : gfx === "medium" ? "Balanced" : "TV"}
+                  </span>
+                </div>
+                <SegmentedControl
+                  options={[
+                    { value: "low", label: "LOW" },
+                    { value: "medium", label: "MED" },
+                    { value: "high", label: "HIGH" },
+                  ]}
+                  value={gfx}
+                  onChange={(q) => actions.setGraphicsQuality(q)}
+                  ariaLabel="Graphics Preset"
+                />
+              </div>
+
+              <div>
+                <div className="mb-1.5 flex items-center justify-between text-[10px] font-extrabold uppercase tracking-widest text-slate-400">
+                  <span>F1 Engine Sound</span>
+                  <span className="font-mono text-slate-300">
+                    {p.f1EngineSound === "v8" ? "18k RPM" : "13k Turbo"}
+                  </span>
+                </div>
+                <SegmentedControl
+                  options={[
+                    { value: "v6_hybrid", label: "V6 HYBRID" },
+                    { value: "v8", label: "CLASSIC V8" },
+                  ]}
+                  value={p.f1EngineSound}
+                  onChange={(m) => actions.setF1EngineSound(m)}
+                  ariaLabel="F1 Engine Sound"
+                />
+              </div>
+            </div>
+
+            {/* Camera & FOV */}
+            <div>
+              <div className="mb-1.5 text-[10px] font-extrabold uppercase tracking-widest text-slate-400">
+                Camera View (C)
+              </div>
+              <div className="grid grid-cols-3 gap-1.5 sm:grid-cols-6">
+                {CAMS.map((cam) => {
+                  const active = p.cameraMode === cam;
+                  return (
+                    <button
+                      key={cam}
+                      type="button"
+                      onClick={(e) => {
+                        e.currentTarget.blur();
+                        actions.setCameraMode(cam);
+                      }}
+                      style={active ? { borderColor: accent, color: "#fff" } : undefined}
+                      className={`cursor-pointer rounded border px-1.5 py-1 text-[9.5px] font-extrabold uppercase ${
+                        active
+                          ? "bg-white/15 text-white"
+                          : "border-white/12 bg-[#11151e] text-slate-300 hover:text-white"
+                      }`}
+                    >
+                      {cam}
+                    </button>
+                  );
+                })}
+              </div>
+              <div className="mt-2 flex items-center gap-3 text-[10px] font-bold uppercase tracking-wider text-slate-400 tabular-nums">
+                <span className="w-16">FOV {p.fov}°</span>
+                <input
+                  type="range"
+                  min={48}
+                  max={88}
+                  value={p.fov}
+                  onChange={(e) => actions.setFov(Number(e.target.value))}
+                  className="flex-1 cursor-pointer accent-[#e10600]"
+                />
+              </div>
+            </div>
+
+            {/* Audio / Line / Key Hints Toggles */}
+            <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.currentTarget.blur();
+                  actions.toggleAudioMute();
+                }}
+                className={`flex cursor-pointer items-center justify-center gap-1.5 rounded border py-1.5 text-[10px] font-bold ${
+                  !p.muted
+                    ? "border-emerald-400/40 bg-emerald-500/12 text-emerald-200"
+                    : "border-white/15 bg-[#11151e] text-slate-400"
+                }`}
+              >
+                {p.muted ? <VolumeX className="h-3.5 w-3.5" /> : <Volume2 className="h-3.5 w-3.5" />}
+                {p.muted ? "Muted" : "Audio ON"}
+              </button>
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.currentTarget.blur();
+                  actions.toggleRadioVoice();
+                }}
+                className={`flex cursor-pointer items-center justify-center gap-1.5 rounded border py-1.5 text-[10px] font-bold ${
+                  p.radioVoice
+                    ? "border-sky-400/40 bg-sky-500/12 text-sky-200"
+                    : "border-white/15 bg-[#11151e] text-slate-400"
+                }`}
+              >
+                <Radio className="h-3.5 w-3.5" />
+                Radio {p.radioVoice ? "ON" : "OFF"}
+              </button>
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.currentTarget.blur();
+                  actions.toggleRacingLine();
+                }}
+                className={`flex cursor-pointer items-center justify-center gap-1.5 rounded border py-1.5 text-[10px] font-bold ${
+                  p.racingLine
+                    ? "border-amber-400/40 bg-amber-500/12 text-amber-200"
+                    : "border-white/15 bg-[#11151e] text-slate-400"
+                }`}
+              >
+                <Eye className="h-3.5 w-3.5" />
+                Line {p.racingLine ? "ON" : "OFF"}
+              </button>
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.currentTarget.blur();
+                  actions.toggleKeyHints();
+                }}
+                className={`flex cursor-pointer items-center justify-center gap-1.5 rounded border py-1.5 text-[10px] font-bold ${
+                  p.showKeyHints
+                    ? "border-white/35 bg-white/12 text-white"
+                    : "border-white/15 bg-[#11151e] text-slate-400"
+                }`}
+              >
+                <Keyboard className="h-3.5 w-3.5" />
+                Key Hints {p.showKeyHints ? "ON" : "OFF"}
+              </button>
+            </div>
+          </div>
+        )}
 
         {/* Action Buttons */}
         <div className="mt-5 flex flex-wrap justify-between gap-2 border-t border-white/10 pt-3.5">
-          <div className="flex gap-2">
+          <div className="flex flex-wrap gap-2">
+            <button
+              type="button"
+              onClick={(e) => {
+                e.currentTarget.blur();
+                setShowKeys((v) => !v);
+              }}
+              className="flex cursor-pointer items-center gap-1.5 rounded-md border border-white/20 bg-white/10 px-3 py-2 text-xs font-extrabold uppercase tracking-wider text-white hover:bg-white/18"
+            >
+              <Keyboard className="h-3.5 w-3.5" />
+              {showKeys ? "Hide Keys" : "Controls / Show Keys"}
+            </button>
             <button
               type="button"
               onClick={(e) => {
@@ -187,6 +334,7 @@ export const PauseOverlay: React.FC<PauseOverlayProps> = ({ actions }) => {
             type="button"
             onClick={(e) => {
               e.currentTarget.blur();
+              setShowKeys(false);
               actions.resumeSession();
             }}
             style={{ backgroundColor: accent }}

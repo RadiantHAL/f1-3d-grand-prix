@@ -340,4 +340,22 @@ ok("14. Category rules differ across F1, GT, Rally, NASCAR", () => {
   assert.equal(rc.triggerSafetyCar(4.0, 25), true);
 });
 
+ok("15. AI FCY/VSC/SC speed cap clamps from actual speed (not 999) in ~2-3s", () => {
+  // Mirrors the exact Car.aiControls rcSpeedCapSmooth logic
+  let rcSpeedCapSmooth = 999;
+  let speed = 75;
+  const rawRcCap = 35;
+  const rampRate = 16.0 / 60;
+  for (let tick = 0; tick < 180; tick++) { // 3.0s at 60Hz
+    rcSpeedCapSmooth = Math.min(rcSpeedCapSmooth, Math.max(speed + 1.5, rawRcCap));
+    rcSpeedCapSmooth =
+      rcSpeedCapSmooth > rawRcCap
+        ? Math.max(rawRcCap, rcSpeedCapSmooth - rampRate)
+        : Math.min(rawRcCap, rcSpeedCapSmooth + rampRate * 0.8);
+    speed = Math.min(speed, rcSpeedCapSmooth);
+  }
+  assert.ok(rcSpeedCapSmooth <= 35.1, `Expected <= 35.1 m/s after 3s, got ${rcSpeedCapSmooth.toFixed(2)}`);
+  assert.ok(speed <= 35.1, `Expected AI speed <= 35.1 m/s after 3s, got ${speed.toFixed(2)}`);
+});
+
 console.log(`\nALL PASSED (${passed} checks)`);
