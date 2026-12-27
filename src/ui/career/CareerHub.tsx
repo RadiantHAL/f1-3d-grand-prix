@@ -5,6 +5,7 @@ import { PARTS, puPenalty } from "../team";
 import { StatBarPanel } from "../components/StatBarPanel";
 import { SegmentedControl } from "../components/SegmentedControl";
 import { TelemetryModal } from "../components/TelemetryModal";
+import { getDamageMode, type DamageMode } from "../../game/DamageSystem";
 import { DriversView } from "./DriversView";
 import { TeamsView } from "./TeamsView";
 import type { GameUiActions } from "../gameBridge";
@@ -52,6 +53,7 @@ export const CareerHub: React.FC<CareerHubProps> = ({ actions }) => {
   const [hoveredPart, setHoveredPart] = useState<string | null>(null);
   const [hoverZone, setHoverZone] = useState<string | null>(null);
   const [standingsView, setStandingsView] = useState<"drivers" | "constructors">("drivers");
+  const [damageModeUi, setDamageModeUi] = useState<DamageMode>(() => getDamageMode());
 
   if (!s.open) return null;
 
@@ -778,6 +780,24 @@ export const CareerHub: React.FC<CareerHubProps> = ({ actions }) => {
               ]}
               value={s.gameMode as "team_career" | "driver_only" | "mario_kart"}
               onChange={(m) => actions.setCareerType(m)}
+            />
+          </div>
+
+          <div>
+            <div className="mb-1.5 text-[10px] font-extrabold uppercase tracking-widest text-slate-400">
+              Vehicle Damage Mode
+            </div>
+            <SegmentedControl
+              options={[
+                { value: "off", label: "OFF" },
+                { value: "medium", label: "MEDIUM" },
+                { value: "realistic", label: "REALISTIC" },
+              ]}
+              value={damageModeUi}
+              onChange={(m: DamageMode) => {
+                setDamageModeUi(m);
+                actions.setDamageMode(m);
+              }}
             />
           </div>
 

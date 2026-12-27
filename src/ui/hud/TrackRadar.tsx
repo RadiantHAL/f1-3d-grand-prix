@@ -50,10 +50,10 @@ export const TrackRadar: React.FC<TrackRadarProps> = ({
 
   return (
     <div
-      className="hud-glass pointer-events-none fixed bottom-3 left-3 overflow-hidden rounded-lg border border-white/15 bg-[#0b0e14]/78 p-1.5 backdrop-blur-md"
+      className="hud-glass hud-radar pointer-events-none fixed bottom-3 left-3 overflow-hidden rounded-lg border border-white/15 bg-[#0b0e14]/78 p-1.5 backdrop-blur-md"
       aria-label="Track Radar"
     >
-      <svg width="152" height="104" viewBox="0 0 152 104" className="block">
+      <svg width="152" height="104" viewBox="0 0 152 104" className="block h-auto w-full">
         <path
           d={pathD}
           fill="none"

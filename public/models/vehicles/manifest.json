@@ -727,14 +727,14 @@
       "validation": "/models/vehicles/gt/acura_nsx_gt3_validation.json",
       "tris": {
         "lod0": 70120,
-        "lod1": 15000,
-        "lod2": 6431,
+        "lod1": 14995,
+        "lod2": 6423,
         "collision": 24
       },
       "sizeMb": {
-        "lod0": 0.3827,
-        "lod1": 0.2369,
-        "lod2": 0.1829
+        "lod0": 0.3701,
+        "lod1": 0.2366,
+        "lod2": 0.1831
       }
     },
     {
@@ -781,14 +781,14 @@
       "validation": "/models/vehicles/gt/aston_martin_vantage_gt3_validation.json",
       "tris": {
         "lod0": 69612,
-        "lod1": 14979,
-        "lod2": 6369,
+        "lod1": 14969,
+        "lod2": 6359,
         "collision": 24
       },
       "sizeMb": {
-        "lod0": 0.3473,
-        "lod1": 0.2059,
-        "lod2": 0.1539
+        "lod0": 0.3331,
+        "lod1": 0.2055,
+        "lod2": 0.1542
       }
     },
     {
@@ -889,14 +889,14 @@
       "validation": "/models/vehicles/gt/audi_r8_lms_gt3_validation.json",
       "tris": {
         "lod0": 70052,
-        "lod1": 14996,
-        "lod2": 6413,
+        "lod1": 14988,
+        "lod2": 6407,
         "collision": 24
       },
       "sizeMb": {
-        "lod0": 0.3669,
-        "lod1": 0.2283,
-        "lod2": 0.1762
+        "lod0": 0.3563,
+        "lod1": 0.2277,
+        "lod2": 0.1761
       }
     },
     {
@@ -970,14 +970,14 @@
       "validation": "/models/vehicles/gt/bmw_m4_gt3_validation.json",
       "tris": {
         "lod0": 70212,
-        "lod1": 15006,
-        "lod2": 6444,
+        "lod1": 14994,
+        "lod2": 6435,
         "collision": 24
       },
       "sizeMb": {
-        "lod0": 0.3574,
-        "lod1": 0.2211,
-        "lod2": 0.1712
+        "lod0": 0.3417,
+        "lod1": 0.2206,
+        "lod2": 0.1718
       }
     },
     {
@@ -1132,14 +1132,14 @@
       "validation": "/models/vehicles/gt/ferrari_296_gt3_validation.json",
       "tris": {
         "lod0": 69840,
-        "lod1": 14999,
-        "lod2": 6388,
+        "lod1": 14991,
+        "lod2": 6381,
         "collision": 24
       },
       "sizeMb": {
-        "lod0": 0.3524,
-        "lod1": 0.2104,
-        "lod2": 0.1565
+        "lod0": 0.3408,
+        "lod1": 0.2098,
+        "lod2": 0.1567
       }
     },
     {
@@ -1213,14 +1213,14 @@
       "validation": "/models/vehicles/gt/ford_mustang_gt3_validation.json",
       "tris": {
         "lod0": 69108,
-        "lod1": 14993,
-        "lod2": 6364,
+        "lod1": 14985,
+        "lod2": 6360,
         "collision": 24
       },
       "sizeMb": {
-        "lod0": 0.3491,
-        "lod1": 0.2171,
-        "lod2": 0.1666
+        "lod0": 0.3348,
+        "lod1": 0.2162,
+        "lod2": 0.1668
       }
     },
     {
@@ -1321,14 +1321,14 @@
       "validation": "/models/vehicles/gt/lamborghini_huracan_gt3_validation.json",
       "tris": {
         "lod0": 70148,
-        "lod1": 15024,
-        "lod2": 6460,
+        "lod1": 15007,
+        "lod2": 6457,
         "collision": 24
       },
       "sizeMb": {
-        "lod0": 0.3824,
-        "lod1": 0.2357,
-        "lod2": 0.1814
+        "lod0": 0.369,
+        "lod1": 0.2353,
+        "lod2": 0.1819
       }
     },
     {
@@ -1375,14 +1375,14 @@
       "validation": "/models/vehicles/gt/lexus_rcf_gt3_validation.json",
       "tris": {
         "lod0": 69084,
-        "lod1": 15031,
-        "lod2": 6400,
+        "lod1": 15010,
+        "lod2": 6395,
         "collision": 24
       },
       "sizeMb": {
-        "lod0": 0.3566,
-        "lod1": 0.2214,
-        "lod2": 0.1692
+        "lod0": 0.3455,
+        "lod1": 0.2208,
+        "lod2": 0.1694
       }
     },
     {
@@ -1429,14 +1429,14 @@
       "validation": "/models/vehicles/gt/mclaren_720s_gt3_validation.json",
       "tris": {
         "lod0": 69168,
-        "lod1": 14996,
-        "lod2": 6352,
+        "lod1": 14982,
+        "lod2": 6350,
         "collision": 24
       },
       "sizeMb": {
-        "lod0": 0.3432,
-        "lod1": 0.2034,
-        "lod2": 0.1522
+        "lod0": 0.3317,
+        "lod1": 0.2028,
+        "lod2": 0.1526
       }
     },
     {
@@ -1483,13 +1483,13 @@
       "validation": "/models/vehicles/gt/mercedes_amg_gt3_validation.json",
       "tris": {
         "lod0": 69828,
-        "lod1": 14996,
-        "lod2": 6407,
+        "lod1": 14979,
+        "lod2": 6400,
         "collision": 24
       },
       "sizeMb": {
-        "lod0": 0.3892,
-        "lod1": 0.2474,
+        "lod0": 0.3775,
+        "lod1": 0.2464,
         "lod2": 0.1946
       }
     },
@@ -1645,14 +1645,14 @@
       "validation": "/models/vehicles/gt/porsche_911_gt3r_validation.json",
       "tris": {
         "lod0": 69648,
-        "lod1": 14981,
-        "lod2": 6359,
+        "lod1": 14967,
+        "lod2": 6351,
         "collision": 24
       },
       "sizeMb": {
-        "lod0": 0.3705,
-        "lod1": 0.225,
-        "lod2": 0.1716
+        "lod0": 0.3588,
+        "lod1": 0.2241,
+        "lod2": 0.1712
       }
     },
     {

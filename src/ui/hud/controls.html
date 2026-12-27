@@ -13,6 +13,7 @@
 
       <div id="mobile-controls" class="mobile-controls" aria-label="Touch driving controls">
         <div class="mc-top-actions">
+          <button type="button" class="mc-chip" id="mc-autogas-btn" aria-pressed="false">AUTO GAS</button>
           <button type="button" class="mc-chip" data-touch-tap="KeyP">BOX</button>
           <button type="button" class="mc-chip" data-touch-tap="KeyC">CAM</button>
           <button type="button" class="mc-chip" data-touch-tap="KeyE">ENG</button>
@@ -23,7 +24,7 @@
           <button type="button" class="mc-steer" data-touch-key="KeyD" aria-label="Steer Right">&#9654;</button>
         </div>
         <div class="mc-right">
-          <button type="button" class="mc-ers f1-only" data-touch-key="Space">ERS</button>
+          <button type="button" id="mc-boost-btn" class="mc-ers" data-touch-key="Space">ERS</button>
           <div class="mc-pedals">
             <button type="button" class="mc-brake" data-touch-key="KeyS">BRK</button>
             <button type="button" class="mc-gas" data-touch-key="KeyW">GAS</button>

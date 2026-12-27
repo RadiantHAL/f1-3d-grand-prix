@@ -78,7 +78,7 @@ export const RacingHud: React.FC<RacingHudProps> = ({ actions }) => {
   return (
     <div className="fixed inset-0 z-25 pointer-events-none select-none font-sans text-slate-100">
       {/* ─── TOP-CENTER: Dynamic Flag, Stewards, Radio Ticker & Low-FPS Prompt ─── */}
-      <div className="pointer-events-none fixed left-1/2 top-2.5 flex w-full max-w-xl -translate-x-1/2 flex-col items-center gap-1.5 px-3">
+      <div className="hud-top-banners pointer-events-none fixed left-1/2 top-2.5 flex w-full max-w-xl -translate-x-1/2 flex-col items-center gap-1.5 px-3">
         {s.flagBanner.kind !== "none" && (
           <div
             className={`flex items-center gap-2.5 rounded-md border px-4 py-1 text-[11px] font-extrabold uppercase tracking-[0.12em] tabular-nums ${
@@ -221,7 +221,7 @@ export const RacingHud: React.FC<RacingHudProps> = ({ actions }) => {
 
       {/* ─── TOP-LEFT: Lap Header + Live Timing Tower ─── */}
       {showTower && (
-        <aside className="hud-glass pointer-events-auto fixed left-3 top-3 w-48 overflow-hidden rounded-lg border border-white/15 bg-[#0b0e14]/78 backdrop-blur-md">
+        <aside className="hud-glass hud-tower pointer-events-auto fixed left-3 top-3 w-48 overflow-hidden rounded-lg border border-white/15 bg-[#0b0e14]/78 backdrop-blur-md">
           <div
             className="flex items-center justify-between border-b border-white/10 bg-[#11151e]/92 px-2.5 py-1.5 tabular-nums"
             style={{ borderTop: `2px solid ${s.teamAccent}` }}
@@ -327,7 +327,7 @@ export const RacingHud: React.FC<RacingHudProps> = ({ actions }) => {
       {/* ─── BOTTOM-CENTER: Symmetrical Broadcast Telemetry & Dash Pod ─── */}
       {!s.pitWallTakeover.active && (
         <div
-          className="hud-glass pointer-events-auto fixed bottom-3 left-1/2 -translate-x-1/2 rounded-xl border border-white/15 bg-[#0b0e14]/82 px-3.5 py-2 backdrop-blur-md"
+          className="hud-glass hud-dash-pod pointer-events-auto fixed bottom-3 left-1/2 -translate-x-1/2 rounded-xl border border-white/15 bg-[#0b0e14]/82 px-3.5 py-2 backdrop-blur-md"
           style={{ borderBottom: `2px solid ${s.teamAccent}` }}
         >
           {/* Shift-Light LED Bar (GPU-composited opacity) */}
@@ -438,7 +438,7 @@ export const RacingHud: React.FC<RacingHudProps> = ({ actions }) => {
               <div className="flex items-center gap-1">
                 <div className="w-9">
                   <div className="text-[7.5px] font-extrabold uppercase tracking-wider text-sky-300">
-                    ERS
+                    {s.boostLabel}
                   </div>
                   <div className="h-1 w-full overflow-hidden rounded-full bg-white/10">
                     <div
@@ -473,7 +473,7 @@ export const RacingHud: React.FC<RacingHudProps> = ({ actions }) => {
 
       {/* ─── BOTTOM-RIGHT: Compact MFD (4-Tyre Thermal Diagram) + Quick Team Orders ─── */}
       {!s.pitWallTakeover.active && (
-        <div className="pointer-events-auto fixed bottom-3 right-3 flex w-[238px] flex-col gap-1.5 max-md:hidden">
+        <div className="hud-mfd-dock pointer-events-auto fixed bottom-3 right-3 flex w-[238px] flex-col gap-1.5 max-[960px]:hidden">
           {s.pitPenaltyCountdown ? (
             <div className="rounded-md border border-red-400 bg-red-600/95 px-2.5 py-1 text-center font-mono text-[10.5px] font-black uppercase tracking-widest text-white tabular-nums">
               {s.pitPenaltyCountdown}

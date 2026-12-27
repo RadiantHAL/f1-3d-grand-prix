@@ -128,6 +128,7 @@ export interface TelemetryState {
 
   drsAvailable: boolean;
   drsActive: boolean;
+  boostLabel: string;
   ersPct: number;
   ersLevel: ErsDeployLevel;
   fuelPct: number;
@@ -208,6 +209,7 @@ export const useTelemetryStore = create<TelemetryState>((set) => ({
 
   drsAvailable: false,
   drsActive: false,
+  boostLabel: "ERS",
   ersPct: 100,
   ersLevel: 2,
   fuelPct: 100,

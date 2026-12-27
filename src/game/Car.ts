@@ -7,6 +7,7 @@ import * as THREE from "three";
 import { Entity3D, MaterialLibrary, Math3D } from "../engine3d";
 import { type CarTeamSpec, type VehicleClass, VEHICLE_CLASS_SPECS } from "./CarCatalog";
 import { buildF1CarModel, type F1CarRig } from "./F1CarModel";
+import { getDamageMode, VehicleDamageState } from "./DamageSystem";
 import { type PowerupId } from "./PowerupSystem";
 import { type Surface, Track, type TrackQuery, gridSlotPosition } from "./Track";
 import { PIT_CFG } from "./PitLane";
@@ -20,6 +21,7 @@ import { newDriverState, type DriverState } from "./autonomousAI/decodeAction";
 
 export type TireCompound = "soft" | "medium" | "hard" | "inter" | "wet";
 export type TrackWeather = "dry" | "damp" | "wet";
+export type BoostType = "ers" | "hybrid_mguk" | "rally_surge" | "gt_p2p";
 
 export interface TireSpec {
   id: TireCompound;
@@ -448,6 +450,11 @@ export class Car extends Entity3D {
   private bodyPitch = 0;
   private bodyRoll = 0;
   private prevGear = 1;
+  public justUpshifted = false;
+  public justDownshifted = false;
+  public justLiftedThrottle = false;
+  private wasThrottle = false;
+  public exhaustPopTimer = 0;
   private shiftPopTimer = 0;
   private prevPitLiftY = 0;
   private suspBounceVel = 0;
@@ -460,6 +467,8 @@ export class Car extends Entity3D {
   public frontWingDamage = 0; // 0..1
   public rearWingDamage = 0; // 0..1
   public suspensionDamage = 0; // 0..1
+  public readonly damageState = new VehicleDamageState("f1");
+  public justDetachedPart: string | null = null;
   public tireTemp = 85; // °C
   public brakeTemp = 260; // °C
   public engineTemp = 96; // °C
@@ -994,6 +1003,7 @@ export class Car extends Entity3D {
         break;
       case "wing_repaired":
         this.frontWingDamage = 0;
+        this.damageState.repairFrontWing();
         break;
       default:
         break;
@@ -1071,11 +1081,31 @@ export class Car extends Entity3D {
   }
 
   public hasErs(): boolean {
-    return this.vehicleClass === "f1";
+    return this.vehicleClass === "f1" || this.vehicleClass === "endurance" || this.vehicleClass === "rally";
   }
 
   public hasDrs(): boolean {
     return this.vehicleClass === "f1";
+  }
+
+  public getBoostType(): BoostType {
+    if (this.vehicleClass === "f1") return "ers";
+    if (this.vehicleClass === "endurance") return "hybrid_mguk";
+    if (this.vehicleClass === "rally") return "rally_surge";
+    return "gt_p2p";
+  }
+
+  public getBoostLabel(): string {
+    switch (this.getBoostType()) {
+      case "ers":
+        return "ERS";
+      case "hybrid_mguk":
+        return "HYBRID";
+      case "rally_surge":
+        return "SURGE";
+      case "gt_p2p":
+        return "P2P";
+    }
   }
 
   private evaluateErsLock(
@@ -1085,11 +1115,8 @@ export class Car extends Entity3D {
     safetyCarActive: boolean,
     redFlagActive: boolean
   ): string | null {
-    // GT and Rally cars do not have F1-style ERS deployment
-    if (!this.hasErs()) {
-      return "NO ERS";
-    }
-    // Strictly block ERS in pit stops, garage, pit lane, pit entry & pit exit
+    const boostType = this.getBoostType();
+    // Strictly block deployment in pit stops, garage, pit lane, pit entry & pit exit
     if (
       this.pitting ||
       this.pitStage !== "none" ||
@@ -1114,12 +1141,26 @@ export class Car extends Entity3D {
     if (this.finished) {
       return "FINISHED";
     }
-    if (q.surface === "Gravel" || q.surface === "OffTrack" || q.surface === "Barrier") {
+    if (
+      boostType !== "rally_surge" &&
+      (q.surface === "Gravel" || q.surface === "OffTrack" || q.surface === "Barrier")
+    ) {
       return "OFF TRACK";
     }
-    // Real F1 MGU-K minimum deployment speed threshold (~100 km/h)
-    if (this.speed < 24) {
-      return "SPEED < 100";
+    // Class-authentic minimum deployment thresholds
+    const minSpeedMs =
+      boostType === "ers"
+        ? 24 // ~100 km/h FIA MGU-K threshold
+        : boostType === "hybrid_mguk"
+          ? 14 // ~58 km/h LMH/LMDh hybrid assist
+          : boostType === "rally_surge"
+            ? 4 // punchy burst out of hairpins
+            : 22; // GT3 Push-to-Pass / slipstream map only at speed
+    if (this.speed < minSpeedMs) {
+      return boostType === "ers" ? "SPEED < 100" : "LOW SPEED";
+    }
+    if (boostType === "gt_p2p" && !this.inSlipstream && this.ers < 40) {
+      return "COOLING";
     }
     if (this.ers <= 1) {
       this.ersDepletedLock = true;
@@ -1127,7 +1168,7 @@ export class Car extends Entity3D {
       this.ersDepletedLock = false;
     }
     if (this.ersDepletedLock || this.ers <= 1) {
-      return "LOW BATTERY";
+      return boostType === "gt_p2p" ? "COOLING" : "LOW BATTERY";
     }
     return null;
   }
@@ -1135,30 +1176,41 @@ export class Car extends Entity3D {
   public override syncTransform(): void {
     super.syncTransform();
     // Dynamic suspension pitch (brake dive / accel squat), cornering roll, & kerb vibration
-    const targetPitch = Math3D.clamp(-this.gLong * 0.011, -0.045, 0.045);
-    const targetRoll = Math3D.clamp(this.gLat * 0.014, -0.055, 0.055);
+    const suspMult = this.vehicleClass === "rally" ? 1.48 : this.vehicleClass === "gt" ? 1.18 : this.vehicleClass === "endurance" ? 1.06 : 1.0;
+    const targetPitch = Math3D.clamp(-this.gLong * 0.011 * suspMult, -0.068, 0.068);
+    const targetRoll = Math3D.clamp(this.gLat * 0.014 * suspMult, -0.075, 0.075);
     this.bodyPitch = Math3D.lerp(this.bodyPitch, targetPitch, 0.16);
     this.bodyRoll = Math3D.lerp(this.bodyRoll, targetRoll, 0.16);
     const kerbVib =
       !this.pitting &&
       Math.abs(this.speed) > 12 &&
       (this.surface === "Kerb" || this.surface === "Gravel")
-        ? Math.sin(performance.now() * 0.065) * (this.surface === "Gravel" ? 0.045 : 0.022)
+        ? Math.sin(performance.now() * 0.065) * (this.surface === "Gravel" ? 0.055 : 0.022)
         : 0;
     this.root.position.y = this.trackY + this.pitLiftY + kerbVib + this.suspBounceY;
     this.root.rotation.order = "YZX";
     this.root.rotation.x = this.bodyRoll - Math.atan(this.trackBank);
     this.root.rotation.z = this.bodyPitch + Math3D.clamp(this.trackSlope, -0.22, 0.22);
-    const ersActive = this.hasErs() && this.boosting && !this.pitting && !this.finished;
+    const boostType = this.getBoostType();
+    const ersActive = boostType === "ers" && this.boosting && !this.pitting && !this.finished;
+    const hybridActive = boostType === "hybrid_mguk" && this.boosting && !this.pitting && !this.finished;
+    const rallySurgeActive = boostType === "rally_surge" && this.boosting && !this.pitting && !this.finished;
     const now = performance.now();
     const fxStep = 1 - Math.exp(-Math.min(0.1, (now - this.boostFxAt) / 1000) * 9);
     this.boostFxAt = now;
-    this.boostFx += ((ersActive ? ERS_LEVELS[this.setup.ersLevel].fxScale : 0) - this.boostFx) * fxStep;
+    const targetFx = ersActive
+      ? ERS_LEVELS[this.setup.ersLevel].fxScale
+      : hybridActive
+        ? 0.72
+        : 0;
+    this.boostFx += (targetFx - this.boostFx) * fxStep;
     const fading = this.boostFx > 0.03;
     const fade = Math.min(1, this.boostFx);
     this.ersFxGroup.visible = fading;
     const flameOn =
       ersActive ||
+      rallySurgeActive ||
+      this.exhaustPopTimer > 0 ||
       this.shiftPopTimer > 0 ||
       this.mkTurboTimer > 0 ||
       this.mkStarTimer > 0 ||
@@ -1167,7 +1219,9 @@ export class Car extends Entity3D {
     this.rig.flame.visible = flameOn;
     const flameMat = this.rig.flame.material as THREE.MeshBasicMaterial | undefined;
     if (fading) {
-      const ersSpec = { ...ERS_LEVELS[this.setup.ersLevel], fxScale: this.boostFx };
+      const ersSpec = hybridActive
+        ? { primaryHex: 0x38bdf8, secondaryHex: 0xe0f2fe, fxScale: this.boostFx }
+        : { ...ERS_LEVELS[this.setup.ersLevel], fxScale: this.boostFx };
       const t = performance.now() * 0.025;
       const pulse = 0.5 + 0.5 * Math.sin(t * 2.1);
       // Distinct shade per ERS mode: 1 = Lighter sky-blue, 2 = Medium cobalt-indigo, 3 = Darker deep violet
@@ -1238,6 +1292,50 @@ export class Car extends Entity3D {
     }
     // Wide, dramatic black-wing DRS slot opening
     this.rig.drsFlap.rotation.z = (this.rig.drsOpenAngle ?? -0.68) * this.drsOpenAmount;
+
+    // Zero-noise locked-pivot 3-stage destruction visuals (shared by Blender & Non-Blender rigs)
+    this.damageState.vehicleClass = this.vehicleClass;
+    this.damageState.syncFromLegacy(
+      this.frontWingDamage,
+      this.rearWingDamage,
+      this.suspensionDamage,
+      getDamageMode()
+    );
+    const pivots = this.rig.damagePivots;
+    if (pivots) {
+      const f = this.damageState.parts.frontAero;
+      if (pivots.frontAero) {
+        pivots.frontAero.visible = f.stage !== "detached";
+        pivots.frontAero.rotation.z = f.stage === "cracked" ? -f.droopRad : 0;
+      }
+      const r = this.damageState.parts.rearAero;
+      if (pivots.rearAero) {
+        pivots.rearAero.visible = r.stage !== "detached";
+        pivots.rearAero.rotation.z = r.stage === "cracked" ? r.droopRad : 0;
+      }
+      const lp = this.damageState.parts.lightPod;
+      if (pivots.lightPod) {
+        pivots.lightPod.visible = lp.stage !== "detached";
+        pivots.lightPod.rotation.z = lp.stage === "cracked" ? -lp.droopRad : 0;
+      }
+      const mf = this.damageState.parts.mudflaps;
+      if (pivots.mudflaps) {
+        pivots.mudflaps.visible = mf.stage !== "detached";
+        pivots.mudflaps.rotation.z = mf.stage === "cracked" ? mf.droopRad : 0;
+      }
+      if (pivots.windshieldCrack) {
+        pivots.windshieldCrack.visible = this.damageState.parts.windshield.stage !== "intact";
+      }
+      if (pivots.headlightMats) {
+        const hl = this.damageState.parts.headlights;
+        const flicker = hl.stage === "cracked" && Math.sin(performance.now() * 0.04) > 0.25;
+        for (const hm of pivots.headlightMats) {
+          hm.color.setHex(
+            hl.stage === "intact" ? 0xfef9c3 : flicker ? 0xfef08a : 0x334155
+          );
+        }
+      }
+    }
   }
 
   public displayKmh(): number {
@@ -1684,12 +1782,24 @@ export class Car extends Entity3D {
       }
     }
     const curGear = this.gear();
+    this.justUpshifted = false;
+    this.justDownshifted = false;
+    this.justLiftedThrottle = false;
     if (curGear > this.prevGear && this.speed > 20) {
       this.shiftPopTimer = 0.11;
+      this.justUpshifted = true;
+    } else if (curGear < this.prevGear && this.speed > 18) {
+      this.justDownshifted = true;
+      if (this.vehicleClass === "rally" || this.vehicleClass === "gt" || this.vehicleClass === "endurance") {
+        this.exhaustPopTimer = this.vehicleClass === "rally" ? 0.16 : 0.09;
+      }
     }
     this.prevGear = curGear;
     if (this.shiftPopTimer > 0) {
       this.shiftPopTimer = Math.max(this.shiftPopTimer - dt, 0);
+    }
+    if (this.exhaustPopTimer > 0) {
+      this.exhaustPopTimer = Math.max(this.exhaustPopTimer - dt, 0);
     }
     if (this.prevPitLiftY > 0.04 && this.pitLiftY <= 0.01) {
       this.suspBounceVel = -0.32;
@@ -1792,6 +1902,7 @@ export class Car extends Entity3D {
               this.fuel = 100;
               this.rearWingDamage = 0;
               this.suspensionDamage = 0;
+              this.damageState.repairAll();
               this.brakeTemp = 240;
               this.ers = Math.min(this.ers + 35, 100);
             } else {
@@ -1983,10 +2094,11 @@ export class Car extends Entity3D {
       }
     }
 
-    // Automatic DRS black-wing flap (F1 only — gated by Race Control yellows, VSC/SC/Red Flag & post-SC lock)
+    // Automatic DRS black-wing flap (F1 only — gated by Race Control & rear-wing integrity)
     this.drsActive =
       this.hasDrs() &&
       drsAllowedByRaceControl &&
+      !this.damageState.isDrsDisabled() &&
       this.mkEmpTimer <= 0 &&
       !q.inPitLane &&
       !this.inPitLane &&
@@ -2009,7 +2121,17 @@ export class Car extends Entity3D {
     const throttleAmount = controls.throttleAxis ?? (effectiveThrottle ? 1 : 0);
     const brakeAmount = controls.brakeAxis ?? (controls.brake ? 1 : 0);
 
-    // ERS deployment legality check (disabled on GT & Rally cars; blocked in pits/off-track/neutralized on F1)
+    // Throttle lift-off detection for Rally turbo flutter / off-throttle burbles
+    if (this.wasThrottle && !effectiveThrottle && this.speed > 18) {
+      this.justLiftedThrottle = true;
+      if (this.vehicleClass === "rally") {
+        this.exhaustPopTimer = Math.max(this.exhaustPopTimer, 0.12);
+      }
+    }
+    this.wasThrottle = effectiveThrottle;
+
+    // Class-specific boost deployment & energy harvesting
+    const boostType = this.getBoostType();
     const ersSpec = ERS_LEVELS[this.setup.ersLevel];
     this.ersLockReason = this.evaluateErsLock(
       q,
@@ -2019,21 +2141,34 @@ export class Car extends Entity3D {
       redFlagActive
     );
     const spaceBoost =
-      this.hasErs() && this.ersLockReason === null && controls.boost && effectiveThrottle;
+      this.ersLockReason === null && controls.boost && effectiveThrottle;
     this.boosting = spaceBoost;
 
-    if (!this.hasErs()) {
-      this.ers = 0;
-    } else if (spaceBoost) {
-      this.ers = Math.max(this.ers - ersSpec.drainRate * dt, 0);
+    if (spaceBoost) {
+      const drain =
+        boostType === "ers"
+          ? ersSpec.drainRate
+          : boostType === "hybrid_mguk"
+            ? 19.0
+            : boostType === "rally_surge"
+              ? 34.0
+              : 24.0; // GT3 P2P limited push window
+      this.ers = Math.max(this.ers - drain * dt, 0);
     } else {
-      let regen = 7.5; // Not using ERS -> steady auto-recharge
+      let regen =
+        boostType === "ers"
+          ? 7.5
+          : boostType === "hybrid_mguk"
+            ? 10.5
+            : boostType === "rally_surge"
+              ? 14.0
+              : 11.0;
       if (controls.brake && this.speed > 32) {
-        regen = 30.0; // Heavy braking zone MGU-K harvest
+        regen = boostType === "hybrid_mguk" ? 36.0 : boostType === "rally_surge" ? 32.0 : 30.0;
       } else if (controls.brake && this.speed > 2) {
-        regen = 18.0; // Light braking harvest
+        regen = boostType === "hybrid_mguk" ? 22.0 : 18.0;
       } else if (!controls.throttle) {
-        regen = 14.0; // Off-throttle lift & coast harvest
+        regen = 14.0;
       }
       this.ers = Math.min(this.ers + regen * dt, 100);
     }
@@ -2156,32 +2291,65 @@ export class Car extends Entity3D {
 
     const steerInput = steerInputVal(controls);
     const glueSteerMult = this.liqGlueTimer > 0 ? 0.48 : 1.0;
+    // Asymmetric steering input ramp: smooth controlled attack, crisp self-centering return
+    const isReturning =
+      Math.abs(steerInput) < Math.abs(this.smoothSteer) ||
+      (steerInput !== 0 && Math.sign(steerInput) !== Math.sign(this.smoothSteer));
+    const steerRate = isReturning
+      ? 14.0
+      : 7.8 * this.physics.steeringResponse * glueSteerMult;
     this.smoothSteer = Math3D.lerp(
       this.smoothSteer,
       steerInput,
-      Math.min(11 * this.physics.steeringResponse * glueSteerMult * dt, 1)
+      Math.min(steerRate * dt, 1)
     );
-    const targetSteer = this.smoothSteer * 0.36;
-    this.steerAngle = Math3D.lerp(this.steerAngle, targetSteer, Math.min(14 * dt, 1));
     this.wheelSpin -= (this.speed / 0.4) * dt;
 
-    const speedFactor = Math3D.clamp(Math.abs(this.speed) / 14, 0, 1);
-    const highSpeedDamp = 1 - Math3D.clamp(Math.abs(this.speed) / 130, 0, 0.35);
+    // Speed-sensitive steering curve: crisp low-speed turn-in, calm planted high-speed sweepers
+    const absSpd = Math.abs(this.speed);
+    const speedFactor = Math3D.clamp(absSpd / 11, 0, 1);
+    const vRef =
+      this.vehicleClass === "f1"
+        ? 60
+        : this.vehicleClass === "endurance"
+          ? 56
+          : this.vehicleClass === "gt"
+            ? 52
+            : 46;
+    const highSpeedDamp = 1 / (1 + Math.pow(absSpd / vRef, 1.65));
+    const visualSteerLock = 0.38 * (0.32 + 0.68 * highSpeedDamp);
+    this.steerAngle = Math3D.lerp(this.steerAngle, this.smoothSteer * visualSteerLock, Math.min(16 * dt, 1));
+
     const slimeGripMult = this.liqSlimeTimer > 0 ? 0.72 : 1.0;
     const iceGripMult = this.liqIceTimer > 0 || this.aquaplaning ? 0.62 : 1.0;
     const frontWearAvg = (this.tireWearCorners.fl + this.tireWearCorners.fr) * 0.5;
     const frontTempAvg = (this.tireTemps.fl + this.tireTemps.fr) * 0.5;
     const frontTempGrip = frontTempAvg < 65 ? 0.91 : frontTempAvg > 105 ? 0.92 : 1.0;
-    const frontGripFactor = (0.74 + 0.26 * (frontWearAvg / 100)) * frontTempGrip;
+    const frontGripFactor = (0.76 + 0.24 * (frontWearAvg / 100)) * frontTempGrip;
+    const classTurnMult =
+      this.vehicleClass === "f1"
+        ? 1.08
+        : this.vehicleClass === "endurance"
+          ? 0.98
+          : this.vehicleClass === "gt"
+            ? 0.93
+            : 1.02;
     const turnRate =
-      2.85 *
+      3.15 *
+      classTurnMult *
       speedFactor *
-      highSpeedDamp *
+      (0.28 + 0.72 * highSpeedDamp) *
       this.physics.steeringResponse *
       glueSteerMult *
-      Math3D.clamp(weatherGrip * frontGripFactor * slimeGripMult * iceGripMult, 0.55, 1.15);
+      Math3D.clamp(weatherGrip * frontGripFactor * slimeGripMult * iceGripMult, 0.58, 1.15);
     const reverseSign = this.speed < -1 ? -1 : 1;
-    this.yaw += this.smoothSteer * turnRate * reverseSign * dt;
+    // Subtle counter-steer yaw damping keeps cars composed over kerbs & out of slides
+    const preRight = Math3D.rightFromYaw(this.yaw);
+    const preLatVel = this.vx * preRight.x + this.vz * preRight.z;
+    const slipRatio = Math3D.clamp(preLatVel / Math.max(absSpd, 10), -1, 1);
+    const counterSteerDamp = slipRatio * (this.vehicleClass === "rally" ? 0.42 : 0.78);
+    const pull = getDamageMode() === "realistic" ? this.damageState.steeringPull : 0;
+    this.yaw += ((this.smoothSteer + pull) * turnRate * reverseSign - counterSteerDamp) * dt;
 
     const newFwd = Math3D.forwardFromYaw(this.yaw);
     const newRight = Math3D.rightFromYaw(this.yaw);
@@ -2189,8 +2357,28 @@ export class Car extends Entity3D {
     let forwardSpeed = this.vx * newFwd.x + this.vz * newFwd.z;
     let lateralSpeed = this.vx * newRight.x + this.vz * newRight.z;
 
-    const ersSpeedMult = spaceBoost ? ersSpec.speedMult : 1.0;
-    const ersAccelMult = spaceBoost ? ersSpec.accelMult : 1.0;
+    const boostSpeedMult =
+      !spaceBoost
+        ? 1.0
+        : boostType === "ers"
+          ? ersSpec.speedMult
+          : boostType === "hybrid_mguk"
+            ? 1.07
+            : boostType === "rally_surge"
+              ? 1.04
+              : 1.02; // GT3 subtle Push-to-Pass / slipstream map
+    const boostAccelMult =
+      !spaceBoost
+        ? 1.0
+        : boostType === "ers"
+          ? ersSpec.accelMult
+          : boostType === "hybrid_mguk"
+            ? 1.18
+            : boostType === "rally_surge"
+              ? 1.26
+              : 1.04;
+    const ersSpeedMult = boostSpeedMult;
+    const ersAccelMult = boostAccelMult;
     const drsSpeedMult = this.drsActive ? 1.12 : 1.0;
     const drsAccelMult = this.drsActive ? 1.2 : 1.0;
     const slipSpeedMult = this.inSlipstream ? 1.08 : 1.0;
@@ -2670,17 +2858,28 @@ export function resolveCarCollisions(cars: Car[]): CollisionEvent[] {
           if (!iRemote) ci.yaw += nudge;
           if (!jRemote) cj.yaw -= nudge;
 
-          const dmg = involvesPlayer
+          const dmgMode = getDamageMode();
+          const baseDmg = involvesPlayer
             ? Math.min(Math.max(0.02, (impact - 1.2) * 0.014), 0.25)
             : Math.min((impact - 4.0) * 0.012, 0.25);
-          if (dmg > 0) {
+          if (baseDmg > 0 && dmgMode !== "off") {
+            const scale = dmgMode === "medium" ? 0.55 : 1.0;
+            const cap = dmgMode === "medium" ? 0.88 : 1.0;
+            const suspCap = dmgMode === "medium" ? 0.82 : 1.0;
+            const dmg = baseDmg * scale;
             if (!iRemote) {
-              ci.frontWingDamage = Math.min(1, ci.frontWingDamage + dmg * 0.8);
-              ci.suspensionDamage = Math.min(1, ci.suspensionDamage + dmg * 0.45);
+              ci.frontWingDamage = Math.min(cap, ci.frontWingDamage + dmg * 0.8);
+              ci.suspensionDamage = Math.min(suspCap, ci.suspensionDamage + dmg * 0.45);
+              ci.damageState.vehicleClass = ci.vehicleClass;
+              const r = ci.damageState.applyImpact("front", Math.min(1, impact / 22), dmgMode);
+              if (r.detachedParts.length > 0) ci.justDetachedPart = r.detachedParts[0];
             }
             if (!jRemote) {
-              cj.rearWingDamage = Math.min(1, cj.rearWingDamage + dmg * 0.7);
-              cj.suspensionDamage = Math.min(1, cj.suspensionDamage + dmg * 0.45);
+              cj.rearWingDamage = Math.min(cap, cj.rearWingDamage + dmg * 0.7);
+              cj.suspensionDamage = Math.min(suspCap, cj.suspensionDamage + dmg * 0.45);
+              cj.damageState.vehicleClass = cj.vehicleClass;
+              const r = cj.damageState.applyImpact("rear", Math.min(1, impact / 22), dmgMode);
+              if (r.detachedParts.length > 0) cj.justDetachedPart = r.detachedParts[0];
             }
           }
 

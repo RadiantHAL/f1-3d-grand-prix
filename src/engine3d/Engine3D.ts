@@ -8,6 +8,21 @@ import { InputManager } from "./InputManager";
 
 export type GraphicsQuality = "low" | "medium" | "high";
 
+export function detectMobileOrLowEnd(): boolean {
+  if (typeof window === "undefined") return false;
+  const isTouch =
+    window.matchMedia?.("(hover: none) and (pointer: coarse)")?.matches ||
+    "ontouchstart" in window ||
+    (navigator.maxTouchPoints ?? 0) > 0;
+  const smallViewport = Math.min(window.innerWidth, window.innerHeight) <= 520;
+  const lowCores =
+    typeof navigator.hardwareConcurrency === "number" &&
+    navigator.hardwareConcurrency <= 4;
+  const devMem = (navigator as Navigator & { deviceMemory?: number }).deviceMemory;
+  const lowMem = typeof devMem === "number" && devMem <= 4;
+  return (isTouch && smallViewport) || lowMem || (isTouch && lowCores);
+}
+
 export interface EngineConfig {
   skyColor?: number;
   fogNear?: number;
@@ -41,6 +56,7 @@ export class Engine3D {
   public readonly input: InputManager;
   public postProcessingEnabled = true;
   public graphicsQuality: GraphicsQuality = "high";
+  public readonly isMobileDevice: boolean;
   public currentFps = 60;
   private readonly composer: EffectComposer;
   private readonly bloomPass: UnrealBloomPass;
@@ -59,17 +75,24 @@ export class Engine3D {
     const fov = config.fov ?? 62;
     const shadowArea = config.shadowArea ?? 230;
 
+    this.isMobileDevice = detectMobileOrLowEnd();
+    if (typeof document !== "undefined" && document.body && this.isMobileDevice) {
+      document.body.dataset.mobile = "1";
+    }
     this.renderer = new THREE.WebGLRenderer({
       canvas,
-      antialias: true,
-      powerPreference: "high-performance",
+      antialias: !this.isMobileDevice,
+      powerPreference: this.isMobileDevice ? "default" : "high-performance",
     });
-    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, this.isMobileDevice ? 0.8 : 2));
     this.renderer.setSize(window.innerWidth, window.innerHeight);
-    this.renderer.shadowMap.enabled = true;
+    this.renderer.shadowMap.enabled = !this.isMobileDevice;
     this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
     this.renderer.toneMappingExposure = 0.86;
+    if (this.isMobileDevice) {
+      this.graphicsQuality = "low";
+    }
     try {
       const savedQ = localStorage.getItem("f1_graphics_quality");
       if (savedQ === "low" || savedQ === "medium" || savedQ === "high") {
@@ -156,7 +179,7 @@ export class Engine3D {
     this.graphicsQuality = quality;
     const dpr = typeof window !== "undefined" ? window.devicePixelRatio || 1 : 1;
     if (quality === "low") {
-      this.renderer.setPixelRatio(Math.min(dpr, 0.9));
+      this.renderer.setPixelRatio(Math.min(dpr, this.isMobileDevice ? 0.8 : 0.9));
       this.renderer.shadowMap.enabled = false;
       if (this.sunLight) this.sunLight.castShadow = false;
       this.postProcessingEnabled = false;

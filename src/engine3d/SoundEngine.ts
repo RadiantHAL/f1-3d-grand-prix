@@ -4,27 +4,45 @@ export class SoundEngine {
   private ctx: AudioContext | null = null;
   private oscMain: OscillatorNode | null = null;
   private oscSub: OscillatorNode | null = null;
+  private oscHarm: OscillatorNode | null = null;
   private filter: BiquadFilterNode | null = null;
+  private harmFilter: BiquadFilterNode | null = null;
   private engineGain: GainNode | null = null;
+  private harmGain: GainNode | null = null;
   private oscErs: OscillatorNode | null = null;
   private oscErsHarm: OscillatorNode | null = null;
   private ersGain: GainNode | null = null;
   private engineProfile: string = "f1_v6_hybrid";
   private readonly clips = new Map<string, Howl>();
   public muted = false;
+  public lightweightMode = false;
+
+  public setLightweightMode(enabled: boolean): void {
+    this.lightweightMode = enabled;
+    if (this.harmGain && this.ctx && enabled) {
+      this.harmGain.gain.setTargetAtTime(0, this.ctx.currentTime, 0.03);
+    }
+  }
 
   public setEngineProfile(profile: string): void {
     this.engineProfile = profile;
     if (!this.oscMain || !this.oscSub) return;
-    if (profile === "gt_v8" || profile === "rally_groupb_i5") {
+    if (profile === "gt_v8") {
       this.oscMain.type = "sawtooth";
       this.oscSub.type = "square";
+      if (this.oscHarm) this.oscHarm.type = "sawtooth";
+    } else if (profile === "rally_groupb_i5") {
+      this.oscMain.type = "sawtooth";
+      this.oscSub.type = "square";
+      if (this.oscHarm) this.oscHarm.type = "triangle";
     } else if (profile === "gt_flat6" || profile === "gt_v10") {
       this.oscMain.type = "sawtooth";
       this.oscSub.type = "triangle";
+      if (this.oscHarm) this.oscHarm.type = "sawtooth";
     } else {
       this.oscMain.type = "sawtooth";
       this.oscSub.type = "triangle";
+      if (this.oscHarm) this.oscHarm.type = "sawtooth";
     }
   }
 
@@ -49,6 +67,7 @@ export class SoundEngine {
     this.oscSub.type = "triangle";
     this.filter.type = "lowpass";
     this.filter.frequency.value = 650;
+    this.filter.Q.value = 1.4;
     this.engineGain.gain.value = 0;
 
     this.oscMain.connect(this.filter);
@@ -56,7 +75,20 @@ export class SoundEngine {
     this.filter.connect(this.engineGain);
     this.engineGain.connect(this.ctx.destination);
 
-    // Electric MGU-K / ERS motor whine oscillators
+    // Metallic harmonic overtone / resonance layer (auto-muted in mobile lightweight mode)
+    this.oscHarm = this.ctx.createOscillator();
+    this.harmFilter = this.ctx.createBiquadFilter();
+    this.harmGain = this.ctx.createGain();
+    this.oscHarm.type = "sawtooth";
+    this.harmFilter.type = "bandpass";
+    this.harmFilter.frequency.value = 1200;
+    this.harmFilter.Q.value = 2.6;
+    this.harmGain.gain.value = 0;
+    this.oscHarm.connect(this.harmFilter);
+    this.harmFilter.connect(this.harmGain);
+    this.harmGain.connect(this.ctx.destination);
+
+    // Electric MGU-K / ERS / Turbo whine oscillators
     this.oscErs = this.ctx.createOscillator();
     this.oscErsHarm = this.ctx.createOscillator();
     this.ersGain = this.ctx.createGain();
@@ -69,19 +101,20 @@ export class SoundEngine {
 
     this.oscMain.start();
     this.oscSub.start();
+    this.oscHarm.start();
     this.oscErs.start();
     this.oscErsHarm.start();
+    this.setEngineProfile(this.engineProfile);
   }
 
   public setMuted(muted: boolean): void {
     this.muted = muted;
     Howler.mute(muted);
-    if (this.engineGain && this.ctx && muted) {
-      this.engineGain.gain.setTargetAtTime(0, this.ctx.currentTime, 0.03);
-    }
-    if (this.ersGain && this.ctx && muted) {
-      this.ersGain.gain.setTargetAtTime(0, this.ctx.currentTime, 0.03);
-    }
+    if (!this.ctx || !muted) return;
+    const t = this.ctx.currentTime;
+    this.engineGain?.gain.setTargetAtTime(0, t, 0.03);
+    this.harmGain?.gain.setTargetAtTime(0, t, 0.03);
+    this.ersGain?.gain.setTargetAtTime(0, t, 0.03);
   }
 
   public setMasterVolume(vol: number): void {
@@ -114,51 +147,141 @@ export class SoundEngine {
 
     if (this.muted || !active) {
       this.engineGain.gain.setTargetAtTime(0, t, 0.05);
-      if (this.ersGain) this.ersGain.gain.setTargetAtTime(0, t, 0.05);
+      this.harmGain?.gain.setTargetAtTime(0, t, 0.05);
+      this.ersGain?.gain.setTargetAtTime(0, t, 0.05);
       return;
     }
 
-    // Class-specific pitch, harmonic ratio, and turbo/hybrid whine curve
-    let baseHz = 62;
-    let spanHz = 145;
+    const r = Math.max(0, Math.min(1.15, rpmRatio));
+    const absSpd = Math.abs(speed);
+
+    // Authentic class-specific pitch, harmonic ratio, and turbo/hybrid whine curve
+    let baseHz = 72; // F1 1.6L V6 Turbo Hybrid scream
+    let spanHz = 188;
     let subRatio = 0.5;
-    let filterBase = 380;
-    let filterSpan = 950;
-    let whineBoost = 0.004;
+    let harmRatio = 2.0;
+    let harmLevel = 0.018;
+    let filterBase = 480;
+    let filterSpan = 1480;
+    let whineBase = 560;
+    let whineSpan = 1120;
+    let whineIdle = 0.005;
+    let whineBoost = 0.036;
+
     if (this.engineProfile === "gt_v8") {
-      baseHz = 44; spanHz = 92; subRatio = 0.5; filterBase = 260; filterSpan = 640; whineBoost = 0.001;
+      baseHz = 41; spanHz = 94; subRatio = 0.5; harmRatio = 1.5; harmLevel = 0.014;
+      filterBase = 240; filterSpan = 680; whineBase = 360; whineSpan = 420;
+      whineIdle = 0; whineBoost = 0.006;
     } else if (this.engineProfile === "gt_flat6") {
-      baseHz = 56; spanHz = 128; subRatio = 0.75; filterBase = 360; filterSpan = 820; whineBoost = 0.002;
+      baseHz = 54; spanHz = 136; subRatio = 0.75; harmRatio = 2.0; harmLevel = 0.019;
+      filterBase = 340; filterSpan = 960; whineBase = 480; whineSpan = 620;
+      whineIdle = 0.001; whineBoost = 0.008;
     } else if (this.engineProfile === "gt_v10") {
-      baseHz = 70; spanHz = 152; subRatio = 0.66; filterBase = 440; filterSpan = 1040; whineBoost = 0.002;
+      baseHz = 68; spanHz = 162; subRatio = 0.66; harmRatio = 2.5; harmLevel = 0.022;
+      filterBase = 430; filterSpan = 1280; whineBase = 540; whineSpan = 680;
+      whineIdle = 0.001; whineBoost = 0.008;
     } else if (this.engineProfile === "endurance_proto") {
-      baseHz = 58; spanHz = 132; subRatio = 0.5; filterBase = 350; filterSpan = 880; whineBoost = 0.012;
+      baseHz = 52; spanHz = 126; subRatio = 0.5; harmRatio = 1.75; harmLevel = 0.016;
+      filterBase = 320; filterSpan = 940; whineBase = 520; whineSpan = 1180;
+      whineIdle = 0.014; whineBoost = 0.04;
     } else if (this.engineProfile === "rally_i4_turbo") {
-      baseHz = 50; spanHz = 110; subRatio = 0.5; filterBase = 300; filterSpan = 760; whineBoost = 0.010;
+      baseHz = 48; spanHz = 118; subRatio = 0.5; harmRatio = 2.0; harmLevel = 0.015;
+      filterBase = 290; filterSpan = 820; whineBase = 740; whineSpan = 1100;
+      whineIdle = 0.011; whineBoost = 0.032;
     } else if (this.engineProfile === "rally_groupb_i5") {
-      baseHz = 54; spanHz = 126; subRatio = 0.6; filterBase = 340; filterSpan = 900; whineBoost = 0.014;
+      baseHz = 52; spanHz = 132; subRatio = 0.6; harmRatio = 2.5; harmLevel = 0.02;
+      filterBase = 330; filterSpan = 960; whineBase = 780; whineSpan = 1200;
+      whineIdle = 0.014; whineBoost = 0.038;
     }
 
-    const baseFreq = baseHz + rpmRatio * spanHz + (boosting ? 38 : 0);
-    this.oscMain.frequency.setTargetAtTime(baseFreq, t, 0.03);
-    this.oscSub.frequency.setTargetAtTime(baseFreq * subRatio, t, 0.03);
-    this.filter.frequency.setTargetAtTime(filterBase + rpmRatio * filterSpan + (boosting ? 620 : 0), t, 0.04);
+    const boostPitch = boosting ? (this.engineProfile === "f1_v6_hybrid" ? 42 : 24) : 0;
+    const baseFreq = baseHz + r * spanHz + boostPitch;
+    this.oscMain.frequency.setTargetAtTime(baseFreq, t, 0.028);
+    this.oscSub.frequency.setTargetAtTime(baseFreq * subRatio, t, 0.028);
+    this.filter.frequency.setTargetAtTime(filterBase + r * filterSpan + (boosting ? 680 : 0), t, 0.035);
 
-    const baseVol = Math.min(0.03 + (Math.abs(speed) / 90) * 0.05, 0.085);
-    const vol = Math.min(baseVol * (boosting ? 1.38 : 1.0), 0.125);
-    this.engineGain.gain.setTargetAtTime(vol, t, 0.04);
+    const baseVol = Math.min(0.03 + (absSpd / 90) * 0.052, 0.088);
+    const vol = Math.min(baseVol * (boosting ? 1.32 : 1.0), 0.12);
+    this.engineGain.gain.setTargetAtTime(vol, t, 0.038);
 
+    // Metallic overtone layer (skipped in mobile lightweight mode for zero CPU crackling)
+    if (this.oscHarm && this.harmFilter && this.harmGain) {
+      if (this.lightweightMode) {
+        this.harmGain.gain.setTargetAtTime(0, t, 0.05);
+      } else {
+        this.oscHarm.frequency.setTargetAtTime(baseFreq * harmRatio, t, 0.03);
+        this.harmFilter.frequency.setTargetAtTime(filterBase * 2 + r * filterSpan * 1.4, t, 0.04);
+        this.harmGain.gain.setTargetAtTime(harmLevel * (0.35 + 0.65 * r) * (boosting ? 1.25 : 1), t, 0.04);
+      }
+    }
+
+    // Electric ERS / Hybrid / Turbo whine layer
     if (this.oscErs && this.oscErsHarm && this.ersGain) {
-      if (!ersEnabled && !this.engineProfile.startsWith("rally") && this.engineProfile !== "endurance_proto") {
+      const hasWhine =
+        ersEnabled ||
+        this.engineProfile === "endurance_proto" ||
+        this.engineProfile.startsWith("rally");
+      if (!hasWhine) {
         this.ersGain.gain.setTargetAtTime(0, t, 0.04);
       } else {
-        const ersFreq = (this.engineProfile.startsWith("rally") ? 620 : 440) + rpmRatio * 880 + Math.abs(speed) * 4.2;
+        const ersFreq = whineBase + r * whineSpan + absSpd * 3.8;
         this.oscErs.frequency.setTargetAtTime(ersFreq, t, 0.03);
         this.oscErsHarm.frequency.setTargetAtTime(ersFreq * 1.5, t, 0.03);
-        const targetErsGain = ersEnabled && boosting ? 0.036 : Math.abs(speed) > 10 ? whineBoost : 0;
+        const targetErsGain =
+          boosting
+            ? whineBoost
+            : absSpd > 8
+              ? whineIdle * (0.4 + 0.6 * r)
+              : this.engineProfile === "endurance_proto" && absSpd > 1
+                ? 0.012 // EV pit-lane hum
+                : 0;
         this.ersGain.gain.setTargetAtTime(targetErsGain, t, 0.04);
       }
     }
+  }
+
+  /** Crisp metallic ignition cut on upshift/downshift (especially F1 & Hypercar) */
+  public playShiftCut(): void {
+    if (this.muted || !this.ctx || !this.engineGain) return;
+    const t = this.ctx.currentTime;
+    this.engineGain.gain.cancelScheduledValues(t);
+    this.engineGain.gain.setValueAtTime(0.015, t);
+    this.engineGain.gain.linearRampToValueAtTime(0.075, t + 0.045);
+  }
+
+  /** Rally WRC turbo wastegate flutter ("stututu") on throttle lift-off */
+  public playTurboFlutter(): void {
+    if (this.muted || !this.ctx || this.lightweightMode) return;
+    const t = this.ctx.currentTime;
+    for (let i = 0; i < 4; i++) {
+      const delay = i * 0.055;
+      const osc = this.ctx.createOscillator();
+      const g = this.ctx.createGain();
+      osc.type = "triangle";
+      osc.frequency.setValueAtTime(1450 - i * 210, t + delay);
+      osc.frequency.exponentialRampToValueAtTime(620 - i * 90, t + delay + 0.048);
+      g.gain.setValueAtTime(0.032 - i * 0.006, t + delay);
+      g.gain.exponentialRampToValueAtTime(0.0008, t + delay + 0.05);
+      osc.connect(g).connect(this.ctx.destination);
+      osc.start(t + delay);
+      osc.stop(t + delay + 0.052);
+    }
+  }
+
+  /** Anti-lag exhaust pop / bang on downshift (Rally & GT3/Endurance) */
+  public playExhaustPop(intensity = 0.8): void {
+    if (this.muted || !this.ctx) return;
+    const t = this.ctx.currentTime;
+    const osc = this.ctx.createOscillator();
+    const g = this.ctx.createGain();
+    osc.type = "square";
+    osc.frequency.setValueAtTime(125 + Math.random() * 55, t);
+    osc.frequency.exponentialRampToValueAtTime(34, t + 0.085);
+    g.gain.setValueAtTime(Math.min(0.09, 0.045 * intensity), t);
+    g.gain.exponentialRampToValueAtTime(0.001, t + 0.09);
+    osc.connect(g).connect(this.ctx.destination);
+    osc.start(t);
+    osc.stop(t + 0.095);
   }
 
   public playBeep(freq: number, duration = 0.12, gainVal = 0.08): void {

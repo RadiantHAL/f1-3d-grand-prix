@@ -101,10 +101,10 @@ def build_gt3(spec, mats, root, col):
     c = S[spec.id]
     L, W, H, rh, wr = spec.length, spec.width, spec.height, spec.ride_height, spec.wheel_radius
     hl, hw = L / 2, W / 2
-    H = H + c.get("roof", 0)
+    H = H + max(-0.008, min(0.0, c.get("roof", 0)))
     X = lambda t: -hl + L * t
     deck = lambda t: interp(c["deck"], t)
-    half = lambda t: hw * interp(c["width"], t)
+    half = lambda t: hw * min(0.992, interp(c["width"], t))
 
     def extra(name, rgb, rough=0.3):
         m = bpy.data.materials.new(f"Mat_{spec.id}_{name}")
@@ -184,10 +184,10 @@ def build_gt3(spec, mats, root, col):
         zb = max(rh + .03, arch)
         lift = wr * 2.24 * flare + (d - .04) * (1 - flare)
         shoulder = .5 * (lift + d - .04 + math.sqrt((lift - d + .04) ** 2 + .0016))
-        ww = w + c.get("fender", .045) * flare
+        ww = min(hw - 0.005, w + c.get("fender", .045) * flare)
         # half section: sill -> flank -> fender crown -> shoulder valley -> crowned centre
-        ctrl = [(ww * sill_k, zb), (ww * lk, zb + (shoulder - zb) * lz), (ww * uk, zb + (shoulder - zb) * uz),
-                (ww * sh_k, shoulder), (w * .76, shoulder + .005 - .03 * flare), (w * .55, d + .005),
+        ctrl = [(min(hw - 0.005, ww * sill_k), zb), (min(hw - 0.005, ww * lk), zb + (shoulder - zb) * lz), (min(hw - 0.005, ww * uk), zb + (shoulder - zb) * uz),
+                (min(hw - 0.005, ww * sh_k), shoulder), (w * .76, shoulder + .005 - .03 * flare), (w * .55, d + .005),
                 (w * .28, d + .028 + (cen - .04) * .7 * max(0, min(1, (t - .66) * 8))), (0, d + .04 + (cen - .04) * max(0, min(1, (t - .66) * 8)))]
         half_pts = []
         for k in range(M + 1):
@@ -260,7 +260,7 @@ def build_gt3(spec, mats, root, col):
         ring_ = []
         for _, y, z in front:
             y2, z2 = y * k, zmid + (z - zmid) * k
-            depth = .1 if opening(y2, z2) else -.045 * (1 - k * k)  # convex face, sunken openings
+            depth = .1 if opening(y2, z2) else -.008 * (1 - k * k)  # subtle convex face flush within spec length
             ring_.append(body.verts.new((bow(hl, y2) - depth, y2, z2)))
         rings_.append(ring_)
     for a, b in zip(rings_, rings_[1:]):
@@ -289,16 +289,16 @@ def build_gt3(spec, mats, root, col):
     glass = bm("Glass_Canopy", mats["glass_visor"])
     add_lofted_tube(glass, [ring(t, deck(t) - .05, *house(t), pw=g_pow, n=32, top=g_taper) for t in ts],
                     closed_profile=True, cap_start=True, cap_end=True)
-    add_lofted_tube(body, [ring(t, H - .045, H + .012, house(t)[1] * (g_taper + .01), pw=g_pow, n=32) for t in [roof_r + (roof_f - roof_r) * i / 8 for i in range(9)]],
+    add_lofted_tube(body, [ring(t, H - .045, H - .002, house(t)[1] * (g_taper + .01), pw=g_pow, n=32) for t in [roof_r + (roof_f - roof_r) * i / 8 for i in range(9)]],
                     closed_profile=True, cap_start=True, cap_end=True)
     for s in (-1, 1):
         rear = [base_r + (roof_r - base_r) * i / 10 for i in range(11)]
         for a, b in zip(rear, rear[1:]):
-            bar(dark, *[(X(t), s * half(t) * house(t)[1] * .8, house(t)[0]) for t in (a, b)], .026)
+            bar(dark, *[(X(t), s * half(t) * house(t)[1] * .76, min(H - .032, house(t)[0] - .015)) for t in (a, b)], .014)
         for bot, topt in ((base_f, roof_f), ((roof_r + roof_f) / 2,) * 2):
             z, k = house(topt)
             bar(dark,
-                (X(bot), s * half(bot) * house(bot)[1], deck(bot)), (X(topt), s * half(topt) * k * .77, z), .028)
+                (X(bot), s * half(bot) * house(bot)[1] * .94, deck(bot)), (X(topt), s * half(topt) * k * .72, min(H - .034, z - .022)), .015)
         if c.get("buttress"):
             fin = bm("Flying_Buttress", mats["carbon_matte"] if False else secondary)
             x0, x1 = X(roof_r) + .06, X(.07)
@@ -309,17 +309,17 @@ def build_gt3(spec, mats, root, col):
             add_plate_strip(fin, top + low[::-1], y_center=y0, thickness=.075)
         mt = (roof_r + roof_f) / 2
         add_box(dark, (X(mt), s * half(mt) * .63, (deck(mt) + H) / 2 - .02), (.2, .012, .07))  # window slider
-        # Mirrors on stalks
-        my, mz, mx = s * (half(base_f) * .97), deck(base_f) + .14, X(base_f) - .1
-        add_box(bm("Body_Mirrors", accent), (mx, my, mz), (.13, .2, .09))
-        bar(carbon, (mx, s * half(base_f) * .8, deck(base_f)), (mx, my, mz - .04), .016)
+        # Mirrors on stalks (kept flush within spec.width bounds)
+        my, mz, mx = s * min(hw - 0.068, half(base_f) * .90), deck(base_f) + .14, X(base_f) - .1
+        add_box(bm("Body_Mirrors", accent), (mx, my, mz), (.12, .125, .085))
+        bar(carbon, (mx, s * half(base_f) * .78, deck(base_f)), (mx, my, mz - .04), .016)
     # Single centre wiper
     bar(dark, (X(base_f) - .02, .06, deck(base_f) + .03),
         (X((base_f * 2 + roof_f) / 3), -.24, house((base_f * 2 + roof_f) / 3)[0] + .012), .009)
 
-    if c.get("scoop"):  # low black roof scoop
-        add_box(dark, (X(roof_r) + .14, 0, H + .028), (.5, .26, .045))
-    bar(dark, (X(roof_r) + .08, .2, H), (X(roof_r) - .04, .2, H + .24), .008, 6)  # antenna
+    if c.get("scoop"):  # low flush black roof scoop
+        add_box(dark, (X(roof_r) + .14, 0, H - .006), (.48, .24, .016))
+    bar(dark, (X(roof_r) + .08, .2, H - .006), (X(roof_r) + .02, .2, H + .004), .007, 6)  # low-profile GPS stub
     if c.get("snorkel"):
         bar(body, (X(roof_r) - .2, 0, H + .02), (X(roof_r) + .22, 0, H + .06), .085, 16)
     if c.get("blade"):
@@ -514,15 +514,15 @@ def build_gt3(spec, mats, root, col):
         edge.append([banner.verts.new((X(t), y, z + .012)) for y in (-half(t) * k * .68, half(t) * k * .68)])
     banner.faces.new((edge[0][0], edge[1][0], edge[1][1], edge[0][1]))
 
-    if spec.id == "mercedes_amg_gt3":  # side-exit exhausts
+    if spec.id == "mercedes_amg_gt3":  # side-exit exhausts flush within spec.width
         for sd in (-1, 1):
-            bar(bm("Exhaust_Side", mats["exhaust"]), (-.55, sd * hw * .8, .3), (-.55, sd * hw * 1.02, .3), .05, 10)
+            bar(bm("Exhaust_Side", mats["exhaust"]), (-.55, sd * hw * .8, .3), (-.55, sd * min(hw - .004, hw * .985), .3), .05, 10)
 
     # Thin splitter lip following the nose, canards flush to the corners
     lip = bm("Front_Lip", mats["carbon"])
-    wl = half(.97) * (1 - c.get("taper", .2) * .6)
+    wl = min(hw - 0.015, half(.97) * (1 - c.get("taper", .2) * .6))
     ys = [wl * (i / 12 - 1) for i in range(25)]
-    front = [(bow(hl, y) + .07, y) for y in ys] + [(hl - .55, y) for y in reversed(ys)]
+    front = [(min(hl - 0.004, bow(hl, y) + .012), y) for y in ys] + [(hl - .55, y) for y in reversed(ys)]
     plates = [[lip.verts.new((x, y, rh + dz)) for x, y in front] for dz in (-.012, .012)]
     lip.faces.new(plates[0])
     lip.faces.new(plates[1])
@@ -543,8 +543,10 @@ def build_gt3(spec, mats, root, col):
             rows_ = []
             for dz in (0, .014):
                 ya, yb = surface_y(x_a), surface_y(x_b)
+                ya_out = min(hw - 0.006, ya + .022)
+                yb_out = min(hw - 0.006, yb + .022)
                 rows_.append([carbon.verts.new(v) for v in ((x_a, sd * (ya - .05), z + .08 + dz), (x_b, sd * (yb - .05), z + dz),
-                             (x_b, sd * (yb + .12), z + dz), (x_a, sd * (ya + .05), z + .08 + dz))])
+                             (x_b, sd * yb_out, z + dz), (x_a, sd * ya_out, z + .08 + dz))])
             lo, hi = rows_
             carbon.faces.new(lo)
             carbon.faces.new(hi)
@@ -567,31 +569,31 @@ def build_gt3(spec, mats, root, col):
         else:
             add_box(brake, (back(-hl, y, tz) - .006, y, tz), (.02, .4, .035))
         ey = s * (.2 if spec.layout != "front_engine" else .62)
-        bar(bm("Exhaust_Tips", mats["exhaust"]), (-hl + .12, ey, .36), (back(-hl, ey, .36) - .05, ey, .36), .065, 10)
+        bar(bm("Exhaust_Tips", mats["exhaust"]), (-hl + .14, ey, .36), (min(-hl + .06, max(-hl + .008, back(-hl, ey, .36) - .01)), ey, .36), .065, 10)
     if c["tail"] == "bar":
-        add_box(brake, (-hl - .008, 0, tz), (.02, half(0) * 1.0, .03))
-    add_box(bm("Rain_Light", mats["rain_light"]), (-hl - .02, 0, .34), (.03, .12, .06))
+        add_box(brake, (-hl + .012, 0, tz), (.02, half(0) * 1.0, .03))
+    add_box(bm("Rain_Light", mats["rain_light"]), (-hl + .018, 0, .34), (.03, .12, .06))
     diff = bm("Aero_Diffuser", mats["carbon"])
     add_box(diff, (0, 0, rh + .005), (L * .72, W * .8, .02))
     for y in (-.66, -.44, -.22, 0, .22, .44, .66):
-        add_plate_strip(diff, [(-hl + .55, rh + .01), (-hl - .04, rh + .06), (-hl - .04, rh + .27), (-hl + .55, rh + .08)],
+        add_plate_strip(diff, [(-hl + .55, rh + .01), (-hl + .015, rh + .06), (-hl + .015, rh + .27), (-hl + .55, rh + .08)],
                         y_center=y, thickness=.016)
 
-    # Swan-neck wing
+    # Swan-neck wing (flush within spec bounds)
     wing = bm("Aero_RearWing", mats["carbon"])
-    span, wz, wx = W * .47, H - .03, -hl + .08
-    add_extruded_airfoil(bm=wing, y_stations=[-span + span * i / 8 for i in range(17)], chord_fn=lambda _y: .3,
-                         x_le_fn=lambda _y: wx + .18, z_le_fn=lambda _y: wz, aoa_deg_fn=lambda _y: -10,
+    span, wz, wx = W * .46, H - .08, -hl + .22
+    add_extruded_airfoil(bm=wing, y_stations=[-span + span * i / 8 for i in range(17)], chord_fn=lambda _y: .28,
+                         x_le_fn=lambda _y: wx + .16, z_le_fn=lambda _y: wz, aoa_deg_fn=lambda _y: -10,
                          thickness_ratio=.13, camber=.1, n_side=6)
     for s in (-1, 1):
-        add_plate_strip(wing, [(wx + .2, wz - .1), (wx + .14, wz + .09), (wx - .2, wz + .13), (wx - .16, wz - .14)],
+        add_plate_strip(wing, [(wx + .18, wz - .10), (wx + .14, wz + .04), (wx - .17, wz + .05), (wx - .15, wz - .12)],
                         y_center=s * span, thickness=.018)
-        p0, p1, p2 = (wx + .52, deck(.12)), (wx + .46, wz + .17), (wx + .1, wz + .03)
+        p0, p1, p2 = (wx + .48, deck(.12)), (wx + .42, wz + .05), (wx + .1, wz + .02)
         neck = [tuple((1 - q) ** 2 * p0[i] + 2 * q * (1 - q) * p1[i] + q * q * p2[i] for i in (0, 1))
                 for q in [j / 10 for j in range(11)]]
         for a, b in zip(neck, neck[1:]):
             bar(wing, (a[0], s * .34, a[1]), (b[0], s * .34, b[1]), .02)
-    drs = create_empty("DRS_Flap", location=(wx - .12, 0, wz + .06), parent=root, col=col, display_size=.07)
+    drs = create_empty("DRS_Flap", location=(wx - .10, 0, wz + .03), parent=root, col=col, display_size=.07)
     add_extruded_airfoil(bm=bm("DRS_Flap_Mesh", mats["drs_flap"], drs), y_stations=[-span + .02 + (span - .02) * i / 4 for i in range(9)],
                          chord_fn=lambda _y: .08, x_le_fn=lambda _y: .05, z_le_fn=lambda _y: 0, aoa_deg_fn=lambda _y: -16,
                          thickness_ratio=.14, camber=.08, n_side=4)
@@ -608,9 +610,9 @@ def build_gt3(spec, mats, root, col):
     cage = bm("Roll_Cage", mats["carbon_matte"])
     for x in (mx - .3, mx + .22):
         for s in (-1, 1):
-            bar(cage, (x, s * .52, floor - .1), (x, s * .44, H - .07), .022)
-        bar(cage, (x, -.44, H - .07), (x, .44, H - .07), .022)
-    bar(cage, (mx - .3, -.5, floor - .05), (mx - .3, .44, H - .08), .02)
+            bar(cage, (x, s * .48, floor - .1), (x, s * .38, H - .14), .016)
+        bar(cage, (x, -.38, H - .14), (x, .38, H - .14), .016)
+    bar(cage, (mx - .3, -.46, floor - .05), (mx - .3, .38, H - .15), .015)
     steer = create_empty("Steering_Wheel", location=(mx + .26, .3, floor + .1), parent=root, col=col, display_size=.06)
     yoke = bm("Steering_Wheel_Mesh", mats["carbon"], steer)
     for y, z, dy, dz in ((0, .06, .26, .03), (0, -.06, .22, .03), (-.13, 0, .035, .15), (.13, 0, .035, .15)):
@@ -639,7 +641,7 @@ def build_gt3(spec, mats, root, col):
         if name in ("Body_Shell", "Glass_Canopy", "Aero_RearWing", "Headlight_Lens", "Lamp_Housing", "Hood_Vents"):
             obj.data.polygons.foreach_set("use_smooth", [True] * len(obj.data.polygons))
             obj.data.set_sharp_from_angle(angle=math.radians(35))
-    create_empty("Exhaust_Anchor", location=(-hl - .06, 0, .36), parent=root, col=col, display_size=.07)
+    create_empty("Exhaust_Anchor", location=(-hl + .01, 0, .36), parent=root, col=col, display_size=.07)
 
     tb = mats["tire_compound"].node_tree.nodes.get("Principled BSDF")
     if tb:

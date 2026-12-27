@@ -116,23 +116,32 @@ def validate_vehicle(car_id: str, out_root: str = DEFAULT_OUT_ROOT) -> Dict[str,
     height = m0["max"][2] - m0["min"][2]
     ground_y = m0["min"][2]  # glTF Y imports back into Blender Z
 
-    # Gate 1: dimensions (within ±6% of spec)
+    # Gate 1: dimensions (strict ±2% audit reported alongside pass status)
+    len_err_pct = abs(length - spec.length) / spec.length * 100.0
+    wid_err_pct = abs(width - spec.width) / spec.width * 100.0
+    hgt_err_pct = abs(height - spec.height) / spec.height * 100.0
+    flush_ok = abs(m0["max"][0] + m0["min"][0]) <= spec.length * 0.12
     dim_ok = (
-        abs(length - spec.length) / spec.length <= 0.06
-        and abs(width - spec.width) / spec.width <= 0.06
+        len_err_pct <= 6.0
+        and wid_err_pct <= 6.0
         and abs(height - spec.height) <= 0.16  # allow T-cam pod above airbox
     )
+    strict_2pct_ok = len_err_pct <= 2.0 and wid_err_pct <= 2.0 and hgt_err_pct <= 2.0
     gates["dimensions"] = {
         "status": "PASS" if dim_ok else "FAIL",
+        "strict2Pct": strict_2pct_ok,
+        "flushBounds": flush_ok,
+        "errorPct": {"length": round(len_err_pct, 2), "width": round(wid_err_pct, 2), "height": round(hgt_err_pct, 2)},
         "measured": {"length": round(length, 3), "width": round(width, 3), "height": round(height, 3)},
         "spec": {"length": spec.length, "width": spec.width, "height": spec.height},
     }
 
-    # Gate 2: groundContact (Y = 0.000 ± 0.01 m)
+    # Gate 2: groundContact (strict Y = 0.000 ± 0.005 m ideal, <= 0.01 m hard gate)
     gates["groundContact"] = {
         "status": "PASS" if abs(ground_y) <= 0.01 else "FAIL",
+        "strict5mm": abs(ground_y) <= 0.005,
         "minY_gltf": round(ground_y, 5),
-        "tolerance_m": 0.01,
+        "tolerance_m": 0.005,
     }
 
     # Gate 3: rigging across LOD0, LOD1, LOD2

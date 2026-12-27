@@ -1,4 +1,4 @@
-export type VehicleClass = "f1" | "gt" | "rally";
+export type VehicleClass = "f1" | "gt" | "rally" | "endurance";
 
 export interface VehicleClassSpec {
   id: VehicleClass;
@@ -23,7 +23,7 @@ export const VEHICLE_CLASS_SPECS: Record<VehicleClass, VehicleClassSpec> = {
   gt: {
     id: "gt",
     label: "GT3 Supercar",
-    sub: "Endurance & Balanced Drift",
+    sub: "Mechanical Grip & P2P",
     topSpeedMult: 0.94,
     accelMult: 0.96,
     gripMult: 0.92,
@@ -37,6 +37,15 @@ export const VEHICLE_CLASS_SPECS: Record<VehicleClass, VehicleClassSpec> = {
     accelMult: 1.08,
     gripMult: 0.88,
     offroadSpeedMult: 0.92,
+  },
+  endurance: {
+    id: "endurance",
+    label: "Endurance Hypercar",
+    sub: "LMH/LMDh Hybrid • High-Speed Aero",
+    topSpeedMult: 0.98,
+    accelMult: 1.02,
+    gripMult: 0.97,
+    offroadSpeedMult: 0.54,
   },
 };
 

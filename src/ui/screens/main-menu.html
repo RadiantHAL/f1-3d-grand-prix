@@ -45,18 +45,22 @@
                 <div class="section-head">
                   <h2>Vehicle Class</h2>
                 </div>
-                <div id="class-grid" class="mode-grid three-cols">
+                <div id="class-grid" class="mode-grid two-cols">
                   <button type="button" class="mode-option selected" data-class="f1">
                     <strong>Formula 1</strong>
-                    <small>Open-Wheel &bull; Max Downforce</small>
+                    <small>Open-Wheel &bull; ERS &amp; DRS</small>
                   </button>
                   <button type="button" class="mode-option" data-class="gt">
                     <strong>GT3 Supercar</strong>
-                    <small>Closed-Cockpit &bull; Balanced Drift</small>
+                    <small>Closed-Cockpit &bull; Grip &amp; P2P</small>
                   </button>
                   <button type="button" class="mode-option" data-class="rally">
                     <strong>Rally WRC</strong>
-                    <small>High Torque &bull; Gravel Specialist</small>
+                    <small>Turbo Surge &bull; Gravel Master</small>
+                  </button>
+                  <button type="button" class="mode-option" data-class="endurance">
+                    <strong>Endurance Hypercar</strong>
+                    <small>LMH/LMDh &bull; Hybrid MGU-K</small>
                   </button>
                 </div>
                 <div id="f1-era-row" class="f1-era-row" role="group" aria-label="F1 Regulation Era">
@@ -246,6 +250,16 @@
               <button type="button" class="mini-btn active" data-menu-gfx="high">High</button>
             </div>
             <small class="ms-hint">Low removes blur/shadows for smooth 60 FPS on integrated graphics.</small>
+          </div>
+
+          <div class="ms-section">
+            <span class="ms-label">Damage &amp; Destruction Mode</span>
+            <div class="ms-gfx-row" role="group" aria-label="Damage Mode">
+              <button type="button" class="mini-btn" data-damage-mode="off">Off</button>
+              <button type="button" class="mini-btn active" data-damage-mode="medium">Medium</button>
+              <button type="button" class="mini-btn" data-damage-mode="realistic">Realistic</button>
+            </div>
+            <small class="ms-hint">Off: pristine. Medium: forgiving scuffs/droop. Realistic: full detachment &amp; DNFs.</small>
           </div>
 
           <div class="ms-section">

@@ -1,5 +1,6 @@
 import type { GraphicsQuality } from "../engine3d/Engine3D";
 import type { TireCompound, TrackWeather } from "../game/Car";
+import type { DamageMode } from "../game/DamageSystem";
 import type { F1AiDifficultyId } from "../game/F1AiDifficulty";
 import type { ErsDeployLevel, FuelMixMode, MfdTab } from "../store/useTelemetryStore";
 
@@ -35,6 +36,7 @@ export interface GameUiActions {
 
   // Broadcast HUD & In-Session Overlays
   setGraphicsQuality: (q: GraphicsQuality) => void;
+  setDamageMode: (mode: DamageMode) => void;
   resumeSession: () => void;
   restartSession: () => void;
   cycleCamera: () => void;

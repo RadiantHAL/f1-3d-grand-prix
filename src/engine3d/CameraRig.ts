@@ -57,7 +57,7 @@ export class ChaseCameraRig {
       lookHeight: config.lookHeight ?? 1.1,
       baseFov: config.baseFov ?? 62,
       boostFov: config.boostFov ?? 72,
-      yawLerpSpeed: config.yawLerpSpeed ?? 6.5,
+      yawLerpSpeed: config.yawLerpSpeed ?? 8.4,
       fovLerpSpeed: config.fovLerpSpeed ?? 8.0,
     };
   }
@@ -116,7 +116,7 @@ export class ChaseCameraRig {
   ): void {
     const yawRate = this.cfg.yawLerpSpeed * this.sensitivity;
     this.yaw = lerpAngle(this.yaw, targetYaw, yawRate * dt);
-    this.lookYaw = lerpAngle(this.lookYaw, targetYaw, 11.0 * this.sensitivity * dt);
+    this.lookYaw = lerpAngle(this.lookYaw, targetYaw, 13.5 * this.sensitivity * dt);
     this.shakeTrauma = Math.max(this.shakeTrauma - 2.4 * dt, 0);
     this.cinematicTime += dt;
     this.apply(camera, x, z, boosting, drsOrSlipstream, dt, baseY);

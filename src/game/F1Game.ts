@@ -63,6 +63,7 @@ import {
   getF1RegYear,
   getVehicleQuality,
   setF1RegYear,
+  setLowMemoryLodMode,
   setPlayerSelectedVehicle,
   setVehicleQuality,
 } from "./BlenderAssets";
@@ -102,6 +103,7 @@ import {
   type TrackWeather,
   type TractionAssist,
 } from "./Car";
+import { getDamageMode, setDamageMode, type DamageMode } from "./DamageSystem";
 import { preloadBlenderAssets } from "./BlenderAssets";
 import { getCarSpec, CAR_CATALOG, type CarModelId, type CarTeamSpec, type VehicleClass } from "./CarCatalog";
 import { carSpecForSeat, gtCode, gtDriver, isGtRoster, seatPace, setRosterClass } from "./GtRoster";
@@ -424,6 +426,9 @@ export class F1Game implements Game3D {
   private readonly prevCompletedLaps = new Map<number, number>();
   private readonly carEnteredPitLaneWithoutStop = new Set<number>();
   private vscRadioWarnCooldown = 0;
+  private autoGasEnabled = false;
+  private exhaustPopCooldown = 0;
+  private flutterCooldown = 0;
   private progression = new DriverProgression();
   private replay = new ReplaySystem();
   private mpSync = new MultiplayerSync();
@@ -707,9 +712,17 @@ export class F1Game implements Game3D {
       this.renderCareerHq();
     },
     setGraphicsQuality: (q) => {
-      if (this.engine) this.engine.setGraphicsQuality(q);
+      if (this.engine) {
+        this.engine.setGraphicsQuality(q);
+        setLowMemoryLodMode(q === "low" || this.engine.isMobileDevice);
+        this.sound.setLightweightMode(q === "low" || this.engine.isMobileDevice);
+      }
       useTelemetryStore.getState().syncTelemetry({ graphicsQuality: q, lowFpsPrompt: false });
       this.syncPauseUI();
+    },
+    setDamageMode: (mode) => {
+      setDamageMode(mode);
+      this.syncDamageModeButtons();
     },
     resumeSession: () => {
       this.paused = false;
@@ -1270,6 +1283,10 @@ export class F1Game implements Game3D {
         const next = btn.dataset.gfxQuality as "low" | "medium" | "high";
         if (next !== "low" && next !== "medium" && next !== "high") return;
         this.engine?.setGraphicsQuality(next);
+        if (this.engine) {
+          setLowMemoryLodMode(next === "low" || this.engine.isMobileDevice);
+          this.sound.setLightweightMode(next === "low" || this.engine.isMobileDevice);
+        }
         syncGfxQualBtns();
       });
     });
@@ -4174,7 +4191,7 @@ export class F1Game implements Game3D {
     const srWheelEl = document.getElementById("sr-wheel-swatches");
     const srStatusEl = document.getElementById("sr-status");
     const srNumInput = document.getElementById("sr-number-input") as HTMLInputElement | null;
-    const srClasses = ["All", "F1", "GT3", "GT4", "GT2", "GTE", "Endurance", "Rally1", "Rally2", "Rally3", "Rally4", "Historic"];
+    const srClasses = ["All", "F1", "GT3", "GT4", "GT2", "GTE", "CUP", "Endurance", "Rally1", "Rally2", "Rally3", "Rally4", "Historic"];
     let srVehicles: ManifestItem[] = [];
     let srFilter = "All";
     let srSelected: ManifestItem | null = null;
@@ -4582,8 +4599,19 @@ export class F1Game implements Game3D {
         const q = btn.dataset.menuGfx as "low" | "medium" | "high" | undefined;
         if (!q || !this.engine) return;
         this.engine.setGraphicsQuality(q);
+        setLowMemoryLodMode(q === "low" || this.engine.isMobileDevice);
+        this.sound.setLightweightMode(q === "low" || this.engine.isMobileDevice);
         useTelemetryStore.getState().syncTelemetry({ graphicsQuality: q });
         syncMenuGfxBtns();
+      });
+    });
+    this.syncDamageModeButtons();
+    document.querySelectorAll<HTMLElement>("[data-damage-mode]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const mode = btn.dataset.damageMode as DamageMode | undefined;
+        if (mode !== "off" && mode !== "medium" && mode !== "realistic") return;
+        setDamageMode(mode);
+        this.syncDamageModeButtons();
       });
     });
     document.querySelectorAll<HTMLElement>("[data-menu-vqual]").forEach((btn) => {
@@ -4689,7 +4717,7 @@ export class F1Game implements Game3D {
             ? "LOCKED: Co-op partner drives Seat 2 on your exact team. Remaining grid slots backfill with AI."
             : this.mpMode === "mario_kart"
               ? "Mario Kart Mode: All FIA flags disabled. Remaining slots backfill with AI."
-              : "Simple Racing Mode: Pick any F1, GT, Endurance, or Rally car (89 vehicles). Friends + AI backfill up to chosen grid size (2–22).";
+              : "Simple Racing Mode: Pick any F1, GT, Endurance, or Rally car (101 vehicles). Friends + AI backfill up to chosen grid size (2–22).";
       }
     };
 
@@ -6506,7 +6534,7 @@ export class F1Game implements Game3D {
     this.carEnteredPitLaneWithoutStop.clear();
     this.vscRadioWarnCooldown = 0;
     const rcCategory: RacingCategory =
-      this.vehicleClass === "gt"
+      this.vehicleClass === "gt" || this.vehicleClass === "endurance"
         ? "gt"
         : this.vehicleClass === "rally"
           ? "rally"
@@ -6514,6 +6542,23 @@ export class F1Game implements Game3D {
             ? "nascar"
             : "f1";
     this.raceControlManager.setCategory(rcCategory);
+    this.applyAuthenticEngineSound();
+    if (this.engine) {
+      const lowMode = this.engine.graphicsQuality === "low" || this.engine.isMobileDevice;
+      setLowMemoryLodMode(lowMode);
+      this.sound.setLightweightMode(lowMode);
+    }
+    const mcBoostBtn = document.getElementById("mc-boost-btn");
+    if (mcBoostBtn) {
+      mcBoostBtn.textContent =
+        this.vehicleClass === "f1"
+          ? "ERS"
+          : this.vehicleClass === "endurance"
+            ? "HYBRID"
+            : this.vehicleClass === "rally"
+              ? "SURGE"
+              : "P2P";
+    }
     // Trained AI drivers: used only on tracks where the model passed evaluation.
     void Car.enableAutonomousPolicy(rcCategory);
     this.prevOrder.clear();
@@ -7700,9 +7745,10 @@ export class F1Game implements Game3D {
         return;
       }
 
+      const brakingInput = input.isAnyHeld(["KeyS", "ArrowDown"]);
       const playerControls: Controls = {
-        throttle: input.isAnyHeld(["KeyW", "ArrowUp"]),
-        brake: input.isAnyHeld(["KeyS", "ArrowDown"]),
+        throttle: input.isAnyHeld(["KeyW", "ArrowUp"]) || (this.autoGasEnabled && !brakingInput),
+        brake: brakingInput,
         left: input.isAnyHeld(["KeyA", "ArrowLeft"]),
         right: input.isAnyHeld(["KeyD", "ArrowRight"]),
         boost: input.isHeld("Space"),
@@ -7984,6 +8030,17 @@ export class F1Game implements Game3D {
       const collisions = resolveCarCollisions(this.cars);
       for (const ev of collisions) {
         this.spawnSparks(ev.x, ev.z, ev.intensity, engine);
+        for (const cIdx of [ev.i, ev.j]) {
+          const hitCar = this.cars[cIdx];
+          if (hitCar?.justDetachedPart) {
+            const detached = hitCar.justDetachedPart;
+            hitCar.justDetachedPart = null;
+            this.spawnSparks(hitCar.x, hitCar.z, 1.0, engine);
+            if (hitCar.isPlayer) {
+              this.announceRadio(`Damage alert: ${detached.replace(/([A-Z])/g, " $1").toUpperCase()} detached! Box for repairs.`);
+            }
+          }
+        }
         if (ev.involvesPlayer) {
           this.lapRecorder?.invalidate();
           this.lastCollisionTimer = 2.5;
@@ -8602,6 +8659,29 @@ export class F1Game implements Game3D {
         activePlayer.boosting,
         activePlayer.hasErs()
       );
+      if (this.exhaustPopCooldown > 0) this.exhaustPopCooldown -= dt;
+      if (this.flutterCooldown > 0) this.flutterCooldown -= dt;
+      if (this.phase.kind === "active" && !activePlayer.pitting) {
+        if (activePlayer.justUpshifted && activePlayer.vehicleClass === "f1") {
+          this.sound.playShiftCut();
+        }
+        if (activePlayer.justDownshifted && this.exhaustPopCooldown <= 0) {
+          this.exhaustPopCooldown = 0.22;
+          if (activePlayer.vehicleClass === "rally") {
+            this.sound.playExhaustPop(1.0);
+          } else if (activePlayer.vehicleClass === "gt" || activePlayer.vehicleClass === "endurance") {
+            this.sound.playExhaustPop(0.55);
+          }
+        }
+        if (
+          activePlayer.justLiftedThrottle &&
+          activePlayer.vehicleClass === "rally" &&
+          this.flutterCooldown <= 0
+        ) {
+          this.flutterCooldown = 0.55;
+          this.sound.playTurboFlutter();
+        }
+      }
       if (this.tireSquealTimer > 0) this.tireSquealTimer -= dt;
       if (
         this.phase.kind === "active" &&
@@ -8638,7 +8718,8 @@ export class F1Game implements Game3D {
   }
 
   private spawnSparks(x: number, z: number, intensity: number, engine: Engine3D): void {
-    const count = 6 + Math.round(intensity * 8);
+    const isLow = engine.graphicsQuality === "low" || engine.isMobileDevice;
+    const count = isLow ? 2 : 6 + Math.round(intensity * 8);
     for (let k = 0; k < count; k++) {
       const mesh = new THREE.Mesh(this.sparkGeo, this.sparkMat);
       mesh.position.set(x, 0.45, z);
@@ -9650,6 +9731,7 @@ export class F1Game implements Game3D {
         brakePct: p.brakePct,
         drsAvailable: p.hasDrs() && pQ.isDrsZone && !p.drsBanned,
         drsActive: p.drsActive,
+        boostLabel: p.getBoostLabel(),
         ersPct: p.ers,
         ersLevel: p.setup.ersLevel === 1 || p.setup.ersLevel === 3 ? p.setup.ersLevel : 2,
         fuelPct: p.fuel,
@@ -11171,6 +11253,39 @@ export class F1Game implements Game3D {
     return Math.max(1, Math.round(baseLaps / 2));
   }
 
+  private applyAuthenticEngineSound(): void {
+    const id = this.selectedCarId;
+    if (this.vehicleClass === "f1") {
+      this.sound.setEngineProfile("f1_v6_hybrid");
+    } else if (this.vehicleClass === "endurance") {
+      this.sound.setEngineProfile("endurance_proto");
+    } else if (this.vehicleClass === "rally") {
+      if (id === "hinwil" || id === "detroit") {
+        this.sound.setEngineProfile("rally_groupb_i5");
+      } else {
+        this.sound.setEngineProfile("rally_i4_turbo");
+      }
+    } else {
+      // GT3 real-life engine architecture mapping
+      if (id === "apex_rb") {
+        this.sound.setEngineProfile("gt_flat6"); // Porsche 911 GT3 R
+      } else if (id === "faenza" || id === "grove") {
+        this.sound.setEngineProfile("gt_v10"); // Huracan / R8 LMS
+      } else {
+        this.sound.setEngineProfile("gt_v8"); // Ferrari, AMG, BMW, Mustang, Aston, Lexus, McLaren, Acura
+      }
+    }
+  }
+
+  private syncDamageModeButtons(): void {
+    const mode = getDamageMode();
+    document.querySelectorAll<HTMLElement>("[data-damage-mode]").forEach((btn) => {
+      const active = btn.dataset.damageMode === mode;
+      btn.classList.toggle("active", active);
+      btn.setAttribute("aria-pressed", String(active));
+    });
+  }
+
   private focusTyresTabForDamage(): void {
     this.cockpitCollapsed = false;
     this.cockpitTab = "tyres";
@@ -11208,6 +11323,16 @@ export class F1Game implements Game3D {
       });
       btn.addEventListener("contextmenu", (e) => e.preventDefault());
     });
+
+    const autoGasBtn = document.getElementById("mc-autogas-btn");
+    if (autoGasBtn) {
+      autoGasBtn.addEventListener("click", () => {
+        this.autoGasEnabled = !this.autoGasEnabled;
+        autoGasBtn.classList.toggle("mc-active-toggle", this.autoGasEnabled);
+        autoGasBtn.setAttribute("aria-pressed", String(this.autoGasEnabled));
+        autoGasBtn.textContent = this.autoGasEnabled ? "AUTO: ON" : "AUTO GAS";
+      });
+    }
 
     document.querySelectorAll<HTMLButtonElement>("[data-touch-tap]").forEach((btn) => {
       const code = btn.dataset.touchTap;

@@ -81,10 +81,33 @@ const TEAM_TO_RALLY_VEHICLE_ID: Record<CarModelId, string> = {
   detroit: "audi_quattro_s1",
 };
 
+const TEAM_TO_ENDURANCE_VEHICLE_ID: Record<CarModelId, string> = {
+  rossa: "ferrari_499p",
+  apex_rb: "porsche_963",
+  silver_arrow: "bmw_m_hybrid_v8",
+  papaya: "ferrari_499p",
+  emerald: "porsche_963",
+  enstone: "bmw_m_hybrid_v8",
+  grove: "cadillac_v_series_r",
+  faenza: "porsche_963",
+  kannapolis: "cadillac_v_series_r",
+  hinwil: "bmw_m_hybrid_v8",
+  detroit: "cadillac_v_series_r",
+};
+
 const UNIQUE_VEHICLE_IDS = Array.from(new Set(Object.values(TEAM_TO_VEHICLE_ID)));
 const UNIQUE_VEHICLE_IDS_2026 = Array.from(new Set(Object.values(TEAM_TO_VEHICLE_ID_2026)));
 const UNIQUE_GT_IDS = Array.from(new Set(Object.values(TEAM_TO_GT_VEHICLE_ID)));
 const UNIQUE_RALLY_IDS = Array.from(new Set(Object.values(TEAM_TO_RALLY_VEHICLE_ID)));
+const UNIQUE_ENDURANCE_IDS = Array.from(new Set(Object.values(TEAM_TO_ENDURANCE_VEHICLE_ID)));
+
+let lowMemoryLodMode = false;
+export function setLowMemoryLodMode(enabled: boolean): void {
+  lowMemoryLodMode = enabled;
+}
+export function isLowMemoryLodMode(): boolean {
+  return lowMemoryLodMode;
+}
 
 let f1RegYear: F1RegYear = 2026;
 try {
@@ -222,6 +245,16 @@ export function preloadBlenderAssets(onReady?: () => void): void {
   }
   for (const rid of UNIQUE_RALLY_IDS) {
     secondaryLoads.push({ cacheKey: `rally_${rid}_lod1`, url: `/models/vehicles/rally/${rid}_lod1.glb` });
+    if (lowMemoryLodMode) {
+      secondaryLoads.push({ cacheKey: `rally_${rid}_lod2`, url: `/models/vehicles/rally/${rid}_lod2.glb` });
+    }
+  }
+  for (const eid of UNIQUE_ENDURANCE_IDS) {
+    secondaryLoads.push({ cacheKey: `endurance_${eid}_lod1`, url: `/models/vehicles/endurance/${eid}_lod1.glb` });
+    secondaryLoads.push({ cacheKey: `endurance_${eid}_lod2`, url: `/models/vehicles/endurance/${eid}_lod2.glb` });
+    if (!lowMemoryLodMode) {
+      secondaryLoads.push({ cacheKey: `endurance_${eid}_lod0`, url: `/models/vehicles/endurance/${eid}_lod0.glb` });
+    }
   }
   for (const rid of ["papaya", "enstone", "grove", "kannapolis", "hinwil", "silver_arrow"]) {
     secondaryLoads.push({
@@ -535,6 +568,16 @@ function build2025F1Rig(
   }
   flame.visible = false;
 
+  const frontAeroNode =
+    findNode("Aero_FrontWing") ??
+    findNode("Body_FrontBumper") ??
+    findNode("front_wing") ??
+    undefined;
+  const rearAeroNode =
+    findNode("Aero_RearWing") ?? findNode("rear_wing") ?? undefined;
+  const lightPodNode = findNode("Rally_LightPod") ?? undefined;
+  const mudflapsNode = findNode("Body_Mudflaps") ?? undefined;
+
   return {
     frontLeftSteer,
     frontRightSteer,
@@ -545,6 +588,12 @@ function build2025F1Rig(
     tireRingMat,
     brakeGlowMat,
     rainLightMat,
+    damagePivots: {
+      frontAero: frontAeroNode,
+      rearAero: rearAeroNode,
+      lightPod: lightPodNode,
+      mudflaps: mudflapsNode,
+    },
   };
 }
 
@@ -789,17 +838,27 @@ export function buildBlenderCarRig(
   if (vehicleClass === "f1") {
     const map = f1RegYear === 2026 ? TEAM_TO_VEHICLE_ID_2026 : TEAM_TO_VEHICLE_ID;
     const vid = map[spec.id];
-    const preferred = isPlayer ? `f1_${vid}_lod0` : `f1_${vid}_lod1`;
-    const fallback = isPlayer ? `f1_${vid}_lod1` : `f1_${vid}_lod0`;
-    const f1Src = vehicleCache.get(preferred) ?? vehicleCache.get(fallback);
+    const preferred =
+      lowMemoryLodMode && !isPlayer
+        ? `f1_${vid}_lod2`
+        : isPlayer && !lowMemoryLodMode
+          ? `f1_${vid}_lod0`
+          : `f1_${vid}_lod1`;
+    const fallback = `f1_${vid}_lod1`;
+    const f1Src = vehicleCache.get(preferred) ?? vehicleCache.get(fallback) ?? vehicleCache.get(`f1_${vid}_lod0`);
     if (f1Src) {
       return build2025F1Rig(root, f1Src, spec, isPlayer, "f1");
     }
   } else if (vehicleClass === "gt") {
     const gid = TEAM_TO_GT_VEHICLE_ID[spec.id];
-    const preferred = isPlayer ? `gt_${gid}_lod0` : `gt_${gid}_lod1`;
-    const fallback = isPlayer ? `gt_${gid}_lod1` : `gt_${gid}_lod0`;
-    const gtSrc = vehicleCache.get(preferred) ?? vehicleCache.get(fallback);
+    const preferred =
+      lowMemoryLodMode && !isPlayer
+        ? `gt_${gid}_lod2`
+        : isPlayer && !lowMemoryLodMode
+          ? `gt_${gid}_lod0`
+          : `gt_${gid}_lod1`;
+    const fallback = `gt_${gid}_lod1`;
+    const gtSrc = vehicleCache.get(preferred) ?? vehicleCache.get(fallback) ?? vehicleCache.get(`gt_${gid}_lod0`);
     if (gtSrc) {
       const rig = build2025F1Rig(root, gtSrc, spec, isPlayer, "gt");
       addGtTrim(root, spec);
@@ -807,9 +866,27 @@ export function buildBlenderCarRig(
     }
   } else if (vehicleClass === "rally") {
     const rid = TEAM_TO_RALLY_VEHICLE_ID[spec.id];
-    const rallySrc = vehicleCache.get(`rally_${rid}_lod1`) ?? vehicleCache.get(`rally_${rid}_lod0`);
+    const rallySrc =
+      (lowMemoryLodMode && !isPlayer ? vehicleCache.get(`rally_${rid}_lod2`) : undefined) ??
+      vehicleCache.get(`rally_${rid}_lod1`) ??
+      vehicleCache.get(`rally_${rid}_lod0`);
     if (rallySrc) {
       return build2025F1Rig(root, rallySrc, spec, isPlayer, "rally");
+    }
+  } else if (vehicleClass === "endurance") {
+    const eid = TEAM_TO_ENDURANCE_VEHICLE_ID[spec.id];
+    const preferred =
+      lowMemoryLodMode && !isPlayer
+        ? `endurance_${eid}_lod2`
+        : isPlayer && !lowMemoryLodMode
+          ? `endurance_${eid}_lod0`
+          : `endurance_${eid}_lod1`;
+    const endSrc =
+      vehicleCache.get(preferred) ??
+      vehicleCache.get(`endurance_${eid}_lod1`) ??
+      vehicleCache.get(`endurance_${eid}_lod0`);
+    if (endSrc) {
+      return build2025F1Rig(root, endSrc, spec, isPlayer, "endurance");
     }
   }
 
