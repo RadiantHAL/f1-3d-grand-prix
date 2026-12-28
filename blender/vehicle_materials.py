@@ -80,14 +80,15 @@ def create_vehicle_materials(spec: F1CarSpec, livery_image: Optional[bpy.types.I
     prefix = f"Mat_{spec.id}"
     mats: Dict[str, bpy.types.Material] = {}
 
-    # Main painted livery bodywork
+    # Main painted livery bodywork (Coat Weight = 1.0 on glossy paints; matte on Red Bull)
+    is_matte = spec.paint_roughness >= 0.40
     mats["livery"] = build_pbr_material(
         f"{prefix}_Livery",
         color=spec.primary_color,
         metallic=spec.metallic_paint,
         roughness=spec.paint_roughness,
-        coat_weight=0.88 if spec.paint_roughness < 0.24 else 0.32,
-        coat_roughness=0.06 if spec.paint_roughness < 0.24 else 0.22,
+        coat_weight=0.08 if is_matte else 1.0,
+        coat_roughness=0.35 if is_matte else 0.05,
         image=livery_image,
     )
 
@@ -124,14 +125,14 @@ def create_vehicle_materials(spec: F1CarSpec, livery_image: Optional[bpy.types.I
         coat_roughness=0.07,
     )
 
-    # Structural & aero carbon fiber
+    # Structural & aero satin exposed carbon fiber
     mats["carbon"] = build_pbr_material(
         f"{prefix}_Carbon",
         color=(0.042, 0.046, 0.052, 1.0),
         metallic=0.18,
-        roughness=0.34,
-        coat_weight=0.45,
-        coat_roughness=0.16,
+        roughness=0.35,
+        coat_weight=0.25,
+        coat_roughness=0.18,
     )
     mats["carbon_matte"] = build_pbr_material(
         f"{prefix}_CarbonMatte",
@@ -260,8 +261,35 @@ def create_vehicle_materials(spec: F1CarSpec, livery_image: Optional[bpy.types.I
         color=spec.primary_color,
         metallic=spec.metallic_paint,
         roughness=spec.paint_roughness,
-        coat_weight=0.88,
-        coat_roughness=0.06,
+        coat_weight=0.08 if is_matte else 1.0,
+        coat_roughness=0.35 if is_matte else 0.05,
+    )
+
+    # Dedicated T-cam material (Driver 1 Black vs Driver 2 Fluo-Yellow)
+    tcam_choice = (getattr(spec, "extra", {}) or {}).get("t_cam_color", "black")
+    tcam_rgba = (0.88, 0.98, 0.04, 1.0) if tcam_choice == "yellow" else (0.02, 0.022, 0.026, 1.0)
+    mats["t_cam"] = build_pbr_material(
+        f"{prefix}_TCam",
+        color=tcam_rgba,
+        metallic=0.05,
+        roughness=0.28,
+        coat_weight=0.45,
+        coat_roughness=0.12,
+    )
+
+    # Modular damage materials (frayed carbon fracture edge + scuffed crack overlay)
+    mats["damage_carbon"] = build_pbr_material(
+        f"{prefix}_DamageCarbon",
+        color=(0.028, 0.030, 0.034, 1.0),
+        metallic=0.08,
+        roughness=0.72,
+    )
+    mats["damage_scuff"] = build_pbr_material(
+        f"{prefix}_DamageScuff",
+        color=(0.06, 0.062, 0.068, 1.0),
+        metallic=0.10,
+        roughness=0.68,
+        alpha=0.88,
     )
 
     return mats

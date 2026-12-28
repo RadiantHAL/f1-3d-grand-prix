@@ -18,16 +18,16 @@
     "width": 2.0,
     "height": 0.958,
     "wheelbase": 3.6,
-    "frontTrack": 1.62,
-    "rearTrack": 1.564,
+    "frontTrack": 1.622,
+    "rearTrack": 1.56,
     "wheelRadius": 0.36,
     "frontTireWidth": 0.305,
     "rearTireWidth": 0.405
   },
   "dimensionsMeasured": {
-    "length_m": 5.632,
-    "width_m": 1.984,
-    "height_m": 1.051,
+    "length_m": 5.622,
+    "width_m": 2.034,
+    "height_m": 1.058,
     "ground_min_y_gltf": 0.0
   },
   "aeroConfig": {
@@ -57,16 +57,16 @@
   },
   "stats": {
     "lod0": {
-      "tris": 30536,
-      "sizeMb": 0.3456
+      "tris": 38776,
+      "sizeMb": 0.3691
     },
     "lod1": {
-      "tris": 14540,
-      "sizeMb": 0.3054
+      "tris": 15346,
+      "sizeMb": 0.2919
     },
     "lod2": {
-      "tris": 4836,
-      "sizeMb": 0.2445
+      "tris": 7780,
+      "sizeMb": 0.2379
     },
     "collision": {
       "tris": 84,

@@ -5,12 +5,12 @@
     "dimensions": {
       "status": "PASS",
       "measured": {
-        "length": 5.18,
-        "width": 2.01,
-        "height": 1.14
+        "length": 5.13,
+        "width": 2.012,
+        "height": 1.175
       },
       "spec": {
-        "length": 5.1,
+        "length": 5.0,
         "width": 2.0,
         "height": 1.06
       }
@@ -28,22 +28,22 @@
     },
     "materials": {
       "status": "PASS",
-      "count": 15,
+      "count": 21,
       "brokenImages": []
     },
     "performance": {
       "status": "PASS",
       "lod0": {
-        "tris": 15360,
-        "sizeMb": 0.1484
+        "tris": 52192,
+        "sizeMb": 0.5439
       },
       "lod1": {
-        "tris": 14480,
-        "sizeMb": 0.1548
+        "tris": 14945,
+        "sizeMb": 0.4446
       },
       "lod2": {
-        "tris": 4738,
-        "sizeMb": 0.0982
+        "tris": 5388,
+        "sizeMb": 0.3853
       },
       "collision": {
         "tris": 24

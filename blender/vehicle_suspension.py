@@ -54,5 +54,5 @@ def build_suspension_arms(
     else:
         ensure_cylinder_between(bm, (0.0, -side * 0.04, 0.0), (0.0, inboard_y, 0.0), 0.022, 0.020, segments=10)
 
-    obj = create_mesh_object(f"Susp_Arm_{corner}", bm, mats["carbon"], parent=parent, col=col)
+    obj = create_mesh_object(f"suspension_arm_{corner}", bm, mats["carbon"], parent=parent, col=col)
     return obj

@@ -20,6 +20,7 @@ if SCRIPT_DIR not in sys.path:
 
 import bpy
 
+from vehicle_hyper import H as HYPER, build_hyper
 from vehicle_aero import build_floor_and_diffuser, build_front_wing, build_rear_wing_and_drs
 from vehicle_base import (
     clear_scene,
@@ -76,7 +77,9 @@ def build_single_vehicle(car_id: str, out_root: str = DEFAULT_OUT_ROOT, skip_lod
     chassis_root["vehicle_id"] = spec.id
     chassis_root["category"] = spec.category
 
-    if spec.category in ("gt", "endurance"):
+    if spec.id in HYPER:
+        build_hyper(spec, mats, chassis_root, col_lod0)
+    elif spec.category in ("gt", "endurance"):
         build_gt_vehicle(spec, mats, chassis_root, col_lod0)
     elif spec.category == "rally":
         build_rally_vehicle(spec, mats, chassis_root, col_lod0)

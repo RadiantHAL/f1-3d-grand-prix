@@ -6,6 +6,53 @@ export type HudMode = "pro" | "casual" | "immersive";
 export type FuelMixMode = "lean" | "standard" | "rich";
 export type ErsDeployLevel = 1 | 2 | 3;
 export type MfdTab = "tyres" | "weather" | "pit" | "car" | "radio";
+export type TouchControlsMode = "auto" | "on" | "off";
+export type TouchSteerMode = "buttons" | "slider" | "tilt";
+
+export interface MkPlusSlotView {
+  id: string;
+  name: string;
+  short: string;
+  icon: string;
+  color: string;
+}
+
+export interface MkPlusHudState {
+  active: boolean;
+  lives: number;
+  maxLives: number;
+  lastStand: boolean;
+  spawnShieldSecs: number;
+  pitSurgeSecs: number;
+  slot1: MkPlusSlotView | null;
+  slot2: MkPlusSlotView | null;
+  canFuse: boolean;
+  fusionName: string | null;
+  feverPct: number;
+  feverActive: boolean;
+  chaosBanner: { title: string; subtitle: string; color: string; remaining: number } | null;
+  bountyTargetCode: string | null;
+  bountyToast: string | null;
+}
+
+export function detectTouchCapable(): boolean {
+  if (typeof window === "undefined") return false;
+  return (
+    "ontouchstart" in window ||
+    navigator.maxTouchPoints > 0 ||
+    window.matchMedia("(pointer: coarse)").matches
+  );
+}
+
+function readLs<T extends string>(key: string, allowed: readonly T[], fallback: T): T {
+  try {
+    if (typeof localStorage === "undefined") return fallback;
+    const v = localStorage.getItem(key) as T | null;
+    return v && allowed.includes(v) ? v : fallback;
+  } catch {
+    return fallback;
+  }
+}
 
 export interface TimingTowerEntry {
   pos: number;
@@ -197,13 +244,41 @@ export interface TelemetryState {
   pauseState: PauseOverlayState;
   finishState: DebriefOverlayState;
 
+  // Mobile Touch Controls & Responsive UI state
+  isTouchDevice: boolean;
+  touchControlsMode: TouchControlsMode;
+  touchSteerMode: TouchSteerMode;
+  tiltSensitivity: number;
+  touchMfdOpen: boolean;
+  portraitDismissed: boolean;
+  mkPlus: MkPlusHudState;
+
   syncTelemetry: (
-    partial: Partial<Omit<TelemetryState, "syncTelemetry" | "pushRadio" | "clearRadio" | "dismissLowFps" | "setMfdTab">>
+    partial: Partial<
+      Omit<
+        TelemetryState,
+        | "syncTelemetry"
+        | "pushRadio"
+        | "clearRadio"
+        | "dismissLowFps"
+        | "setMfdTab"
+        | "setTouchControlsMode"
+        | "setTouchSteerMode"
+        | "setTiltSensitivity"
+        | "setTouchMfdOpen"
+        | "dismissPortrait"
+      >
+    >
   ) => void;
   pushRadio: (speaker: string, text: string, urgency?: "normal" | "warn" | "critical") => void;
   clearRadio: () => void;
   dismissLowFps: () => void;
   setMfdTab: (tab: MfdTab) => void;
+  setTouchControlsMode: (mode: TouchControlsMode) => void;
+  setTouchSteerMode: (mode: TouchSteerMode) => void;
+  setTiltSensitivity: (val: number) => void;
+  setTouchMfdOpen: (open: boolean) => void;
+  dismissPortrait: () => void;
 }
 
 let radioSeq = 0;
@@ -334,6 +409,37 @@ export const useTelemetryStore = create<TelemetryState>((set) => ({
     rows: [],
   },
 
+  isTouchDevice: detectTouchCapable(),
+  touchControlsMode: readLs<TouchControlsMode>("f1_touch_mode", ["auto", "on", "off"], "auto"),
+  touchSteerMode: readLs<TouchSteerMode>("f1_touch_steer", ["buttons", "slider", "tilt"], "buttons"),
+  tiltSensitivity: (() => {
+    try {
+      const v = Number(localStorage.getItem("f1_tilt_sens"));
+      return Number.isFinite(v) && v >= 0.5 && v <= 2.0 ? v : 1.0;
+    } catch {
+      return 1.0;
+    }
+  })(),
+  touchMfdOpen: false,
+  portraitDismissed: false,
+  mkPlus: {
+    active: false,
+    lives: 3,
+    maxLives: 3,
+    lastStand: false,
+    spawnShieldSecs: 0,
+    pitSurgeSecs: 0,
+    slot1: null,
+    slot2: null,
+    canFuse: false,
+    fusionName: null,
+    feverPct: 0,
+    feverActive: false,
+    chaosBanner: null,
+    bountyTargetCode: null,
+    bountyToast: null,
+  },
+
   syncTelemetry: (partial) => set((state) => ({ ...state, ...partial })),
   pushRadio: (speaker, text, urgency = "normal") => {
     if (radioClearTimer) clearTimeout(radioClearTimer);
@@ -352,4 +458,31 @@ export const useTelemetryStore = create<TelemetryState>((set) => ({
   },
   dismissLowFps: () => set({ lowFpsPrompt: false, lowFpsDismissed: true }),
   setMfdTab: (mfdTab) => set({ mfdTab }),
+  setTouchControlsMode: (touchControlsMode) => {
+    try {
+      localStorage.setItem("f1_touch_mode", touchControlsMode);
+    } catch {
+      // ignore
+    }
+    set({ touchControlsMode });
+  },
+  setTouchSteerMode: (touchSteerMode) => {
+    try {
+      localStorage.setItem("f1_touch_steer", touchSteerMode);
+    } catch {
+      // ignore
+    }
+    set({ touchSteerMode });
+  },
+  setTiltSensitivity: (val) => {
+    const tiltSensitivity = Math.max(0.5, Math.min(2.0, val));
+    try {
+      localStorage.setItem("f1_tilt_sens", String(tiltSensitivity));
+    } catch {
+      // ignore
+    }
+    set({ tiltSensitivity });
+  },
+  setTouchMfdOpen: (touchMfdOpen) => set({ touchMfdOpen }),
+  dismissPortrait: () => set({ portraitDismissed: true }),
 }));

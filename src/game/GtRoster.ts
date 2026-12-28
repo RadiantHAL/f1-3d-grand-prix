@@ -1,6 +1,7 @@
 // GT3 championship line-up. It re-skins the 11 catalog slots in place, so ids, pit
 // boxes, standings and saves keep working when the class changes.
 import { CAR_CATALOG, type CarModelId, type CarTeamSpec, type VehicleClass } from "./CarCatalog";
+import { HYPER_TEAMS } from "./HyperRoster";
 
 export interface GtDriver {
   name: string;
@@ -93,18 +94,21 @@ export const GT_TEAMS: Record<CarModelId, GtTeam> = {
 };
 
 const F1_SPECS: CarTeamSpec[] = CAR_CATALOG.map((c) => ({ ...c }));
-let gtActive = false;
+let active: Record<CarModelId, GtTeam> | null = null;
 
-export const isGtRoster = (): boolean => gtActive;
+/** True for either sports-car roster (GT3 or Hypercar). */
+export const isGtRoster = (): boolean => active !== null;
+export const isHyperRoster = (): boolean => active === HYPER_TEAMS;
+export const rosterTeam = (id: CarModelId): GtTeam => (active ?? GT_TEAMS)[id];
 
-/** Swaps the catalog between the F1 and GT3 line-ups. Rally keeps the F1 names. */
+/** Swaps the catalog between the F1, GT3 and Hypercar line-ups. Rally keeps the F1 names. */
 export function setRosterClass(cls: VehicleClass): void {
-  const gt = cls === "gt";
-  if (gt === gtActive) return;
-  gtActive = gt;
+  const next = cls === "gt" ? GT_TEAMS : cls === "endurance" ? HYPER_TEAMS : null;
+  if (next === active) return;
+  active = next;
   CAR_CATALOG.forEach((c, i) => {
-    if (!gt) return Object.assign(c, F1_SPECS[i]);
-    const t = GT_TEAMS[c.id];
+    if (!next) return Object.assign(c, F1_SPECS[i]);
+    const t = next[c.id];
     const [a, b] = t.drivers;
     Object.assign(c, {
       teamName: t.teamName, carCode: t.chassis, aeroTag: t.livery,
@@ -117,28 +121,33 @@ export function setRosterClass(cls: VehicleClass): void {
   });
 }
 
-export const gtDriver = (id: CarModelId, seat: 1 | 2): GtDriver => GT_TEAMS[id].drivers[seat - 1];
+/** Race number as painted on the car: the Valkyries run as 007 and 009. */
+export const carNo = (spec: CarTeamSpec, n: number = spec.carNumber): string =>
+  isHyperRoster() && spec.id === "emerald" ? String(n).padStart(3, "0") : String(n);
+
+export const gtDriver = (id: CarModelId, seat: 1 | 2): GtDriver => rosterTeam(id).drivers[seat - 1];
 
 export const gtCode = (name: string): string | undefined =>
-  gtActive ? Object.values(GT_TEAMS).flatMap((t) => t.drivers).find((x) => x.name === name)?.code : undefined;
+  active ? Object.values(active).flatMap((t) => t.drivers).find((x) => x.name === name)?.code : undefined;
 
 export const seatPace = (spec: CarTeamSpec, seat: 1 | 2): number =>
-  gtActive ? gtDriver(spec.id, seat).pace / 100 : spec.aiPace - (seat === 2 ? 0.008 : 0);
+  active ? gtDriver(spec.id, seat).pace / 100 : spec.aiPace - (seat === 2 ? 0.008 : 0);
 
 /** Per-car copy so seat 2 carries its own number and driver name for both F1 and GT3. */
 export function carSpecForSeat(spec: CarTeamSpec, seat: 1 | 2): CarTeamSpec {
-  if (!gtActive) {
+  if (!active) {
     if (seat === 2) {
       return {
         ...spec,
         driverName: spec.driver2Name,
         carNumber: spec.car2Number,
-      };
+        isSecondSeat: true,
+      } as CarTeamSpec;
     }
     return spec;
   }
   const driver = gtDriver(spec.id, seat);
-  const accent = GT_TEAMS[spec.id].seatAccents[seat - 1];
+  const accent = rosterTeam(spec.id).seatAccents[seat - 1];
   return {
     ...spec,
     driverName: driver.name,

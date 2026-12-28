@@ -35,7 +35,18 @@ export type PowerupId =
   | "glue_bomb"
   | "foam_flood"
   | "tar_trap"
-  | "hydro_boost";
+  | "hydro_boost"
+  // Mario Kart PLUS (+10 New Power-Ups)
+  | "spare_chassis"
+  | "steward_penalty"
+  | "pit_express"
+  | "double_lucky"
+  | "kerb_hopper"
+  | "aero_slingshot"
+  | "thermal_overheat"
+  | "ecu_glitch"
+  | "hologram_decoy"
+  | "carbon_armour";
 
 export interface PowerupDef {
   id: PowerupId;
@@ -392,19 +403,157 @@ export const POWERUP_CATALOG: Record<PowerupId, PowerupDef> = {
     colorHex: 0x06b6d4,
     cssColor: "#06b6d4",
   },
+  // Mario Kart PLUS (+10 New Power-Ups)
+  spare_chassis: {
+    id: "spare_chassis",
+    name: "Spare Chassis (+1 Life)",
+    short: "+1 LIFE",
+    icon: "🛡️✨",
+    category: "ultimate",
+    duration: 0,
+    rarity: 4,
+    colorHex: 0xfde047,
+    cssColor: "#fde047",
+  },
+  steward_penalty: {
+    id: "steward_penalty",
+    name: "Steward's 5s Penalty",
+    short: "5S PENALTY",
+    icon: "🚩⏱️",
+    category: "offensive",
+    duration: 5.0,
+    rarity: 2,
+    colorHex: 0xf59e0b,
+    cssColor: "#f59e0b",
+  },
+  pit_express: {
+    id: "pit_express",
+    name: "Pit Express (No Limiter)",
+    short: "PIT EXPRESS",
+    icon: "🏁⚡",
+    category: "speed",
+    duration: 0,
+    rarity: 2,
+    colorHex: 0x38bdf8,
+    cssColor: "#38bdf8",
+  },
+  double_lucky: {
+    id: "double_lucky",
+    name: "Double Lucky Draw",
+    short: "2× LUCKY",
+    icon: "🎲🎲",
+    category: "ultimate",
+    duration: 0,
+    rarity: 3,
+    colorHex: 0xe879f9,
+    cssColor: "#e879f9",
+  },
+  kerb_hopper: {
+    id: "kerb_hopper",
+    name: "Kerb & Gravel Hopper",
+    short: "KERB HOP",
+    icon: "🦘💨",
+    category: "speed",
+    duration: 6.0,
+    rarity: 2,
+    colorHex: 0x4ade80,
+    cssColor: "#4ade80",
+  },
+  aero_slingshot: {
+    id: "aero_slingshot",
+    name: "Aero Slingshot",
+    short: "SLINGSHOT",
+    icon: "🪝🚀",
+    category: "speed",
+    duration: 3.5,
+    rarity: 2,
+    colorHex: 0x22d3ee,
+    cssColor: "#22d3ee",
+  },
+  thermal_overheat: {
+    id: "thermal_overheat",
+    name: "Thermal Overheat Pulse",
+    short: "OVERHEAT",
+    icon: "🌡️🔥",
+    category: "offensive",
+    duration: 5.0,
+    rarity: 2,
+    colorHex: 0xf97316,
+    cssColor: "#f97316",
+  },
+  ecu_glitch: {
+    id: "ecu_glitch",
+    name: "ECU Glitch",
+    short: "ECU GLITCH",
+    icon: "📟⚡",
+    category: "offensive",
+    duration: 2.5,
+    rarity: 2,
+    colorHex: 0xa855f7,
+    cssColor: "#a855f7",
+  },
+  hologram_decoy: {
+    id: "hologram_decoy",
+    name: "Hologram Decoy",
+    short: "DECOY",
+    icon: "👻🛡️",
+    category: "defensive",
+    duration: 6.0,
+    rarity: 2,
+    colorHex: 0x60a5fa,
+    cssColor: "#60a5fa",
+  },
+  carbon_armour: {
+    id: "carbon_armour",
+    name: "Carbon Armour Plate",
+    short: "ARMOUR",
+    icon: "🧱🛡️",
+    category: "defensive",
+    duration: 8.0,
+    rarity: 2,
+    colorHex: 0x94a3b8,
+    cssColor: "#94a3b8",
+  },
 };
 
 const BY_CATEGORY: Record<PowerupCategory, PowerupId[]> = {
-  speed: ["ers_mushroom", "drs_burst", "turbo_drift", "slipstream_surge", "overboost_x"],
-  offensive: ["aero_missile", "tyre_bomb", "exhaust_blast", "kers_shockwave", "emp_drs"],
+  speed: [
+    "ers_mushroom",
+    "drs_burst",
+    "turbo_drift",
+    "slipstream_surge",
+    "overboost_x",
+    "pit_express",
+    "kerb_hopper",
+    "aero_slingshot",
+  ],
+  offensive: [
+    "aero_missile",
+    "tyre_bomb",
+    "exhaust_blast",
+    "kers_shockwave",
+    "emp_drs",
+    "steward_penalty",
+    "thermal_overheat",
+    "ecu_glitch",
+  ],
   defensive: [
     "carbon_shield",
     "active_aero_shield",
     "ghost_tyres",
     "pit_crew_repair",
     "traction_overdrive",
+    "hologram_decoy",
+    "carbon_armour",
   ],
-  ultimate: ["formula_star", "red_flag", "drs_storm", "champion_mode", "overboost_x_ultimate"],
+  ultimate: [
+    "formula_star",
+    "red_flag",
+    "drs_storm",
+    "champion_mode",
+    "overboost_x_ultimate",
+    "double_lucky",
+  ],
   liquid: [
     "sticky_slime",
     "oil_spill",
@@ -510,4 +659,118 @@ export function rollHybridPowerup(
 
   const pool = BY_CATEGORY[cat];
   return pool[Math.floor(Math.random() * pool.length)];
+}
+
+/**
+ * Mario Kart PLUS tiered low-life Lucky Block odds:
+ * - 3 Lives: standard odds
+ * - 2 Lives: boosted Speed drop odds
+ * - 1 Life (`LAST STAND`): High-Tier items only + unlocks `spare_chassis` (+1 Life)!
+ */
+export function pickWeightedPowerupPlus(
+  lives: number,
+  racePos1Based: number,
+  totalCars: number
+): PowerupId {
+  if (lives <= 1) {
+    if (Math.random() < 0.16) return "spare_chassis";
+    const lastStandPool: PowerupId[] = [
+      "formula_star",
+      "carbon_shield",
+      "ghost_tyres",
+      "drs_storm",
+      "champion_mode",
+      "double_lucky",
+      "carbon_armour",
+      "aero_slingshot",
+      "kers_shockwave",
+      "overboost_x_ultimate",
+    ];
+    return lastStandPool[Math.floor(Math.random() * lastStandPool.length)];
+  }
+  if (lives === 2 && Math.random() < 0.45) {
+    const speedPool = BY_CATEGORY.speed;
+    return speedPool[Math.floor(Math.random() * speedPool.length)];
+  }
+  const cats: PowerupCategory[] = ["speed", "offensive", "defensive", "liquid"];
+  const cat = cats[Math.floor(Math.random() * cats.length)];
+  return rollHybridPowerup(cat, racePos1Based, totalCars);
+}
+
+export interface PlusFusionOutcome {
+  id: "thunderstorm_surge" | "juggernaut_ram" | "cluster_barrage" | "overcharge_fusion";
+  name: string;
+  desc: string;
+  color: string;
+  turboSecs: number;
+  shieldSecs: number;
+  juggernautSecs: number;
+  thunderstormSecs: number;
+  missiles: number;
+  shockwave: boolean;
+}
+
+export function resolvePlusFusion(a: PowerupId, b: PowerupId): PlusFusionOutcome {
+  const has = (ids: PowerupId[]) => ids.includes(a) || ids.includes(b);
+  const rainLike = has(["water_bomb", "drs_storm", "foam_flood", "hydro_boost"]);
+  const ersLike = has(["ers_mushroom", "overboost_x", "overboost_x_ultimate", "formula_star"]);
+  const shieldLike = has(["carbon_shield", "active_aero_shield", "carbon_armour"]);
+  const drsLike = has(["drs_burst", "slipstream_surge", "aero_slingshot"]);
+  const missileLike = has(["aero_missile", "tyre_bomb", "exhaust_blast"]);
+  const hazardLike = has(["oil_spill", "sticky_slime", "tar_trap", "sticky_goo", "glue_bomb"]);
+
+  if (rainLike && ersLike) {
+    return {
+      id: "thunderstorm_surge",
+      name: "THUNDERSTORM SURGE",
+      desc: "Lightning flash + +45% electric surge!",
+      color: "#38bdf8",
+      turboSecs: 4.8,
+      shieldSecs: 2.0,
+      juggernautSecs: 0,
+      thunderstormSecs: 5.5,
+      missiles: 0,
+      shockwave: true,
+    };
+  }
+  if (shieldLike && drsLike) {
+    return {
+      id: "juggernaut_ram",
+      name: "JUGGERNAUT RAM",
+      desc: "Invulnerable golden wedge ram!",
+      color: "#facc15",
+      turboSecs: 4.2,
+      shieldSecs: 5.5,
+      juggernautSecs: 5.5,
+      thunderstormSecs: 0,
+      missiles: 0,
+      shockwave: true,
+    };
+  }
+  if (missileLike && hazardLike) {
+    return {
+      id: "cluster_barrage",
+      name: "CLUSTER BARRAGE",
+      desc: "3 spread missiles clear the pack ahead!",
+      color: "#ef4444",
+      turboSecs: 1.5,
+      shieldSecs: 0,
+      juggernautSecs: 0,
+      thunderstormSecs: 0,
+      missiles: 3,
+      shockwave: true,
+    };
+  }
+  return {
+    id: "overcharge_fusion",
+    name: "OVERCHARGE FUSION",
+    desc: "3s super-boost + 360° shockwave pulse!",
+    color: "#e879f9",
+    turboSecs: 3.2,
+    shieldSecs: 2.5,
+    juggernautSecs: 0,
+    thunderstormSecs: 0,
+    missiles: 0,
+    shockwave: true,
+  };
 }

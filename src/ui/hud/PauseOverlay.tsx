@@ -48,6 +48,14 @@ const KEYBIND_GROUPS: Array<{
       { label: "Confirm / Exit Menu", keys: ["Enter", "M"] },
     ],
   },
+  {
+    title: "Mario Kart PLUS",
+    items: [
+      { label: "Fire Slot 1 Power-Up", keys: ["Q", "Tap Slot 1"] },
+      { label: "Swap Slots 1 ↔ 2", keys: ["X", "Tap Slot 2"] },
+      { label: "Fuse 2-Slot Mega Combo", keys: ["F", "FUSE Btn"] },
+    ],
+  },
 ];
 
 export const PauseOverlay: React.FC<PauseOverlayProps> = ({ actions }) => {
@@ -55,6 +63,12 @@ export const PauseOverlay: React.FC<PauseOverlayProps> = ({ actions }) => {
   const gfx = useTelemetryStore((s) => s.graphicsQuality);
   const accent = useTelemetryStore((s) => s.teamAccent);
   const fps = useTelemetryStore((s) => s.fps);
+  const touchMode = useTelemetryStore((s) => s.touchControlsMode);
+  const setTouchMode = useTelemetryStore((s) => s.setTouchControlsMode);
+  const steerMode = useTelemetryStore((s) => s.touchSteerMode);
+  const setSteerMode = useTelemetryStore((s) => s.setTouchSteerMode);
+  const tiltSens = useTelemetryStore((s) => s.tiltSensitivity);
+  const setTiltSens = useTelemetryStore((s) => s.setTiltSensitivity);
   const [showKeys, setShowKeys] = useState(false);
 
   if (!p.open) return null;
@@ -68,7 +82,7 @@ export const PauseOverlay: React.FC<PauseOverlayProps> = ({ actions }) => {
       aria-label="Race Paused"
     >
       <div
-        className="w-full max-w-2xl rounded-lg border border-white/12 bg-[#0b0e14]/96 p-5 text-slate-100 shadow-2xl"
+        className="max-h-[94dvh] w-full max-w-2xl overflow-y-auto rounded-lg border border-white/12 bg-[#0b0e14]/96 p-4 text-slate-100 shadow-2xl sm:p-5"
         style={{ borderTop: `2px solid ${accent}` }}
       >
         <div className="mb-4 flex items-center justify-between border-b border-white/10 pb-3">
@@ -112,7 +126,7 @@ export const PauseOverlay: React.FC<PauseOverlayProps> = ({ actions }) => {
         </div>
 
         {showKeys ? (
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+          <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-4 max-h-[56vh] overflow-y-auto pr-1">
             {KEYBIND_GROUPS.map((grp) => (
               <div
                 key={grp.title}
@@ -289,6 +303,56 @@ export const PauseOverlay: React.FC<PauseOverlayProps> = ({ actions }) => {
                 <Keyboard className="h-3.5 w-3.5" />
                 Key Hints {p.showKeyHints ? "ON" : "OFF"}
               </button>
+            </div>
+
+            {/* Mobile Touch Controls Settings (usable on desktop too for testing) */}
+            <div className="grid grid-cols-1 gap-3 rounded-md border border-white/10 bg-[#11151e]/75 p-2.5 sm:grid-cols-2">
+              <div>
+                <div className="mb-1 flex items-center justify-between text-[9.5px] font-extrabold uppercase tracking-widest text-slate-400">
+                  <span>Touch Controls</span>
+                  <span className="font-mono text-slate-300">{touchMode.toUpperCase()}</span>
+                </div>
+                <SegmentedControl
+                  options={[
+                    { value: "auto", label: "AUTO" },
+                    { value: "on", label: "ALWAYS ON" },
+                    { value: "off", label: "OFF" },
+                  ]}
+                  value={touchMode}
+                  onChange={setTouchMode}
+                  ariaLabel="Touch Controls"
+                />
+              </div>
+              <div>
+                <div className="mb-1 flex items-center justify-between text-[9.5px] font-extrabold uppercase tracking-widest text-slate-400">
+                  <span>Steer Mode</span>
+                  <span className="font-mono text-slate-300">{steerMode.toUpperCase()}</span>
+                </div>
+                <SegmentedControl
+                  options={[
+                    { value: "buttons", label: "BUTTONS" },
+                    { value: "slider", label: "SLIDER" },
+                    { value: "tilt", label: "TILT" },
+                  ]}
+                  value={steerMode}
+                  onChange={setSteerMode}
+                  ariaLabel="Touch Steer Mode"
+                />
+                {steerMode === "tilt" && (
+                  <div className="mt-1.5 flex items-center gap-2 text-[9px] font-bold uppercase text-slate-400 tabular-nums">
+                    <span>Sens {tiltSens.toFixed(1)}×</span>
+                    <input
+                      type="range"
+                      min={0.5}
+                      max={2.0}
+                      step={0.1}
+                      value={tiltSens}
+                      onChange={(e) => setTiltSens(Number(e.target.value))}
+                      className="flex-1 cursor-pointer accent-[#e10600]"
+                    />
+                  </div>
+                )}
+              </div>
             </div>
           </div>
         )}

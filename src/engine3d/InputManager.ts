@@ -2,6 +2,7 @@ export class InputManager {
   private held = new Set<string>();
   private virtualHeld = new Set<string>();
   private justPressed = new Set<string>();
+  private analogSteer: number | null = null;
 
   constructor() {
     window.addEventListener("keydown", this.onKeyDown);
@@ -41,7 +42,16 @@ export class InputManager {
     this.held.clear();
     this.virtualHeld.clear();
     this.justPressed.clear();
+    this.analogSteer = null;
   };
+
+  public setAnalogSteer(value: number | null): void {
+    this.analogSteer = value === null ? null : Math.max(-1, Math.min(1, value));
+  }
+
+  public getAnalogSteer(): number | null {
+    return this.analogSteer;
+  }
 
   public setVirtualHeld(code: string, down: boolean): void {
     if (down) {

@@ -38,6 +38,16 @@ export class SoundEngine {
     } catch {
       // Ignore storage access errors in headless/sandbox environments
     }
+    if (typeof window !== "undefined") {
+      const onFirstGesture = () => {
+        this.unlock();
+        if (this.ctx && !this.audioPaused && this.ctx.state === "suspended") {
+          void this.ctx.resume();
+        }
+      };
+      window.addEventListener("pointerdown", onFirstGesture, { passive: true });
+      window.addEventListener("touchstart", onFirstGesture, { passive: true });
+    }
   }
 
   public setF1EngineMode(mode: F1EngineSoundMode): void {
@@ -623,6 +633,97 @@ export class SoundEngine {
       osc.connect(g).connect(out);
       osc.start(t);
       osc.stop(t + 0.085);
+    }
+  }
+
+  /** Punchy Web Audio synth cues for Mario Kart PLUS (all routed through masterGain/ESC mute). */
+  public playFusionCue(): void {
+    const out = this.outputNode();
+    if (this.muted || this.audioPaused || !this.ctx || !out) return;
+    const t = this.ctx.currentTime;
+    for (const [freq, delay] of [[330, 0], [495, 0.06], [660, 0.12], [990, 0.18]] as const) {
+      const osc = this.ctx.createOscillator();
+      const g = this.ctx.createGain();
+      osc.type = "sawtooth";
+      osc.frequency.setValueAtTime(freq, t + delay);
+      osc.frequency.exponentialRampToValueAtTime(freq * 1.45, t + delay + 0.18);
+      g.gain.setValueAtTime(0.0001, t + delay);
+      g.gain.linearRampToValueAtTime(0.08, t + delay + 0.015);
+      g.gain.exponentialRampToValueAtTime(0.0008, t + delay + 0.28);
+      osc.connect(g).connect(out);
+      osc.start(t + delay);
+      osc.stop(t + delay + 0.3);
+    }
+  }
+
+  public playChaosBannerCue(): void {
+    const out = this.outputNode();
+    if (this.muted || this.audioPaused || !this.ctx || !out) return;
+    const t = this.ctx.currentTime;
+    const osc = this.ctx.createOscillator();
+    const g = this.ctx.createGain();
+    osc.type = "triangle";
+    osc.frequency.setValueAtTime(520, t);
+    osc.frequency.linearRampToValueAtTime(880, t + 0.12);
+    osc.frequency.linearRampToValueAtTime(1040, t + 0.26);
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.linearRampToValueAtTime(0.09, t + 0.02);
+    g.gain.exponentialRampToValueAtTime(0.0008, t + 0.34);
+    osc.connect(g).connect(out);
+    osc.start(t);
+    osc.stop(t + 0.36);
+  }
+
+  public playBountyClaimedCue(): void {
+    const out = this.outputNode();
+    if (this.muted || this.audioPaused || !this.ctx || !out) return;
+    const t = this.ctx.currentTime;
+    for (const [f, d] of [[587, 0], [880, 0.07], [1174, 0.14]] as const) {
+      const osc = this.ctx.createOscillator();
+      const g = this.ctx.createGain();
+      osc.type = "square";
+      osc.frequency.setValueAtTime(f, t + d);
+      g.gain.setValueAtTime(0.0001, t + d);
+      g.gain.linearRampToValueAtTime(0.06, t + d + 0.01);
+      g.gain.exponentialRampToValueAtTime(0.0008, t + d + 0.22);
+      osc.connect(g).connect(out);
+      osc.start(t + d);
+      osc.stop(t + d + 0.24);
+    }
+  }
+
+  public playReviveSurgeCue(): void {
+    const out = this.outputNode();
+    if (this.muted || this.audioPaused || !this.ctx || !out) return;
+    const t = this.ctx.currentTime;
+    const osc = this.ctx.createOscillator();
+    const g = this.ctx.createGain();
+    osc.type = "sawtooth";
+    osc.frequency.setValueAtTime(220, t);
+    osc.frequency.exponentialRampToValueAtTime(880, t + 0.38);
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.linearRampToValueAtTime(0.09, t + 0.03);
+    g.gain.exponentialRampToValueAtTime(0.0008, t + 0.44);
+    osc.connect(g).connect(out);
+    osc.start(t);
+    osc.stop(t + 0.46);
+  }
+
+  public playApexFeverCue(): void {
+    const out = this.outputNode();
+    if (this.muted || this.audioPaused || !this.ctx || !out) return;
+    const t = this.ctx.currentTime;
+    for (const [f, d] of [[440, 0], [554, 0.06], [659, 0.12], [880, 0.18], [1108, 0.24]] as const) {
+      const osc = this.ctx.createOscillator();
+      const g = this.ctx.createGain();
+      osc.type = "sawtooth";
+      osc.frequency.setValueAtTime(f, t + d);
+      g.gain.setValueAtTime(0.0001, t + d);
+      g.gain.linearRampToValueAtTime(0.07, t + d + 0.015);
+      g.gain.exponentialRampToValueAtTime(0.0008, t + d + 0.32);
+      osc.connect(g).connect(out);
+      osc.start(t + d);
+      osc.stop(t + d + 0.35);
     }
   }
 }

@@ -1,0 +1,58 @@
+{
+  "id": "genesis_gmr001",
+  "status": "PASS",
+  "gates": {
+    "dimensions": {
+      "status": "PASS",
+      "measured": {
+        "length": 5.13,
+        "width": 2.012,
+        "height": 1.165
+      },
+      "spec": {
+        "length": 5.0,
+        "width": 2.0,
+        "height": 1.06
+      }
+    },
+    "groundContact": {
+      "status": "PASS",
+      "minY_gltf": 0.0,
+      "tolerance_m": 0.01
+    },
+    "rigging": {
+      "status": "PASS",
+      "missingLod0": [],
+      "missingLod1": [],
+      "missingLod2": []
+    },
+    "materials": {
+      "status": "PASS",
+      "count": 21,
+      "brokenImages": []
+    },
+    "performance": {
+      "status": "PASS",
+      "lod0": {
+        "tris": 51968,
+        "sizeMb": 0.4024
+      },
+      "lod1": {
+        "tris": 14899,
+        "sizeMb": 0.3032
+      },
+      "lod2": {
+        "tris": 5313,
+        "sizeMb": 0.2439
+      },
+      "collision": {
+        "tris": 24
+      }
+    },
+    "threeJsCompatibility": {
+      "status": "PASS",
+      "negativeScales": [],
+      "metaExists": true
+    }
+  }
+}

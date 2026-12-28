@@ -186,6 +186,33 @@ export const RacingHud: React.FC<RacingHudProps> = ({ actions }) => {
           </div>
         )}
 
+        {s.mkPlus.active && s.mkPlus.chaosBanner && (
+          <div
+            className="flex max-w-[54vw] items-center gap-1.5 rounded-[4px] border px-2.5 py-0.5 text-[9.5px] font-extrabold uppercase tracking-[0.08em] text-white sm:max-w-none sm:gap-2 sm:px-3.5 sm:py-1 sm:text-[10.5px] sm:tracking-[0.1em]"
+            style={{
+              borderColor: s.mkPlus.chaosBanner.color,
+              backgroundColor: "rgba(11, 14, 20, 0.90)",
+            }}
+          >
+            <Zap className="h-3 w-3 shrink-0 sm:h-3.5 sm:w-3.5" style={{ color: s.mkPlus.chaosBanner.color }} />
+            <span className="truncate whitespace-nowrap" style={{ color: s.mkPlus.chaosBanner.color }}>
+              {s.mkPlus.chaosBanner.title}
+            </span>
+            <span className="hidden truncate font-medium tracking-normal text-slate-200 sm:inline">
+              {s.mkPlus.chaosBanner.subtitle}
+            </span>
+            <span className="shrink-0 rounded bg-white/10 px-1.5 py-0.5 font-mono text-[9px] text-white sm:text-[9.5px]">
+              {Math.ceil(s.mkPlus.chaosBanner.remaining)}s
+            </span>
+          </div>
+        )}
+
+        {s.mkPlus.active && s.mkPlus.bountyToast && (
+          <div className="rounded-[4px] border border-amber-400/80 bg-amber-950/92 px-3 py-0.5 font-mono text-[10px] font-black uppercase tracking-[0.12em] text-amber-200">
+            {s.mkPlus.bountyToast}
+          </div>
+        )}
+
         {s.stewardBanner && (
           <div className="flex items-center gap-2 rounded border border-white/80 bg-black/88 px-3 py-0.5 text-[10px] font-extrabold uppercase tracking-[0.09em] text-white tabular-nums">
             <span className="h-2.5 w-2.5 rounded-sm bg-white" />
@@ -293,9 +320,9 @@ export const RacingHud: React.FC<RacingHudProps> = ({ actions }) => {
                 {s.totalLaps < 100 ? ` / ${s.totalLaps}` : ""}
               </div>
             </div>
-            <div className="text-right font-mono">
-              <div className="text-[11px] font-extrabold text-white">{fmtLap(s.lapTime)}</div>
-              <div className="text-[9px] font-bold text-fuchsia-300">
+            <div className="shrink-0 text-right font-mono">
+              <div className="whitespace-nowrap text-[11px] font-extrabold text-white">{fmtLap(s.lapTime)}</div>
+              <div className="whitespace-nowrap text-[9px] font-bold text-fuchsia-300">
                 {s.bestLap ? `PB ${fmtLap(s.bestLap)}` : `P${s.position}/${s.gridCount}`}
               </div>
             </div>
@@ -386,8 +413,123 @@ export const RacingHud: React.FC<RacingHudProps> = ({ actions }) => {
       {!s.pitWallTakeover.active && (
         <div
           className="hud-glass hud-dash-pod pointer-events-auto fixed bottom-3 left-1/2 -translate-x-1/2 rounded-xl border border-white/15 bg-[#0b0e14]/82 px-3.5 py-2 backdrop-blur-md"
-          style={{ borderBottom: `2px solid ${s.teamAccent}` }}
+          style={{ borderBottom: `2px solid ${s.mkPlus.feverActive ? "#a855f7" : s.teamAccent}` }}
         >
+          {/* Mario Kart PLUS: 3-Life Icons + Interactive 2-Slot Power-Up Pod + FUSE + Apex Fever */}
+          {s.mkPlus.active && (
+            <div className="mb-1.5 flex items-center justify-between gap-2 border-b border-white/10 pb-1.5">
+              {/* 3-Life Icons & Last Stand badge */}
+              <div className="flex items-center gap-1" title={`Lives: ${s.mkPlus.lives}/${s.mkPlus.maxLives}`}>
+                {Array.from({ length: s.mkPlus.maxLives }, (_, i) => {
+                  const alive = i < s.mkPlus.lives;
+                  return (
+                    <span
+                      key={i}
+                      className={`inline-flex h-4 w-4 items-center justify-center rounded-sm border text-[8.5px] font-black ${
+                        alive
+                          ? s.mkPlus.lastStand
+                            ? "border-amber-400 bg-amber-500/25 text-amber-200"
+                            : "border-emerald-400/70 bg-emerald-500/20 text-emerald-200"
+                          : "border-white/12 bg-black/50 text-slate-600"
+                      }`}
+                    >
+                      {alive ? "◆" : "◇"}
+                    </span>
+                  );
+                })}
+                {s.mkPlus.lastStand && (
+                  <span className="ml-0.5 rounded bg-amber-500/25 px-1 py-[1px] font-mono text-[7.5px] font-black tracking-wider text-amber-200">
+                    LAST STAND
+                  </span>
+                )}
+              </div>
+
+              {/* Interactive 2-Slot Power-Up Pod (Tap Slot 1=Fire, Slot 2=Swap, FUSE=Mega Combo) */}
+              <div className="flex items-center gap-1">
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.currentTarget.blur();
+                    actions.useMkItem();
+                  }}
+                  style={
+                    s.mkPlus.slot1
+                      ? { borderColor: s.mkPlus.slot1.color, backgroundColor: "rgba(11,14,20,0.92)" }
+                      : undefined
+                  }
+                  className="flex min-h-[26px] min-w-[68px] cursor-pointer items-center justify-center gap-1 rounded border border-white/18 bg-black/55 px-1.5 text-[8.5px] font-black text-white"
+                  title="Slot 1: Click/Tap or press Q to fire"
+                >
+                  {s.mkPlus.slot1 ? (
+                    <>
+                      <span>{s.mkPlus.slot1.icon}</span>
+                      <span className="max-w-[54px] truncate">{s.mkPlus.slot1.short}</span>
+                    </>
+                  ) : (
+                    <span className="text-slate-500">SLOT 1</span>
+                  )}
+                </button>
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.currentTarget.blur();
+                    actions.swapMkSlots();
+                  }}
+                  style={
+                    s.mkPlus.slot2
+                      ? { borderColor: s.mkPlus.slot2.color, backgroundColor: "rgba(11,14,20,0.88)" }
+                      : undefined
+                  }
+                  className="flex min-h-[26px] min-w-[52px] cursor-pointer items-center justify-center gap-0.5 rounded border border-white/15 bg-black/45 px-1 text-[8px] font-bold text-slate-200"
+                  title="Slot 2: Click/Tap or press X to swap"
+                >
+                  {s.mkPlus.slot2 ? (
+                    <>
+                      <span>{s.mkPlus.slot2.icon}</span>
+                      <span className="max-w-[38px] truncate">{s.mkPlus.slot2.short.split(" ")[0]}</span>
+                    </>
+                  ) : (
+                    <span className="text-slate-500">S2</span>
+                  )}
+                </button>
+                {s.mkPlus.canFuse && (
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.currentTarget.blur();
+                      actions.fuseMkSlots();
+                    }}
+                    className="flex min-h-[26px] cursor-pointer items-center gap-0.5 rounded border border-fuchsia-300 bg-fuchsia-600/80 px-2 font-mono text-[8.5px] font-black uppercase tracking-wider text-white"
+                    title="Fuse both slots (F)"
+                  >
+                    ⚡FUSE
+                  </button>
+                )}
+              </div>
+
+              {/* Apex Fever Gauge */}
+              <div className="flex w-16 flex-col gap-0.5">
+                <div className="flex items-center justify-between font-mono text-[7px] font-black uppercase text-purple-300">
+                  <span>{s.mkPlus.feverActive ? "FEVER!" : "FEVER"}</span>
+                  <span>{Math.round(s.mkPlus.feverPct)}%</span>
+                </div>
+                <div className="h-1.5 w-full overflow-hidden rounded-full bg-white/12">
+                  <div
+                    className="h-full transition-transform duration-150"
+                    style={{
+                      width: "100%",
+                      transformOrigin: "left",
+                      transform: `scaleX(${Math.max(0, Math.min(1, s.mkPlus.feverPct / 100))})`,
+                      background: s.mkPlus.feverActive
+                        ? "linear-gradient(90deg, #e879f9, #22d3ee)"
+                        : "linear-gradient(90deg, #7c3aed, #d946ef)",
+                    }}
+                  />
+                </div>
+              </div>
+            </div>
+          )}
+
           {/* Shift-Light LED Bar (GPU-composited opacity) */}
           <div className={`mb-1.5 flex justify-center gap-1 ${optimalShift ? "shift-flash" : ""}`}>
             {Array.from({ length: leds }, (_, i) => {
@@ -533,6 +675,7 @@ export const RacingHud: React.FC<RacingHudProps> = ({ actions }) => {
       {!s.pitWallTakeover.active && (
         <div
           className="hud-mfd-dock pointer-events-auto fixed bottom-3 right-3 flex w-[272px] flex-col gap-1.5 max-[960px]:hidden"
+          data-quick-radio-open={s.radioMenuOpen ? "1" : "0"}
           style={{
             opacity:
               mfdDimmed && !shiftHeld && !s.pttActive && !s.radioMenuOpen && !showTypeInput ? 0.42 : 1,
@@ -643,7 +786,7 @@ export const RacingHud: React.FC<RacingHudProps> = ({ actions }) => {
           )}
 
           <div
-            className={`mfd-shell overflow-hidden rounded-[4px] border border-white/10 ${
+            className={`hud-mfd-card mfd-shell overflow-hidden rounded-[4px] border border-white/10 ${
               s.graphicsQuality === "low" ? "" : "backdrop-blur-md"
             }`}
             style={{

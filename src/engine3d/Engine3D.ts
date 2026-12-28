@@ -179,28 +179,28 @@ export class Engine3D {
     this.graphicsQuality = quality;
     const dpr = typeof window !== "undefined" ? window.devicePixelRatio || 1 : 1;
     if (quality === "low") {
-      this.renderer.setPixelRatio(Math.min(dpr, this.isMobileDevice ? 0.8 : 0.9));
+      this.renderer.setPixelRatio(Math.min(dpr, this.isMobileDevice ? 1.0 : 0.9));
       this.renderer.shadowMap.enabled = false;
       if (this.sunLight) this.sunLight.castShadow = false;
       this.postProcessingEnabled = false;
     } else if (quality === "medium") {
-      this.renderer.setPixelRatio(Math.min(dpr, 1.25));
-      this.renderer.shadowMap.enabled = true;
+      this.renderer.setPixelRatio(Math.min(dpr, this.isMobileDevice ? 1.25 : 1.25));
+      this.renderer.shadowMap.enabled = !this.isMobileDevice;
       this.renderer.shadowMap.type = THREE.PCFShadowMap;
       if (this.sunLight) {
-        this.sunLight.castShadow = true;
+        this.sunLight.castShadow = !this.isMobileDevice;
         this.sunLight.shadow.mapSize.set(1024, 1024);
       }
       this.postProcessingEnabled = false;
     } else {
-      this.renderer.setPixelRatio(Math.min(dpr, 2));
-      this.renderer.shadowMap.enabled = true;
+      this.renderer.setPixelRatio(Math.min(dpr, this.isMobileDevice ? 1.5 : 2));
+      this.renderer.shadowMap.enabled = !this.isMobileDevice;
       this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
       if (this.sunLight) {
-        this.sunLight.castShadow = true;
-        this.sunLight.shadow.mapSize.set(2048, 2048);
+        this.sunLight.castShadow = !this.isMobileDevice;
+        this.sunLight.shadow.mapSize.set(this.isMobileDevice ? 1024 : 2048, this.isMobileDevice ? 1024 : 2048);
       }
-      this.postProcessingEnabled = true;
+      this.postProcessingEnabled = !this.isMobileDevice;
     }
     this.renderer.shadowMap.needsUpdate = true;
     if (typeof document !== "undefined" && document.body) {

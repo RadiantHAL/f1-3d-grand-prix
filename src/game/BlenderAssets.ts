@@ -4,7 +4,9 @@ import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { type CarModelId, type CarTeamSpec, type VehicleClass } from "./CarCatalog";
 import { type F1CarRig } from "./F1CarModel";
 import { type F1RegYear, f1LiveryTexture, getF1PaintFinish } from "./F1Livery";
-import { isGtRoster } from "./GtRoster";
+import { isGtRoster, isHyperRoster } from "./GtRoster";
+import { HYPER_TEAMS } from "./HyperRoster";
+import { hyperLiveryTexture } from "./HyperLivery";
 import { gtLiveryTexture } from "./GtLivery";
 
 export type BlenderModelKey =
@@ -81,25 +83,11 @@ const TEAM_TO_RALLY_VEHICLE_ID: Record<CarModelId, string> = {
   detroit: "audi_quattro_s1",
 };
 
-const TEAM_TO_ENDURANCE_VEHICLE_ID: Record<CarModelId, string> = {
-  rossa: "ferrari_499p",
-  apex_rb: "porsche_963",
-  silver_arrow: "bmw_m_hybrid_v8",
-  papaya: "ferrari_499p",
-  emerald: "porsche_963",
-  enstone: "bmw_m_hybrid_v8",
-  grove: "cadillac_v_series_r",
-  faenza: "porsche_963",
-  kannapolis: "cadillac_v_series_r",
-  hinwil: "bmw_m_hybrid_v8",
-  detroit: "cadillac_v_series_r",
-};
-
 const UNIQUE_VEHICLE_IDS = Array.from(new Set(Object.values(TEAM_TO_VEHICLE_ID)));
 const UNIQUE_VEHICLE_IDS_2026 = Array.from(new Set(Object.values(TEAM_TO_VEHICLE_ID_2026)));
 const UNIQUE_GT_IDS = Array.from(new Set(Object.values(TEAM_TO_GT_VEHICLE_ID)));
 const UNIQUE_RALLY_IDS = Array.from(new Set(Object.values(TEAM_TO_RALLY_VEHICLE_ID)));
-const UNIQUE_ENDURANCE_IDS = Array.from(new Set(Object.values(TEAM_TO_ENDURANCE_VEHICLE_ID)));
+const UNIQUE_ENDURANCE_IDS = Object.values(HYPER_TEAMS).map((t) => t.model);
 
 let lowMemoryLodMode = false;
 export function setLowMemoryLodMode(enabled: boolean): void {
@@ -439,6 +427,7 @@ function build2025F1Rig(
         ? accentHex
         : secondaryHex;
 
+  let tCamMat: THREE.MeshStandardMaterial | undefined;
   clone.traverse((obj) => {
     if (!(obj instanceof THREE.Mesh)) return;
     obj.visible = true;
@@ -449,6 +438,15 @@ function build2025F1Rig(
     const applyMat = (m: THREE.Material): THREE.Material => {
       if (!(m instanceof THREE.MeshStandardMaterial)) return m;
       const lower = m.name.toLowerCase();
+      if (lower.includes("tcam")) {
+        const clonedTCam = m.clone();
+        const isDriver2 = (spec as { isSecondSeat?: boolean }).isSecondSeat === true;
+        clonedTCam.color.setHex(isDriver2 ? 0xe8ff00 : 0x111318);
+        clonedTCam.roughness = 0.28;
+        clonedTCam.metalness = 0.08;
+        tCamMat = clonedTCam;
+        return clonedTCam;
+      }
       if (isGtRoster() && lower.includes("tirestripe")) {
         return new THREE.MeshStandardMaterial({ color: 0x232326, roughness: 0.85 }); // slick sidewall
       }
@@ -485,15 +483,22 @@ function build2025F1Rig(
           cloned.roughness = 0.20;
           cloned.metalness = 0.35;
         } else if (vehicleClass === "f1" && !isGtRoster()) {
-          // Unified 2025/2026 F1 livery matching Non-Blender procedural F1 cars 1:1 (including per-seat number)
+          // Preserve packed 2048x2048 Blender F1 PNG livery (with team sponsors/numbers) when present
           cloned.vertexColors = false;
-          cloned.map = lower.includes("livery") ? f1LiveryTexture(spec, f1RegYear) : null;
-          cloned.color.setHex(lower.includes("livery") ? 0xffffff : finish.color);
+          if (!lower.includes("livery")) {
+            cloned.map = null;
+            cloned.color.setHex(finish.color);
+          } else if (!cloned.map) {
+            cloned.map = f1LiveryTexture(spec, f1RegYear);
+            cloned.color.setHex(0xffffff);
+          } else {
+            cloned.color.setHex(0xffffff);
+          }
           cloned.roughness = finish.roughness;
           cloned.metalness = finish.metalness;
         } else if (isGtRoster()) {
           cloned.vertexColors = false;
-          cloned.map = lower.includes("livery") ? gtLiveryTexture(spec) : null;
+          cloned.map = lower.includes("livery") ? (isHyperRoster() ? hyperLiveryTexture : gtLiveryTexture)(spec) : null;
           cloned.color.setHex(lower.includes("livery") ? 0xffffff : finish.color);
         } else if (!cloned.map) {
           cloned.color.setHex(finish.color);
@@ -578,6 +583,40 @@ function build2025F1Rig(
   const lightPodNode = findNode("Rally_LightPod") ?? undefined;
   const mudflapsNode = findNode("Body_Mudflaps") ?? undefined;
 
+  const hideDefault = (node: THREE.Object3D | null) => {
+    if (node) node.visible = false;
+  };
+  const frontWingFractureL = findNode("front_wing_fracture_L");
+  const frontWingFractureR = findNode("front_wing_fracture_R");
+  const sidepodDamageL = findNode("sidepod_damage_L");
+  const sidepodDamageR = findNode("sidepod_damage_R");
+  const floorDamageL = findNode("floor_damage_L");
+  const floorDamageR = findNode("floor_damage_R");
+  hideDefault(frontWingFractureL);
+  hideDefault(frontWingFractureR);
+  hideDefault(sidepodDamageL);
+  hideDefault(sidepodDamageR);
+  hideDefault(floorDamageL);
+  hideDefault(floorDamageR);
+
+  const corners = ["FL", "FR", "RL", "RR"] as const;
+  const suspPivots: Partial<Record<(typeof corners)[number], THREE.Object3D>> = {};
+  const suspBaseY: Partial<Record<(typeof corners)[number], number>> = {};
+  const tireStates: Partial<Record<(typeof corners)[number], { intact?: THREE.Object3D; deflated?: THREE.Object3D; shredded?: THREE.Object3D }>> = {};
+  for (const c of corners) {
+    const sp = findNode(`Susp_${c}`);
+    if (sp) {
+      suspPivots[c] = sp;
+      suspBaseY[c] = sp.position.y;
+    }
+    const intact = findNode(`Tire_Mesh_${c}`) ?? undefined;
+    const deflated = findNode(`Tire_Deflated_${c}`) ?? undefined;
+    const shredded = findNode(`Tire_Shredded_${c}`) ?? undefined;
+    if (deflated) deflated.visible = false;
+    if (shredded) shredded.visible = false;
+    tireStates[c] = { intact, deflated, shredded };
+  }
+
   return {
     frontLeftSteer,
     frontRightSteer,
@@ -593,6 +632,26 @@ function build2025F1Rig(
       rearAero: rearAeroNode,
       lightPod: lightPodNode,
       mudflaps: mudflapsNode,
+      frontWingMain: findNode("front_wing_main") ?? undefined,
+      frontWingFlapL: findNode("front_wing_flap_L") ?? undefined,
+      frontWingFlapR: findNode("front_wing_flap_R") ?? undefined,
+      frontWingEndplateL: findNode("front_wing_endplate_L") ?? undefined,
+      frontWingEndplateR: findNode("front_wing_endplate_R") ?? undefined,
+      frontWingFractureL: frontWingFractureL ?? undefined,
+      frontWingFractureR: frontWingFractureR ?? undefined,
+      rearWingAssembly: findNode("rear_wing_assembly") ?? undefined,
+      rearWingEndplateL: findNode("rear_wing_endplate_L") ?? undefined,
+      rearWingEndplateR: findNode("rear_wing_endplate_R") ?? undefined,
+      sidepodDamageL: sidepodDamageL ?? undefined,
+      sidepodDamageR: sidepodDamageR ?? undefined,
+      floorDamageL: floorDamageL ?? undefined,
+      floorDamageR: floorDamageR ?? undefined,
+      activeFrontFlapL: findNode("Active_FrontFlap_L") ?? undefined,
+      activeFrontFlapR: findNode("Active_FrontFlap_R") ?? undefined,
+      suspPivots,
+      suspBaseY,
+      tireStates,
+      tCamMat,
     },
   };
 }
@@ -874,7 +933,7 @@ export function buildBlenderCarRig(
       return build2025F1Rig(root, rallySrc, spec, isPlayer, "rally");
     }
   } else if (vehicleClass === "endurance") {
-    const eid = TEAM_TO_ENDURANCE_VEHICLE_ID[spec.id];
+    const eid = HYPER_TEAMS[spec.id].model;
     const preferred =
       lowMemoryLodMode && !isPlayer
         ? `endurance_${eid}_lod2`
@@ -886,7 +945,9 @@ export function buildBlenderCarRig(
       vehicleCache.get(`endurance_${eid}_lod1`) ??
       vehicleCache.get(`endurance_${eid}_lod0`);
     if (endSrc) {
-      return build2025F1Rig(root, endSrc, spec, isPlayer, "endurance");
+      const rig = build2025F1Rig(root, endSrc, spec, isPlayer, "endurance");
+      addGtTrim(root, spec);
+      return rig;
     }
   }
 

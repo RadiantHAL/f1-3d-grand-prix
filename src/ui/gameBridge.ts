@@ -63,4 +63,14 @@ export interface GameUiActions {
   startVoiceRadio: () => void;
   stopVoiceRadio: () => void;
   sendTypedRadioMessage: (text: string) => void;
+
+  // Mobile Multi-Touch & Mario Kart PLUS
+  setVirtualInput: (code: string, down: boolean) => void;
+  triggerVirtualPress: (code: string) => void;
+  setAnalogSteer: (value: number | null) => void;
+  togglePause: () => void;
+  toggleFullscreen: () => void;
+  useMkItem: () => void;
+  swapMkSlots: () => void;
+  fuseMkSlots: () => void;
 }

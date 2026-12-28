@@ -58,7 +58,7 @@ def build_wheel_and_brakes(
         except ValueError:
             pass
 
-    gt3 = spec.id in GT3_STYLES
+    gt3 = spec.id in GT3_STYLES or spec.category == "endurance"
     # Spokes (team-specific count)
     spoke_y = outer_sign * (hw * 0.30)
     for s in range(spec.rim_spokes):
@@ -73,15 +73,26 @@ def build_wheel_and_brakes(
         else:
             ensure_cylinder_between(bm_rim, p_in, p_out, 0.011, 0.008, segments=6)
 
+    # Close the rim center with an opaque carbon wheel drum so far-side compound rings never show through
+    drum_y = inner_y * 0.85
+    ensure_cylinder_between(
+        bm_rim,
+        (0.0, drum_y - outer_sign * 0.018, 0.0),
+        (0.0, drum_y + outer_sign * 0.018, 0.0),
+        r_in - 0.002,
+        r_in - 0.002,
+        segments=24,
+    )
+
     if not gt3:
         # Outer F1 aero wheel cover disc (slightly recessed inside outer rim lip)
-        cover_y = outer_sign * (hw * 0.68)
+        cover_y = outer_sign * (hw * 0.70)
         ensure_cylinder_between(
             bm_rim,
-            (0.0, cover_y - outer_sign * 0.012, 0.0),
+            (0.0, cover_y - outer_sign * 0.016, 0.0),
             (0.0, cover_y, 0.0),
-            r_in - 0.008,
-            r_in - 0.016,
+            r_in - 0.006,
+            r_in - 0.012,
             segments=24,
         )
     else:
@@ -120,10 +131,29 @@ def build_wheel_and_brakes(
     add_box(bm_cal, (cal_x, disc_y, 0.025), (0.075, 0.068, 0.165))
     create_mesh_object(f"Brake_Caliper_{suffix}", bm_cal, mats["brake_caliper"], parent=caliper_parent, col=col)
 
+    # 5. Carbon brake duct scoop (F1 cars)
+    if spec.category == "f1":
+        bm_duct = bmesh.new()
+        add_box(bm_duct, (0.08, disc_y - outer_sign * 0.04, 0.02), (0.14, 0.045, 0.18))
+        create_mesh_object(f"Brake_Duct_{suffix}", bm_duct, mats["carbon"], parent=caliper_parent, col=col)
+
+        # 6. 2025-only over-wheel front eyebrow winglets mounted on Steer_FL / Steer_FR (omitted on 2026!)
+        if spec.year < 2026 and suffix.startswith("F"):
+            bm_eyebrow = bmesh.new()
+            eyebrow_pts = [
+                (0.24, -outer_sign * 0.09, radius + 0.040),
+                (0.04, -outer_sign * 0.11, radius + 0.062),
+                (-0.20, -outer_sign * 0.12, radius + 0.036),
+                (-0.28, -outer_sign * 0.15, radius - 0.045),
+            ]
+            for i in range(len(eyebrow_pts) - 1):
+                ensure_cylinder_between(bm_eyebrow, eyebrow_pts[i], eyebrow_pts[i + 1], 0.034, 0.028, segments=8, flatten_z=0.22)
+            create_mesh_object(f"OverWheel_Winglet_{suffix}", bm_eyebrow, mats["carbon"], parent=caliper_parent, col=col)
+
 
 def add_sidewall_lettering(spec, suffix, y, r, parent, col):
     curve = bpy.data.curves.new("txt", "FONT")
-    curve.body, curve.size, curve.align_x, curve.align_y = "SLICK GT3", .042, "CENTER", "CENTER"
+    curve.body, curve.size, curve.align_x, curve.align_y = "SLICK LMH" if spec.category == "endurance" else "SLICK GT3", .042, "CENTER", "CENTER"
     curve.resolution_u = 2
     tmp = bpy.data.objects.new("txt", curve)
     bpy.context.scene.collection.objects.link(tmp)

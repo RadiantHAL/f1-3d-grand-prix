@@ -175,3 +175,121 @@ body[data-gfx-preset="medium"] #overlay-menu-settings {
 [data-react-portal] *::after {
   box-sizing: border-box;
 }
+
+/* ============================================================================
+   Mobile UI & Touch Playability Rules (zero pinch-zoom, smooth menu scroll,
+   safe-area notches, >= 44px touch targets, hide duplicate legacy controls)
+   ============================================================================ */
+#game-canvas,
+.touch-hud-root,
+.touch-hud-root button,
+.hud-dash-pod,
+.hud-mfd-dock {
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+
+/* Keep scrollable menus smoothly scrollable on touch devices */
+#overlay-title,
+#overlay-showroom,
+#overlay-weekend-setup,
+#overlay-grid-briefing,
+#overlay-garage,
+#overlay-menu-settings,
+#overlay-leaderboards,
+#overlay-profiles,
+#overlay-multiplayer,
+#overlay-multiplayer-room,
+.touch-scroll-y {
+  touch-action: pan-y;
+  -webkit-overflow-scrolling: touch;
+}
+
+/* Hide legacy HTML mobile-controls when React HUD is active (zero duplicates) */
+body.react-hud-active #mobile-controls {
+  display: none !important;
+}
+
+/* Disable heavy backdrop blur on mobile/coarse devices for locked 60 FPS */
+body[data-mobile="1"] #ui-root .hud-glass,
+body[data-mobile="1"] .mfd-shell,
+body[data-mobile="1"] .touch-panel {
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+
+/* Mobile landscape & compact tablet responsive stacking + >=44px tap targets */
+@media (max-width: 960px), (pointer: coarse) {
+  #overlay-title .mm-deck,
+  #overlay-weekend-setup .ws-card,
+  #overlay-showroom .sr-card,
+  #overlay-menu-settings .ms-card {
+    max-height: calc(100dvh - 16px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+    overflow-y: auto;
+    padding-bottom: max(14px, env(safe-area-inset-bottom));
+  }
+  #overlay-weekend-setup .ws-grid {
+    grid-template-columns: 1fr !important;
+  }
+  #overlay-title .mm-deck {
+    width: min(94vw, 440px) !important;
+    padding-left: max(12px, env(safe-area-inset-left));
+  }
+  #overlay-title .mm-util-row {
+    flex-wrap: wrap !important;
+    gap: 4px !important;
+  }
+  #overlay-title .mm-util-row button,
+  #overlay-title .mode-option,
+  #overlay-weekend-setup .ws-btn,
+  #overlay-grid-briefing button {
+    min-height: 44px;
+    min-width: 44px;
+  }
+  #overlay-showroom .sr-stage,
+  #sr-canvas {
+    touch-action: none;
+  }
+  /* Move Track Radar below the top-right MFD | Fullscreen | Pause pill bar */
+  .hud-radar {
+    top: calc(58px + env(safe-area-inset-top)) !important;
+    right: max(10px, env(safe-area-inset-right)) !important;
+    bottom: auto !important;
+    left: auto !important;
+    width: 118px !important;
+    padding: 3px !important;
+  }
+  body.touch-mfd-open .hud-radar {
+    display: none !important;
+  }
+  /* Cap LIVE TIMING tower height so it clears the 74×74px steer pads at the bottom-left */
+  .hud-tower {
+    top: max(8px, env(safe-area-inset-top)) !important;
+    left: max(10px, env(safe-area-inset-left)) !important;
+    width: 178px !important;
+    max-height: calc(100dvh - 118px) !important;
+    overflow-y: auto !important;
+  }
+  .hud-tower > div:last-child {
+    max-height: calc(100dvh - 196px) !important;
+  }
+}
+
+/* Mobile MFD drawer override when opened via the touch MFD or RAD toggle pill */
+body.touch-mfd-open .hud-mfd-dock {
+  display: flex !important;
+  top: calc(56px + env(safe-area-inset-top)) !important;
+  bottom: auto !important;
+  right: max(10px, env(safe-area-inset-right)) !important;
+  max-height: calc(100dvh - 178px) !important;
+  overflow-y: auto !important;
+  transform: scale(0.92);
+  transform-origin: top right;
+  z-index: 48;
+}
+/* When Quick Radio Commands (1–6) is open on mobile, hide the stacked MFD panel below so CAM/RAD/DRS stay clear */
+body.touch-mfd-open .hud-mfd-dock[data-quick-radio-open="1"] .hud-mfd-card {
+  display: none !important;
+}

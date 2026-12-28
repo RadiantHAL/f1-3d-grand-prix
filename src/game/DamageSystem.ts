@@ -2,6 +2,18 @@ import type { VehicleClass } from "./CarCatalog";
 
 export type DamageMode = "off" | "medium" | "realistic";
 export type PartDamageStage = "intact" | "cracked" | "detached";
+export type TyreCorner = "FL" | "FR" | "RL" | "RR";
+export type TyrePunctureState = "intact" | "deflated" | "shredded";
+
+export interface PunctureChassisOffsets {
+  cornerDropM: Record<TyreCorner, number>;
+  rollOffsetRad: number;
+  pitchOffsetRad: number;
+  steeringPull: number;
+  gripMultiplier: number;
+  topSpeedMultiplier: number;
+  puncturedCount: number;
+}
 
 export type DamagePartId =
   | "frontAero"   // F1 front wing / GT+Endurance front splitter+bumper / Rally front bumper
@@ -83,12 +95,108 @@ export function createInitialParts(): Record<DamagePartId, PartState> {
 export class VehicleDamageState {
   public readonly parts: Record<DamagePartId, PartState> = createInitialParts();
   public steeringPull = 0;
+  public tyrePunctures: Record<TyreCorner, TyrePunctureState> = {
+    FL: "intact",
+    FR: "intact",
+    RL: "intact",
+    RR: "intact",
+  };
+  public punctureDriveTime: Record<TyreCorner, number> = {
+    FL: 0,
+    FR: 0,
+    RL: 0,
+    RR: 0,
+  };
+  public frontWingStage: 0 | 1 | 2 | 3 = 0;
+  public frontWingSide: "L" | "R" | "both" = "both";
+  public sidepodDamage = { L: 0, R: 0 };
+  public floorDamage = { L: 0, R: 0 };
 
   constructor(public vehicleClass: VehicleClass = "f1") {}
 
   public reset(vehicleClass?: VehicleClass): void {
     if (vehicleClass) this.vehicleClass = vehicleClass;
     this.repairAll();
+  }
+
+  public clearTyrePuncture(corner: TyreCorner): void {
+    this.tyrePunctures[corner] = "intact";
+    this.punctureDriveTime[corner] = 0;
+  }
+
+  public clearAllPunctures(): void {
+    this.tyrePunctures.FL = "intact";
+    this.tyrePunctures.FR = "intact";
+    this.tyrePunctures.RL = "intact";
+    this.tyrePunctures.RR = "intact";
+    this.punctureDriveTime.FL = 0;
+    this.punctureDriveTime.FR = 0;
+    this.punctureDriveTime.RL = 0;
+    this.punctureDriveTime.RR = 0;
+  }
+
+  public setTyrePunctured(
+    corner: TyreCorner,
+    state: TyrePunctureState = "deflated",
+    mode: DamageMode = getDamageMode()
+  ): boolean {
+    if (mode === "off" && state !== "intact") return false;
+    if (this.tyrePunctures[corner] === state) return false;
+    this.tyrePunctures[corner] = state;
+    if (state === "intact") this.punctureDriveTime[corner] = 0;
+    return true;
+  }
+
+  public hasAnyPuncture(): boolean {
+    return (
+      this.tyrePunctures.FL !== "intact" ||
+      this.tyrePunctures.FR !== "intact" ||
+      this.tyrePunctures.RL !== "intact" ||
+      this.tyrePunctures.RR !== "intact"
+    );
+  }
+
+  public getPunctureChassisOffsets(): PunctureChassisOffsets {
+    const cornerDropM: Record<TyreCorner, number> = { FL: 0, FR: 0, RL: 0, RR: 0 };
+    let puncturedCount = 0;
+    for (const c of ["FL", "FR", "RL", "RR"] as const) {
+      const st = this.tyrePunctures[c];
+      if (st === "deflated") {
+        cornerDropM[c] = 0.028; // 28 mm drop
+        puncturedCount += 1;
+      } else if (st === "shredded") {
+        cornerDropM[c] = 0.035; // 35 mm drop (riding on rim)
+        puncturedCount += 1;
+      }
+    }
+    const leftDrop = cornerDropM.FL + cornerDropM.RL;
+    const rightDrop = cornerDropM.FR + cornerDropM.RR;
+    const frontDrop = cornerDropM.FL + cornerDropM.FR;
+    const rearDrop = cornerDropM.RL + cornerDropM.RR;
+    // Slight chassis tilt toward the flat corner + steering pull
+    const rollOffsetRad = (rightDrop - leftDrop) * 0.45;
+    const pitchOffsetRad = (rearDrop - frontDrop) * 0.30;
+    const pullFromFlat = (rightDrop - leftDrop) * 2.2;
+    return {
+      cornerDropM,
+      rollOffsetRad,
+      pitchOffsetRad,
+      steeringPull: Math.max(-0.22, Math.min(0.22, this.steeringPull + pullFromFlat)),
+      gripMultiplier: Math.max(0.56, 1 - puncturedCount * 0.14),
+      topSpeedMultiplier: Math.max(0.66, 1 - puncturedCount * 0.10),
+      puncturedCount,
+    };
+  }
+
+  public applySideOrKerbImpact(
+    side: "L" | "R",
+    rawIntensity: number,
+    mode: DamageMode = getDamageMode()
+  ): void {
+    if (mode === "off" || rawIntensity <= 0.05) return;
+    const scale = mode === "medium" ? 0.55 : 1.0;
+    this.sidepodDamage[side] = Math.min(1, this.sidepodDamage[side] + rawIntensity * scale * 0.75);
+    this.floorDamage[side] = Math.min(1, this.floorDamage[side] + rawIntensity * scale * 0.85);
   }
 
   public repairAll(): void {
@@ -98,12 +206,21 @@ export class VehicleDamageState {
       this.parts[id].droopRad = 0;
     }
     this.steeringPull = 0;
+    this.frontWingStage = 0;
+    this.frontWingSide = "both";
+    this.sidepodDamage.L = 0;
+    this.sidepodDamage.R = 0;
+    this.floorDamage.L = 0;
+    this.floorDamage.R = 0;
+    this.clearAllPunctures();
   }
 
   public repairFrontWing(): void {
     this.parts.frontAero.damage = 0;
     this.parts.frontAero.stage = "intact";
     this.parts.frontAero.droopRad = 0;
+    this.frontWingStage = 0;
+    this.frontWingSide = "both";
     this.parts.headlights.damage = 0;
     this.parts.headlights.stage = "intact";
     this.parts.headlights.droopRad = 0;
@@ -244,6 +361,8 @@ export class VehicleDamageState {
     applyLegacy("frontAero", frontWingDmg, true);
     applyLegacy("rearAero", rearWingDmg, true);
     applyLegacy("suspension", suspDmg, false);
+    this.frontWingStage =
+      frontWingDmg >= detachThresh ? 3 : frontWingDmg >= 0.50 ? 2 : frontWingDmg >= 0.22 ? 1 : 0;
     if (this.vehicleClass === "gt" || this.vehicleClass === "endurance") {
       applyLegacy("headlights", frontWingDmg, false);
     }

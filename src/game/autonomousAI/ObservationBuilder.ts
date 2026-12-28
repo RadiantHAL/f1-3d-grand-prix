@@ -138,7 +138,7 @@ export function buildObservationVector(
     alongRight,
     gapBehind,
     closingBehind,
-    car.vehicleClass === "rally" ? 1 : car.vehicleClass === "gt" ? 0.5 : 0,
+    car.vehicleClass === "rally" ? 1 : car.vehicleClass === "gt" || car.vehicleClass === "endurance" ? 0.5 : 0,
     car.fuel / 100,
     lapsLeft / 5,
     (fuelLaps - lapsLeft) / 5,

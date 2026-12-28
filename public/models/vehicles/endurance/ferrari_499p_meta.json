@@ -1,11 +1,11 @@
 {
   "id": "ferrari_499p",
-  "displayName": "499P Hypercar",
-  "teamLabel": "Maranello Endurance",
-  "number": "50",
+  "displayName": "Ferrari 499P",
+  "teamLabel": "Ferrari AF Corse",
+  "number": "51",
   "category": "endurance",
   "specClass": "Endurance",
-  "year": 2025,
+  "year": 2026,
   "coordinates": {
     "forward": "+X",
     "up": "+Y",
@@ -25,9 +25,9 @@
     "rearTireWidth": 0.34
   },
   "dimensionsMeasured": {
-    "length_m": 5.08,
-    "width_m": 2.0096,
-    "height_m": 1.14,
+    "length_m": 5.177,
+    "width_m": 2.0121,
+    "height_m": 1.25,
     "ground_min_y_gltf": 0.0
   },
   "aeroConfig": {
@@ -52,16 +52,16 @@
   },
   "stats": {
     "lod0": {
-      "tris": 15360,
-      "sizeMb": 0.263
+      "tris": 67916,
+      "sizeMb": 0.4303
     },
     "lod1": {
-      "tris": 14480,
-      "sizeMb": 0.2692
+      "tris": 28724,
+      "sizeMb": 0.3203
     },
     "lod2": {
-      "tris": 4750,
-      "sizeMb": 0.2128
+      "tris": 11843,
+      "sizeMb": 0.2593
     },
     "collision": {
       "tris": 24,

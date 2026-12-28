@@ -3,8 +3,19 @@ import { MaterialLibrary, MeshBuilder } from "../engine3d";
 import { buildBlenderCarRig, getF1RegYear } from "./BlenderAssets";
 import { f1LiveryTexture, getF1PaintFinish } from "./F1Livery";
 import { gtLiveryTexture } from "./GtLivery";
+import { hyperLiveryTexture } from "./HyperLivery";
+import { HYPER_TEAMS } from "./HyperRoster";
 import { isGtRoster } from "./GtRoster";
+import { addContactShadow } from "./ContactShadow";
 import { type CarModelId, type CarTeamSpec, type VehicleClass } from "./CarCatalog";
+
+import type { TyreCorner } from "./DamageSystem";
+
+export interface TireStateMeshes {
+  intact?: THREE.Object3D;
+  deflated?: THREE.Object3D;
+  shredded?: THREE.Object3D;
+}
 
 export interface CarDamagePivots {
   frontAero?: THREE.Object3D;
@@ -13,6 +24,27 @@ export interface CarDamagePivots {
   mudflaps?: THREE.Object3D;
   windshieldCrack?: THREE.Object3D;
   headlightMats?: THREE.MeshBasicMaterial[];
+  // Modular 2025/2026 F1 damage & active-aero nodes
+  frontWingMain?: THREE.Object3D;
+  frontWingFlapL?: THREE.Object3D;
+  frontWingFlapR?: THREE.Object3D;
+  frontWingEndplateL?: THREE.Object3D;
+  frontWingEndplateR?: THREE.Object3D;
+  frontWingFractureL?: THREE.Object3D;
+  frontWingFractureR?: THREE.Object3D;
+  rearWingAssembly?: THREE.Object3D;
+  rearWingEndplateL?: THREE.Object3D;
+  rearWingEndplateR?: THREE.Object3D;
+  sidepodDamageL?: THREE.Object3D;
+  sidepodDamageR?: THREE.Object3D;
+  floorDamageL?: THREE.Object3D;
+  floorDamageR?: THREE.Object3D;
+  activeFrontFlapL?: THREE.Object3D;
+  activeFrontFlapR?: THREE.Object3D;
+  suspPivots?: Partial<Record<TyreCorner, THREE.Object3D>>;
+  suspBaseY?: Partial<Record<TyreCorner, number>>;
+  tireStates?: Partial<Record<TyreCorner, TireStateMeshes>>;
+  tCamMat?: THREE.MeshStandardMaterial;
 }
 
 export interface F1CarRig {
@@ -1185,31 +1217,176 @@ export function addF1RearKit(
 
 }
 
+interface HyperShape {
+  nose: number;
+  pod: number;
+  cut: number;
+  cabW: number;
+  cabFront: number;
+  cabRear: number;
+  roofY: number;
+  finY: number;
+  lamp:
+    | "bars"
+    | "quad"
+    | "vertical"
+    | "hook"
+    | "slash"
+    | "claw"
+    | "triangle"
+    | "why"
+    | "jewel"
+    | "ell"
+    | "twoline";
+  tip?: number;
+  wingY?: number;
+  biplane?: boolean;
+  chisel?: boolean;
+  wedge?: boolean;
+  kidneys?: boolean;
+  tunnels?: boolean;
+  bowAmt?: number;
+  slimBacking?: boolean;
+}
+
+const ENDURANCE_SHAPES: Record<string, HyperShape> = {
+  ferrari_499p: { nose: 0.16, pod: 0.69, cut: 0.12, cabW: 0.42, cabFront: 0.72, cabRear: 0.34, roofY: 1.06, finY: 1.10, lamp: "bars", biplane: true, tip: 0.13, bowAmt: 0.34 },
+  porsche_963: { nose: 0.34, pod: 0.82, cut: 0.08, cabW: 0.45, cabFront: 0.70, cabRear: 0.34, roofY: 1.07, finY: 1.17, lamp: "quad", bowAmt: 0.22, slimBacking: true },
+  cadillac_v_series_r: { nose: 0.24, pod: 0.75, cut: 0.18, cabW: 0.44, cabFront: 0.71, cabRear: 0.34, roofY: 1.07, finY: 1.10, lamp: "vertical", tip: 0.14, chisel: true, bowAmt: 0.62 },
+  bmw_m_hybrid_v8: { nose: 0.42, pod: 0.76, cut: 0.10, cabW: 0.45, cabFront: 0.70, cabRear: 0.33, roofY: 1.08, finY: 1.10, lamp: "hook", kidneys: true, bowAmt: 0.16, slimBacking: true },
+  toyota_gr010: { nose: 0.46, pod: 0.73, cut: 0.16, cabW: 0.43, cabFront: 0.72, cabRear: 0.35, roofY: 1.06, finY: 1.10, lamp: "slash", bowAmt: 0.24 },
+  peugeot_9x8: { nose: 0.15, pod: 0.62, cut: 0.10, cabW: 0.42, cabFront: 0.74, cabRear: 0.30, roofY: 1.03, finY: 0.95, lamp: "claw", wingY: 0.80, tip: 0.11, wedge: true, bowAmt: 0.46 },
+  alpine_a424: { nose: 0.28, pod: 0.73, cut: 0.15, cabW: 0.43, cabFront: 0.71, cabRear: 0.33, roofY: 1.07, finY: 1.12, lamp: "triangle", bowAmt: 0.42 },
+  lamborghini_sc63: { nose: 0.18, pod: 0.71, cut: 0.17, cabW: 0.43, cabFront: 0.72, cabRear: 0.34, roofY: 1.05, finY: 1.10, lamp: "why", tip: 0.12, chisel: true, bowAmt: 0.66 },
+  acura_arx06: { nose: 0.36, pod: 0.75, cut: 0.22, cabW: 0.42, cabFront: 0.71, cabRear: 0.34, roofY: 1.06, finY: 1.11, lamp: "jewel", bowAmt: 0.38, slimBacking: true },
+  aston_valkyrie_lmh: { nose: 0.28, pod: 0.78, cut: 0.24, cabW: 0.30, cabFront: 0.73, cabRear: 0.36, roofY: 1.07, finY: 1.09, lamp: "ell", tunnels: true, bowAmt: 0.28 },
+  genesis_gmr001: { nose: 0.30, pod: 0.76, cut: 0.12, cabW: 0.44, cabFront: 0.72, cabRear: 0.32, roofY: 1.07, finY: 1.08, lamp: "twoline", bowAmt: 0.26, slimBacking: true },
+};
+
+function resolveHyperModelId(spec: CarTeamSpec): string {
+  const fromRoster = HYPER_TEAMS[spec.id]?.model;
+  const key = `${spec.carCode ?? ""} ${spec.teamName ?? ""}`.toLowerCase();
+  if (key.includes("499p") || key.includes("ferrari")) return "ferrari_499p";
+  if (key.includes("963") || key.includes("porsche")) return "porsche_963";
+  if (key.includes("cadillac") || key.includes("v-series")) return "cadillac_v_series_r";
+  if (key.includes("bmw") || key.includes("m hybrid")) return "bmw_m_hybrid_v8";
+  if (key.includes("toyota") || key.includes("gr010")) return "toyota_gr010";
+  if (key.includes("peugeot") || key.includes("9x8")) return "peugeot_9x8";
+  if (key.includes("alpine") || key.includes("a424")) return "alpine_a424";
+  if (key.includes("lamborghini") || key.includes("sc63")) return "lamborghini_sc63";
+  if (key.includes("acura") || key.includes("arx")) return "acura_arx06";
+  if (key.includes("valkyrie") || key.includes("aston")) return "aston_valkyrie_lmh";
+  if (key.includes("genesis") || key.includes("gmr")) return "genesis_gmr001";
+  return fromRoster ?? "ferrari_499p";
+}
+
+function applyHyperAtlasUvs(
+  mesh: THREE.Mesh,
+  halfL: number,
+  hw: number,
+  xOff = 0,
+  yOff = 0,
+  zOff = 0
+): void {
+  const geom = mesh.geometry;
+  if (!geom.attributes.normal) geom.computeVertexNormals();
+  const pos = geom.attributes.position as THREE.BufferAttribute;
+  const norm = geom.attributes.normal as THREE.BufferAttribute;
+  const uvs = new Float32Array(pos.count * 2);
+  const L = Math.max(0.001, halfL * 2);
+  for (let i = 0; i < pos.count; i++) {
+    const px = pos.getX(i) + xOff;
+    const py = pos.getY(i) + yOff;
+    const pz = pos.getZ(i) + zOff;
+    const ny = Math.abs(norm.getY(i));
+    const nz = Math.abs(norm.getZ(i));
+    const uNorm = Math.max(0, Math.min(1, (px + halfL) / L));
+    if (ny < 0.35 && nz > 0.72 && Math.abs(px) < halfL - 0.35) {
+      if (pz >= 0) {
+        uvs[i * 2] = uNorm;
+        uvs[i * 2 + 1] = 1 - (0.25 + Math.max(0, Math.min(1, py / 1.5)) * 0.25);
+      } else {
+        uvs[i * 2] = 1 - uNorm;
+        uvs[i * 2 + 1] = 1 - Math.max(0, Math.min(1, py / 1.5)) * 0.25;
+      }
+    } else {
+      const zNorm = Math.max(-1, Math.min(1, -pz / hw));
+      uvs[i * 2] = uNorm;
+      uvs[i * 2 + 1] = 1 - (0.5 + (zNorm * 0.5 + 0.5) * 0.5);
+    }
+  }
+  geom.setAttribute("uv", new THREE.BufferAttribute(uvs, 2));
+}
+
+function addLedSegment(
+  parent: THREE.Object3D,
+  ax: number,
+  ay: number,
+  az: number,
+  bx: number,
+  by: number,
+  bz: number,
+  thickness: number,
+  height: number,
+  mat: THREE.Material
+): THREE.Mesh {
+  const dx = bx - ax;
+  const dy = by - ay;
+  const dz = bz - az;
+  const len = Math.max(0.01, Math.hypot(dx, dy, dz));
+  const mesh = MeshBuilder.createBox(
+    len,
+    height,
+    thickness,
+    mat,
+    [(ax + bx) * 0.5, (ay + by) * 0.5, (az + bz) * 0.5],
+    false
+  );
+  const dir = new THREE.Vector3(dx, dy, dz).normalize();
+  mesh.quaternion.setFromUnitVectors(new THREE.Vector3(1, 0, 0), dir);
+  parent.add(mesh);
+  return mesh;
+}
+
 function buildEnduranceModel(
   root: THREE.Group,
   spec: CarTeamSpec,
   mats: MaterialLibrary
 ): F1CarRig {
-  // 1:1 Le Mans Hypercar / LMDh silhouette matching each real manufacturer:
-  // Ferrari 499P, Porsche 963, Cadillac V-Series.R, BMW M Hybrid V8
-  const key = `${spec.id} ${spec.carCode ?? ""} ${spec.teamName ?? ""}`.toLowerCase();
-  const isBmw = key.includes("bmw") || key.includes("m_hybrid") || spec.id === "enstone";
-  const isCadillac = key.includes("cadillac") || key.includes("v_series") || spec.id === "detroit";
-  const isPorsche = key.includes("porsche") || key.includes("963") || spec.id === "apex_rb";
-  const isFerrari = !isBmw && !isCadillac && !isPorsche;
-  const halfL = isFerrari ? 2.50 : 2.55; // 5.00m (499P) or 5.10m (LMDh)
-  const sx = halfL / 2.50;
+  // 1:1 procedural twin of blender/vehicle_hyper.py for all 11 LMH / LMDh Hypercars
+  const modelId = resolveHyperModelId(spec);
+  const shape = ENDURANCE_SHAPES[modelId] ?? ENDURANCE_SHAPES.ferrari_499p;
+  const L = 5.0;
+  const halfL = L * 0.5;
+  const hw = 1.0;
+  const wbHalf = 3.148 * 0.5; // ±1.574m matching endurance.json
+  const rh = 0.05;
+  const tip = shape.tip ?? 0.26;
+  const bowAmt = shape.bowAmt ?? 0.28;
+  const xAt = (t: number) => -halfL + L * t;
 
-  const primaryMat = getCarPaintMat(spec, mats);
-  const secondaryMat = mats.standard(spec.secondaryHex, 0.32, 0.35);
+  const paintMat =
+    typeof document !== "undefined"
+      ? new THREE.MeshStandardMaterial({
+          map: hyperLiveryTexture(spec),
+          color: 0xffffff,
+          roughness: 0.18,
+          metalness: 0.38,
+          envMapIntensity: 1.25,
+        })
+      : getCarPaintMat(spec, mats);
+  const solidPrimaryMat = mats.standard(spec.primaryHex, 0.22, 0.36);
   const accentMat = mats.standard(spec.accentHex, 0.24, 0.42);
-  const carbonMat = mats.standard(0x14171d, 0.42, 0.26);
+  const carbonMat = mats.standard(0x14171d, 0.38, 0.25);
+  const darkMat = mats.standard(0x090b10, 0.65, 0.12);
+  const smokeMat = mats.standard(0x0f1116, 0.35, 0.2);
+  const bannerMat = mats.standard(0x050608, 0.25, 0.1);
   const glassMat = new THREE.MeshStandardMaterial({
-    color: 0x0a111f,
+    color: 0x09101c,
     roughness: 0.05,
-    metalness: 0.55,
+    metalness: 0.58,
     transparent: true,
-    opacity: 0.84,
+    opacity: 0.86,
   });
   const headlightMat = new THREE.MeshBasicMaterial({ color: 0xf8fafc });
   const tailMat = new THREE.MeshBasicMaterial({ color: 0xff1e2d });
@@ -1226,113 +1403,258 @@ function buildEnduranceModel(
     emissiveIntensity: 0.6,
   });
 
-  // Low-slung LMH/LMDh underbody & sculpted fenders (flush within [-halfL, +halfL], width 2.00m)
-  const bodyStations: CarStation[] = [
-    { x: -2.44 * sx, y0: 0.09, yB: 0.34, yT: 0.62, w0: 0.88, wB: 0.96, wT: 0.72, crown: 0.02 },
-    { x: -1.65 * sx, y0: 0.08, yB: 0.48, yT: 0.76, w0: 0.95, wB: 0.99, wT: 0.80, crown: 0.03 },
-    { x: -0.70 * sx, y0: 0.08, yB: 0.46, yT: 0.74, w0: 0.92, wB: 0.96, wT: 0.76, crown: 0.04 },
-    { x: 0.45 * sx, y0: 0.08, yB: 0.44, yT: 0.68, w0: 0.90, wB: 0.95, wT: 0.72, crown: 0.03 },
-    { x: 1.55 * sx, y0: 0.08, yB: 0.42, yT: isPorsche ? 0.68 : 0.64, w0: 0.94, wB: 0.99, wT: 0.78, crown: isPorsche ? 0.01 : 0.02 },
-    { x: 2.38 * sx, y0: 0.08, yB: 0.28, yT: isFerrari ? 0.38 : 0.44, w0: 0.86, wB: 0.88, wT: 0.62, crown: 0.01 },
+  // 1. Sculpted central monocoque hull (low nose / wedge nose / chisel keel parity)
+  const hullStations: CarStation[] = [
+    { x: -halfL + 0.04, y0: rh + 0.08, yB: 0.34, yT: 0.50, w0: 0.72, wB: 0.88, wT: 0.56, crown: 0.02 },
+    { x: xAt(0.16), y0: rh + 0.04, yB: 0.40, yT: 0.61, w0: 0.84, wB: 0.96, wT: 0.70, crown: 0.02 },
+    { x: xAt(0.32), y0: rh + 0.04, yB: 0.42, yT: 0.66, w0: 0.80, wB: 0.94, wT: 0.66, crown: 0.03 },
+    { x: xAt(0.50), y0: rh + 0.05, yB: 0.38, yT: shape.tunnels ? 0.56 : 0.60, w0: Math.max(0.58, 0.92 - shape.cut), wB: Math.max(0.68, 0.93 - shape.cut * 0.5), wT: 0.64, crown: 0.03 },
+    { x: xAt(0.68), y0: rh + 0.04, yB: 0.36, yT: 0.55, w0: 0.82, wB: 0.94, wT: 0.62, crown: 0.02 },
+    { x: xAt(0.84), y0: rh + 0.04, yB: 0.30, yT: shape.wedge ? 0.36 : 0.45, w0: 0.82, wB: 0.88, wT: 0.56, crown: 0.01 },
+    { x: halfL - (shape.chisel ? 0.01 : 0.06), y0: rh + 0.04, yB: Math.max(rh + 0.12, shape.nose * 0.72), yT: shape.nose + 0.04, w0: shape.chisel ? 0.36 : 0.74, wB: shape.chisel ? 0.46 : 0.82, wT: shape.chisel ? 0.28 : 0.58, crown: shape.chisel ? 0.05 : 0.01 },
   ];
-  root.add(buildLoftedCarMesh(bodyStations, primaryMat, 4));
+  const hullMesh = buildLoftedCarMesh(hullStations, paintMat, 4, "none");
+  applyHyperAtlasUvs(hullMesh, halfL, hw);
+  root.add(hullMesh);
 
-  // Front splitter (flush inside halfL, detachable local pivot), sidepod floor & rear diffuser
+  // 2. Sculpted raised left & right wheel pods (exact manufacturer pod height & sidepod undercut)
+  const podStations: CarStation[] = [
+    { x: -halfL + 0.06, y0: rh + 0.10, yB: 0.48, yT: 0.74, w0: 0.22, wB: 0.28, wT: 0.19, crown: 0.02 },
+    { x: -wbHalf, y0: rh + 0.05, yB: 0.54, yT: 0.84, w0: 0.26, wB: 0.32, wT: 0.21, crown: 0.025 },
+    { x: xAt(0.42), y0: rh + 0.06, yB: 0.38, yT: 0.60, w0: 0.20, wB: 0.26, wT: 0.18, crown: 0.02 },
+    { x: xAt(0.56), y0: rh + 0.07, yB: 0.36, yT: 0.56, w0: Math.max(0.14, 0.24 - shape.cut * 0.3), wB: 0.25, wT: 0.17, crown: 0.02 },
+    { x: wbHalf, y0: rh + 0.05, yB: 0.50, yT: shape.pod, w0: 0.26, wB: 0.32, wT: 0.22, crown: 0.025 },
+    { x: xAt(0.90), y0: rh + 0.05, yB: 0.36, yT: Math.max(0.26, shape.pod - 0.17), w0: 0.24, wB: 0.28, wT: 0.18, crown: 0.015 },
+    { x: halfL - Math.min(0.42, bowAmt * 0.72), y0: rh + 0.05, yB: Math.max(rh + 0.10, tip + 0.06), yT: Math.max(rh + 0.16, tip + 0.16), w0: 0.19, wB: 0.22, wT: 0.15, crown: 0.01 },
+  ];
+  for (const side of [-1, 1]) {
+    const pod = buildLoftedCarMesh(podStations, paintMat, 4, "none");
+    pod.position.z = side * 0.69;
+    pod.updateMatrixWorld();
+    // Apply world-aligned Hypercar atlas UVs in car space (offset z by side * 0.69)
+    const g = pod.geometry;
+    g.translate(0, 0, side * 0.69);
+    pod.position.z = 0;
+    applyHyperAtlasUvs(pod, halfL, hw);
+    root.add(pod);
+
+    // Sidepod undercut floor intake / open Venturi tunnel strakes
+    root.add(
+      MeshBuilder.createBox(
+        1.15,
+        shape.tunnels ? 0.22 : 0.14,
+        shape.tunnels ? 0.20 : 0.14,
+        darkMat,
+        [xAt(0.50), rh + 0.20, side * (shape.tunnels ? 0.72 : 0.88)],
+        false
+      )
+    );
+    // FIA wheel-arch safety louvres behind front wheel & channel vents behind them
+    for (let j = 0; j < 4; j++) {
+      const lx = wbHalf - 0.18 + j * 0.085;
+      const louvre = MeshBuilder.createBox(0.036, 0.016, 0.22, carbonMat, [lx, shape.pod - 0.01, side * 0.73], false);
+      louvre.rotation.y = side * 0.16;
+      root.add(louvre);
+    }
+    root.add(MeshBuilder.createBox(0.50, 0.025, 0.16, darkMat, [xAt(0.61), 0.56, side * 0.46], false));
+    if (shape.lamp === "why") {
+      // Lamborghini SC63 NACA side ducts
+      root.add(MeshBuilder.createBox(0.38, 0.025, 0.16, darkMat, [xAt(0.46), 0.58, side * 0.68], false));
+    }
+  }
+
+  // Optional chisel center nose keel (Cadillac V-Series.R & Lamborghini SC63)
+  if (shape.chisel) {
+    const keel = MeshBuilder.createBox(0.58, 0.12, 0.06, carbonMat, [halfL - 0.26, rh + 0.18, 0], false);
+    root.add(keel);
+  }
+
+  // 3. Front splitter (detachable local pivot), underfloor & rear diffuser
   const endFrontAeroPivot = new THREE.Group();
   endFrontAeroPivot.name = "DamagePivot_FrontAero";
-  endFrontAeroPivot.add(MeshBuilder.createBox(0.48, 0.032, 1.96, carbonMat, [halfL - 0.24, 0.075, 0]));
+  endFrontAeroPivot.add(MeshBuilder.createBox(0.56, 0.028, 1.88, carbonMat, [halfL - 0.24, rh + 0.015, 0]));
   root.add(endFrontAeroPivot);
   root.add(
-    MeshBuilder.createBox(3.8, 0.03, 1.94, carbonMat, [-0.1, 0.068, 0]),
-    MeshBuilder.createBox(0.60, 0.22, 1.48, carbonMat, [-halfL + 0.30, 0.17, 0])
+    MeshBuilder.createBox(L * 0.74, 0.024, 1.72, carbonMat, [0, rh + 0.008, 0]),
+    MeshBuilder.createBox(0.68, 0.20, 1.48, darkMat, [-halfL + 0.34, rh + 0.14, 0])
   );
-
-  // Teardrop closed cockpit canopy + dorsal endurance shark fin + roof airbox
-  root.add(
-    buildLoftedCarMesh(
-      [
-        { x: -1.15 * sx, y0: 0.62, yB: 0.74, yT: 0.88, w0: 0.24, wB: 0.18, wT: 0.08, crown: 0.02 },
-        { x: -0.25 * sx, y0: 0.62, yB: 0.88, yT: 1.06, w0: 0.56, wB: 0.46, wT: 0.28, crown: 0.03 },
-        { x: 0.55 * sx, y0: 0.60, yB: 0.86, yT: 1.04, w0: 0.54, wB: 0.42, wT: 0.26, crown: 0.02 },
-        { x: 1.18 * sx, y0: 0.52, yB: 0.68, yT: 0.78, w0: 0.44, wB: 0.34, wT: 0.18, crown: 0.01 },
-      ],
-      glassMat,
-      4
-    ),
-    // Dorsal shark fin stabilizing aero plane
-    MeshBuilder.createBox(1.55, 0.32, 0.032, secondaryMat, [-1.42 * sx, 0.86, 0]),
-    MeshBuilder.createBox(1.50, 0.05, 0.038, accentMat, [-1.42 * sx, 1.01, 0], false),
-    // Roof intake scoop (Cadillac gets V-shaped split intake)
-    MeshBuilder.createBox(0.42, 0.10, isCadillac ? 0.34 : 0.26, carbonMat, [-0.15, 1.05, 0])
-  );
-
-  // Manufacturer-specific LMH/LMDh fascia & lighting signatures
-  for (const side of [-1, 1]) {
-    root.add(MeshBuilder.createBox(1.25, 0.20, 0.14, carbonMat, [-0.25, 0.32, side * 0.94], false));
+  for (const dz of [-0.66, -0.44, -0.22, 0, 0.22, 0.44, 0.66]) {
+    root.add(MeshBuilder.createBox(0.66, 0.18, 0.016, carbonMat, [-halfL + 0.30, rh + 0.15, dz], false));
   }
-  if (isBmw) {
-    // BMW M Hybrid V8: illuminated twin vertical kidney grilles + vertical LED fangs + split rear LEDs
+
+  // 4. BMW M Hybrid V8 illuminated twin vertical kidney grilles
+  if (shape.kidneys) {
     for (const side of [-1, 1]) {
       root.add(
-        MeshBuilder.createBox(0.08, 0.22, 0.28, mats.standard(0x090b10, 0.9, 0.05), [halfL - 0.14, 0.28, side * 0.20], false),
-        MeshBuilder.createBox(0.08, 0.24, 0.032, headlightMat, [halfL - 0.12, 0.28, side * 0.05], false),
-        MeshBuilder.createBox(0.08, 0.24, 0.032, headlightMat, [halfL - 0.12, 0.28, side * 0.35], false),
-        MeshBuilder.createBox(0.18, 0.06, 0.05, headlightMat, [halfL - 0.24, 0.44, side * 0.66], false),
-        MeshBuilder.createBox(0.08, 0.06, 0.56, tailMat, [-halfL + 0.06, 0.52, side * 0.58], false)
+        MeshBuilder.createBox(0.08, 0.24, 0.26, darkMat, [halfL - 0.09, 0.27, side * 0.18], false),
+        MeshBuilder.createBox(0.07, 0.25, 0.024, headlightMat, [halfL - 0.07, 0.27, side * 0.055], false),
+        MeshBuilder.createBox(0.07, 0.25, 0.024, headlightMat, [halfL - 0.07, 0.27, side * 0.305], false),
+        MeshBuilder.createBox(0.07, 0.024, 0.26, headlightMat, [halfL - 0.07, 0.39, side * 0.18], false),
+        MeshBuilder.createBox(0.07, 0.024, 0.26, headlightMat, [halfL - 0.07, 0.15, side * 0.18], false)
       );
-    }
-  } else if (isCadillac) {
-    // Cadillac V-Series.R: razor-thin vertical blade headlights & taillights proud of bodywork
-    for (const side of [-1, 1]) {
-      root.add(
-        MeshBuilder.createBox(0.18, 0.28, 0.05, headlightMat, [halfL - 0.22, 0.44, side * 0.72], false),
-        MeshBuilder.createBox(0.08, 0.28, 0.048, tailMat, [-halfL + 0.06, 0.48, side * 0.76], false)
-      );
-    }
-    root.add(MeshBuilder.createBox(0.14, 0.035, 0.20, accentMat, [-0.15, 1.07, 0], false));
-  } else if (isPorsche) {
-    // Porsche 963: Weissach swept fenders + 4-point matrix headlights + continuous red rear LED bar
-    for (const side of [-1, 1]) {
-      for (const dz of [-0.09, 0.09]) {
-        for (const dy of [-0.035, 0.035]) {
-          root.add(MeshBuilder.createBox(0.12, 0.032, 0.055, headlightMat, [halfL - 0.24, 0.52 + dy, side * (0.66 + dz)], false));
-        }
+      for (const zOff of [0.11, 0.18, 0.25]) {
+        root.add(MeshBuilder.createBox(0.06, 0.19, 0.012, carbonMat, [halfL - 0.075, 0.27, side * zOff], false));
       }
     }
-    root.add(MeshBuilder.createBox(0.08, 0.052, 1.76, tailMat, [-halfL + 0.06, 0.54, 0], false));
-  } else {
-    // Ferrari 499P: sleek horizontal front LED light bar proud of nose + full-width rear LED strip
+  }
+
+  // 5. All 11 manufacturer LED headlight signatures on the front face of each wheel pod
+  const lx = xAt(0.905) - Math.min(0.18, bowAmt * 0.28);
+  const ly = shape.pod - 0.24;
+  const lzBase = 0.68;
+  for (const side of [-1, 1]) {
+    const cz = side * lzBase;
+    const housingMat = shape.slimBacking ? smokeMat : carbonMat;
+    if (!shape.slimBacking) {
+      root.add(MeshBuilder.createBox(0.28, 0.06, 0.30, housingMat, [lx + 0.03, ly - 0.01, cz], false));
+    }
+    const addSig = (u1: number, s1: number, u2: number, s2: number, th = 0.036, h = 0.034) => {
+      const y1 = ly + u1 * 0.24;
+      const y2 = ly + u2 * 0.24;
+      addLedSegment(
+        root,
+        lx + 0.08 + u1 * 0.55,
+        Math.max(rh + 0.16, y1),
+        cz + side * s1,
+        lx + 0.08 + u2 * 0.55,
+        Math.max(rh + 0.16, y2),
+        cz + side * s2,
+        th,
+        h,
+        headlightMat
+      );
+    };
+    if (shape.lamp === "bars") {
+      addSig(0.06, -0.14, 0.06, 0.14);
+      addSig(-0.08, -0.14, -0.08, 0.14);
+    } else if (shape.lamp === "quad") {
+      for (const u of [-0.10, 0.08]) {
+        for (const s of [-0.09, 0.09]) {
+          addSig(u, s, u + 0.05, s, 0.065, 0.042);
+        }
+      }
+    } else if (shape.lamp === "vertical") {
+      addSig(-0.18, -0.04, 0.18, -0.04, 0.042, 0.05);
+      addSig(-0.16, 0.07, 0.12, 0.07, 0.034, 0.042);
+    } else if (shape.lamp === "hook") {
+      addSig(0.08, -0.14, 0.08, 0.11);
+      addSig(0.08, 0.11, -0.12, 0.15);
+    } else if (shape.lamp === "slash") {
+      addSig(0.10, -0.16, -0.06, 0.14, 0.04);
+    } else if (shape.lamp === "claw") {
+      for (const s of [-0.12, -0.02, 0.08]) {
+        addSig(0.12, s, -0.12, s + 0.06, 0.032, 0.038);
+      }
+    } else if (shape.lamp === "triangle") {
+      for (const o of [-0.12, 0, 0.12]) {
+        root.add(MeshBuilder.createBox(0.08, 0.05, 0.06, headlightMat, [lx + 0.08, ly + o * 0.18, cz + side * o], false));
+      }
+    } else if (shape.lamp === "why") {
+      addSig(0, 0, 0.16, 0, 0.036);
+      addSig(0, 0, -0.12, -0.09, 0.032);
+      addSig(0, 0, -0.12, 0.09, 0.032);
+    } else if (shape.lamp === "jewel") {
+      for (const s of [-0.13, -0.05, 0.03, 0.11]) {
+        addSig(0.03 - s * 0.18, s, 0.03 - (s + 0.04) * 0.18, s + 0.04, 0.038, 0.042);
+      }
+    } else if (shape.lamp === "ell") {
+      addSig(0.13, -0.05, -0.14, -0.05, 0.036);
+      addSig(-0.14, -0.05, -0.14, 0.13, 0.036);
+    } else if (shape.lamp === "twoline") {
+      for (const s of [-0.05, 0.06]) {
+        addSig(0.14, s, -0.34, s + 0.05, 0.034, 0.036);
+      }
+    }
+  }
+
+  // 6. Narrow teardrop cockpit canopy, painted roof spine, sun strip, roof scoop & mirrors
+  const xCanRear = xAt(shape.cabRear);
+  const xCanFront = xAt(shape.cabFront);
+  const canMid = (xCanRear + xCanFront) * 0.5;
+  const canopyMesh = buildLoftedCarMesh(
+    [
+      { x: xCanRear, y0: 0.56, yB: 0.72, yT: 0.84, w0: shape.cabW * 0.50, wB: shape.cabW * 0.42, wT: shape.cabW * 0.22, crown: 0.02 },
+      { x: xCanRear + (xCanFront - xCanRear) * 0.42, y0: 0.54, yB: 0.84, yT: shape.roofY, w0: shape.cabW * 1.0, wB: shape.cabW * 0.88, wT: shape.cabW * 0.62, crown: 0.02 },
+      { x: xCanRear + (xCanFront - xCanRear) * 0.66, y0: 0.52, yB: 0.84, yT: shape.roofY, w0: shape.cabW * 1.02, wB: shape.cabW * 0.86, wT: shape.cabW * 0.58, crown: 0.02 },
+      { x: xCanFront, y0: 0.48, yB: 0.60, yT: 0.68, w0: shape.cabW * 0.68, wB: shape.cabW * 0.56, wT: shape.cabW * 0.34, crown: 0.01 },
+    ],
+    glassMat,
+    4
+  );
+  root.add(canopyMesh);
+
+  // Painted roof spine + windshield sun banner + roof airbox scoop
+  const roofSpine = MeshBuilder.createBox(
+    (xCanFront - xCanRear) * 0.48,
+    0.04,
+    shape.cabW * 1.12,
+    paintMat,
+    [canMid - 0.08, shape.roofY + 0.01, 0],
+    false
+  );
+  applyHyperAtlasUvs(roofSpine, halfL, hw, canMid - 0.08, shape.roofY + 0.01, 0);
+  root.add(roofSpine);
+  root.add(
+    MeshBuilder.createBox(0.18, 0.025, shape.cabW * 1.16, bannerMat, [canMid + 0.34, shape.roofY - 0.02, 0], false),
+    MeshBuilder.createBox(0.42, 0.09, modelId === "cadillac_v_series_r" ? 0.30 : 0.22, carbonMat, [canMid - 0.14, shape.roofY + 0.055, 0], false),
+    MeshBuilder.createBox(0.02, 0.06, modelId === "cadillac_v_series_r" ? 0.22 : 0.17, darkMat, [canMid + 0.075, shape.roofY + 0.055, 0], false)
+  );
+  for (const side of [-1, 1]) {
+    const mz = side * (shape.cabW + 0.24);
+    const my = 0.72;
     root.add(
-      MeshBuilder.createBox(0.14, 0.045, 1.56, headlightMat, [halfL - 0.16, 0.40, 0], false),
-      MeshBuilder.createBox(0.08, 0.048, 1.76, tailMat, [-halfL + 0.06, 0.52, 0], false)
+      MeshBuilder.createBox(0.12, 0.075, 0.16, accentMat, [xAt(0.685), my, mz], false),
+      MeshBuilder.createBox(0.05, 0.028, 0.22, carbonMat, [xAt(0.685), my - 0.03, side * (shape.cabW + 0.10)], false)
     );
   }
-  root.add(MeshBuilder.createBox(0.09, 0.12, 0.10, rainLightMat, [-halfL + 0.06, 0.30, 0], false));
 
-  // High-downforce swan-neck LMH rear wing + endplates (flush inside [-halfL, +halfL], detachable local pivot)
-  const wingX = -halfL + 0.22;
-  const wingY = 1.03;
-  const wingZ = 1.94;
+  // 7. Dorsal shark fin scaled to manufacturer height (low 0.95m Peugeot 9X8 -> tall 1.17m Porsche 963)
+  const wingY = shape.wingY ?? 1.02;
+  const finTop = Math.min(shape.finY, wingY + 0.16);
+  const finRearX = -halfL + 0.26;
+  const finFrontX = canMid - 0.32;
+  const finLen = Math.max(0.9, finFrontX - finRearX);
+  const finCenterY = 0.60 + (finTop - 0.60) * 0.5;
+  const finHeight = Math.max(0.18, finTop - 0.58);
+  root.add(
+    MeshBuilder.createBox(finLen, finHeight, 0.026, carbonMat, [(finRearX + finFrontX) * 0.5, finCenterY, 0]),
+    MeshBuilder.createBox(finLen * 0.96, 0.04, 0.032, accentMat, [(finRearX + finFrontX) * 0.5, finTop - 0.01, 0], false)
+  );
+
+  // 8. Taillights (Lamborghini SC63 Y-signature vs full-width LMH LED bar) + FIA rain light
+  if (modelId === "lamborghini_sc63") {
+    for (const side of [-1, 1]) {
+      const bz = side * 0.68;
+      addLedSegment(root, -halfL - 0.02, 0.56, bz, -halfL - 0.02, 0.63, bz - side * 0.14, 0.032, 0.032, tailMat);
+      addLedSegment(root, -halfL - 0.02, 0.56, bz, -halfL - 0.02, 0.56, bz + side * 0.14, 0.032, 0.032, tailMat);
+      addLedSegment(root, -halfL - 0.02, 0.56, bz, -halfL - 0.02, 0.48, bz - side * 0.05, 0.032, 0.032, tailMat);
+    }
+  } else {
+    root.add(MeshBuilder.createBox(0.04, 0.036, 1.72, tailMat, [-halfL - 0.015, 0.62, 0], false));
+  }
+  root.add(MeshBuilder.createBox(0.04, 0.075, 0.11, rainLightMat, [-halfL - 0.025, 0.38, 0], false));
+
+  // 9. Rear wing (`DamagePivot_RearAero`) — Peugeot 9X8 low wing, Ferrari 499P biplane & arched bridges
+  const wx = -halfL + 0.16;
+  const span = hw * 1.80;
   const endRearAeroPivot = new THREE.Group();
   endRearAeroPivot.name = "DamagePivot_RearAero";
   endRearAeroPivot.add(
-    MeshBuilder.createBox(0.34, 0.044, wingZ, carbonMat, [wingX, wingY, 0]),
-    MeshBuilder.createBox(0.09, 0.34, 0.045, carbonMat, [wingX + 0.08, wingY - 0.17, -0.44]),
-    MeshBuilder.createBox(0.09, 0.34, 0.045, carbonMat, [wingX + 0.08, wingY - 0.17, 0.44]),
-    MeshBuilder.createBox(0.42, 0.28, 0.032, secondaryMat, [wingX, wingY - 0.04, -wingZ * 0.5], false),
-    MeshBuilder.createBox(0.42, 0.28, 0.032, secondaryMat, [wingX, wingY - 0.04, wingZ * 0.5], false)
+    MeshBuilder.createBox(0.30, 0.04, span, carbonMat, [wx + 0.04, wingY, 0]),
+    MeshBuilder.createBox(0.08, Math.max(0.24, wingY - 0.55), 0.038, carbonMat, [wx + 0.18, wingY - Math.max(0.12, (wingY - 0.55) * 0.5), -0.32]),
+    MeshBuilder.createBox(0.08, Math.max(0.24, wingY - 0.55), 0.038, carbonMat, [wx + 0.18, wingY - Math.max(0.12, (wingY - 0.55) * 0.5), 0.32]),
+    MeshBuilder.createBox(0.38, shape.biplane ? 0.38 : 0.30, 0.026, solidPrimaryMat, [wx, wingY + (shape.biplane ? 0.04 : -0.02), -span * 0.5], false),
+    MeshBuilder.createBox(0.38, shape.biplane ? 0.38 : 0.30, 0.026, solidPrimaryMat, [wx, wingY + (shape.biplane ? 0.04 : -0.02), span * 0.5], false)
   );
-  if (isFerrari) {
-    // 499P distinctive arched rear wing support bridges
+  if (shape.biplane) {
+    endRearAeroPivot.add(MeshBuilder.createBox(0.20, 0.036, span, carbonMat, [wx - 0.06, wingY + 0.15, 0]));
     for (const side of [-1, 1]) {
-      endRearAeroPivot.add(
-        MeshBuilder.createBox(0.24, 0.05, 0.08, accentMat, [wingX + 0.14, wingY - 0.28, side * 0.72], false)
-      );
+      endRearAeroPivot.add(MeshBuilder.createBox(0.22, 0.046, 0.08, accentMat, [wx + 0.12, wingY - 0.24, side * 0.68], false));
     }
   }
   const drsFlap = new THREE.Group();
-  drsFlap.position.set(wingX - 0.08, wingY + 0.05, 0);
-  const drsBlade = MeshBuilder.createBox(0.18, 0.035, wingZ - 0.08, accentMat, [0, 0, 0]);
+  drsFlap.position.set(wx - 0.10, wingY + 0.055, 0);
+  const drsBlade = MeshBuilder.createBox(0.16, 0.032, span - 0.06, carbonMat, [0, 0, 0]);
   drsBlade.rotation.z = 0.22;
   drsFlap.add(drsBlade);
   endRearAeroPivot.add(drsFlap);
@@ -1343,40 +1665,40 @@ function buildEnduranceModel(
     0.9,
     8,
     new THREE.MeshBasicMaterial({ color: 0x38bdf8 }),
-    [-2.62, 0.26, 0],
+    [-halfL - 0.12, 0.32, 0],
     Math.PI / 2,
     false
   );
   flame.visible = false;
   root.add(flame);
 
-  const tireRingMat = new THREE.MeshStandardMaterial({ color: 0x222328, roughness: 0.85, metalness: 0.05 });
+  const tireRingMat = new THREE.MeshStandardMaterial({ color: 0x1a1b1f, roughness: 0.85, metalness: 0.05 });
   const addDisc = (w: THREE.Group, zSign: number) => {
     const disc = MeshBuilder.createCylinder(0.19, 0.19, 0.04, 14, brakeGlowMat, [0, 0, zSign * 0.06], Math.PI / 2, false);
     w.add(disc);
   };
 
   const frontLeftSteer = new THREE.Group();
-  frontLeftSteer.position.set(1.56, 0.345, -0.88);
-  const flWheel = buildWheelAssembly(spec, true, true, tireRingMat, mats, 0.345, 0.34, true);
+  frontLeftSteer.position.set(wbHalf, 0.355, -0.84);
+  const flWheel = buildWheelAssembly(spec, true, true, tireRingMat, mats, 0.355, 0.34, true);
   addDisc(flWheel, -1);
   frontLeftSteer.add(flWheel);
   root.add(frontLeftSteer);
 
   const frontRightSteer = new THREE.Group();
-  frontRightSteer.position.set(1.56, 0.345, 0.88);
-  const frWheel = buildWheelAssembly(spec, true, false, tireRingMat, mats, 0.345, 0.34, true);
+  frontRightSteer.position.set(wbHalf, 0.355, 0.84);
+  const frWheel = buildWheelAssembly(spec, true, false, tireRingMat, mats, 0.355, 0.34, true);
   addDisc(frWheel, 1);
   frontRightSteer.add(frWheel);
   root.add(frontRightSteer);
 
   const rlWheel = buildWheelAssembly(spec, false, true, tireRingMat, mats, 0.355, 0.36, true);
-  rlWheel.position.set(-1.56, 0.355, -0.88);
+  rlWheel.position.set(-wbHalf, 0.355, -0.84);
   addDisc(rlWheel, -1);
   root.add(rlWheel);
 
   const rrWheel = buildWheelAssembly(spec, false, false, tireRingMat, mats, 0.355, 0.36, true);
-  rrWheel.position.set(-1.56, 0.355, 0.88);
+  rrWheel.position.set(-wbHalf, 0.355, 0.84);
   addDisc(rrWheel, 1);
   root.add(rrWheel);
 
@@ -1398,6 +1720,18 @@ function buildEnduranceModel(
 }
 
 export function buildF1CarModel(
+  root: THREE.Group,
+  spec: CarTeamSpec,
+  isPlayer: boolean,
+  mats: MaterialLibrary,
+  vehicleClass: VehicleClass = "f1"
+): F1CarRig {
+  const rig = buildCarBody(root, spec, isPlayer, mats, vehicleClass);
+  addContactShadow(root);
+  return rig;
+}
+
+function buildCarBody(
   root: THREE.Group,
   spec: CarTeamSpec,
   isPlayer: boolean,

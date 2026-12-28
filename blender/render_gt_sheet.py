@@ -10,7 +10,13 @@ CARS = [("ferrari_296_gt3", "#51 Ferrari 296 GT3", "AF Corse"), ("mclaren_720s_g
         ("lamborghini_huracan_gt3", "#63 Lamborghini Huracán GT3", "Iron Lynx"), ("audi_r8_lms_gt3", "#25 Audi R8 LMS GT3", "Saintéloc Racing"),
         ("ford_mustang_gt3", "#77 Ford Mustang GT3", "Proton Competition"), ("acura_nsx_gt3", "#66 Acura NSX GT3", "Gradient Racing"),
         ("lexus_rcf_gt3", "#14 Lexus RC F GT3", "Vasser Sullivan")]
-W, H, LABEL = 1365, 904, 120
+W, H, LABEL, COLS = 1365, 904, 120, 3
+if os.environ.get("CLASS") == "endurance":
+    import json
+    specs = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "specs/endurance.json")))["vehicles"]
+    CARS = [(v["id"], f"#{v['number']} {v['display_name']}", v["team_label"]) for v in specs]
+    ROOT = ROOT.replace("vehicles/gt", "vehicles/endurance")
+    W, H, LABEL, COLS = 1024, 640, 100, 4
 tmp = os.environ.get("TILES") or tempfile.mkdtemp()  # set TILES to resume a long render
 os.makedirs(tmp, exist_ok=True)
 STOP = time.time() + float(os.environ.get("BUDGET", 1e9))
@@ -55,7 +61,7 @@ for car, title, team in CARS:
     tiles.append((Image.open(sc.render.filepath).convert("RGBA"), title, team))
 
 GREY = (150, 154, 160)
-sheet = Image.new("RGB", (4096, 4096), GREY)  # one background, including the empty cell
+sheet = Image.new("RGB", (4096, 4096 if COLS == 3 else (H + LABEL) * 3 + 60), GREY)  # one background, including the empty cell
 draw = ImageDraw.Draw(sheet)
 def font(size):
     try:
@@ -63,7 +69,7 @@ def font(size):
     except OSError:
         return ImageFont.load_default(size)
 for n, (img, title, team) in enumerate(tiles):
-    x, y = n % 3 * W, n // 3 * (H + LABEL)
+    x, y = n % COLS * W, n // COLS * (H + LABEL)
     sheet.paste(img, (x, y), img)
     draw.text((x + W / 2, y + H + 6), title, font=font(44), fill=(12, 14, 18), anchor="ma")
     draw.text((x + W / 2, y + H + 66), team, font=font(32), fill=(35, 38, 45), anchor="ma")

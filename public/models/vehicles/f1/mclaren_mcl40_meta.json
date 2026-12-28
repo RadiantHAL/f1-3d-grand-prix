@@ -25,9 +25,9 @@
     "rearTireWidth": 0.375
   },
   "dimensionsMeasured": {
-    "length_m": 5.402,
-    "width_m": 1.88,
-    "height_m": 1.048,
+    "length_m": 5.392,
+    "width_m": 1.874,
+    "height_m": 1.055,
     "ground_min_y_gltf": 0.0
   },
   "aeroConfig": {
@@ -39,7 +39,7 @@
     "frontSuspension": "pullrod",
     "rearSuspension": "pushrod",
     "rearWingStyle": "curved_spoon",
-    "frontWingElements": 3,
+    "frontWingElements": 2,
     "coolingGills": 8
   },
   "performance": {
@@ -57,16 +57,16 @@
   },
   "stats": {
     "lod0": {
-      "tris": 28796,
-      "sizeMb": 0.3823
+      "tris": 36620,
+      "sizeMb": 0.3466
     },
     "lod1": {
-      "tris": 14540,
-      "sizeMb": 0.3484
+      "tris": 15174,
+      "sizeMb": 0.2749
     },
     "lod2": {
-      "tris": 4838,
-      "sizeMb": 0.2875
+      "tris": 7844,
+      "sizeMb": 0.2239
     },
     "collision": {
       "tris": 84,

@@ -96,6 +96,22 @@ DAMAGE_ZONES = {
     "Susp_FR": {"zone": "susp_fr", "detachable": False, "aero_loss_weight": 0.10, "max_droop_deg": 5.0, "vertex_noise": False, "stages": "intact,cracked"},
     "Susp_RL": {"zone": "susp_rl", "detachable": False, "aero_loss_weight": 0.10, "max_droop_deg": 5.0, "vertex_noise": False, "stages": "intact,cracked"},
     "Susp_RR": {"zone": "susp_rr", "detachable": False, "aero_loss_weight": 0.10, "max_droop_deg": 5.0, "vertex_noise": False, "stages": "intact,cracked"},
+    "front_wing_main": {"zone": "front_wing_main", "detachable": True, "aero_loss_weight": 0.35, "max_droop_deg": 10.0, "vertex_noise": False, "stages": "intact,cracked,detached"},
+    "front_wing_flap_L": {"zone": "front_wing_flap_l", "detachable": True, "aero_loss_weight": 0.12, "max_droop_deg": 8.0, "vertex_noise": False, "stages": "intact,cracked,detached"},
+    "front_wing_flap_R": {"zone": "front_wing_flap_r", "detachable": True, "aero_loss_weight": 0.12, "max_droop_deg": 8.0, "vertex_noise": False, "stages": "intact,cracked,detached"},
+    "front_wing_endplate_L": {"zone": "front_wing_ep_l", "detachable": True, "aero_loss_weight": 0.06, "max_droop_deg": 8.0, "vertex_noise": False, "stages": "intact,cracked,detached"},
+    "front_wing_endplate_R": {"zone": "front_wing_ep_r", "detachable": True, "aero_loss_weight": 0.06, "max_droop_deg": 8.0, "vertex_noise": False, "stages": "intact,cracked,detached"},
+    "rear_wing_assembly": {"zone": "rear_wing_main", "detachable": True, "aero_loss_weight": 0.35, "max_droop_deg": 9.0, "vertex_noise": False, "stages": "intact,cracked,detached"},
+    "rear_wing_endplate_L": {"zone": "rear_wing_ep_l", "detachable": True, "aero_loss_weight": 0.08, "max_droop_deg": 8.0, "vertex_noise": False, "stages": "intact,cracked,detached"},
+    "rear_wing_endplate_R": {"zone": "rear_wing_ep_r", "detachable": True, "aero_loss_weight": 0.08, "max_droop_deg": 8.0, "vertex_noise": False, "stages": "intact,cracked,detached"},
+    "sidepod_damage_L": {"zone": "sidepod_l", "detachable": False, "aero_loss_weight": 0.12, "max_droop_deg": 0.0, "vertex_noise": False, "stages": "intact,cracked"},
+    "sidepod_damage_R": {"zone": "sidepod_r", "detachable": False, "aero_loss_weight": 0.12, "max_droop_deg": 0.0, "vertex_noise": False, "stages": "intact,cracked"},
+    "floor_damage_L": {"zone": "floor_l", "detachable": False, "aero_loss_weight": 0.15, "max_droop_deg": 0.0, "vertex_noise": False, "stages": "intact,cracked"},
+    "floor_damage_R": {"zone": "floor_r", "detachable": False, "aero_loss_weight": 0.15, "max_droop_deg": 0.0, "vertex_noise": False, "stages": "intact,cracked"},
+    "suspension_arm_FL": {"zone": "susp_fl", "detachable": False, "aero_loss_weight": 0.10, "max_droop_deg": 5.0, "vertex_noise": False, "stages": "intact,cracked"},
+    "suspension_arm_FR": {"zone": "susp_fr", "detachable": False, "aero_loss_weight": 0.10, "max_droop_deg": 5.0, "vertex_noise": False, "stages": "intact,cracked"},
+    "suspension_arm_RL": {"zone": "susp_rl", "detachable": False, "aero_loss_weight": 0.10, "max_droop_deg": 5.0, "vertex_noise": False, "stages": "intact,cracked"},
+    "suspension_arm_RR": {"zone": "susp_rr", "detachable": False, "aero_loss_weight": 0.10, "max_droop_deg": 5.0, "vertex_noise": False, "stages": "intact,cracked"},
 }
 
 

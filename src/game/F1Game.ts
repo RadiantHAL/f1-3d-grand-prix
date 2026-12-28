@@ -106,7 +106,8 @@ import {
 import { getDamageMode, setDamageMode, type DamageMode } from "./DamageSystem";
 import { preloadBlenderAssets } from "./BlenderAssets";
 import { getCarSpec, CAR_CATALOG, type CarModelId, type CarTeamSpec, type VehicleClass } from "./CarCatalog";
-import { carSpecForSeat, gtCode, gtDriver, isGtRoster, seatPace, setRosterClass } from "./GtRoster";
+import { HYPER_TEAMS } from "./HyperRoster";
+import { carNo, carSpecForSeat, gtCode, gtDriver, isGtRoster, seatPace, setRosterClass } from "./GtRoster";
 import { PitCrewManager } from "./PitCrew";
 import { PitStopHud } from "./PitStopHud";
 import type { PitEvent } from "./PitStopSession";
@@ -147,12 +148,12 @@ import {
   type RadioVoiceConfig,
 } from "./RaceEngineerAI";
 import {
-  CATEGORY_COLORS,
-  fusePowerups,
+  pickWeightedPowerupPlus,
   POWERUP_CATALOG,
-  rollHybridPowerup,
+  resolvePlusFusion,
   type PowerupCategory,
 } from "./PowerupSystem";
+import { MarioKartPlusWorld } from "./MarioKartPlus";
 import {
   type CreatorProject,
   defaultCreatorProject,
@@ -324,13 +325,15 @@ interface Spark {
   life: number;
 }
 
+const rosterKey = (cls: VehicleClass): string => (cls === "rally" ? "f1" : cls);
+
 export class F1Game implements Game3D {
   private readonly mats = new MaterialLibrary();
   private readonly cameraRig = new ChaseCameraRig();
   private readonly sound = new SoundEngine();
   private gameMode: GameMode = "simple_race";
   private classValue: VehicleClass = "f1";
-  private builtGtRoster = false;
+  private builtRoster = "f1";
   private get vehicleClass(): VehicleClass {
     return this.classValue;
   }
@@ -483,6 +486,9 @@ export class F1Game implements Game3D {
     opacity: 0.65,
   });
   private rainPoints: THREE.Points | null = null;
+  private readonly mkPlusWorld = new MarioKartPlusWorld();
+  private mkBountyToast = "";
+  private mkBountyToastTimer = 0;
   private mkLiquids: Array<{
     kind: "oil" | "water" | "goo" | "ice" | "foam" | "tar";
     mesh: THREE.Mesh;
@@ -863,6 +869,38 @@ export class F1Game implements Game3D {
     sendTypedRadioMessage: (text) => {
       void this.queryAiRaceEngineer(text);
     },
+    setVirtualInput: (code, down) => {
+      this.engine?.input.setVirtualHeld(code, down);
+    },
+    triggerVirtualPress: (code) => {
+      this.engine?.input.triggerVirtualPress(code);
+    },
+    setAnalogSteer: (value) => {
+      this.engine?.input.setAnalogSteer(value);
+    },
+    togglePause: () => {
+      if (this.paused) {
+        this.paused = false;
+        this.sound.resumeAudio();
+      } else {
+        this.paused = true;
+        this.cancelActiveRadio();
+        this.sound.pauseAudio();
+      }
+      this.syncPauseUI();
+      this.updateOverlays();
+    },
+    toggleFullscreen: () => {
+      if (typeof document === "undefined") return;
+      if (document.fullscreenElement) {
+        void document.exitFullscreen?.();
+      } else {
+        void document.documentElement.requestFullscreen?.();
+      }
+    },
+    useMkItem: () => this.useMarioKartItem(this.playerIdx),
+    swapMkSlots: () => this.swapMarioKartSlots(this.playerIdx),
+    fuseMkSlots: () => this.fuseMarioKartSlots(this.playerIdx),
   };
   private raceRules: {
     customLaps: number | null;
@@ -1747,7 +1785,7 @@ export class F1Game implements Game3D {
     };
     const car = this.cars[this.playerIdx];
     if (car) {
-      const t = `${car.team.teamName} · #${car.team.carNumber}`;
+      const t = `${car.team.teamName} · #${carNo(car.team)}`;
       set("ck-team", t);
       set("ck-lcd-team", car.team.driverName);
       document.getElementById("cockpit")?.style.setProperty("--team", "#" + car.team.primaryHex.toString(16).padStart(6, "0"));
@@ -2103,7 +2141,7 @@ export class F1Game implements Game3D {
       btn.innerHTML = `
         <div class="car-option-top">
           <span>${spec.teamName}</span>
-          <span class="car-number">#${spec.carNumber}</span>
+          <span class="car-number">#${carNo(spec)}</span>
         </div>
         <span class="car-meta">${spec.carCode} &bull; ${spec.aeroTag}</span>
       `;
@@ -2671,8 +2709,8 @@ export class F1Game implements Game3D {
     }
 
     const spec = getCarSpec(this.selectedCarId);
-    this.btnRacer1.textContent = `Racer 1: ${spec.driverName} #${spec.carNumber}`;
-    this.btnRacer2.textContent = `Racer 2: ${spec.driver2Name} #${spec.car2Number}`;
+    this.btnRacer1.textContent = `Racer 1: ${spec.driverName} #${carNo(spec)}`;
+    this.btnRacer2.textContent = `Racer 2: ${spec.driver2Name} #${carNo(spec, spec.car2Number)}`;
     this.btnRacer1.style.borderColor = this.selectedRacerSlot === 1 ? "#facc15" : "";
     this.btnRacer1.style.background =
       this.selectedRacerSlot === 1 ? "rgba(250, 204, 21, 0.18)" : "";
@@ -2717,7 +2755,7 @@ export class F1Game implements Game3D {
       const [team, num] = Array.from(btn.querySelectorAll(".car-option-top span"));
       const meta = btn.querySelector(".car-meta");
       if (team) team.textContent = spec.teamName;
-      if (num) num.textContent = `#${spec.carNumber}`;
+      if (num) num.textContent = `#${carNo(spec)}`;
       if (meta) meta.textContent = `${spec.carCode} \u2022 ${spec.aeroTag}`;
     }
   }
@@ -2750,7 +2788,7 @@ export class F1Game implements Game3D {
       this.racingLineMesh.geometry.dispose();
     }
 
-    this.builtGtRoster = isGtRoster();
+    this.builtRoster = rosterKey(this.vehicleClass);
     this.track = new Track(trackSpec);
     this.buildRadarCache();
     this.trackGroup = this.track.buildSceneObjects(this.mats);
@@ -2813,7 +2851,7 @@ export class F1Game implements Game3D {
 
   private spawnGrid(orderEntries: GridEntry[] | null, rollingStart: boolean): void {
     // Pit boxes and garages are coloured when the track is built, so rebuild on a roster change.
-    if (this.track && this.builtGtRoster !== isGtRoster()) this.loadTrack(this.track.spec);
+    if (this.track && this.builtRoster !== rosterKey(this.vehicleClass)) this.loadTrack(this.track.spec);
     if (this.engine) {
       for (const c of this.cars) {
         c.removeFrom(this.engine.scene);
@@ -4391,8 +4429,15 @@ export class F1Game implements Game3D {
         const snd = getSoundProfileForVehicleId(srSelected.id, srSelected.specClass);
         this.sound.setEngineProfile(snd);
         if (srSelected.category === "rally") this.vehicleClass = "rally";
-        else if (srSelected.category === "gt" || srSelected.category === "endurance") this.vehicleClass = "gt";
+        else if (srSelected.category === "gt") this.vehicleClass = "gt";
+        else if (srSelected.category === "endurance") this.vehicleClass = "endurance";
         else this.vehicleClass = "f1";
+        // Each hypercar body belongs to one team, so picking it picks that team and its livery.
+        const owner = CAR_CATALOG.find((c) => HYPER_TEAMS[c.id].model === srSelected?.id);
+        if (srSelected.category === "endurance" && owner) {
+          this.selectCar(owner.id);
+          if (!srPaintHex && srWheelHex === CUSTOM_WHEEL_PRESETS[0].hex) clearPlayerSelectedVehicle();
+        }
         if (srStatusEl) {
           srStatusEl.textContent = `Selected ${srSelected.displayName} (${snd.replace(/_/g, " ")}) — start any session to drive it!`;
         }
@@ -5208,17 +5253,17 @@ export class F1Game implements Game3D {
       const c = CAR_CATALOG.find((x) => x.id === teamId);
       if (!c) return teamId;
       return seat === 2
-        ? `${c.teamName} — ${c.driver2Name} (#${c.car2Number})`
-        : `${c.teamName} — ${c.driverName} (#${c.carNumber})`;
+        ? `${c.teamName} — ${c.driver2Name} (#${carNo(c, c.car2Number)})`
+        : `${c.teamName} — ${c.driverName} (#${carNo(c)})`;
     };
     const populateMpRoomPickers = (): void => {
       if (!mpRoomTeamSel) return;
-      if (mpRoomTeamSel.options.length !== CAR_CATALOG.length * 2 || mpRoomTeamSel.dataset.gt !== String(isGtRoster())) {
-        mpRoomTeamSel.dataset.gt = String(isGtRoster());
+      if (mpRoomTeamSel.options.length !== CAR_CATALOG.length * 2 || mpRoomTeamSel.dataset.gt !== rosterKey(this.vehicleClass)) {
+        mpRoomTeamSel.dataset.gt = rosterKey(this.vehicleClass);
         const opts: string[] = [];
         for (const c of CAR_CATALOG) {
-          opts.push(`<option value="${c.id}:1">${c.teamName} — ${c.driverName} (#${c.carNumber})</option>`);
-          opts.push(`<option value="${c.id}:2">${c.teamName} — ${c.driver2Name} (#${c.car2Number})</option>`);
+          opts.push(`<option value="${c.id}:1">${c.teamName} — ${c.driverName} (#${carNo(c)})</option>`);
+          opts.push(`<option value="${c.id}:2">${c.teamName} — ${c.driver2Name} (#${carNo(c, c.car2Number)})</option>`);
         }
         mpRoomTeamSel.innerHTML = opts.join("");
       }
@@ -7271,6 +7316,11 @@ export class F1Game implements Game3D {
     if (this.pitCrew && this.pitCrew.group.visible !== (this.phase.kind !== "garage")) {
       this.pitCrew.group.visible = this.phase.kind !== "garage";
     }
+    // The driving line is a driving aid: on a stationary grid it just reads as a strip across the asphalt.
+    if (this.racingLineMesh) {
+      const lining = this.phase.kind === "title" || this.phase.kind === "grid_briefing" || this.phase.kind === "formation" || this.phase.kind === "countdown";
+      this.racingLineMesh.visible = this.racingLineVisible && !lining;
+    }
     if (input.wasPressed("Escape") && this.phase.kind === "title") {
       const ms = document.getElementById("overlay-menu-settings");
       if (ms && !ms.classList.contains("hidden")) {
@@ -7455,35 +7505,18 @@ export class F1Game implements Game3D {
 
     if (this.phase.kind === "active") {
       if (this.isMarioModeActive()) {
-        if (input.wasPressed("KeyF")) {
+        if (input.wasPressed("KeyQ")) {
           this.useMarioKartItem(this.playerIdx);
         }
-        if (input.wasPressed("KeyQ")) {
+        if (input.wasPressed("KeyX")) {
           this.swapMarioKartSlots(this.playerIdx);
         }
-        if (input.wasPressed("KeyG")) {
+        if (input.wasPressed("KeyF") || input.wasPressed("KeyG")) {
           const p = this.cars[this.playerIdx];
           if (p && p.mkSlots[0] && p.mkSlots[1]) {
-            const fusion = fusePowerups(p.mkSlots[0], p.mkSlots[1]);
-            p.mkSlots[0] = null;
-            p.mkSlots[1] = null;
-            p.mkTurboTimer = Math.max(p.mkTurboTimer, fusion.turboSecs);
-            if (fusion.shieldSecs > 0) p.mkShieldTimer = Math.max(p.mkShieldTimer, fusion.shieldSecs);
-            if (fusion.ghostSecs > 0) p.mkGhostTimer = Math.max(p.mkGhostTimer, fusion.ghostSecs);
-            p.ers = Math.min(100, p.ers + fusion.ersBonus);
-            if (fusion.dropHazard) {
-              this.spawnLiquidPool("oil", p.x, p.z, 4.6, 18);
-            }
-            if (fusion.shockwave) {
-              for (const other of this.cars) {
-                if (other === p || other.mkShieldTimer > 0) continue;
-                if (Math.hypot(other.x - p.x, other.z - p.z) < 16) {
-                  other.mkSlowTimer = Math.max(other.mkSlowTimer, 2.8);
-                }
-              }
-            }
-            this.sound.playUltimate();
-            this.showMoment("FUSION!", `${fusion.name} — ${fusion.desc}`, true);
+            this.fuseMarioKartSlots(this.playerIdx);
+          } else if (input.wasPressed("KeyF")) {
+            this.useMarioKartItem(this.playerIdx);
           }
         }
       }
@@ -7888,12 +7921,13 @@ export class F1Game implements Game3D {
         return;
       }
 
+      const analogSteer = input.getAnalogSteer();
       const brakingInput = input.isAnyHeld(["KeyS", "ArrowDown"]);
       const playerControls: Controls = {
         throttle: input.isAnyHeld(["KeyW", "ArrowUp"]) || (this.autoGasEnabled && !brakingInput),
         brake: brakingInput,
-        left: input.isAnyHeld(["KeyA", "ArrowLeft"]),
-        right: input.isAnyHeld(["KeyD", "ArrowRight"]),
+        left: analogSteer !== null ? analogSteer < -0.08 : input.isAnyHeld(["KeyA", "ArrowLeft"]),
+        right: analogSteer !== null ? analogSteer > 0.08 : input.isAnyHeld(["KeyD", "ArrowRight"]),
         boost: input.isHeld("Space"),
       };
       this.lastBoostHeld = playerControls.boost;
@@ -8881,6 +8915,30 @@ export class F1Game implements Game3D {
   }
 
   private updateSparks(dt: number, engine: Engine3D): void {
+    // Emit continuous orange-yellow rim/floor sparks from punctured tyre corners above ~40 km/h
+    const isLowFx = engine.graphicsQuality === "low" || engine.isMobileDevice;
+    for (const car of this.cars) {
+      if (!car.damageState.hasAnyPuncture() || car.pitting || car.finished) continue;
+      if (car.displayKmh() < 40) continue;
+      const flatCorners = car.getPuncturedCornersWorldPositions();
+      for (const fc of flatCorners) {
+        if (this.sparks.length > (isLowFx ? 40 : 140)) break;
+        const n = fc.shredded ? (isLowFx ? 1 : 3) : 1;
+        for (let k = 0; k < n; k++) {
+          const mesh = new THREE.Mesh(this.sparkGeo, this.sparkMat);
+          mesh.position.set(fc.x, fc.y, fc.z);
+          engine.scene.add(mesh);
+          this.sparks.push({
+            mesh,
+            vx: -Math.cos(car.yaw) * (10 + Math.random() * 14) + (Math.random() - 0.5) * 4,
+            vy: 1.5 + Math.random() * 3.8,
+            vz: -Math.sin(car.yaw) * (10 + Math.random() * 14) + (Math.random() - 0.5) * 4,
+            life: 0.16 + Math.random() * 0.16,
+          });
+        }
+      }
+    }
+
     for (let i = this.sparks.length - 1; i >= 0; i--) {
       const s = this.sparks[i];
       s.life -= dt;
@@ -8914,6 +8972,7 @@ export class F1Game implements Game3D {
       this.engine.scene.remove(l.mesh);
       l.mesh.geometry.dispose();
     }
+    this.mkPlusWorld.clear(this.engine.scene);
     this.mkBoxes = [];
     this.mkBoostPads = [];
     this.mkHazards = [];
@@ -8929,62 +8988,31 @@ export class F1Game implements Game3D {
 
     if (!this.isMarioModeActive()) return;
 
-    const boxGeo = new THREE.BoxGeometry(2.3, 2.3, 2.3);
+    // Lock MEDIUM zero-noise damage & disable Red Flag / Full Safety Car inside Mario Kart PLUS
+    this.raceRules.safetyCar = false;
+    const dummyGeo = new THREE.BoxGeometry(0.01, 0.01, 0.01);
+    const dummyMat = new THREE.MeshBasicMaterial({ visible: false });
     const cats: PowerupCategory[] = ["speed", "offensive", "defensive", "liquid", "ultimate"];
-    const mats: Record<PowerupCategory, THREE.MeshStandardMaterial> = {
-      speed: new THREE.MeshStandardMaterial({
-        color: CATEGORY_COLORS.speed.hex,
-        emissive: 0x0891b2,
-        emissiveIntensity: 0.6,
-        roughness: 0.2,
-        metalness: 0.4,
-      }),
-      offensive: new THREE.MeshStandardMaterial({
-        color: CATEGORY_COLORS.offensive.hex,
-        emissive: 0x991b1b,
-        emissiveIntensity: 0.6,
-        roughness: 0.2,
-        metalness: 0.4,
-      }),
-      defensive: new THREE.MeshStandardMaterial({
-        color: CATEGORY_COLORS.defensive.hex,
-        emissive: 0x1d4ed8,
-        emissiveIntensity: 0.6,
-        roughness: 0.2,
-        metalness: 0.4,
-      }),
-      liquid: new THREE.MeshStandardMaterial({
-        color: CATEGORY_COLORS.liquid.hex,
-        emissive: 0x047857,
-        emissiveIntensity: 0.65,
-        roughness: 0.2,
-        metalness: 0.4,
-      }),
-      ultimate: new THREE.MeshStandardMaterial({
-        color: CATEGORY_COLORS.ultimate.hex,
-        emissive: 0x9333ea,
-        emissiveIntensity: 0.75,
-        roughness: 0.15,
-        metalness: 0.5,
-      }),
-    };
 
     const rowProgs = [0.16, 0.38, 0.62, 0.84];
+    const blockPositions: Array<{ x: number; z: number }> = [];
     rowProgs.forEach((prog, rIdx) => {
       const pt = this.track.pointAtProgress(prog);
       [-8.0, 0, 8.0].forEach((lat, lIdx) => {
-        const cat =
-          rIdx === 3 && lIdx === 1
-            ? "ultimate"
-            : cats[(rIdx + lIdx) % 4];
+        const cat = rIdx === 3 && lIdx === 1 ? "ultimate" : cats[(rIdx + lIdx) % 4];
         const bx = pt.x + pt.nx * lat;
         const bz = pt.z + pt.nz * lat;
-        const mesh = new THREE.Mesh(boxGeo, mats[cat]);
+        const mesh = new THREE.Mesh(dummyGeo, dummyMat);
         mesh.position.set(bx, 1.5, bz);
-        this.engine!.scene.add(mesh);
+        mesh.visible = false;
         this.mkBoxes.push({ mesh, x: bx, z: bz, respawn: 0, category: cat, phase: rIdx + lIdx });
+        blockPositions.push({ x: bx, z: bz });
       });
     });
+
+    // Uniform Lucky Blocks (1 InstancedMesh draw call) + Holographic Split Gates
+    this.mkPlusWorld.buildUniformLuckyBlocks(this.engine.scene, blockPositions);
+    this.mkPlusWorld.buildSplitGates(this.engine.scene, this.track);
 
     const padGeo = new THREE.BoxGeometry(5.8, 0.08, 9.5);
     const padMat = new THREE.MeshBasicMaterial({ color: 0x22d3ee });
@@ -9219,6 +9247,71 @@ export class F1Game implements Game3D {
     } else if (item === "hydro_boost") {
       car.mkTurboTimer = def.duration;
       this.sound.playBoostBurst();
+    } else if (item === "spare_chassis") {
+      car.mkLives = Math.min(3, car.mkLives + 1);
+      car.mkSpawnShieldTimer = Math.max(car.mkSpawnShieldTimer, 3.0);
+      this.sound.playReviveSurgeCue();
+      if (carIdx === this.playerIdx) this.announceRadio("SPARE CHASSIS! +1 Life restored — back in the fight!");
+    } else if (item === "steward_penalty") {
+      let targetIdx = -1;
+      let bestDist = Infinity;
+      for (let i = 0; i < this.cars.length; i++) {
+        if (i === carIdx) continue;
+        const d = Math.hypot(this.cars[i].x - car.x, this.cars[i].z - car.z);
+        if (d < bestDist) {
+          bestDist = d;
+          targetIdx = i;
+        }
+      }
+      if (targetIdx >= 0) this.cars[targetIdx].mkStewardPenaltyTimer = 5.0;
+      this.sound.playChaosBannerCue();
+    } else if (item === "pit_express") {
+      car.mkPitExpressArmed = true;
+      this.sound.playBoostBurst();
+      if (carIdx === this.playerIdx) this.announceRadio("Pit Express armed — NO limiter on your next stop!");
+    } else if (item === "double_lucky") {
+      const order = sortStandings(this.cars);
+      const pos1 = order.indexOf(carIdx) + 1;
+      car.mkSlots[0] = pickWeightedPowerupPlus(car.mkLives, pos1, this.cars.length);
+      car.mkSlots[1] = pickWeightedPowerupPlus(car.mkLives, pos1, this.cars.length);
+      this.sound.playPowerupPickup();
+    } else if (item === "kerb_hopper") {
+      car.mkKerbHopperTimer = 6.0;
+      this.sound.playBoostBurst();
+    } else if (item === "aero_slingshot") {
+      car.mkTurboTimer = Math.max(car.mkTurboTimer, 3.5);
+      for (let i = 0; i < this.cars.length; i++) {
+        if (i === carIdx) continue;
+        if (Math.hypot(this.cars[i].x - car.x, this.cars[i].z - car.z) < 26) {
+          this.cars[i].mkSlowTimer = Math.max(this.cars[i].mkSlowTimer, 2.5);
+        }
+      }
+      this.sound.playBoostBurst();
+    } else if (item === "thermal_overheat") {
+      for (let i = 0; i < this.cars.length; i++) {
+        if (i === carIdx) continue;
+        if (Math.hypot(this.cars[i].x - car.x, this.cars[i].z - car.z) < 32) {
+          this.cars[i].tireTemp = 122;
+          this.cars[i].mkSlowTimer = Math.max(this.cars[i].mkSlowTimer, 3.5);
+        }
+      }
+      this.sound.playShockwave();
+    } else if (item === "ecu_glitch") {
+      for (let i = 0; i < this.cars.length; i++) {
+        if (i === carIdx) continue;
+        if (Math.hypot(this.cars[i].x - car.x, this.cars[i].z - car.z) < 28) {
+          this.cars[i].mkEcuGlitchTimer = 2.5;
+          this.cars[i].yaw += (Math.random() - 0.5) * 0.2;
+        }
+      }
+      this.sound.playShockwave();
+    } else if (item === "hologram_decoy") {
+      car.mkHologramTimer = 6.0;
+      car.mkGhostTimer = Math.max(car.mkGhostTimer, 2.2);
+      this.sound.playShieldActivate();
+    } else if (item === "carbon_armour") {
+      car.mkCarbonArmourTimer = 8.0;
+      this.sound.playShieldActivate();
     }
 
     if (carIdx === this.playerIdx) {
@@ -9226,27 +9319,230 @@ export class F1Game implements Game3D {
     }
   }
 
+  private chargeApexFever(car: Car, amount: number): void {
+    if (!this.isMarioModeActive() || car.mkFeverTimer > 0) return;
+    car.mkFeverPct = Math.min(100, car.mkFeverPct + amount);
+    if (car.mkFeverPct >= 100) {
+      car.mkFeverTimer = 7.0;
+      car.ers = 100;
+      car.mkTurboTimer = Math.max(car.mkTurboTimer, 3.0);
+      if (car.isPlayer) {
+        this.sound.playApexFeverCue();
+        this.showMoment("APEX FEVER!", "7s OVERCHARGE — 2× power-up & boost punch!", true);
+      }
+    }
+  }
+
+  private fuseMarioKartSlots(carIdx: number): void {
+    const car = this.cars[carIdx];
+    if (!car || !car.mkSlots[0] || !car.mkSlots[1] || !this.engine) return;
+    const outcome = resolvePlusFusion(car.mkSlots[0], car.mkSlots[1]);
+    car.mkSlots[0] = null;
+    car.mkSlots[1] = null;
+    car.mkCooldown = 0.5;
+    car.mkTurboTimer = Math.max(car.mkTurboTimer, outcome.turboSecs);
+    if (outcome.shieldSecs > 0) car.mkShieldTimer = Math.max(car.mkShieldTimer, outcome.shieldSecs);
+    if (outcome.juggernautSecs > 0) car.mkJuggernautTimer = Math.max(car.mkJuggernautTimer, outcome.juggernautSecs);
+    if (outcome.thunderstormSecs > 0) car.mkThunderstormTimer = Math.max(car.mkThunderstormTimer, outcome.thunderstormSecs);
+    car.ers = 100;
+
+    if (outcome.shockwave) {
+      for (let i = 0; i < this.cars.length; i++) {
+        if (i === carIdx || this.cars[i].mkShieldTimer > 0 || this.cars[i].mkSpawnShieldTimer > 0) continue;
+        if (Math.hypot(this.cars[i].x - car.x, this.cars[i].z - car.z) < 20) {
+          this.cars[i].mkSlowTimer = Math.max(this.cars[i].mkSlowTimer, 2.8);
+        }
+      }
+    }
+    if (outcome.missiles > 0) {
+      for (let m = 0; m < outcome.missiles; m++) {
+        const ang = car.yaw + (m - 1) * 0.24;
+        const mesh = new THREE.Mesh(
+          new THREE.SphereGeometry(0.42, 8, 8),
+          new THREE.MeshBasicMaterial({ color: 0xef4444 })
+        );
+        mesh.position.set(car.x, 0.9, car.z);
+        this.engine.scene.add(mesh);
+        this.mkHazards.push({
+          kind: "aero_missile",
+          mesh,
+          ownerIdx: carIdx,
+          targetIdx: (carIdx + 1) % this.cars.length,
+          x: car.x,
+          z: car.z,
+          vx: Math.cos(ang) * 95,
+          vz: -Math.sin(ang) * 95,
+          life: 3.0,
+        });
+      }
+    }
+    this.chargeApexFever(car, 22);
+    if (carIdx === this.playerIdx) {
+      this.sound.playFusionCue();
+      this.showMoment("MEGA FUSION!", `${outcome.name} — ${outcome.desc}`, true);
+    }
+  }
+
+  private triggerPitRevive(carIdx: number, attackerIdx: number | null): void {
+    const car = this.cars[carIdx];
+    if (!car) return;
+    if (car.mkLives > 1) {
+      car.mkLives -= 1;
+      car.frontWingDamage = 0;
+      car.rearWingDamage = 0;
+      car.suspensionDamage = 0;
+      car.damageState.repairAll();
+      car.tireWear = 100;
+      car.tireWearCorners = { fl: 100, fr: 100, rl: 100, rr: 100 };
+      car.tireTemp = 88;
+      car.mkPitSurgeTimer = 3.0;
+      car.mkSpawnShieldTimer = 5.0;
+      car.mkTurboTimer = Math.max(car.mkTurboTimer, 3.0);
+      car.ers = 100;
+      car.mkSlots[0] = pickWeightedPowerupPlus(car.mkLives, this.cars.length, this.cars.length);
+
+      const exitPt = this.track.pointAtProgress(this.track.pit.exitEnd);
+      car.x = exitPt.x;
+      car.z = exitPt.z;
+      car.yaw = Math.atan2(-exitPt.tz, exitPt.tx);
+      car.speed = 46;
+
+      if (attackerIdx !== null && attackerIdx !== carIdx) {
+        car.mkNemesisIdx = attackerIdx;
+      }
+      if (carIdx === this.playerIdx) {
+        this.sound.playReviveSurgeCue();
+        const tag = car.mkLives === 1 ? "LAST STAND ACTIVE! +25% toughness & High-Tier Lucky Blocks!" : `${car.mkLives} Lives left — Surge + Shield + Free Item!`;
+        this.showMoment("PIT-LANE REVIVE", tag, true);
+      }
+    } else {
+      car.mkLives = 0;
+      car.suspensionDamage = 1.0;
+      car.finished = true;
+      car.speed = 0;
+      if (carIdx === this.playerIdx) {
+        this.announceRadio("0 Lives remaining — car retired (DNF).");
+      }
+    }
+  }
+
   private updateMarioKart(dt: number): void {
     if (!this.engine) return;
     const order = sortStandings(this.cars);
+    if (this.mkBountyToastTimer > 0) {
+      this.mkBountyToastTimer = Math.max(0, this.mkBountyToastTimer - dt);
+      if (this.mkBountyToastTimer === 0) this.mkBountyToast = "";
+    }
 
+    // Uniform Lucky Block instanced spin/bob animation (1 draw call)
+    this.mkPlusWorld.updateLuckyBlockInstances(this.mkBoxes, this.raceTime);
+    this.mkPlusWorld.update(dt, this.raceTime);
+
+    // Trigger 1 dynamic Chaos Sector per lap (guaranteed Final Lap)
+    const playerCar = this.cars[this.playerIdx];
+    if (playerCar && playerCar.lap >= 1 && playerCar.lap !== this.mkPlusWorld.lastChaosLap && !this.mkPlusWorld.activeChaos) {
+      const ev = this.mkPlusWorld.triggerChaosEvent(playerCar.lap, this.totalLaps, this.track);
+      this.sound.playChaosBannerCue();
+      this.showMoment("CHAOS SECTOR", `${ev.title} — ${ev.subtitle}`, true);
+    }
+
+    // Active Chaos Sector gameplay effects
+    const chaos = this.mkPlusWorld.activeChaos;
+    if (chaos && chaos.kind === "neon_hyper_zone") {
+      for (const c of this.cars) {
+        const sIdx = Math.min(2, Math.floor((((c.totalProgress % 1) + 1) % 1) * 3));
+        if (sIdx === chaos.sectorIdx) {
+          c.mkTurboTimer = Math.max(c.mkTurboTimer, 0.35);
+          c.ers = Math.min(100, c.ers + dt * 45);
+        }
+      }
+    } else if (chaos && chaos.kind === "golden_lucky_drop" && !chaos.goldenClaimed) {
+      for (let cIdx = 0; cIdx < this.cars.length; cIdx++) {
+        const c = this.cars[cIdx];
+        if (Math.hypot(c.x - chaos.goldenX, c.z - chaos.goldenZ) < 4.5) {
+          chaos.goldenClaimed = true;
+          if (this.mkPlusWorld.goldenBoxMesh) this.mkPlusWorld.goldenBoxMesh.visible = false;
+          if (c.mkLives < 3 && Math.random() < 0.45) {
+            c.mkLives += 1;
+            if (cIdx === this.playerIdx) this.showMoment("GOLDEN DROP!", "+1 SPARE LIFE!", true);
+          } else {
+            c.mkSlots[0] = "double_lucky";
+            c.mkTurboTimer = Math.max(c.mkTurboTimer, 3.0);
+            if (cIdx === this.playerIdx) this.showMoment("GOLDEN DROP!", "MEGA DOUBLE LUCKY + TURBO!", true);
+          }
+          if (cIdx === this.playerIdx) this.sound.playFusionCue();
+          break;
+        }
+      }
+    }
+
+    // Holographic Split Gates (Crimson Speed vs Emerald Repair)
+    for (const sg of this.mkPlusWorld.splitGates) {
+      if (sg.cooldown > 0) continue;
+      for (let cIdx = 0; cIdx < this.cars.length; cIdx++) {
+        const c = this.cars[cIdx];
+        if (Math.hypot(c.x - sg.xSpeed, c.z - sg.zSpeed) < 3.6) {
+          c.mkTurboTimer = Math.max(c.mkTurboTimer, 2.2);
+          c.tireTemp = Math.min(125, c.tireTemp + 14);
+          sg.cooldown = 1.6;
+          this.chargeApexFever(c, 18);
+          if (cIdx === this.playerIdx) this.sound.playBoostBurst();
+          break;
+        }
+        if (Math.hypot(c.x - sg.xRepair, c.z - sg.zRepair) < 3.6) {
+          c.frontWingDamage = Math.max(0, c.frontWingDamage - 0.25);
+          c.rearWingDamage = Math.max(0, c.rearWingDamage - 0.25);
+          c.suspensionDamage = Math.max(0, c.suspensionDamage - 0.25);
+          c.tireTemp = Math.max(76, c.tireTemp - 12);
+          sg.cooldown = 1.6;
+          if (cIdx === this.playerIdx) {
+            this.sound.playShieldActivate();
+            this.announceRadio("Emerald Gate — 25% damage repaired & tyres cooled!");
+          }
+          break;
+        }
+      }
+    }
+
+    // 3-Life Pit-Lane Revive check (100% terminal damage triggers Revive until 0 lives)
+    for (let cIdx = 0; cIdx < this.cars.length; cIdx++) {
+      const c = this.cars[cIdx];
+      if (!c.pitting && !c.finished && c.mkLives > 0 && c.suspensionDamage >= 0.99) {
+        this.triggerPitRevive(cIdx, c.mkNemesisIdx);
+      }
+    }
+
+    // Nemesis Bounty claimed when overtaking the player's marked rival
+    if (playerCar && playerCar.mkNemesisIdx !== null) {
+      const nemIdx = playerCar.mkNemesisIdx;
+      if (order.indexOf(this.playerIdx) < order.indexOf(nemIdx)) {
+        playerCar.mkNemesisIdx = null;
+        playerCar.ers = 100;
+        if (playerCar.mkSlots[0] === null) {
+          playerCar.mkSlots[0] = pickWeightedPowerupPlus(1, 1, this.cars.length);
+        } else if (playerCar.mkSlots[1] === null) {
+          playerCar.mkSlots[1] = pickWeightedPowerupPlus(1, 1, this.cars.length);
+        }
+        this.mkBountyToast = "BOUNTY CLAIMED! +100% ERS & HIGH-TIER DROP!";
+        this.mkBountyToastTimer = 3.5;
+        this.sound.playBountyClaimedCue();
+        this.chargeApexFever(playerCar, 35);
+      }
+    }
+
+    // Uniform Lucky Block pickups (tiered by 3-Life Comeback system)
     for (const box of this.mkBoxes) {
       if (box.respawn > 0) {
         box.respawn = Math.max(0, box.respawn - dt);
-        box.mesh.visible = box.respawn <= 0;
         continue;
       }
-      box.mesh.rotation.y += 2.2 * dt;
-      box.mesh.rotation.x += 1.4 * dt;
-      box.mesh.position.y = 1.5 + Math.sin(this.raceTime * 3.2 + box.phase) * 0.32;
 
       for (let cIdx = 0; cIdx < this.cars.length; cIdx++) {
         const car = this.cars[cIdx];
         if (Math.hypot(car.x - box.x, car.z - box.z) < 3.6) {
           box.respawn = 4.5;
-          box.mesh.visible = false;
           const pos1 = order.indexOf(cIdx) + 1;
-          const rolled = rollHybridPowerup(box.category, pos1, this.cars.length);
+          const rolled = pickWeightedPowerupPlus(car.mkLives, pos1, this.cars.length);
           if (car.mkSlots[0] === null) {
             car.mkSlots[0] = rolled;
           } else if (car.mkSlots[1] === null) {
@@ -9268,7 +9564,8 @@ export class F1Game implements Game3D {
           if (car.mkTurboTimer < 0.5 && cIdx === this.playerIdx) {
             this.sound.playBoostBurst();
           }
-          car.mkTurboTimer = Math.max(car.mkTurboTimer, 1.4);
+          car.mkTurboTimer = Math.max(car.mkTurboTimer, car.mkLives === 1 ? 1.85 : 1.4);
+          this.chargeApexFever(car, 14);
         }
       }
     }
@@ -9754,7 +10051,7 @@ export class F1Game implements Game3D {
     this.elWeatherBadge.textContent = this.weather.toUpperCase();
     this.elWeatherBadge.className = `pill ${this.weather === "wet" ? "session" : this.weather === "damp" ? "slipstream" : "muted"}`;
     this.elTrackName.textContent = this.track.spec.name;
-    this.elCarName.textContent = `${p.team.carCode} #${p.team.carNumber}`;
+    this.elCarName.textContent = `${p.team.carCode} #${carNo(p.team)}`;
     this.elPos.textContent = `P${pos}/${this.cars.length}`;
 
     const nowMs = typeof performance !== "undefined" ? performance.now() : Date.now();
@@ -9914,6 +10211,12 @@ export class F1Game implements Game3D {
         wet: 3,
       };
 
+      const pSlot1 = p.mkSlots[0] ? POWERUP_CATALOG[p.mkSlots[0]] : null;
+      const pSlot2 = p.mkSlots[1] ? POWERUP_CATALOG[p.mkSlots[1]] : null;
+      const canFuseNow = Boolean(this.isMarioModeActive() && pSlot1 && pSlot2);
+      const bountyTargetCar = p.mkNemesisIdx !== null ? this.cars[p.mkNemesisIdx] : null;
+      const chaosEv = this.mkPlusWorld.activeChaos;
+
       storeNow.syncTelemetry({
         active: activeHud,
         phaseKind: this.phase.kind,
@@ -9922,6 +10225,29 @@ export class F1Game implements Game3D {
         fps: curFps,
         lowFpsPrompt: showLowFpsPrompt,
         mfdTab: this.cockpitTab as MfdTab,
+        mkPlus: {
+          active: this.isMarioModeActive(),
+          lives: p.mkLives,
+          maxLives: 3,
+          lastStand: p.mkLives === 1,
+          spawnShieldSecs: p.mkSpawnShieldTimer,
+          pitSurgeSecs: p.mkPitSurgeTimer,
+          slot1: pSlot1
+            ? { id: pSlot1.id, name: pSlot1.name, short: pSlot1.short, icon: pSlot1.icon, color: pSlot1.cssColor }
+            : null,
+          slot2: pSlot2
+            ? { id: pSlot2.id, name: pSlot2.name, short: pSlot2.short, icon: pSlot2.icon, color: pSlot2.cssColor }
+            : null,
+          canFuse: canFuseNow,
+          fusionName: canFuseNow && pSlot1 && pSlot2 ? resolvePlusFusion(p.mkSlots[0]!, p.mkSlots[1]!).name : null,
+          feverPct: p.mkFeverPct,
+          feverActive: p.mkFeverTimer > 0,
+          chaosBanner: chaosEv
+            ? { title: chaosEv.title, subtitle: chaosEv.subtitle, color: chaosEv.color, remaining: chaosEv.remaining }
+            : null,
+          bountyTargetCode: bountyTargetCar ? bountyTargetCar.team.driverName.slice(0, 3).toUpperCase() : null,
+          bountyToast: this.mkBountyToastTimer > 0 ? this.mkBountyToast : null,
+        },
         speedKmh: p.displayKmh(),
         gear: p.gear(),
         rpmRatio: p.rpmRatio(),
@@ -10645,7 +10971,7 @@ export class F1Game implements Game3D {
         trackName: this.track.spec.name,
         bestLap: p.bestLap,
         mode: this.gameMode,
-        carName: `${p.team.carCode} #${p.team.carNumber}`,
+        carName: `${p.team.carCode} #${carNo(p.team)}`,
         updatedAt: Date.now(),
       });
     }

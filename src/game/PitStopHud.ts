@@ -1,4 +1,5 @@
 import { type Car, TIRE_SPECS, type TireCompound, type TrackWeather } from "./Car";
+import { carNo } from "./GtRoster";
 import { PIT_OPS, type PitOp, type PitOpId, type PitStopSession } from "./PitStopSession";
 
 /**
@@ -245,7 +246,7 @@ export class PitStopHud {
 
   private onOpen(car: Car): void {
     this.root.style.setProperty("--team", "#" + car.team.primaryHex.toString(16).padStart(6, "0"));
-    this.el.driver.textContent = `#${car.team.carNumber} ${car.team.driverName}`;
+    this.el.driver.textContent = `#${carNo(car.team)} ${car.team.driverName}`;
     this.el.team.textContent = car.team.teamName.toUpperCase();
     this.root.classList.remove("pitx-open");
     void this.root.offsetWidth;

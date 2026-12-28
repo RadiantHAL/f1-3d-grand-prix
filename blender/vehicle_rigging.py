@@ -77,7 +77,16 @@ def build_corner_rigs(
             caliper_parent = susp_pivot
 
         wheel_pivot = create_empty(f"Wheel_{corner}", location=(0.0, 0.0, 0.0), parent=wheel_parent, col=col, display_size=0.07)
-        build_f1_tire_mesh(corner, spec.wheel_radius, width, mats, parent=wheel_pivot, col=col, is_left=is_left)
+        build_f1_tire_mesh(
+            corner,
+            spec.wheel_radius,
+            width,
+            mats,
+            parent=wheel_pivot,
+            col=col,
+            is_left=is_left,
+            build_puncture_states=(spec.category == "f1"),
+        )
         build_wheel_and_brakes(spec, corner, spec.wheel_radius, width, is_left, mats, wheel_pivot, caliper_parent, col)
 
 

@@ -1,0 +1,71 @@
+{
+  "id": "peugeot_9x8",
+  "displayName": "Peugeot 9X8 Evo",
+  "teamLabel": "Peugeot TotalEnergies",
+  "number": "93",
+  "category": "endurance",
+  "specClass": "Endurance",
+  "year": 2026,
+  "coordinates": {
+    "forward": "+X",
+    "up": "+Y",
+    "left": "+Z",
+    "groundY": 0.0,
+    "units": "meters"
+  },
+  "dimensionsSpec": {
+    "length": 5.0,
+    "width": 2.0,
+    "height": 1.06,
+    "wheelbase": 3.148,
+    "frontTrack": 1.68,
+    "rearTrack": 1.66,
+    "wheelRadius": 0.355,
+    "frontTireWidth": 0.31,
+    "rearTireWidth": 0.34
+  },
+  "dimensionsMeasured": {
+    "length_m": 5.13,
+    "width_m": 2.0121,
+    "height_m": 1.125,
+    "ground_min_y_gltf": 0.0
+  },
+  "aeroConfig": {
+    "specClass": "Endurance",
+    "layout": "prototype_lmdh",
+    "wingStyle": "swan_neck",
+    "roofScoop": true,
+    "surfaceTire": "slick"
+  },
+  "performance": {
+    "topSpeedKmh": 338,
+    "downforceRating": 9.2,
+    "massKg": 1030
+  },
+  "assets": {
+    "lod0": "/models/vehicles/endurance/peugeot_9x8_lod0.glb",
+    "lod1": "/models/vehicles/endurance/peugeot_9x8_lod1.glb",
+    "lod2": "/models/vehicles/endurance/peugeot_9x8_lod2.glb",
+    "collision": "/models/vehicles/endurance/peugeot_9x8_collision.glb",
+    "meta": "/models/vehicles/endurance/peugeot_9x8_meta.json",
+    "validation": "/models/vehicles/endurance/peugeot_9x8_validation.json"
+  },
+  "stats": {
+    "lod0": {
+      "tris": 68852,
+      "sizeMb": 0.5041
+    },
+    "lod1": {
+      "tris": 29167,
+      "sizeMb": 0.3914
+    },
+    "lod2": {
+      "tris": 12413,
+      "sizeMb": 0.3312
+    },
+    "collision": {
+      "tris": 24,
+      "sizeMb": 0.0014
+    }
+  }
+}

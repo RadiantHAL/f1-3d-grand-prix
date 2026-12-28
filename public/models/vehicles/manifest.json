@@ -9,14 +9,95 @@
   },
   "vehicles": [
     {
-      "id": "bmw_m_hybrid_v8",
-      "displayName": "M Hybrid V8 LMDh",
-      "teamLabel": "Munich Prototype",
-      "number": "20",
+      "id": "acura_arx06",
+      "displayName": "Acura ARX-06",
+      "teamLabel": "Acura Meyer Shank Racing",
+      "number": "60",
       "category": "endurance",
       "specClass": "Endurance",
-      "year": 2025,
-      "primaryColor": "#f2f4f9",
+      "year": 2026,
+      "primaryColor": "#dbe3ed",
+      "lod0": "/models/vehicles/endurance/acura_arx06_lod0.glb",
+      "lod1": "/models/vehicles/endurance/acura_arx06_lod1.glb",
+      "lod2": "/models/vehicles/endurance/acura_arx06_lod2.glb",
+      "collision": "/models/vehicles/endurance/acura_arx06_collision.glb",
+      "meta": "/models/vehicles/endurance/acura_arx06_meta.json",
+      "validation": "/models/vehicles/endurance/acura_arx06_validation.json",
+      "tris": {
+        "lod0": 68836,
+        "lod1": 29487,
+        "lod2": 12907,
+        "collision": 24
+      },
+      "sizeMb": {
+        "lod0": 0.4791,
+        "lod1": 0.3717,
+        "lod2": 0.3127
+      }
+    },
+    {
+      "id": "alpine_a424",
+      "displayName": "Alpine A424",
+      "teamLabel": "Alpine Endurance Team",
+      "number": "35",
+      "category": "endurance",
+      "specClass": "Endurance",
+      "year": 2026,
+      "primaryColor": "#0011a4",
+      "lod0": "/models/vehicles/endurance/alpine_a424_lod0.glb",
+      "lod1": "/models/vehicles/endurance/alpine_a424_lod1.glb",
+      "lod2": "/models/vehicles/endurance/alpine_a424_lod2.glb",
+      "collision": "/models/vehicles/endurance/alpine_a424_collision.glb",
+      "meta": "/models/vehicles/endurance/alpine_a424_meta.json",
+      "validation": "/models/vehicles/endurance/alpine_a424_validation.json",
+      "tris": {
+        "lod0": 67844,
+        "lod1": 28798,
+        "lod2": 11959,
+        "collision": 24
+      },
+      "sizeMb": {
+        "lod0": 0.4615,
+        "lod1": 0.3515,
+        "lod2": 0.2908
+      }
+    },
+    {
+      "id": "aston_valkyrie_lmh",
+      "displayName": "Aston Martin Valkyrie AMR-LMH",
+      "teamLabel": "Aston Martin THOR Team",
+      "number": "007",
+      "category": "endurance",
+      "specClass": "Endurance",
+      "year": 2026,
+      "primaryColor": "#001209",
+      "lod0": "/models/vehicles/endurance/aston_valkyrie_lmh_lod0.glb",
+      "lod1": "/models/vehicles/endurance/aston_valkyrie_lmh_lod1.glb",
+      "lod2": "/models/vehicles/endurance/aston_valkyrie_lmh_lod2.glb",
+      "collision": "/models/vehicles/endurance/aston_valkyrie_lmh_collision.glb",
+      "meta": "/models/vehicles/endurance/aston_valkyrie_lmh_meta.json",
+      "validation": "/models/vehicles/endurance/aston_valkyrie_lmh_validation.json",
+      "tris": {
+        "lod0": 67512,
+        "lod1": 28689,
+        "lod2": 11809,
+        "collision": 24
+      },
+      "sizeMb": {
+        "lod0": 0.4868,
+        "lod1": 0.3777,
+        "lod2": 0.3152
+      }
+    },
+    {
+      "id": "bmw_m_hybrid_v8",
+      "displayName": "BMW M Hybrid V8",
+      "teamLabel": "BMW M Team WRT",
+      "number": "15",
+      "category": "endurance",
+      "specClass": "Endurance",
+      "year": 2026,
+      "primaryColor": "#e9edf4",
       "lod0": "/models/vehicles/endurance/bmw_m_hybrid_v8_lod0.glb",
       "lod1": "/models/vehicles/endurance/bmw_m_hybrid_v8_lod1.glb",
       "lod2": "/models/vehicles/endurance/bmw_m_hybrid_v8_lod2.glb",
@@ -24,26 +105,26 @@
       "meta": "/models/vehicles/endurance/bmw_m_hybrid_v8_meta.json",
       "validation": "/models/vehicles/endurance/bmw_m_hybrid_v8_validation.json",
       "tris": {
-        "lod0": 36016,
-        "lod1": 16496,
-        "lod2": 6624,
-        "collision": 136
+        "lod0": 64442,
+        "lod1": 28359,
+        "lod2": 11667,
+        "collision": 24
       },
       "sizeMb": {
-        "lod0": 0.2534,
-        "lod1": 0.1857,
-        "lod2": 0.1312
+        "lod0": 0.5782,
+        "lod1": 0.4719,
+        "lod2": 0.4085
       }
     },
     {
       "id": "cadillac_v_series_r",
-      "displayName": "V-Series.R LMDh",
-      "teamLabel": "Detroit Prototype",
+      "displayName": "Cadillac V-Series.R",
+      "teamLabel": "Cadillac Racing",
       "number": "2",
       "category": "endurance",
       "specClass": "Endurance",
-      "year": 2025,
-      "primaryColor": "#f4cc0a",
+      "year": 2026,
+      "primaryColor": "#00178e",
       "lod0": "/models/vehicles/endurance/cadillac_v_series_r_lod0.glb",
       "lod1": "/models/vehicles/endurance/cadillac_v_series_r_lod1.glb",
       "lod2": "/models/vehicles/endurance/cadillac_v_series_r_lod2.glb",
@@ -51,26 +132,26 @@
       "meta": "/models/vehicles/endurance/cadillac_v_series_r_meta.json",
       "validation": "/models/vehicles/endurance/cadillac_v_series_r_validation.json",
       "tris": {
-        "lod0": 35936,
-        "lod1": 16396,
-        "lod2": 6524,
-        "collision": 136
+        "lod0": 67512,
+        "lod1": 28688,
+        "lod2": 11809,
+        "collision": 24
       },
       "sizeMb": {
-        "lod0": 0.2531,
-        "lod1": 0.1855,
-        "lod2": 0.1309
+        "lod0": 0.4827,
+        "lod1": 0.3727,
+        "lod2": 0.3118
       }
     },
     {
       "id": "ferrari_499p",
-      "displayName": "499P Hypercar",
-      "teamLabel": "Maranello Endurance",
-      "number": "50",
+      "displayName": "Ferrari 499P",
+      "teamLabel": "Ferrari AF Corse",
+      "number": "51",
       "category": "endurance",
       "specClass": "Endurance",
-      "year": 2025,
-      "primaryColor": "#c6070a",
+      "year": 2026,
+      "primaryColor": "#a90000",
       "lod0": "/models/vehicles/endurance/ferrari_499p_lod0.glb",
       "lod1": "/models/vehicles/endurance/ferrari_499p_lod1.glb",
       "lod2": "/models/vehicles/endurance/ferrari_499p_lod2.glb",
@@ -78,26 +159,107 @@
       "meta": "/models/vehicles/endurance/ferrari_499p_meta.json",
       "validation": "/models/vehicles/endurance/ferrari_499p_validation.json",
       "tris": {
-        "lod0": 35878,
-        "lod1": 16386,
-        "lod2": 6518,
-        "collision": 136
+        "lod0": 67916,
+        "lod1": 28724,
+        "lod2": 11843,
+        "collision": 24
       },
       "sizeMb": {
-        "lod0": 0.2529,
-        "lod1": 0.1855,
-        "lod2": 0.1308
+        "lod0": 0.4303,
+        "lod1": 0.3203,
+        "lod2": 0.2593
+      }
+    },
+    {
+      "id": "genesis_gmr001",
+      "displayName": "Genesis GMR-001",
+      "teamLabel": "Genesis Magma Racing",
+      "number": "1",
+      "category": "endurance",
+      "specClass": "Endurance",
+      "year": 2026,
+      "primaryColor": "#ff2400",
+      "lod0": "/models/vehicles/endurance/genesis_gmr001_lod0.glb",
+      "lod1": "/models/vehicles/endurance/genesis_gmr001_lod1.glb",
+      "lod2": "/models/vehicles/endurance/genesis_gmr001_lod2.glb",
+      "collision": "/models/vehicles/endurance/genesis_gmr001_collision.glb",
+      "meta": "/models/vehicles/endurance/genesis_gmr001_meta.json",
+      "validation": "/models/vehicles/endurance/genesis_gmr001_validation.json",
+      "tris": {
+        "lod0": 63476,
+        "lod1": 28172,
+        "lod2": 11488,
+        "collision": 24
+      },
+      "sizeMb": {
+        "lod0": 0.4364,
+        "lod1": 0.3334,
+        "lod2": 0.2708
+      }
+    },
+    {
+      "id": "lamborghini_sc63",
+      "displayName": "Lamborghini SC63",
+      "teamLabel": "Lamborghini Iron Lynx",
+      "number": "63",
+      "category": "endurance",
+      "specClass": "Endurance",
+      "year": 2026,
+      "primaryColor": "#118e01",
+      "lod0": "/models/vehicles/endurance/lamborghini_sc63_lod0.glb",
+      "lod1": "/models/vehicles/endurance/lamborghini_sc63_lod1.glb",
+      "lod2": "/models/vehicles/endurance/lamborghini_sc63_lod2.glb",
+      "collision": "/models/vehicles/endurance/lamborghini_sc63_collision.glb",
+      "meta": "/models/vehicles/endurance/lamborghini_sc63_meta.json",
+      "validation": "/models/vehicles/endurance/lamborghini_sc63_validation.json",
+      "tris": {
+        "lod0": 70012,
+        "lod1": 29331,
+        "lod2": 12555,
+        "collision": 24
+      },
+      "sizeMb": {
+        "lod0": 0.4806,
+        "lod1": 0.3663,
+        "lod2": 0.3063
+      }
+    },
+    {
+      "id": "peugeot_9x8",
+      "displayName": "Peugeot 9X8 Evo",
+      "teamLabel": "Peugeot TotalEnergies",
+      "number": "93",
+      "category": "endurance",
+      "specClass": "Endurance",
+      "year": 2026,
+      "primaryColor": "#353b44",
+      "lod0": "/models/vehicles/endurance/peugeot_9x8_lod0.glb",
+      "lod1": "/models/vehicles/endurance/peugeot_9x8_lod1.glb",
+      "lod2": "/models/vehicles/endurance/peugeot_9x8_lod2.glb",
+      "collision": "/models/vehicles/endurance/peugeot_9x8_collision.glb",
+      "meta": "/models/vehicles/endurance/peugeot_9x8_meta.json",
+      "validation": "/models/vehicles/endurance/peugeot_9x8_validation.json",
+      "tris": {
+        "lod0": 68852,
+        "lod1": 29167,
+        "lod2": 12413,
+        "collision": 24
+      },
+      "sizeMb": {
+        "lod0": 0.5041,
+        "lod1": 0.3914,
+        "lod2": 0.3312
       }
     },
     {
       "id": "porsche_963",
-      "displayName": "963 LMDh",
-      "teamLabel": "Weissach Prototype",
+      "displayName": "Porsche 963",
+      "teamLabel": "Porsche Penske Motorsport",
       "number": "6",
       "category": "endurance",
       "specClass": "Endurance",
-      "year": 2025,
-      "primaryColor": "#f2f4f7",
+      "year": 2026,
+      "primaryColor": "#e7ebef",
       "lod0": "/models/vehicles/endurance/porsche_963_lod0.glb",
       "lod1": "/models/vehicles/endurance/porsche_963_lod1.glb",
       "lod2": "/models/vehicles/endurance/porsche_963_lod2.glb",
@@ -105,15 +267,42 @@
       "meta": "/models/vehicles/endurance/porsche_963_meta.json",
       "validation": "/models/vehicles/endurance/porsche_963_validation.json",
       "tris": {
-        "lod0": 35908,
-        "lod1": 16402,
-        "lod2": 6526,
-        "collision": 138
+        "lod0": 68836,
+        "lod1": 29485,
+        "lod2": 12907,
+        "collision": 24
       },
       "sizeMb": {
-        "lod0": 0.2555,
-        "lod1": 0.1854,
-        "lod2": 0.1309
+        "lod0": 0.4912,
+        "lod1": 0.3826,
+        "lod2": 0.323
+      }
+    },
+    {
+      "id": "toyota_gr010",
+      "displayName": "Toyota GR010 Hybrid",
+      "teamLabel": "Toyota Gazoo Racing",
+      "number": "7",
+      "category": "endurance",
+      "specClass": "Endurance",
+      "year": 2026,
+      "primaryColor": "#000101",
+      "lod0": "/models/vehicles/endurance/toyota_gr010_lod0.glb",
+      "lod1": "/models/vehicles/endurance/toyota_gr010_lod1.glb",
+      "lod2": "/models/vehicles/endurance/toyota_gr010_lod2.glb",
+      "collision": "/models/vehicles/endurance/toyota_gr010_collision.glb",
+      "meta": "/models/vehicles/endurance/toyota_gr010_meta.json",
+      "validation": "/models/vehicles/endurance/toyota_gr010_validation.json",
+      "tris": {
+        "lod0": 66172,
+        "lod1": 28220,
+        "lod2": 11207,
+        "collision": 24
+      },
+      "sizeMb": {
+        "lod0": 0.4874,
+        "lod1": 0.3819,
+        "lod2": 0.3194
       }
     },
     {
@@ -132,15 +321,15 @@
       "meta": "/models/vehicles/f1/alpine_a525_meta.json",
       "validation": "/models/vehicles/f1/alpine_a525_validation.json",
       "tris": {
-        "lod0": 30004,
-        "lod1": 14546,
-        "lod2": 4842,
+        "lod0": 38244,
+        "lod1": 15294,
+        "lod2": 7774,
         "collision": 84
       },
       "sizeMb": {
-        "lod0": 0.3146,
-        "lod1": 0.2788,
-        "lod2": 0.2204
+        "lod0": 0.3416,
+        "lod1": 0.2686,
+        "lod2": 0.2174
       }
     },
     {
@@ -159,15 +348,15 @@
       "meta": "/models/vehicles/f1/alpine_a526_meta.json",
       "validation": "/models/vehicles/f1/alpine_a526_validation.json",
       "tris": {
-        "lod0": 28452,
-        "lod1": 14544,
-        "lod2": 4840,
+        "lod0": 36276,
+        "lod1": 15136,
+        "lod2": 7840,
         "collision": 84
       },
       "sizeMb": {
-        "lod0": 0.3087,
-        "lod1": 0.2781,
-        "lod2": 0.2191
+        "lod0": 0.3341,
+        "lod1": 0.2667,
+        "lod2": 0.2172
       }
     },
     {
@@ -186,15 +375,15 @@
       "meta": "/models/vehicles/f1/aston_martin_amr25_meta.json",
       "validation": "/models/vehicles/f1/aston_martin_amr25_validation.json",
       "tris": {
-        "lod0": 30236,
-        "lod1": 14538,
-        "lod2": 4838,
+        "lod0": 38476,
+        "lod1": 15310,
+        "lod2": 7778,
         "collision": 84
       },
       "sizeMb": {
-        "lod0": 0.3378,
-        "lod1": 0.2999,
-        "lod2": 0.2405
+        "lod0": 0.3587,
+        "lod1": 0.2839,
+        "lod2": 0.2314
       }
     },
     {
@@ -213,15 +402,15 @@
       "meta": "/models/vehicles/f1/aston_martin_amr26_meta.json",
       "validation": "/models/vehicles/f1/aston_martin_amr26_validation.json",
       "tris": {
-        "lod0": 28684,
-        "lod1": 14542,
-        "lod2": 4828,
+        "lod0": 36508,
+        "lod1": 15162,
+        "lod2": 7840,
         "collision": 84
       },
       "sizeMb": {
-        "lod0": 0.3318,
-        "lod1": 0.2994,
-        "lod2": 0.2389
+        "lod0": 0.3517,
+        "lod1": 0.2822,
+        "lod2": 0.2313
       }
     },
     {
@@ -232,7 +421,7 @@
       "category": "f1",
       "specClass": "F1",
       "year": 2026,
-      "primaryColor": "#c1c6ce",
+      "primaryColor": "#b7bcc6",
       "lod0": "/models/vehicles/f1/audi_r26_lod0.glb",
       "lod1": "/models/vehicles/f1/audi_r26_lod1.glb",
       "lod2": "/models/vehicles/f1/audi_r26_lod2.glb",
@@ -240,15 +429,15 @@
       "meta": "/models/vehicles/f1/audi_r26_meta.json",
       "validation": "/models/vehicles/f1/audi_r26_validation.json",
       "tris": {
-        "lod0": 28820,
-        "lod1": 14540,
-        "lod2": 4840,
+        "lod0": 36644,
+        "lod1": 15180,
+        "lod2": 7846,
         "collision": 84
       },
       "sizeMb": {
-        "lod0": 0.3758,
-        "lod1": 0.3427,
-        "lod2": 0.2813
+        "lod0": 0.3583,
+        "lod1": 0.2872,
+        "lod2": 0.2359
       }
     },
     {
@@ -267,15 +456,15 @@
       "meta": "/models/vehicles/f1/cadillac_c25_meta.json",
       "validation": "/models/vehicles/f1/cadillac_c25_validation.json",
       "tris": {
-        "lod0": 30348,
-        "lod1": 14532,
-        "lod2": 4848,
+        "lod0": 38588,
+        "lod1": 15324,
+        "lod2": 7780,
         "collision": 84
       },
       "sizeMb": {
-        "lod0": 0.3825,
-        "lod1": 0.3434,
-        "lod2": 0.2833
+        "lod0": 0.3415,
+        "lod1": 0.2651,
+        "lod2": 0.2121
       }
     },
     {
@@ -286,7 +475,7 @@
       "category": "f1",
       "specClass": "F1",
       "year": 2026,
-      "primaryColor": "#cea01e",
+      "primaryColor": "#111316",
       "lod0": "/models/vehicles/f1/cadillac_c26_lod0.glb",
       "lod1": "/models/vehicles/f1/cadillac_c26_lod1.glb",
       "lod2": "/models/vehicles/f1/cadillac_c26_lod2.glb",
@@ -294,15 +483,15 @@
       "meta": "/models/vehicles/f1/cadillac_c26_meta.json",
       "validation": "/models/vehicles/f1/cadillac_c26_validation.json",
       "tris": {
-        "lod0": 28796,
-        "lod1": 14540,
-        "lod2": 4838,
+        "lod0": 36620,
+        "lod1": 15174,
+        "lod2": 7844,
         "collision": 84
       },
       "sizeMb": {
-        "lod0": 0.3765,
-        "lod1": 0.343,
-        "lod2": 0.2818
+        "lod0": 0.3349,
+        "lod1": 0.2634,
+        "lod2": 0.2122
       }
     },
     {
@@ -313,7 +502,7 @@
       "category": "f1",
       "specClass": "F1",
       "year": 2025,
-      "primaryColor": "#c1080b",
+      "primaryColor": "#d6070a",
       "lod0": "/models/vehicles/f1/ferrari_sf25_lod0.glb",
       "lod1": "/models/vehicles/f1/ferrari_sf25_lod1.glb",
       "lod2": "/models/vehicles/f1/ferrari_sf25_lod2.glb",
@@ -321,15 +510,15 @@
       "meta": "/models/vehicles/f1/ferrari_sf25_meta.json",
       "validation": "/models/vehicles/f1/ferrari_sf25_validation.json",
       "tris": {
-        "lod0": 30212,
-        "lod1": 14536,
-        "lod2": 4844,
+        "lod0": 38452,
+        "lod1": 15312,
+        "lod2": 7772,
         "collision": 84
       },
       "sizeMb": {
-        "lod0": 0.3007,
-        "lod1": 0.2629,
-        "lod2": 0.2034
+        "lod0": 0.3462,
+        "lod1": 0.2719,
+        "lod2": 0.2191
       }
     },
     {
@@ -340,7 +529,7 @@
       "category": "f1",
       "specClass": "F1",
       "year": 2026,
-      "primaryColor": "#c1080b",
+      "primaryColor": "#d6070a",
       "lod0": "/models/vehicles/f1/ferrari_sf26_lod0.glb",
       "lod1": "/models/vehicles/f1/ferrari_sf26_lod1.glb",
       "lod2": "/models/vehicles/f1/ferrari_sf26_lod2.glb",
@@ -348,15 +537,15 @@
       "meta": "/models/vehicles/f1/ferrari_sf26_meta.json",
       "validation": "/models/vehicles/f1/ferrari_sf26_validation.json",
       "tris": {
-        "lod0": 28660,
-        "lod1": 14540,
-        "lod2": 4842,
+        "lod0": 36484,
+        "lod1": 15156,
+        "lod2": 7842,
         "collision": 84
       },
       "sizeMb": {
-        "lod0": 0.2947,
-        "lod1": 0.2627,
-        "lod2": 0.2023
+        "lod0": 0.3394,
+        "lod1": 0.2701,
+        "lod2": 0.2192
       }
     },
     {
@@ -375,15 +564,15 @@
       "meta": "/models/vehicles/f1/haas_vf25_meta.json",
       "validation": "/models/vehicles/f1/haas_vf25_validation.json",
       "tris": {
-        "lod0": 30216,
-        "lod1": 14536,
-        "lod2": 4842,
+        "lod0": 38456,
+        "lod1": 15314,
+        "lod2": 7776,
         "collision": 84
       },
       "sizeMb": {
-        "lod0": 0.3755,
-        "lod1": 0.3378,
-        "lod2": 0.2782
+        "lod0": 0.3349,
+        "lod1": 0.2604,
+        "lod2": 0.208
       }
     },
     {
@@ -402,15 +591,15 @@
       "meta": "/models/vehicles/f1/haas_vf26_meta.json",
       "validation": "/models/vehicles/f1/haas_vf26_validation.json",
       "tris": {
-        "lod0": 28664,
-        "lod1": 14540,
-        "lod2": 4840,
+        "lod0": 36460,
+        "lod1": 15158,
+        "lod2": 7838,
         "collision": 84
       },
       "sizeMb": {
-        "lod0": 0.3696,
-        "lod1": 0.3374,
-        "lod2": 0.277
+        "lod0": 0.3276,
+        "lod1": 0.2584,
+        "lod2": 0.2077
       }
     },
     {
@@ -429,15 +618,15 @@
       "meta": "/models/vehicles/f1/mclaren_mcl39_meta.json",
       "validation": "/models/vehicles/f1/mclaren_mcl39_validation.json",
       "tris": {
-        "lod0": 30348,
-        "lod1": 14532,
-        "lod2": 4844,
+        "lod0": 38588,
+        "lod1": 15324,
+        "lod2": 7776,
         "collision": 84
       },
       "sizeMb": {
-        "lod0": 0.3883,
-        "lod1": 0.3489,
-        "lod2": 0.2888
+        "lod0": 0.3531,
+        "lod1": 0.2765,
+        "lod2": 0.2235
       }
     },
     {
@@ -456,15 +645,15 @@
       "meta": "/models/vehicles/f1/mclaren_mcl40_meta.json",
       "validation": "/models/vehicles/f1/mclaren_mcl40_validation.json",
       "tris": {
-        "lod0": 28796,
-        "lod1": 14540,
-        "lod2": 4838,
+        "lod0": 36620,
+        "lod1": 15174,
+        "lod2": 7844,
         "collision": 84
       },
       "sizeMb": {
-        "lod0": 0.3823,
-        "lod1": 0.3484,
-        "lod2": 0.2875
+        "lod0": 0.3466,
+        "lod1": 0.2749,
+        "lod2": 0.2239
       }
     },
     {
@@ -475,7 +664,7 @@
       "category": "f1",
       "specClass": "F1",
       "year": 2025,
-      "primaryColor": "#adb7c1",
+      "primaryColor": "#bcc6d1",
       "lod0": "/models/vehicles/f1/mercedes_w16_lod0.glb",
       "lod1": "/models/vehicles/f1/mercedes_w16_lod1.glb",
       "lod2": "/models/vehicles/f1/mercedes_w16_lod2.glb",
@@ -483,15 +672,15 @@
       "meta": "/models/vehicles/f1/mercedes_w16_meta.json",
       "validation": "/models/vehicles/f1/mercedes_w16_validation.json",
       "tris": {
-        "lod0": 30536,
-        "lod1": 14540,
-        "lod2": 4836,
+        "lod0": 38776,
+        "lod1": 15346,
+        "lod2": 7780,
         "collision": 84
       },
       "sizeMb": {
-        "lod0": 0.3456,
-        "lod1": 0.3054,
-        "lod2": 0.2445
+        "lod0": 0.3691,
+        "lod1": 0.2919,
+        "lod2": 0.2379
       }
     },
     {
@@ -502,7 +691,7 @@
       "category": "f1",
       "specClass": "F1",
       "year": 2026,
-      "primaryColor": "#adb7c1",
+      "primaryColor": "#bcc6d1",
       "lod0": "/models/vehicles/f1/mercedes_w17_lod0.glb",
       "lod1": "/models/vehicles/f1/mercedes_w17_lod1.glb",
       "lod2": "/models/vehicles/f1/mercedes_w17_lod2.glb",
@@ -510,15 +699,15 @@
       "meta": "/models/vehicles/f1/mercedes_w17_meta.json",
       "validation": "/models/vehicles/f1/mercedes_w17_validation.json",
       "tris": {
-        "lod0": 28984,
-        "lod1": 14560,
-        "lod2": 4840,
+        "lod0": 36780,
+        "lod1": 15198,
+        "lod2": 7860,
         "collision": 84
       },
       "sizeMb": {
-        "lod0": 0.3396,
-        "lod1": 0.3059,
-        "lod2": 0.2431
+        "lod0": 0.3621,
+        "lod1": 0.2899,
+        "lod2": 0.2377
       }
     },
     {
@@ -537,15 +726,15 @@
       "meta": "/models/vehicles/f1/racing_bulls_vcarb02_meta.json",
       "validation": "/models/vehicles/f1/racing_bulls_vcarb02_validation.json",
       "tris": {
-        "lod0": 30324,
-        "lod1": 14534,
-        "lod2": 4842,
+        "lod0": 38564,
+        "lod1": 15318,
+        "lod2": 7776,
         "collision": 84
       },
       "sizeMb": {
-        "lod0": 0.2127,
-        "lod1": 0.1737,
-        "lod2": 0.1136
+        "lod0": 0.3447,
+        "lod1": 0.2681,
+        "lod2": 0.2151
       }
     },
     {
@@ -564,15 +753,15 @@
       "meta": "/models/vehicles/f1/racing_bulls_vcarb03_meta.json",
       "validation": "/models/vehicles/f1/racing_bulls_vcarb03_validation.json",
       "tris": {
-        "lod0": 28772,
-        "lod1": 14544,
-        "lod2": 4836,
+        "lod0": 36596,
+        "lod1": 15170,
+        "lod2": 7842,
         "collision": 84
       },
       "sizeMb": {
-        "lod0": 0.2069,
-        "lod1": 0.1733,
-        "lod2": 0.1122
+        "lod0": 0.3374,
+        "lod1": 0.2662,
+        "lod2": 0.2153
       }
     },
     {
@@ -591,15 +780,15 @@
       "meta": "/models/vehicles/f1/redbull_rb21_meta.json",
       "validation": "/models/vehicles/f1/redbull_rb21_validation.json",
       "tris": {
-        "lod0": 30140,
-        "lod1": 14544,
-        "lod2": 4838,
+        "lod0": 38380,
+        "lod1": 15306,
+        "lod2": 7768,
         "collision": 84
       },
       "sizeMb": {
-        "lod0": 0.4107,
-        "lod1": 0.3732,
-        "lod2": 0.3135
+        "lod0": 0.3459,
+        "lod1": 0.2708,
+        "lod2": 0.2186
       }
     },
     {
@@ -618,15 +807,15 @@
       "meta": "/models/vehicles/f1/redbull_rb22_meta.json",
       "validation": "/models/vehicles/f1/redbull_rb22_validation.json",
       "tris": {
-        "lod0": 28588,
-        "lod1": 14532,
-        "lod2": 4838,
+        "lod0": 36412,
+        "lod1": 15156,
+        "lod2": 7846,
         "collision": 84
       },
       "sizeMb": {
-        "lod0": 0.4048,
-        "lod1": 0.3724,
-        "lod2": 0.3121
+        "lod0": 0.3387,
+        "lod1": 0.269,
+        "lod2": 0.2188
       }
     },
     {
@@ -645,15 +834,15 @@
       "meta": "/models/vehicles/f1/sauber_c45_meta.json",
       "validation": "/models/vehicles/f1/sauber_c45_validation.json",
       "tris": {
-        "lod0": 30372,
-        "lod1": 14534,
-        "lod2": 4844,
+        "lod0": 38612,
+        "lod1": 15328,
+        "lod2": 7780,
         "collision": 84
       },
       "sizeMb": {
-        "lod0": 0.4012,
-        "lod1": 0.3625,
-        "lod2": 0.3022
+        "lod0": 0.3739,
+        "lod1": 0.2979,
+        "lod2": 0.2446
       }
     },
     {
@@ -672,15 +861,15 @@
       "meta": "/models/vehicles/f1/williams_fw47_meta.json",
       "validation": "/models/vehicles/f1/williams_fw47_validation.json",
       "tris": {
-        "lod0": 30140,
-        "lod1": 14544,
-        "lod2": 4838,
+        "lod0": 38380,
+        "lod1": 15306,
+        "lod2": 7774,
         "collision": 84
       },
       "sizeMb": {
-        "lod0": 0.3705,
-        "lod1": 0.333,
-        "lod2": 0.2734
+        "lod0": 0.3583,
+        "lod1": 0.2839,
+        "lod2": 0.232
       }
     },
     {
@@ -699,15 +888,15 @@
       "meta": "/models/vehicles/f1/williams_fw48_meta.json",
       "validation": "/models/vehicles/f1/williams_fw48_validation.json",
       "tris": {
-        "lod0": 28588,
-        "lod1": 14532,
-        "lod2": 4836,
+        "lod0": 36412,
+        "lod1": 15156,
+        "lod2": 7844,
         "collision": 84
       },
       "sizeMb": {
-        "lod0": 0.3645,
-        "lod1": 0.3324,
-        "lod2": 0.2722
+        "lod0": 0.3514,
+        "lod1": 0.282,
+        "lod2": 0.2317
       }
     },
     {

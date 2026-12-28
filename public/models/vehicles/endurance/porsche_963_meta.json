@@ -1,11 +1,11 @@
 {
   "id": "porsche_963",
-  "displayName": "963 LMDh",
-  "teamLabel": "Weissach Prototype",
+  "displayName": "Porsche 963",
+  "teamLabel": "Porsche Penske Motorsport",
   "number": "6",
   "category": "endurance",
   "specClass": "Endurance",
-  "year": 2025,
+  "year": 2026,
   "coordinates": {
     "forward": "+X",
     "up": "+Y",
@@ -14,7 +14,7 @@
     "units": "meters"
   },
   "dimensionsSpec": {
-    "length": 5.1,
+    "length": 5.0,
     "width": 2.0,
     "height": 1.06,
     "wheelbase": 3.148,
@@ -25,9 +25,9 @@
     "rearTireWidth": 0.34
   },
   "dimensionsMeasured": {
-    "length_m": 5.18,
-    "width_m": 2.0096,
-    "height_m": 1.14,
+    "length_m": 5.13,
+    "width_m": 2.0121,
+    "height_m": 1.17,
     "ground_min_y_gltf": 0.0
   },
   "aeroConfig": {
@@ -52,16 +52,16 @@
   },
   "stats": {
     "lod0": {
-      "tris": 15360,
-      "sizeMb": 0.3187
+      "tris": 68836,
+      "sizeMb": 0.4912
     },
     "lod1": {
-      "tris": 14480,
-      "sizeMb": 0.3251
+      "tris": 29485,
+      "sizeMb": 0.3826
     },
     "lod2": {
-      "tris": 4750,
-      "sizeMb": 0.2685
+      "tris": 12907,
+      "sizeMb": 0.323
     },
     "collision": {
       "tris": 24,

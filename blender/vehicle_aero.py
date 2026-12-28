@@ -1,4 +1,20 @@
-"""Formula 1 2025 aerodynamic assemblies: Front Wing, Venturi Floor/Diffuser, Rear Wing & DRS Flap."""
+"""Distinct 2025 Ground-Effect vs 2026 Nimble Active-Aero assemblies + modular damage nodes.
+
+2025 Spec (`year < 2026`):
+- Full-width 4-element swept front wing (`~1.96 m` span) + over-wheel eyebrow winglets
+- Deep Venturi ground-effect floor (`1.60 m` wide) + 3 fences per side + floor-edge wings
+- 2-element rear wing (mainplane + hinged `DRS_Flap`) + twin lower beam wing
+
+2026 Spec (`year >= 2026`):
+- 100 mm narrower 2-element active front wing (`~1.80 m` span) with movable `Active_FrontFlap_L/R`
+- NO over-wheel winglets; inward-swept `WakeBoard_L/R` behind the front wheels
+- Partially flat narrower floor (`1.44 m` wide) + smaller diffuser
+- 3-element active aero rear wing (mainplane + dual-element `DRS_Flap` X/Z mode), NO beam wing
+
+Modular breakable front & rear wing children:
+- `front_wing_main`, `front_wing_flap_L/R`, `front_wing_endplate_L/R`, `front_wing_fracture_L/R`
+- `rear_wing_assembly`, `rear_wing_endplate_L/R`
+"""
 
 from __future__ import annotations
 
@@ -12,7 +28,6 @@ from vehicle_base import (
     create_empty,
     create_mesh_object,
     ensure_cylinder_between,
-    join_objects,
 )
 from vehicle_config import F1CarSpec
 from vehicle_geometry import (
@@ -22,55 +37,103 @@ from vehicle_geometry import (
 )
 
 
+def _smooth_35(obj: bpy.types.Object) -> None:
+    if obj.type != "MESH" or not obj.data.polygons:
+        return
+    obj.data.polygons.foreach_set("use_smooth", [True] * len(obj.data.polygons))
+    try:
+        obj.data.set_sharp_from_angle(angle=math.radians(35))
+    except Exception:
+        pass
+
+
 def build_front_wing(
     spec: F1CarSpec,
     mats: Dict[str, bpy.types.Material],
     parent: bpy.types.Object,
     col: bpy.types.Collection,
 ) -> bpy.types.Object:
-    """Multi-element 2025 ground-effect front wing (2.00 m full width) with curved endplates."""
+    """Modular front wing group with distinct 2025 (4-el) vs 2026 (2-el active) aero."""
+    is_2026 = spec.year >= 2026
     half_wb = spec.wheelbase * 0.5
     x_fw = half_wb + spec.front_overhang - 0.02
-    half_span = spec.width * 0.5 - (0.05 if spec.year >= 2026 else 0.048)  # 1.80 m for 2026, ~2.00 m for 2025
-    y_stations = [(-half_span + (2.0 * half_span) * i / 28.0) for i in range(29)]
+    # 2025 ~1.96 m full width vs 2026 1.80 m (-160 mm total, visibly narrower!)
+    half_span = 0.90 if is_2026 else 0.98
 
-    parts: List[bpy.types.Object] = []
-    # Mainplane + 3 upper swept flaps (4 elements total per spec)
-    n_el = max(3, min(5, spec.front_wing_elements))
-    for el in range(n_el):
-        bm = bmesh.new()
-        frac = el / max(1, n_el - 1)
-        chord_base = 0.24 - 0.08 * frac
-        x_offset = -el * 0.125
-        z_offset = 0.095 + el * 0.048
-        aoa_base = -(4.0 + el * 6.5)
+    fw_root = create_empty("Aero_FrontWing", location=(0.0, 0.0, 0.0), parent=parent, col=col, display_size=0.10)
 
-        add_extruded_airfoil(
-            bm=bm,
-            y_stations=y_stations,
-            chord_fn=lambda y, cb=chord_base: cb * (1.0 - 0.22 * (abs(y) / half_span) ** 1.8),
-            x_le_fn=lambda y, xo=x_offset: x_fw + xo - 0.16 * (abs(y) / half_span) ** 1.6,
-            z_le_fn=lambda y, zo=z_offset: zo + 0.045 * (abs(y) / half_span) ** 2.2,
-            aoa_deg_fn=lambda y, ab=aoa_base: ab * (1.0 - 0.35 * (abs(y) / half_span)),
-            thickness_ratio=0.14,
-            camber=0.09 + 0.02 * el,
-            n_side=9,
-        )
-        mat = mats["carbon"] if el % 2 == 0 else mats["paint_primary"]
-        if el == n_el - 1:
-            mat = mats["paint_accent"]
-        parts.append(create_mesh_object(f"{spec.id}_FW_El{el}", bm, mat, col=col))
-
-    # Sculpted curved left & right endplates + outwash diveplanes
-    bm_ep = bmesh.new()
-    ep_outline = [
-        (x_fw + 0.05, 0.095),
-        (x_fw - 0.02, 0.34),
-        (x_fw - 0.36, 0.35),
-        (x_fw - 0.56, 0.22),
-        (x_fw - 0.54, 0.095),
-    ]
+    # 1. Mainplane + central nose pylons (`front_wing_main`)
+    bm_main = bmesh.new()
+    y_full = [(-half_span + (2.0 * half_span) * i / 28.0) for i in range(29)]
+    add_extruded_airfoil(
+        bm=bm_main,
+        y_stations=y_full,
+        chord_fn=lambda y: (0.23 if is_2026 else 0.25) * (1.0 - 0.20 * (abs(y) / half_span) ** 1.8),
+        x_le_fn=lambda y: x_fw - 0.15 * (abs(y) / half_span) ** 1.6,
+        z_le_fn=lambda y: 0.095 + 0.042 * (abs(y) / half_span) ** 2.2,
+        aoa_deg_fn=lambda y: -4.5 * (1.0 - 0.30 * (abs(y) / half_span)),
+        thickness_ratio=0.13,
+        camber=0.09,
+        n_side=9,
+    )
+    # Central nose mounting pylons
     for side in (-1, 1):
+        add_box(bm_main, (x_fw - 0.12, side * 0.075, 0.145), (0.22, 0.018, 0.075))
+    fw_main = create_mesh_object("front_wing_main", bm_main, mats["carbon"], parent=fw_root, col=col)
+    _smooth_35(fw_main)
+
+    # 2. Left & Right upper swept flap stacks (`front_wing_flap_L`, `front_wing_flap_R`)
+    #    On 2026, only 1 upper movable active flap (2-element total); on 2025, 3 upper swept flaps (4-element total).
+    n_upper = 1 if is_2026 else 3
+    for side, tag in ((-1, "L"), (1, "R")):
+        flap_parent = fw_root
+        if is_2026:
+            # Movable active aero flap hinge pivot (X-Mode / Z-Mode)
+            flap_parent = create_empty(
+                f"Active_FrontFlap_{tag}",
+                location=(x_fw - 0.18, side * 0.48, 0.155),
+                parent=fw_root,
+                col=col,
+                display_size=0.05,
+            )
+            px, py, pz = x_fw - 0.18, side * 0.48, 0.155
+        else:
+            px, py, pz = 0.0, 0.0, 0.0
+
+        bm_flap = bmesh.new()
+        y_vals = [0.06 + (half_span - 0.08) * i / 12.0 for i in range(13)]
+        y_half = sorted([side * y for y in y_vals])
+        for el in range(1, n_upper + 1):
+            frac = el / max(1, n_upper)
+            chord_base = (0.18 if is_2026 else 0.21 - 0.06 * frac)
+            x_offset = -el * (0.145 if is_2026 else 0.115)
+            z_offset = 0.098 + el * (0.052 if is_2026 else 0.044)
+            aoa_base = -(8.0 + el * 6.0)
+            add_extruded_airfoil(
+                bm=bm_flap,
+                y_stations=[y - py for y in y_half],
+                chord_fn=lambda yl, cb=chord_base, p_y=py: cb * (1.0 - 0.24 * (abs(yl + p_y) / half_span) ** 1.7),
+                x_le_fn=lambda yl, xo=x_offset, p_x=px, p_y=py: (x_fw + xo - 0.15 * (abs(yl + p_y) / half_span) ** 1.6) - p_x,
+                z_le_fn=lambda yl, zo=z_offset, p_z=pz, p_y=py: (zo + 0.040 * (abs(yl + p_y) / half_span) ** 2.2) - p_z,
+                aoa_deg_fn=lambda yl, ab=aoa_base, p_y=py: ab * (1.0 - 0.32 * (abs(yl + p_y) / half_span)),
+                thickness_ratio=0.13,
+                camber=0.09 + 0.018 * el,
+                n_side=8,
+            )
+        flap_mat = mats["paint_accent"] if is_2026 else mats["paint_primary"]
+        flap_obj = create_mesh_object(f"front_wing_flap_{tag}", bm_flap, flap_mat, parent=flap_parent, col=col)
+        _smooth_35(flap_obj)
+
+    # 3. Sculpted curved endplates + outwash diveplanes (`front_wing_endplate_L/R`)
+    ep_outline = [
+        (x_fw + 0.04, 0.095),
+        (x_fw - 0.02, 0.32 if is_2026 else 0.345),
+        (x_fw - 0.34, 0.33 if is_2026 else 0.355),
+        (x_fw - 0.52, 0.21),
+        (x_fw - 0.50, 0.095),
+    ]
+    for side, tag in ((-1, "L"), (1, "R")):
+        bm_ep = bmesh.new()
         add_plate_strip(
             bm_ep,
             ep_outline,
@@ -78,14 +141,40 @@ def build_front_wing(
             thickness=0.016,
             y_curve_fn=lambda x, z, s=side: s * 0.018 * max(0.0, (z - 0.14) / 0.22),
         )
-        # Outwash diveplane canard on outer face
-        add_box(bm_ep, (x_fw - 0.28, side * (half_span + 0.024), 0.21), (0.28, 0.032, 0.012))
-        # Twin separator vanes
-        for vy in (0.34, 0.62):
-            add_box(bm_ep, (x_fw - 0.22, side * vy, 0.19), (0.22, 0.010, 0.085))
-    parts.append(create_mesh_object(f"{spec.id}_FW_Endplates", bm_ep, mats["paint_secondary"], col=col))
+        # Outwash diveplane canard
+        add_box(bm_ep, (x_fw - 0.26, side * (half_span + 0.022), 0.205), (0.26, 0.030, 0.012))
+        ep_obj = create_mesh_object(f"front_wing_endplate_{tag}", bm_ep, mats["paint_secondary"], parent=fw_root, col=col)
+        _smooth_35(ep_obj)
 
-    return join_objects(parts, "Aero_FrontWing", parent=parent, col=col)
+        # Jagged exposed-carbon fracture stubs attached directly to nose mounting pylons (zero floating pieces)
+        bm_frac = bmesh.new()
+        add_box(bm_frac, (x_fw - 0.14, side * 0.08, 0.145), (0.24, 0.028, 0.075))
+        add_box(bm_frac, (x_fw - 0.16, side * 0.19, 0.115), (0.20, 0.18, 0.018))
+        add_box(bm_frac, (x_fw - 0.24, side * 0.30, 0.125), (0.14, 0.10, 0.016))
+        frac_obj = create_mesh_object(f"front_wing_fracture_{tag}", bm_frac, mats["damage_carbon"], parent=fw_root, col=col)
+        frac_obj.hide_render = True
+
+    # 4. 2026-only inward-swept front wheel-wake control boards (`WakeBoard_L/R`)
+    if is_2026:
+        for side, tag in ((-1, "L"), (1, "R")):
+            bm_wb = bmesh.new()
+            wb_out = [
+                (half_wb - 0.36, 0.11),
+                (half_wb - 0.42, 0.46),
+                (half_wb - 0.72, 0.48),
+                (half_wb - 0.76, 0.10),
+            ]
+            add_plate_strip(
+                bm_wb,
+                wb_out,
+                y_center=side * 0.64,
+                thickness=0.014,
+                y_curve_fn=lambda x, _z, s=side: -s * 0.12 * max(0.0, (half_wb - 0.36 - x) / 0.40),
+            )
+            wb_obj = create_mesh_object(f"WakeBoard_{tag}", bm_wb, mats["carbon"], parent=parent, col=col)
+            _smooth_35(wb_obj)
+
+    return fw_root
 
 
 def build_floor_and_diffuser(
@@ -94,69 +183,67 @@ def build_floor_and_diffuser(
     parent: bpy.types.Object,
     col: bpy.types.Collection,
 ) -> bpy.types.Object:
-    """Build Venturi ground-effect underbody floor, floor-edge wings, fences & rear diffuser."""
-    half_wb = spec.wheelbase * 0.5
-    parts: List[bpy.types.Object] = []
-
-    # Main flat-edge sculpted floor deck (1.45 m narrower 2026 FIA floor vs 1.60 m 2025)
+    """2025 deep Venturi floor (1.60 m) vs 2026 partially flat narrower floor (1.44 m)."""
     is_2026 = spec.year >= 2026
+    half_wb = spec.wheelbase * 0.5
+    diff_root = create_empty("Aero_Diffuser", location=(0.0, 0.0, 0.0), parent=parent, col=col, display_size=0.08)
+
     bm_floor = bmesh.new()
-    floor_w = 1.45 if is_2026 else 1.60
-    floor_len = 2.75 if is_2026 else 2.95
-    x_center = -0.10
-    add_box(bm_floor, (x_center, 0.0, 0.068), (floor_len, floor_w, 0.022))
+    floor_w = 1.44 if is_2026 else 1.60
+    floor_len = 2.70 if is_2026 else 2.98
+    add_box(bm_floor, (-0.10, 0.0, 0.068), (floor_len, floor_w, 0.022))
+    # Forward T-tray splitter & central titanium skid plank
+    add_box(bm_floor, (1.28 if is_2026 else 1.42, 0.0, 0.068), (0.38 if is_2026 else 0.44, 0.42, 0.018))
+    add_box(bm_floor, (-0.12, 0.0, 0.052), (2.15 if is_2026 else 2.40, 0.30, 0.010))
 
-    # Tapered forward Venturi bib / T-tray splitter
-    add_box(bm_floor, (1.32 if is_2026 else 1.42, 0.0, 0.068), (0.40 if is_2026 else 0.42, 0.42 if is_2026 else 0.44, 0.018))
-    # Central titanium skid plank (subtle lower wear block)
-    add_box(bm_floor, (-0.12, 0.0, 0.052), (2.20 if is_2026 else 2.40, 0.30, 0.010))
-
-    # Raised curved floor-edge blades & Venturi tunnel intake fences
-    edge_y = floor_w * 0.5 + 0.015
+    edge_y = floor_w * 0.5 + 0.014
     for side in (-1, 1):
-        # Floor edge aero wing strip
-        add_box(bm_floor, (-0.18, side * edge_y, 0.082), (1.80 if is_2026 else 1.95, 0.065, 0.014))
-        # Forward Venturi fences (3 per side)
-        for fi, fy in enumerate((0.34, 0.50, 0.66) if is_2026 else (0.36, 0.54, 0.72)):
+        # 2025 has sculpted floor-edge wings; 2026 has simpler flat edge strip
+        if is_2026:
+            add_box(bm_floor, (-0.18, side * edge_y, 0.076), (1.72, 0.042, 0.012))
+            fence_ys = (0.34, 0.54)
+        else:
+            add_box(bm_floor, (-0.18, side * edge_y, 0.084), (2.02, 0.075, 0.015))
+            fence_ys = (0.36, 0.54, 0.72)
+        for fi, fy in enumerate(fence_ys):
             fence_out = [
-                ((1.06 if is_2026 else 1.16) - fi * 0.05, 0.072),
-                (1.12 - fi * 0.05, 0.27 - fi * 0.02),
-                (0.70 - fi * 0.04, 0.24 - fi * 0.02),
-                (0.68 - fi * 0.04, 0.072),
+                ((1.02 if is_2026 else 1.18) - fi * 0.05, 0.072),
+                ((1.06 if is_2026 else 1.14) - fi * 0.05, (0.21 if is_2026 else 0.28) - fi * 0.02),
+                (0.68 - fi * 0.04, (0.18 if is_2026 else 0.24) - fi * 0.02),
+                (0.66 - fi * 0.04, 0.072),
             ]
             add_plate_strip(bm_floor, fence_out, y_center=side * fy, thickness=0.012)
+    create_mesh_object(f"{spec.id}_VenturiFloor", bm_floor, mats["carbon_matte"], parent=diff_root, col=col)
 
-    parts.append(create_mesh_object(f"{spec.id}_VenturiFloor", bm_floor, mats["carbon_matte"], col=col))
-
-    # Rear diffuser ramp + vertical vortex strakes
+    # Rear diffuser ramp (smaller on 2026)
     bm_diff = bmesh.new()
-    x_diff_start = -1.30
-    x_diff_end = -half_wb - 0.36
-    # Angled central diffuser roof ramp (negative aoa lifts rearward trailing edge UP!)
-    y_stations = [-0.52 + 1.04 * i / 12.0 for i in range(13)]
+    x_diff_start = -1.26 if is_2026 else -1.32
+    x_diff_end = -half_wb - (0.32 if is_2026 else 0.38)
+    dw = 0.44 if is_2026 else 0.54
+    y_stations = [-dw + (2.0 * dw) * i / 12.0 for i in range(13)]
     add_extruded_airfoil(
         bm=bm_diff,
         y_stations=y_stations,
         chord_fn=lambda _y: abs(x_diff_end - x_diff_start),
         x_le_fn=lambda _y: x_diff_start,
         z_le_fn=lambda _y: 0.082,
-        aoa_deg_fn=lambda _y: -15.0,
+        aoa_deg_fn=lambda _y: -12.0 if is_2026 else -16.0,
         thickness_ratio=0.04,
         camber=0.02,
         n_side=5,
     )
-    # 7 vertical diffuser strake fins
-    for sy in (-0.48, -0.32, -0.16, 0.0, 0.16, 0.32, 0.48):
+    strakes = (-0.36, -0.18, 0.0, 0.18, 0.36) if is_2026 else (-0.48, -0.32, -0.16, 0.0, 0.16, 0.32, 0.48)
+    for sy in strakes:
         strake_out = [
             (x_diff_start, 0.068),
-            (x_diff_end, 0.090),
-            (x_diff_end, 0.285),
+            (x_diff_end, 0.088),
+            (x_diff_end, 0.245 if is_2026 else 0.295),
             (x_diff_start, 0.145),
         ]
         add_plate_strip(bm_diff, strake_out, y_center=sy, thickness=0.012)
-
-    parts.append(create_mesh_object(f"{spec.id}_DiffuserFins", bm_diff, mats["carbon"], col=col))
-    return join_objects(parts, "Aero_Diffuser", parent=parent, col=col)
+    diff_obj = create_mesh_object(f"{spec.id}_DiffuserFins", bm_diff, mats["carbon"], parent=diff_root, col=col)
+    _smooth_35(diff_obj)
+    return diff_root
 
 
 def build_rear_wing_and_drs(
@@ -165,37 +252,36 @@ def build_rear_wing_and_drs(
     parent: bpy.types.Object,
     col: bpy.types.Collection,
 ) -> Tuple[bpy.types.Object, bpy.types.Object]:
-    """Build Rear Wing assembly (beam wing, endplates, pylons, mainplane) + hinged DRS_Flap."""
+    """2025: 2-el RW + beam wing + DRS. 2026: 3-el active RW (X/Z mode), NO beam wing."""
+    is_2026 = spec.year >= 2026
     half_wb = spec.wheelbase * 0.5
     x_rw = -half_wb - 0.56
-    half_span = 0.505  # FIA ~1.01 m rear wing width
+    half_span = 0.485 if is_2026 else 0.51
     y_stations = [-half_span + (2.0 * half_span) * i / 24.0 for i in range(25)]
 
-    parts: List[bpy.types.Object] = []
+    rw_root = create_empty("Aero_RearWing", location=(0.0, 0.0, 0.0), parent=parent, col=col, display_size=0.08)
 
-    # Mainplane lower curved element
-    bm_mp = bmesh.new()
+    # 1. Rear wing assembly (mainplane + pylons + actuator + 2025 twin beam wing)
+    bm_asm = bmesh.new()
     spoon_drop = 0.045 if spec.rear_wing_style == "curved_spoon" else 0.012
     aoa_mp = -18.0 if spec.rear_wing_style == "high_downforce" else -12.0
     add_extruded_airfoil(
-        bm=bm_mp,
+        bm=bm_asm,
         y_stations=y_stations,
-        chord_fn=lambda y: 0.26 - 0.03 * (abs(y) / half_span) ** 2,
+        chord_fn=lambda y: 0.25 - 0.03 * (abs(y) / half_span) ** 2,
         x_le_fn=lambda y: x_rw + 0.14,
-        z_le_fn=lambda y: 0.72 + spoon_drop * (abs(y) / half_span) ** 2,
+        z_le_fn=lambda y: (0.74 if is_2026 else 0.72) + spoon_drop * (abs(y) / half_span) ** 2,
         aoa_deg_fn=lambda _y: aoa_mp,
         thickness_ratio=0.14,
-        camber=0.13,
+        camber=0.12,
         n_side=9,
     )
-    parts.append(create_mesh_object(f"{spec.id}_RW_Mainplane", bm_mp, mats["carbon"], col=col))
 
-    # Lower twin-element beam wing (omitted under 2026 FIA regulations)
-    if spec.beam_wing_elements > 0:
-        bm_bw = bmesh.new()
+    # Lower twin beam wing ONLY on 2025 Ground-Effect spec (removed on 2026!)
+    if not is_2026 and spec.beam_wing_elements > 0:
         for b_idx in range(spec.beam_wing_elements):
             add_extruded_airfoil(
-                bm=bm_bw,
+                bm=bm_asm,
                 y_stations=[-0.42 + 0.84 * i / 12.0 for i in range(13)],
                 chord_fn=lambda _y, bi=b_idx: 0.16 - bi * 0.03,
                 x_le_fn=lambda _y, bi=b_idx: x_rw + 0.24 - bi * 0.13,
@@ -205,50 +291,61 @@ def build_rear_wing_and_drs(
                 camber=0.10,
                 n_side=5,
             )
-        parts.append(create_mesh_object(f"{spec.id}_RW_BeamWing", bm_bw, mats["carbon_matte"], col=col))
 
-    # Sculpted curved rear wing endplates
-    bm_ep = bmesh.new()
-    ep_out = [
-        (x_rw + 0.22, 0.33),
-        (x_rw + 0.18, 0.94),
-        (x_rw - 0.19, 0.96),
-        (x_rw - 0.21, 0.62),
-        (x_rw - 0.12, 0.33),
-    ]
-    for side in (-1, 1):
-        add_plate_strip(bm_ep, ep_out, y_center=side * half_span, thickness=0.018)
-    parts.append(create_mesh_object(f"{spec.id}_RW_Endplates", bm_ep, mats["paint_primary"], col=col))
-
-    # Swan-neck mounting pylon(s)
-    bm_py = bmesh.new()
-    if spec.rear_wing_style == "swan_twin":
+    # Swan-neck mounting pylon(s) + DRS/Active-Aero actuator pod
+    if spec.rear_wing_style == "swan_twin" or is_2026:
         for side in (-1, 1):
-            ensure_cylinder_between(bm_py, (-half_wb - 0.36, side * 0.065, 0.36), (x_rw + 0.08, side * 0.065, 0.78), 0.016, 0.014, segments=8, flatten_z=0.35)
+            ensure_cylinder_between(bm_asm, (-half_wb - 0.36, side * 0.068, 0.36), (x_rw + 0.08, side * 0.068, 0.78), 0.016, 0.014, segments=8, flatten_z=0.35)
     else:
-        ensure_cylinder_between(bm_py, (-half_wb - 0.36, 0.0, 0.36), (x_rw + 0.08, 0.0, 0.78), 0.020, 0.016, segments=8, flatten_z=0.30)
-    # DRS actuator pod housing
-    add_box(bm_py, (x_rw - 0.04, 0.0, 0.855), (0.16, 0.042, 0.052))
-    parts.append(create_mesh_object(f"{spec.id}_RW_Pylons", bm_py, mats["carbon"], col=col))
+        ensure_cylinder_between(bm_asm, (-half_wb - 0.36, 0.0, 0.36), (x_rw + 0.08, 0.0, 0.78), 0.020, 0.016, segments=8, flatten_z=0.30)
+    add_box(bm_asm, (x_rw - 0.04, 0.0, 0.86), (0.16, 0.044, 0.052))
+    asm_obj = create_mesh_object("rear_wing_assembly", bm_asm, mats["carbon"], parent=rw_root, col=col)
+    _smooth_35(asm_obj)
 
-    rear_wing = join_objects(parts, "Aero_RearWing", parent=parent, col=col)
+    # 2. Detachable left & right rear wing endplates (`rear_wing_endplate_L/R`)
+    ep_out = [
+        (x_rw + 0.22, 0.62 if is_2026 else 0.33),
+        (x_rw + 0.18, 0.96 if is_2026 else 0.94),
+        (x_rw - 0.20, 0.98 if is_2026 else 0.96),
+        (x_rw - 0.21, 0.62),
+        (x_rw - 0.12, 0.62 if is_2026 else 0.33),
+    ]
+    for side, tag in ((-1, "L"), (1, "R")):
+        bm_ep = bmesh.new()
+        add_plate_strip(bm_ep, ep_out, y_center=side * half_span, thickness=0.018)
+        ep_obj = create_mesh_object(f"rear_wing_endplate_{tag}", bm_ep, mats["paint_primary"], parent=rw_root, col=col)
+        _smooth_35(ep_obj)
 
-    # Hinged DRS_Flap pivoted cleanly on its upper-rear hinge axis so rotating around local Y (glTF Z) opens smoothly!
+    # 3. Hinged upper flap (`DRS_Flap`) — 2025 single DRS flap vs 2026 dual-element Active Aero upper wing
     hinge_pos = (x_rw - 0.14, 0.0, 0.905)
     drs_pivot = create_empty("DRS_Flap", location=hinge_pos, parent=parent, col=col, display_size=0.08)
-
     bm_drs = bmesh.new()
-    add_extruded_airfoil(
-        bm=bm_drs,
-        y_stations=[(-half_span + 0.02) + (2.0 * (half_span - 0.02)) * i / 14.0 for i in range(15)],
-        chord_fn=lambda _y: 0.19,
-        x_le_fn=lambda _y: 0.17,   # relative to hinge pivot
-        z_le_fn=lambda _y: -0.085,
-        aoa_deg_fn=lambda _y: -26.0,
-        thickness_ratio=0.12,
-        camber=0.09,
-        n_side=6,
-    )
-    create_mesh_object(f"DRS_Flap_Mesh", bm_drs, mats["drs_flap"], parent=drs_pivot, col=col)
-
-    return rear_wing, drs_pivot
+    if is_2026:
+        # 2 elements carried on the active upper pivot (total 3 elements with mainplane!)
+        for idx in range(2):
+            add_extruded_airfoil(
+                bm=bm_drs,
+                y_stations=[(-half_span + 0.02) + (2.0 * (half_span - 0.02)) * i / 14.0 for i in range(15)],
+                chord_fn=lambda _y, k=idx: 0.14 - k * 0.025,
+                x_le_fn=lambda _y, k=idx: 0.18 - k * 0.11,
+                z_le_fn=lambda _y, k=idx: -0.09 + k * 0.068,
+                aoa_deg_fn=lambda _y, k=idx: -(18.0 + k * 10.0),
+                thickness_ratio=0.11,
+                camber=0.085,
+                n_side=6,
+            )
+    else:
+        add_extruded_airfoil(
+            bm=bm_drs,
+            y_stations=[(-half_span + 0.02) + (2.0 * (half_span - 0.02)) * i / 14.0 for i in range(15)],
+            chord_fn=lambda _y: 0.19,
+            x_le_fn=lambda _y: 0.17,
+            z_le_fn=lambda _y: -0.085,
+            aoa_deg_fn=lambda _y: -26.0,
+            thickness_ratio=0.12,
+            camber=0.09,
+            n_side=6,
+        )
+    drs_mesh = create_mesh_object("DRS_Flap_Mesh", bm_drs, mats["drs_flap"], parent=drs_pivot, col=col)
+    _smooth_35(drs_mesh)
+    return rw_root, drs_pivot

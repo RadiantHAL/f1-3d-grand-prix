@@ -30,6 +30,25 @@ PRESERVE_HIGH_RATIO: Set[str] = {
     "Steering_Wheel_Mesh",
     "Steering_Wheel_LCD",
     "Glass_Canopy",
+    "t_cam",
+    "front_wing_endplate_L",
+    "front_wing_endplate_R",
+    "front_wing_fracture_L",
+    "front_wing_fracture_R",
+    "rear_wing_endplate_L",
+    "rear_wing_endplate_R",
+    "sidepod_damage_L",
+    "sidepod_damage_R",
+    "floor_damage_L",
+    "floor_damage_R",
+    "Tire_Deflated_FL",
+    "Tire_Deflated_FR",
+    "Tire_Deflated_RL",
+    "Tire_Deflated_RR",
+    "Tire_Shredded_FL",
+    "Tire_Shredded_FR",
+    "Tire_Shredded_RL",
+    "Tire_Shredded_RR",
 }
 
 
@@ -72,6 +91,8 @@ def apply_lod_decimation(root: bpy.types.Object, target_tris: int) -> int:
         if tris < 32:
             continue
         mesh_ratio = max(ratio, 0.45) if base_name in PRESERVE_HIGH_RATIO else ratio
+        if base_name == "Body_Shell" and root.get("category") == "endurance":
+            mesh_ratio = max(mesh_ratio, 0.6 if target_tris > 10000 else 0.22)  # keep the arches smooth
         mod = obj.modifiers.new(name="LOD_Decimate", type="DECIMATE")
         mod.decimate_type = "COLLAPSE"
         mod.ratio = mesh_ratio

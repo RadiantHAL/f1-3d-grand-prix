@@ -84,7 +84,9 @@
       "top_speed_kmh": 344.0,
       "downforce_rating": 9.6,
       "mass_kg": 800.0,
-      "extra": {}
+      "extra": {
+        "t_cam_color": "black"
+      }
     },
     {
       "phase": 1,
@@ -98,8 +100,8 @@
       "width": 2.0,
       "height": 0.96,
       "wheelbase": 3.6,
-      "front_track": 1.618,
-      "rear_track": 1.558,
+      "front_track": 1.622,
+      "rear_track": 1.56,
       "front_overhang": 1.22,
       "rear_overhang": 0.82,
       "wheel_radius": 0.36,
@@ -129,9 +131,9 @@
       "rim_spokes": 10,
       "wheel_cover_style": "carbon_vent",
       "primary_color": [
-        0.76,
-        0.035,
-        0.045,
+        0.84,
+        0.03,
+        0.04,
         1.0
       ],
       "secondary_color": [
@@ -164,13 +166,15 @@
         0.08,
         1.0
       ],
-      "metallic_paint": 0.2,
+      "metallic_paint": 0.22,
       "paint_roughness": 0.16,
       "livery_pattern": "classic_stripe",
       "top_speed_kmh": 345.0,
       "downforce_rating": 9.4,
       "mass_kg": 800.0,
-      "extra": {}
+      "extra": {
+        "t_cam_color": "black"
+      }
     },
     {
       "phase": 1,
@@ -183,9 +187,9 @@
       "length": 5.61,
       "width": 2.0,
       "height": 0.952,
-      "wheelbase": 3.595,
-      "front_track": 1.624,
-      "rear_track": 1.556,
+      "wheelbase": 3.6,
+      "front_track": 1.622,
+      "rear_track": 1.56,
       "front_overhang": 1.195,
       "rear_overhang": 0.82,
       "wheel_radius": 0.36,
@@ -250,13 +254,15 @@
         0.12,
         1.0
       ],
-      "metallic_paint": 0.1,
-      "paint_roughness": 0.28,
+      "metallic_paint": 0.14,
+      "paint_roughness": 0.56,
       "livery_pattern": "bull_wedge",
       "top_speed_kmh": 346.0,
       "downforce_rating": 9.5,
       "mass_kg": 800.0,
-      "extra": {}
+      "extra": {
+        "t_cam_color": "black"
+      }
     },
     {
       "phase": 1,
@@ -270,8 +276,8 @@
       "width": 2.0,
       "height": 0.958,
       "wheelbase": 3.6,
-      "front_track": 1.62,
-      "rear_track": 1.564,
+      "front_track": 1.622,
+      "rear_track": 1.56,
       "front_overhang": 1.22,
       "rear_overhang": 0.83,
       "wheel_radius": 0.36,
@@ -301,9 +307,9 @@
       "rim_spokes": 14,
       "wheel_cover_style": "turbine_lines",
       "primary_color": [
-        0.68,
-        0.72,
-        0.76,
+        0.74,
+        0.78,
+        0.82,
         1.0
       ],
       "secondary_color": [
@@ -336,13 +342,15 @@
         0.08,
         1.0
       ],
-      "metallic_paint": 0.82,
-      "paint_roughness": 0.15,
+      "metallic_paint": 0.78,
+      "paint_roughness": 0.18,
       "livery_pattern": "arrow_fade",
       "top_speed_kmh": 343.0,
       "downforce_rating": 9.2,
       "mass_kg": 800.0,
-      "extra": {}
+      "extra": {
+        "t_cam_color": "black"
+      }
     },
     {
       "phase": 1,
@@ -428,7 +436,9 @@
       "top_speed_kmh": 338.0,
       "downforce_rating": 9.0,
       "mass_kg": 800.0,
-      "extra": {}
+      "extra": {
+        "t_cam_color": "black"
+      }
     },
     {
       "phase": 1,
@@ -441,9 +451,9 @@
       "length": 5.62,
       "width": 2.0,
       "height": 0.966,
-      "wheelbase": 3.595,
-      "front_track": 1.618,
-      "rear_track": 1.558,
+      "wheelbase": 3.6,
+      "front_track": 1.622,
+      "rear_track": 1.56,
       "front_overhang": 1.205,
       "rear_overhang": 0.82,
       "wheel_radius": 0.36,
@@ -514,7 +524,9 @@
       "top_speed_kmh": 340.0,
       "downforce_rating": 8.8,
       "mass_kg": 800.0,
-      "extra": {}
+      "extra": {
+        "t_cam_color": "black"
+      }
     },
     {
       "phase": 1,
@@ -527,9 +539,9 @@
       "length": 5.61,
       "width": 2.0,
       "height": 0.958,
-      "wheelbase": 3.598,
-      "front_track": 1.62,
-      "rear_track": 1.558,
+      "wheelbase": 3.6,
+      "front_track": 1.622,
+      "rear_track": 1.56,
       "front_overhang": 1.202,
       "rear_overhang": 0.81,
       "wheel_radius": 0.36,
@@ -600,7 +612,9 @@
       "top_speed_kmh": 341.0,
       "downforce_rating": 8.7,
       "mass_kg": 800.0,
-      "extra": {}
+      "extra": {
+        "t_cam_color": "black"
+      }
     },
     {
       "phase": 1,
@@ -613,7 +627,7 @@
       "length": 5.6,
       "width": 2.0,
       "height": 0.955,
-      "wheelbase": 3.595,
+      "wheelbase": 3.6,
       "front_track": 1.622,
       "rear_track": 1.56,
       "front_overhang": 1.195,
@@ -686,7 +700,9 @@
       "top_speed_kmh": 341.0,
       "downforce_rating": 8.9,
       "mass_kg": 800.0,
-      "extra": {}
+      "extra": {
+        "t_cam_color": "yellow"
+      }
     },
     {
       "phase": 1,
@@ -700,8 +716,8 @@
       "width": 2.0,
       "height": 0.96,
       "wheelbase": 3.6,
-      "front_track": 1.62,
-      "rear_track": 1.562,
+      "front_track": 1.622,
+      "rear_track": 1.56,
       "front_overhang": 1.22,
       "rear_overhang": 0.82,
       "wheel_radius": 0.36,
@@ -772,7 +788,9 @@
       "top_speed_kmh": 345.0,
       "downforce_rating": 8.6,
       "mass_kg": 800.0,
-      "extra": {}
+      "extra": {
+        "t_cam_color": "black"
+      }
     },
     {
       "phase": 1,
@@ -858,7 +876,9 @@
       "top_speed_kmh": 337.0,
       "downforce_rating": 8.5,
       "mass_kg": 800.0,
-      "extra": {}
+      "extra": {
+        "t_cam_color": "yellow"
+      }
     },
     {
       "phase": 1,
@@ -944,7 +964,9 @@
       "top_speed_kmh": 339.0,
       "downforce_rating": 8.6,
       "mass_kg": 800.0,
-      "extra": {}
+      "extra": {
+        "t_cam_color": "black"
+      }
     },
     {
       "phase": 1,
@@ -970,10 +992,10 @@
       "nose_style": "tapered_spoon",
       "nose_width": 0.225,
       "nose_tip_z": 0.16,
-      "front_wing_elements": 3,
+      "front_wing_elements": 2,
       "sidepod_style": "deep_undercut",
       "sidepod_inlet_style": "shark_mouth",
-      "sidepod_width": 0.605,
+      "sidepod_width": 0.6,
       "sidepod_shoulder_z": 0.565,
       "undercut_depth": 0.21,
       "waterside_depth": 0.055,
@@ -1030,7 +1052,9 @@
       "top_speed_kmh": 356.0,
       "downforce_rating": 8.4,
       "mass_kg": 768.0,
-      "extra": {}
+      "extra": {
+        "t_cam_color": "black"
+      }
     },
     {
       "phase": 1,
@@ -1056,10 +1080,10 @@
       "nose_style": "sleek_narrow",
       "nose_width": 0.215,
       "nose_tip_z": 0.168,
-      "front_wing_elements": 3,
+      "front_wing_elements": 2,
       "sidepod_style": "waterside",
       "sidepod_inlet_style": "overbite",
-      "sidepod_width": 0.618,
+      "sidepod_width": 0.6,
       "sidepod_shoulder_z": 0.575,
       "undercut_depth": 0.17,
       "waterside_depth": 0.075,
@@ -1075,9 +1099,9 @@
       "rim_spokes": 10,
       "wheel_cover_style": "carbon_vent",
       "primary_color": [
-        0.76,
-        0.035,
-        0.045,
+        0.84,
+        0.03,
+        0.04,
         1.0
       ],
       "secondary_color": [
@@ -1110,13 +1134,15 @@
         0.08,
         1.0
       ],
-      "metallic_paint": 0.2,
+      "metallic_paint": 0.22,
       "paint_roughness": 0.16,
       "livery_pattern": "classic_stripe",
       "top_speed_kmh": 357.0,
       "downforce_rating": 8.2,
       "mass_kg": 768.0,
-      "extra": {}
+      "extra": {
+        "t_cam_color": "yellow"
+      }
     },
     {
       "phase": 1,
@@ -1142,7 +1168,7 @@
       "nose_style": "chisel",
       "nose_width": 0.235,
       "nose_tip_z": 0.155,
-      "front_wing_elements": 3,
+      "front_wing_elements": 2,
       "sidepod_style": "high_shoulder",
       "sidepod_inlet_style": "vertical_p",
       "sidepod_width": 0.591,
@@ -1196,13 +1222,15 @@
         0.12,
         1.0
       ],
-      "metallic_paint": 0.1,
-      "paint_roughness": 0.28,
+      "metallic_paint": 0.14,
+      "paint_roughness": 0.56,
       "livery_pattern": "bull_wedge",
       "top_speed_kmh": 358.0,
       "downforce_rating": 8.3,
       "mass_kg": 768.0,
-      "extra": {}
+      "extra": {
+        "t_cam_color": "yellow"
+      }
     },
     {
       "phase": 1,
@@ -1228,7 +1256,7 @@
       "nose_style": "flat_wide",
       "nose_width": 0.26,
       "nose_tip_z": 0.162,
-      "front_wing_elements": 3,
+      "front_wing_elements": 2,
       "sidepod_style": "compact_taper",
       "sidepod_inlet_style": "horizontal_slot",
       "sidepod_width": 0.575,
@@ -1247,9 +1275,9 @@
       "rim_spokes": 14,
       "wheel_cover_style": "turbine_lines",
       "primary_color": [
-        0.68,
-        0.72,
-        0.76,
+        0.74,
+        0.78,
+        0.82,
         1.0
       ],
       "secondary_color": [
@@ -1282,13 +1310,15 @@
         0.08,
         1.0
       ],
-      "metallic_paint": 0.82,
-      "paint_roughness": 0.15,
+      "metallic_paint": 0.78,
+      "paint_roughness": 0.18,
       "livery_pattern": "arrow_fade",
       "top_speed_kmh": 355.0,
       "downforce_rating": 8.0,
       "mass_kg": 768.0,
-      "extra": {}
+      "extra": {
+        "t_cam_color": "yellow"
+      }
     },
     {
       "phase": 1,
@@ -1314,10 +1344,10 @@
       "nose_style": "droopy_rounded",
       "nose_width": 0.238,
       "nose_tip_z": 0.158,
-      "front_wing_elements": 3,
+      "front_wing_elements": 2,
       "sidepod_style": "waterside",
       "sidepod_inlet_style": "overbite",
-      "sidepod_width": 0.625,
+      "sidepod_width": 0.6,
       "sidepod_shoulder_z": 0.58,
       "undercut_depth": 0.2,
       "waterside_depth": 0.09,
@@ -1374,7 +1404,9 @@
       "top_speed_kmh": 350.0,
       "downforce_rating": 7.8,
       "mass_kg": 768.0,
-      "extra": {}
+      "extra": {
+        "t_cam_color": "black"
+      }
     },
     {
       "phase": 1,
@@ -1400,10 +1432,10 @@
       "nose_style": "flat_wide",
       "nose_width": 0.255,
       "nose_tip_z": 0.17,
-      "front_wing_elements": 3,
+      "front_wing_elements": 2,
       "sidepod_style": "wide_downwash",
       "sidepod_inlet_style": "triangular",
-      "sidepod_width": 0.606,
+      "sidepod_width": 0.6,
       "sidepod_shoulder_z": 0.56,
       "undercut_depth": 0.16,
       "waterside_depth": 0.045,
@@ -1460,7 +1492,9 @@
       "top_speed_kmh": 352.0,
       "downforce_rating": 7.6,
       "mass_kg": 768.0,
-      "extra": {}
+      "extra": {
+        "t_cam_color": "yellow"
+      }
     },
     {
       "phase": 1,
@@ -1486,10 +1520,10 @@
       "nose_style": "sleek_narrow",
       "nose_width": 0.228,
       "nose_tip_z": 0.165,
-      "front_wing_elements": 3,
+      "front_wing_elements": 2,
       "sidepod_style": "sculpted_inwash",
       "sidepod_inlet_style": "horizontal_slot",
-      "sidepod_width": 0.603,
+      "sidepod_width": 0.6,
       "sidepod_shoulder_z": 0.562,
       "undercut_depth": 0.18,
       "waterside_depth": 0.055,
@@ -1546,7 +1580,9 @@
       "top_speed_kmh": 353.0,
       "downforce_rating": 7.5,
       "mass_kg": 768.0,
-      "extra": {}
+      "extra": {
+        "t_cam_color": "yellow"
+      }
     },
     {
       "phase": 1,
@@ -1572,7 +1608,7 @@
       "nose_style": "chisel",
       "nose_width": 0.23,
       "nose_tip_z": 0.16,
-      "front_wing_elements": 3,
+      "front_wing_elements": 2,
       "sidepod_style": "high_shoulder",
       "sidepod_inlet_style": "narrow_mail",
       "sidepod_width": 0.586,
@@ -1632,7 +1668,9 @@
       "top_speed_kmh": 353.0,
       "downforce_rating": 7.7,
       "mass_kg": 768.0,
-      "extra": {}
+      "extra": {
+        "t_cam_color": "black"
+      }
     },
     {
       "phase": 1,
@@ -1658,10 +1696,10 @@
       "nose_style": "droopy_rounded",
       "nose_width": 0.242,
       "nose_tip_z": 0.164,
-      "front_wing_elements": 3,
+      "front_wing_elements": 2,
       "sidepod_style": "wide_downwash",
       "sidepod_inlet_style": "shark_mouth",
-      "sidepod_width": 0.612,
+      "sidepod_width": 0.6,
       "sidepod_shoulder_z": 0.558,
       "undercut_depth": 0.175,
       "waterside_depth": 0.04,
@@ -1718,7 +1756,9 @@
       "top_speed_kmh": 357.0,
       "downforce_rating": 7.4,
       "mass_kg": 768.0,
-      "extra": {}
+      "extra": {
+        "t_cam_color": "black"
+      }
     },
     {
       "phase": 1,
@@ -1744,10 +1784,10 @@
       "nose_style": "tapered_spoon",
       "nose_width": 0.22,
       "nose_tip_z": 0.162,
-      "front_wing_elements": 3,
+      "front_wing_elements": 2,
       "sidepod_style": "boxy_ramp",
       "sidepod_inlet_style": "triangular",
-      "sidepod_width": 0.614,
+      "sidepod_width": 0.6,
       "sidepod_shoulder_z": 0.566,
       "undercut_depth": 0.185,
       "waterside_depth": 0.062,
@@ -1763,15 +1803,15 @@
       "rim_spokes": 12,
       "wheel_cover_style": "carbon_vent",
       "primary_color": [
-        0.76,
+        0.72,
+        0.74,
         0.78,
-        0.81,
         1.0
       ],
       "secondary_color": [
-        0.05,
+        0.04,
+        0.045,
         0.055,
-        0.065,
         1.0
       ],
       "accent_color": [
@@ -1804,7 +1844,9 @@
       "top_speed_kmh": 349.0,
       "downforce_rating": 7.3,
       "mass_kg": 768.0,
-      "extra": {}
+      "extra": {
+        "t_cam_color": "black"
+      }
     },
     {
       "phase": 1,
@@ -1830,10 +1872,10 @@
       "nose_style": "flat_wide",
       "nose_width": 0.24,
       "nose_tip_z": 0.165,
-      "front_wing_elements": 3,
+      "front_wing_elements": 2,
       "sidepod_style": "wide_downwash",
       "sidepod_inlet_style": "shark_mouth",
-      "sidepod_width": 0.609,
+      "sidepod_width": 0.6,
       "sidepod_shoulder_z": 0.562,
       "undercut_depth": 0.185,
       "waterside_depth": 0.055,
@@ -1849,27 +1891,27 @@
       "rim_spokes": 12,
       "wheel_cover_style": "aero_ring",
       "primary_color": [
-        0.81,
-        0.63,
-        0.12,
+        0.07,
+        0.075,
+        0.09,
         1.0
       ],
       "secondary_color": [
-        0.05,
-        0.055,
-        0.07,
+        0.72,
+        0.75,
+        0.8,
         1.0
       ],
       "accent_color": [
-        0.88,
-        0.11,
-        0.28,
+        0.84,
+        0.65,
+        0.14,
         1.0
       ],
       "stripe_color": [
-        0.96,
-        0.97,
-        0.99,
+        0.12,
+        0.42,
+        0.9,
         1.0
       ],
       "helmet_color": [
@@ -1884,13 +1926,15 @@
         0.08,
         1.0
       ],
-      "metallic_paint": 0.62,
-      "paint_roughness": 0.22,
+      "metallic_paint": 0.32,
+      "paint_roughness": 0.42,
       "livery_pattern": "cadillac_gold",
       "top_speed_kmh": 351.0,
       "downforce_rating": 7.4,
       "mass_kg": 768.0,
-      "extra": {}
+      "extra": {
+        "t_cam_color": "yellow"
+      }
     }
   ]
 }

@@ -7,7 +7,7 @@ import * as THREE from "three";
 import { Entity3D, MaterialLibrary, Math3D } from "../engine3d";
 import { type CarTeamSpec, type VehicleClass, VEHICLE_CLASS_SPECS } from "./CarCatalog";
 import { buildF1CarModel, type F1CarRig } from "./F1CarModel";
-import { getDamageMode, VehicleDamageState } from "./DamageSystem";
+import { getDamageMode, VehicleDamageState, type TyreCorner, type TyrePunctureState } from "./DamageSystem";
 import { type PowerupId } from "./PowerupSystem";
 import { type Surface, Track, type TrackQuery, gridSlotPosition } from "./Track";
 import { PIT_CFG } from "./PitLane";
@@ -473,6 +473,20 @@ export class Car extends Entity3D {
   public brakeTemp = 260; // °C
   public engineTemp = 96; // °C
   public mkSlots: [PowerupId | null, PowerupId | null] = [null, null];
+  public mkLives = 3;
+  public mkSpawnShieldTimer = 0;
+  public mkPitSurgeTimer = 0;
+  public mkKerbHopperTimer = 0;
+  public mkCarbonArmourTimer = 0;
+  public mkStewardPenaltyTimer = 0;
+  public mkEcuGlitchTimer = 0;
+  public mkPitExpressArmed = false;
+  public mkHologramTimer = 0;
+  public mkJuggernautTimer = 0;
+  public mkThunderstormTimer = 0;
+  public mkFeverPct = 0;
+  public mkFeverTimer = 0;
+  public mkNemesisIdx: number | null = null;
   public mkTurboTimer = 0;
   public mkStarTimer = 0;
   public mkSpinTimer = 0;
@@ -992,11 +1006,13 @@ export class Car extends Entity3D {
       case "wheel_on":
         this.tireWearCorners[e.corner] = 100;
         this.tireTemps[e.corner] = 82;
+        this.damageState.clearTyrePuncture(e.corner.toUpperCase() as TyreCorner);
         break;
       case "compound_fitted":
         this.setTireCompound(e.compound);
         this.tireWear = 100;
         this.tireTemp = 82;
+        this.damageState.clearAllPunctures();
         break;
       case "wing_step":
         this.setup.downforce = e.value;
@@ -1173,12 +1189,46 @@ export class Car extends Entity3D {
     return null;
   }
 
+  public setTyrePunctured(corner: TyreCorner, state: TyrePunctureState = "deflated"): boolean {
+    const changed = this.damageState.setTyrePunctured(corner, state, getDamageMode());
+    if (changed) this.syncTransform();
+    return changed;
+  }
+
+  public getPuncturedCornersWorldPositions(): Array<{ corner: TyreCorner; x: number; y: number; z: number; shredded: boolean }> {
+    const out: Array<{ corner: TyreCorner; x: number; y: number; z: number; shredded: boolean }> = [];
+    const tmp = new THREE.Vector3();
+    for (const c of ["FL", "FR", "RL", "RR"] as const) {
+      const st = this.damageState.tyrePunctures[c];
+      if (st === "intact") continue;
+      const sp = this.rig.damagePivots?.suspPivots?.[c];
+      if (sp) {
+        sp.getWorldPosition(tmp);
+        out.push({ corner: c, x: tmp.x, y: Math.max(0.06, tmp.y - 0.30), z: tmp.z, shredded: st === "shredded" });
+      } else {
+        const sx = c.startsWith("F") ? 1.55 : -1.55;
+        const sz = c.endsWith("L") ? -0.82 : 0.82;
+        const cy = Math.cos(this.yaw);
+        const sy = Math.sin(this.yaw);
+        out.push({
+          corner: c,
+          x: this.x + sx * cy - sz * sy,
+          y: this.trackY + 0.08,
+          z: this.z + sx * sy + sz * cy,
+          shredded: st === "shredded",
+        });
+      }
+    }
+    return out;
+  }
+
   public override syncTransform(): void {
     super.syncTransform();
-    // Dynamic suspension pitch (brake dive / accel squat), cornering roll, & kerb vibration
+    // Dynamic suspension pitch (brake dive / accel squat), cornering roll, puncture tilt & kerb vibration
+    const pOff = this.damageState.getPunctureChassisOffsets();
     const suspMult = this.vehicleClass === "rally" ? 1.48 : this.vehicleClass === "gt" ? 1.18 : this.vehicleClass === "endurance" ? 1.06 : 1.0;
-    const targetPitch = Math3D.clamp(-this.gLong * 0.011 * suspMult, -0.068, 0.068);
-    const targetRoll = Math3D.clamp(this.gLat * 0.014 * suspMult, -0.075, 0.075);
+    const targetPitch = Math3D.clamp(-this.gLong * 0.011 * suspMult + pOff.pitchOffsetRad, -0.095, 0.095);
+    const targetRoll = Math3D.clamp(this.gLat * 0.014 * suspMult + pOff.rollOffsetRad, -0.105, 0.105);
     this.bodyPitch = Math3D.lerp(this.bodyPitch, targetPitch, 0.16);
     this.bodyRoll = Math3D.lerp(this.bodyRoll, targetRoll, 0.16);
     const kerbVib =
@@ -1213,11 +1263,19 @@ export class Car extends Entity3D {
       this.exhaustPopTimer > 0 ||
       this.shiftPopTimer > 0 ||
       this.mkTurboTimer > 0 ||
+      this.mkPitSurgeTimer > 0 ||
+      this.mkThunderstormTimer > 0 ||
+      this.mkFeverTimer > 0 ||
       this.mkStarTimer > 0 ||
       this.mkOverboostTimer > 0 ||
       this.mkDrsBurstTimer > 0;
     this.rig.flame.visible = flameOn;
     const flameMat = this.rig.flame.material as THREE.MeshBasicMaterial | undefined;
+    if (this.mkFeverTimer > 0 && flameMat?.color) {
+      flameMat.color.setHex(0xd946ef);
+    } else if (this.mkThunderstormTimer > 0 && flameMat?.color) {
+      flameMat.color.setHex(0x38bdf8);
+    }
     if (fading) {
       const ersSpec = hybridActive
         ? { primaryHex: 0x38bdf8, secondaryHex: 0xe0f2fe, fxScale: this.boostFx }
@@ -1276,13 +1334,27 @@ export class Car extends Entity3D {
           : 0.4
         : 0.5;
     }
-    const hasBubble = this.mkShieldTimer > 0 || this.mkStarTimer > 0 || this.mkGhostTimer > 0;
+    const hasBubble =
+      this.mkShieldTimer > 0 ||
+      this.mkSpawnShieldTimer > 0 ||
+      this.mkCarbonArmourTimer > 0 ||
+      this.mkJuggernautTimer > 0 ||
+      this.mkStarTimer > 0 ||
+      this.mkGhostTimer > 0;
     this.shieldBubble.visible = hasBubble;
     if (hasBubble) {
       this.shieldMat.color.setHex(
-        this.mkStarTimer > 0 ? 0xfacc15 : this.mkGhostTimer > 0 ? 0xe2e8f0 : 0x38bdf8
+        this.mkJuggernautTimer > 0
+          ? 0xf59e0b
+          : this.mkStarTimer > 0
+            ? 0xfacc15
+            : this.mkGhostTimer > 0
+              ? 0xe2e8f0
+              : this.mkCarbonArmourTimer > 0
+                ? 0x94a3b8
+                : 0x38bdf8
       );
-      this.shieldMat.opacity = this.mkGhostTimer > 0 ? 0.18 : 0.3;
+      this.shieldMat.opacity = this.mkGhostTimer > 0 ? 0.18 : this.mkSpawnShieldTimer > 0 ? 0.22 : 0.3;
       this.shieldBubble.rotation.y += 0.04;
     }
     this.rig.frontLeftSteer.rotation.y = this.steerAngle;
@@ -1290,8 +1362,15 @@ export class Car extends Entity3D {
     for (const w of this.rig.wheels) {
       w.rotation.z = this.wheelSpin;
     }
-    // Wide, dramatic black-wing DRS slot opening
+    // Wide, dramatic black-wing DRS slot opening + 2026 active aero front wing flaps
     this.rig.drsFlap.rotation.z = (this.rig.drsOpenAngle ?? -0.68) * this.drsOpenAmount;
+    const pivots = this.rig.damagePivots;
+    if (pivots?.activeFrontFlapL) {
+      pivots.activeFrontFlapL.rotation.z = -0.32 * this.drsOpenAmount;
+    }
+    if (pivots?.activeFrontFlapR) {
+      pivots.activeFrontFlapR.rotation.z = -0.32 * this.drsOpenAmount;
+    }
 
     // Zero-noise locked-pivot 3-stage destruction visuals (shared by Blender & Non-Blender rigs)
     this.damageState.vehicleClass = this.vehicleClass;
@@ -1301,14 +1380,58 @@ export class Car extends Entity3D {
       this.suspensionDamage,
       getDamageMode()
     );
-    const pivots = this.rig.damagePivots;
     if (pivots) {
       const f = this.damageState.parts.frontAero;
-      if (pivots.frontAero) {
+      const fwStage = this.damageState.frontWingStage;
+      const hasModularFw = Boolean(pivots.frontWingMain);
+      if (hasModularFw) {
+        if (pivots.frontAero) {
+          pivots.frontAero.visible = true;
+          pivots.frontAero.rotation.z = f.stage === "cracked" ? -f.droopRad * 0.6 : 0;
+        }
+        const dmgL = this.damageState.frontWingSide === "L" || this.damageState.frontWingSide === "both";
+        const dmgR = this.damageState.frontWingSide === "R" || this.damageState.frontWingSide === "both";
+        if (pivots.frontWingEndplateL) pivots.frontWingEndplateL.visible = !(fwStage >= 1 && dmgL);
+        if (pivots.frontWingEndplateR) pivots.frontWingEndplateR.visible = !(fwStage >= 1 && dmgR);
+        if (pivots.frontWingFlapL) pivots.frontWingFlapL.visible = !(fwStage >= 2 && dmgL);
+        if (pivots.frontWingFlapR) pivots.frontWingFlapR.visible = !(fwStage >= 2 && dmgR);
+        if (pivots.frontWingMain) pivots.frontWingMain.visible = fwStage < 3;
+        if (pivots.frontWingFractureL) pivots.frontWingFractureL.visible = fwStage >= 2 && dmgL;
+        if (pivots.frontWingFractureR) pivots.frontWingFractureR.visible = fwStage >= 2 && dmgR;
+      } else if (pivots.frontAero) {
         pivots.frontAero.visible = f.stage !== "detached";
         pivots.frontAero.rotation.z = f.stage === "cracked" ? -f.droopRad : 0;
       }
+
+      // Per-corner puncture tyre state swap + 28–35 mm ride-height drop
+      if (pivots.tireStates) {
+        for (const c of ["FL", "FR", "RL", "RR"] as const) {
+          const st = this.damageState.tyrePunctures[c];
+          const ts = pivots.tireStates[c];
+          if (ts) {
+            if (ts.intact) ts.intact.visible = st === "intact";
+            if (ts.deflated) ts.deflated.visible = st === "deflated";
+            if (ts.shredded) ts.shredded.visible = st === "shredded";
+          }
+          const sp = pivots.suspPivots?.[c];
+          const baseY = pivots.suspBaseY?.[c];
+          if (sp && baseY !== undefined) {
+            sp.position.y = baseY - pOff.cornerDropM[c];
+          }
+        }
+      }
+
+      // Sidepod & floor damage overlays
+      if (pivots.sidepodDamageL) pivots.sidepodDamageL.visible = this.damageState.sidepodDamage.L >= 0.25;
+      if (pivots.sidepodDamageR) pivots.sidepodDamageR.visible = this.damageState.sidepodDamage.R >= 0.25;
+      if (pivots.floorDamageL) pivots.floorDamageL.visible = this.damageState.floorDamage.L >= 0.25;
+      if (pivots.floorDamageR) pivots.floorDamageR.visible = this.damageState.floorDamage.R >= 0.25;
+
+      // Rear wing endplate detachment before main assembly
       const r = this.damageState.parts.rearAero;
+      if (pivots.rearWingEndplateL) pivots.rearWingEndplateL.visible = r.stage !== "detached";
+      if (pivots.rearWingEndplateR) pivots.rearWingEndplateR.visible = r.stage !== "detached";
+      if (pivots.rearWingAssembly) pivots.rearWingAssembly.visible = r.stage !== "detached";
       if (pivots.rearAero) {
         pivots.rearAero.visible = r.stage !== "detached";
         pivots.rearAero.rotation.z = r.stage === "cracked" ? r.droopRad : 0;
@@ -1851,10 +1974,45 @@ export class Car extends Entity3D {
       this.suspBounceY = 0;
       this.suspBounceVel = 0;
     }
+    // Automatic critical-wear puncture trigger + deflated -> shredded progression
+    const curDmgMode = getDamageMode();
+    if (curDmgMode !== "off" && !this.pitting && !this.finished) {
+      const cMap: ReadonlyArray<readonly [keyof typeof this.tireWearCorners, TyreCorner]> = [
+        ["fl", "FL"],
+        ["fr", "FR"],
+        ["rl", "RL"],
+        ["rr", "RR"],
+      ];
+      for (const [wk, tc] of cMap) {
+        if (this.tireWearCorners[wk] <= 8 && this.damageState.tyrePunctures[tc] === "intact") {
+          this.damageState.setTyrePunctured(tc, "deflated", curDmgMode);
+        }
+        if (this.damageState.tyrePunctures[tc] === "deflated" && Math.abs(this.speed) > 10) {
+          this.damageState.punctureDriveTime[tc] += dt;
+          if (this.damageState.punctureDriveTime[tc] >= (curDmgMode === "realistic" ? 10 : 18)) {
+            this.damageState.setTyrePunctured(tc, "shredded", curDmgMode);
+          }
+        }
+      }
+    }
+
     if (this.pitCooldown > 0) {
       this.pitCooldown = Math.max(this.pitCooldown - dt, 0);
     }
     if (this.mkTurboTimer > 0) this.mkTurboTimer = Math.max(this.mkTurboTimer - dt, 0);
+    if (this.mkSpawnShieldTimer > 0) this.mkSpawnShieldTimer = Math.max(this.mkSpawnShieldTimer - dt, 0);
+    if (this.mkPitSurgeTimer > 0) this.mkPitSurgeTimer = Math.max(this.mkPitSurgeTimer - dt, 0);
+    if (this.mkKerbHopperTimer > 0) this.mkKerbHopperTimer = Math.max(this.mkKerbHopperTimer - dt, 0);
+    if (this.mkCarbonArmourTimer > 0) this.mkCarbonArmourTimer = Math.max(this.mkCarbonArmourTimer - dt, 0);
+    if (this.mkStewardPenaltyTimer > 0) this.mkStewardPenaltyTimer = Math.max(this.mkStewardPenaltyTimer - dt, 0);
+    if (this.mkEcuGlitchTimer > 0) this.mkEcuGlitchTimer = Math.max(this.mkEcuGlitchTimer - dt, 0);
+    if (this.mkHologramTimer > 0) this.mkHologramTimer = Math.max(this.mkHologramTimer - dt, 0);
+    if (this.mkJuggernautTimer > 0) this.mkJuggernautTimer = Math.max(this.mkJuggernautTimer - dt, 0);
+    if (this.mkThunderstormTimer > 0) this.mkThunderstormTimer = Math.max(this.mkThunderstormTimer - dt, 0);
+    if (this.mkFeverTimer > 0) {
+      this.mkFeverTimer = Math.max(this.mkFeverTimer - dt, 0);
+      this.mkFeverPct = (this.mkFeverTimer / 7.0) * 100;
+    }
     if (this.mkStarTimer > 0) this.mkStarTimer = Math.max(this.mkStarTimer - dt, 0);
     if (this.mkSlowTimer > 0) this.mkSlowTimer = Math.max(this.mkSlowTimer - dt, 0);
     if (this.mkDrsBurstTimer > 0) this.mkDrsBurstTimer = Math.max(this.mkDrsBurstTimer - dt, 0);
@@ -2217,8 +2375,10 @@ export class Car extends Entity3D {
     const dfNorm = (this.setup.downforce - 5) / 5; // -0.8 .. +1.0
     const wingLoss = 1 - (this.frontWingDamage * 0.22 + this.rearWingDamage * 0.16);
     const suspLoss = 1 - this.suspensionDamage * 0.14;
-    const dfGripMult = (1 + dfNorm * 0.16) * this.physics.downforceMult * wingLoss * suspLoss;
-    const dfSpeedMult = (1 - dfNorm * 0.06) * (1 - this.rearWingDamage * 0.06);
+    const bodyAeroLoss = 1 - Math.min(0.18, (this.damageState.floorDamage.L + this.damageState.floorDamage.R) * 0.06 + (this.damageState.sidepodDamage.L + this.damageState.sidepodDamage.R) * 0.04);
+    const punctureOffsets = this.damageState.getPunctureChassisOffsets();
+    const dfGripMult = (1 + dfNorm * 0.16) * this.physics.downforceMult * wingLoss * suspLoss * bodyAeroLoss * punctureOffsets.gripMultiplier;
+    const dfSpeedMult = (1 - dfNorm * 0.06) * (1 - this.rearWingDamage * 0.06) * bodyAeroLoss * punctureOffsets.topSpeedMultiplier;
 
     // Thermal model: braking heats brakes, cornering heats tires, boost/high-RPM heats engine
     const targetBrakeTemp = controls.brake && this.speed > 10 ? 780 : 240 + Math.abs(this.speed) * 2.2;
@@ -2913,6 +3073,12 @@ export function resolveCarCollisions(cars: Car[]): CollisionEvent[] {
               ci.damageState.vehicleClass = ci.vehicleClass;
               const r = ci.damageState.applyImpact("front", Math.min(1, impact / 22), dmgMode);
               if (r.detachedParts.length > 0) ci.justDetachedPart = r.detachedParts[0];
+              const hitSide: "L" | "R" = cross >= 0 ? "R" : "L";
+              ci.damageState.frontWingSide = impact > 16 ? "both" : hitSide;
+              ci.damageState.applySideOrKerbImpact(hitSide, Math.min(1, impact / 18), dmgMode);
+              if (impact > (dmgMode === "realistic" ? 14 : 20)) {
+                ci.setTyrePunctured(hitSide === "L" ? "FL" : "FR", impact > 24 ? "shredded" : "deflated");
+              }
             }
             if (!jRemote) {
               cj.rearWingDamage = Math.min(cap, cj.rearWingDamage + dmg * 0.7);
@@ -2920,6 +3086,11 @@ export function resolveCarCollisions(cars: Car[]): CollisionEvent[] {
               cj.damageState.vehicleClass = cj.vehicleClass;
               const r = cj.damageState.applyImpact("rear", Math.min(1, impact / 22), dmgMode);
               if (r.detachedParts.length > 0) cj.justDetachedPart = r.detachedParts[0];
+              const hitSideJ: "L" | "R" = cross >= 0 ? "L" : "R";
+              cj.damageState.applySideOrKerbImpact(hitSideJ, Math.min(1, impact / 18), dmgMode);
+              if (impact > (dmgMode === "realistic" ? 15 : 22)) {
+                cj.setTyrePunctured(hitSideJ === "L" ? "RL" : "RR", impact > 25 ? "shredded" : "deflated");
+              }
             }
           }
 
