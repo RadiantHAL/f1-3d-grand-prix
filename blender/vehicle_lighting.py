@@ -22,17 +22,17 @@ def build_vehicle_lighting(
     """Create F1 Brake_Lights, Rain_Light, Headlights, and Exhaust_Anchor."""
     half_wb = spec.wheelbase * 0.5
     x_rw = -half_wb - 0.56
-    half_span = 0.505
+    half_span = 0.485 if spec.year >= 2026 else 0.51
 
-    # Brake_Lights — FIA-style vertical LED strips along both rear wing endplates
+    # Brake_Lights — FIA-style vertical LED strips flush along both rear wing endplates
     bm_brk = bmesh.new()
     for side in (-1, 1):
-        add_box(bm_brk, (x_rw - 0.215, side * half_span, 0.68), (0.014, 0.018, 0.34))
+        add_box(bm_brk, (x_rw - 0.205, side * half_span, 0.80), (0.014, 0.018, 0.28))
     brake_lights = create_mesh_object("Brake_Lights", bm_brk, mats["brake_light"], parent=parent, col=col)
 
-    # Rain_Light — central flashing ERS/wet LED bar on rear crash impact structure
+    # Rain_Light — central flashing ERS/wet LED bar flush on rear crash impact structure
     bm_rain = bmesh.new()
-    add_box(bm_rain, (-half_wb - 0.625, 0.0, 0.28), (0.016, 0.036, 0.135))
+    add_box(bm_rain, (-half_wb - 0.618, 0.0, 0.27), (0.016, 0.036, 0.135))
     rain_light = create_mesh_object("Rain_Light", bm_rain, mats["rain_light"], parent=parent, col=col)
 
     # Headlights — subtle forward telemetry/pit LED indicator strips on bulkhead nose flanks

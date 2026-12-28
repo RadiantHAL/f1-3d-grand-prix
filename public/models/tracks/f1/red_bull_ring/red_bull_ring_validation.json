@@ -1,0 +1,20 @@
+{
+  "trackId": "red_bull_ring",
+  "status": "PASS",
+  "geometry": "PASS",
+  "elevation": "PASS",
+  "pitLane": "PASS",
+  "materials": "PASS",
+  "performance": "PASS",
+  "threeJsCompatibility": "PASS",
+  "metrics": {
+    "lengthM": 4301.8,
+    "lengthErrorPct": 0.38,
+    "elevationDeltaM": 63.7,
+    "maxGradePct": 17.7,
+    "dataSource": "osm_geojson_1to1",
+    "instanceCount": 284
+  },
+  "warnings": [],
+  "errors": []
+}

@@ -123,7 +123,23 @@ export const RacingHud: React.FC<RacingHudProps> = ({ actions }) => {
   const showTower = s.hudMode !== "immersive";
 
   return (
-    <div className="fixed inset-0 z-25 pointer-events-none select-none font-sans text-slate-100">
+    <div className="hud-safe-frame fixed inset-0 z-25 pointer-events-none select-none font-sans text-slate-100">
+      {/* ─── Optional Lightweight FPS & Telemetry Overlay (Settings toggle) ─── */}
+      {s.showPerfOverlay && (
+        <div
+          className="hud-perf-overlay pointer-events-none fixed left-1/2 top-1.5 z-50 flex -translate-x-1/2 items-center gap-2 rounded border border-white/15 bg-[#0b0e14]/88 px-2.5 py-0.5 font-mono text-[9.5px] font-bold tabular-nums text-slate-200"
+          aria-label="Performance Telemetry"
+        >
+          <span className={s.perfStats.avgFps >= s.perfStats.targetFps * 0.9 ? "text-emerald-400" : "text-amber-400"}>
+            {s.perfStats.fps} FPS
+          </span>
+          <span className="text-slate-400">AVG {s.perfStats.avgFps}</span>
+          <span className="text-slate-400">{s.perfStats.frameTimeMs}ms</span>
+          <span className="text-sky-300">DC {s.perfStats.drawCalls}</span>
+          <span className="text-slate-300">DPR {s.perfStats.dpr}</span>
+          <span className="text-slate-500">{s.graphicsQuality.toUpperCase()}·{s.perfStats.targetFps}Hz</span>
+        </div>
+      )}
       {/* ─── TOP-CENTER: Dynamic Flag, Stewards, Radio Ticker & Low-FPS Prompt ─── */}
       <div className="hud-top-banners pointer-events-none fixed left-1/2 top-2.5 flex w-full max-w-xl -translate-x-1/2 flex-col items-center gap-1.5 px-3">
         {s.flagBanner.kind !== "none" && (

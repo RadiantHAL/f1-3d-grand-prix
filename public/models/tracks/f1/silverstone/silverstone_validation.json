@@ -1,0 +1,20 @@
+{
+  "trackId": "silverstone",
+  "status": "PASS",
+  "geometry": "PASS",
+  "elevation": "PASS",
+  "pitLane": "PASS",
+  "materials": "PASS",
+  "performance": "PASS",
+  "threeJsCompatibility": "PASS",
+  "metrics": {
+    "lengthM": 5869.8,
+    "lengthErrorPct": 0.36,
+    "elevationDeltaM": 12.3,
+    "maxGradePct": 3.0,
+    "dataSource": "osm_geojson_1to1",
+    "instanceCount": 601
+  },
+  "warnings": [],
+  "errors": []
+}

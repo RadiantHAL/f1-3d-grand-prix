@@ -428,6 +428,8 @@ export class F1Game implements Game3D {
   private eKeyWasHeld = false;
   private eKeyPttTriggered = false;
   private radioMenuOpen = false;
+  private physicsAccum = 0;
+  private lastPerfShadowCull = 0;
   private radioMenuTimer = 0;
   private radioStatus: "standby" | "listening" | "thinking" | "mic_blocked" = "standby";
   private radioStatusText = "";
@@ -741,6 +743,12 @@ export class F1Game implements Game3D {
       }
       useTelemetryStore.getState().syncTelemetry({ graphicsQuality: q, lowFpsPrompt: false });
       this.syncPauseUI();
+    },
+    setFrameCapMode: (mode) => {
+      if (this.engine) {
+        this.engine.setFrameCapMode(mode);
+      }
+      useTelemetryStore.getState().setFrameCapMode(mode);
     },
     setDamageMode: (mode) => {
       setDamageMode(mode);
@@ -1365,7 +1373,7 @@ export class F1Game implements Game3D {
 
     // Graphics Quality Toggle (Low / Medium / High) inside Settings
     const syncGfxQualBtns = () => {
-      const q = this.engine?.graphicsQuality ?? (localStorage.getItem("f1_graphics_quality") || "high");
+      const q = this.engine?.graphicsQuality ?? (localStorage.getItem("f1_graphics_quality") || "medium");
       document.querySelectorAll<HTMLElement>("[data-gfx-quality]").forEach((btn) => {
         const active = btn.dataset.gfxQuality === q;
         btn.classList.toggle("active", active);
@@ -1440,6 +1448,12 @@ export class F1Game implements Game3D {
     document.getElementById("btn-reset-save")?.addEventListener("click", () => {
       SaveManager.clear();
       localStorage.removeItem(F1Game.PREFS_KEY);
+      localStorage.removeItem("f1_graphics_quality");
+      localStorage.removeItem("f1_frame_cap");
+      localStorage.removeItem("f1_perf_overlay");
+      this.engine?.setGraphicsQuality("medium");
+      this.engine?.setFrameCapMode("auto");
+      useTelemetryStore.getState().syncTelemetry({ graphicsQuality: "medium", frameCapMode: "auto", showPerfOverlay: false });
       this.lapsByMode = {};
       this.raceRules.customLaps = null;
       this.gameMode = "simple_race";
@@ -1537,6 +1551,7 @@ export class F1Game implements Game3D {
     }
     this.restorePrefs();
     this.updateOverlays();
+    engine.prewarmScene();
   }
 
   private initRainSystem(engine: Engine3D): void {
@@ -4677,13 +4692,21 @@ export class F1Game implements Game3D {
     // Main Menu Settings & Dev Tools modal
     const msOverlay = document.getElementById("overlay-menu-settings");
     const syncMenuGfxBtns = (): void => {
-      const cur = this.engine?.graphicsQuality ?? "high";
+      const cur = this.engine?.graphicsQuality ?? "medium";
       document.querySelectorAll<HTMLElement>("[data-menu-gfx]").forEach((btn) => {
         btn.classList.toggle("active", btn.dataset.menuGfx === cur);
       });
       const vq = getVehicleQuality();
       document.querySelectorAll<HTMLElement>("[data-menu-vqual]").forEach((btn) => {
         btn.classList.toggle("active", btn.dataset.menuVqual === vq);
+      });
+      const fcap = this.engine?.getFrameCapMode() ?? useTelemetryStore.getState().frameCapMode;
+      document.querySelectorAll<HTMLElement>("[data-menu-fcap]").forEach((btn) => {
+        btn.classList.toggle("active", btn.dataset.menuFcap === fcap);
+      });
+      const fpsOv = useTelemetryStore.getState().showPerfOverlay;
+      document.querySelectorAll<HTMLElement>("[data-menu-fpsov]").forEach((btn) => {
+        btn.classList.toggle("active", (btn.dataset.menuFpsov === "on") === fpsOv);
       });
     };
     document.getElementById("btn-open-menu-settings")?.addEventListener("click", () => {
@@ -4704,6 +4727,22 @@ export class F1Game implements Game3D {
         setLowMemoryLodMode(q === "low" || this.engine.isMobileDevice);
         this.sound.setLightweightMode(q === "low" || this.engine.isMobileDevice);
         useTelemetryStore.getState().syncTelemetry({ graphicsQuality: q });
+        syncMenuGfxBtns();
+      });
+    });
+    document.querySelectorAll<HTMLElement>("[data-menu-fcap]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const cap = btn.dataset.menuFcap as "auto" | "60" | "120" | undefined;
+        if (!cap || !this.engine) return;
+        this.engine.setFrameCapMode(cap);
+        useTelemetryStore.getState().setFrameCapMode(cap);
+        syncMenuGfxBtns();
+      });
+    });
+    document.querySelectorAll<HTMLElement>("[data-menu-fpsov]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const show = btn.dataset.menuFpsov === "on";
+        useTelemetryStore.getState().setShowPerfOverlay(show);
         syncMenuGfxBtns();
       });
     });
@@ -7305,6 +7344,29 @@ export class F1Game implements Game3D {
   }
 
   public update(dt: number, input: InputManager, engine: Engine3D): void {
+    engine.setPausedState(this.paused || this.phase.kind !== "active");
+    const activePlayerCar = this.cars[this.playerIdx];
+    if (activePlayerCar) {
+      engine.updateShadowTarget(activePlayerCar.x, activePlayerCar.trackY, activePlayerCar.z);
+      const perfNow = performance.now();
+      if (perfNow - this.lastPerfShadowCull >= 250) {
+        this.lastPerfShadowCull = perfNow;
+        const maxDistSq = engine.graphicsQuality === "high" ? 120 * 120 : 65 * 65;
+        for (let i = 0; i < this.cars.length; i++) {
+          const c = this.cars[i];
+          if (c.isPlayer) continue;
+          const dx = c.x - activePlayerCar.x;
+          const dz = c.z - activePlayerCar.z;
+          const showShadow = engine.graphicsQuality !== "low" && dx * dx + dz * dz <= maxDistSq;
+          if (c.root.userData._shadowActive !== showShadow) {
+            c.root.userData._shadowActive = showShadow;
+            c.root.traverse((obj) => {
+              if (obj instanceof THREE.Mesh) obj.castShadow = showShadow;
+            });
+          }
+        }
+      }
+    }
     if (this.garageCarHidden && this.phase.kind !== "garage") {
       const pc = this.cars[this.playerIdx];
       if (pc) pc.root.visible = true;
@@ -7986,6 +8048,15 @@ export class F1Game implements Game3D {
       }
       const isMpGuest = Boolean(this.mpActiveRoom && !this.mpIsHost);
 
+      // Fixed 60Hz physics accumulator so lap times, steering & tyre wear match identically at 60 vs 120 FPS
+      const FIXED_DT = 1 / 60;
+      this.physicsAccum = Math.min(this.physicsAccum + dt, FIXED_DT * 3);
+      let subSteps = 0;
+      while (this.physicsAccum >= FIXED_DT - 0.001 && subSteps < 3) {
+        this.physicsAccum = Math.max(0, this.physicsAccum - FIXED_DT);
+        subSteps += 1;
+      }
+
       for (let i = 0; i < this.cars.length; i++) {
         const car = this.cars[i];
         const remotePeer = remotePeerCarMap.get(i);
@@ -8125,20 +8196,26 @@ export class F1Game implements Game3D {
             ctrl
           );
         }
-        car.update(
-          dt,
-          ctrl,
-          this.track,
-          this.totalLaps,
-          this.raceTime,
-          this.cars,
-          i,
-          this.weather,
-          vscActive,
-          scActive && !scRestartWindow,
-          redFlagActive,
-          drsAllowedRc
-        );
+        if (subSteps === 0) {
+          car.syncTransform();
+        } else {
+          for (let s = 0; s < subSteps; s++) {
+            car.update(
+              FIXED_DT,
+              ctrl,
+              this.track,
+              this.totalLaps,
+              this.raceTime,
+              this.cars,
+              i,
+              this.weather,
+              vscActive,
+              scActive && !scRestartWindow,
+              redFlagActive,
+              drsAllowedRc
+            );
+          }
+        }
 
         // Track-limits breach -> FIA PenaltyManager (3 warnings + B&W on 3rd -> 5s on 4th)
         if (flagsOn && car.trackLimitBreachJustOccurred) {
@@ -8204,7 +8281,7 @@ export class F1Game implements Game3D {
         }
       }
 
-      const collisions = resolveCarCollisions(this.cars);
+      const collisions = subSteps > 0 ? resolveCarCollisions(this.cars) : [];
       for (const ev of collisions) {
         this.spawnSparks(ev.x, ev.z, ev.intensity, engine);
         for (const cIdx of [ev.i, ev.j]) {
@@ -10214,6 +10291,9 @@ export class F1Game implements Game3D {
         phaseKind: this.phase.kind,
         teamAccent: teamColor,
         graphicsQuality: gfxQ,
+        perfStats: this.engine ? this.engine.getPerfStats() : storeNow.perfStats,
+        f1RegYear: getF1RegYear(),
+        vehicleClass: this.vehicleClass,
         fps: curFps,
         lowFpsPrompt: showLowFpsPrompt,
         mfdTab: this.cockpitTab as MfdTab,

@@ -26,7 +26,8 @@ def build_suspension_arms(
     layout = spec.front_suspension if is_front else spec.rear_suspension
 
     # Anchor coordinates expressed relative to corner's Susp_* pivot at wheel_pos!
-    inboard_y = -wy + side * (0.19 if is_front else 0.16)
+    # Deeply embedded inside monocoque (front) and narrow coke-bottle gearbox (rear).
+    inboard_y = -wy + side * (0.09 if is_front else 0.05)
     bm = bmesh.new()
 
     # Hub upright housing
@@ -34,19 +35,19 @@ def build_suspension_arms(
 
     # Upper double wishbone (flattened aero carbon arms)
     u_out = (0.0, -side * 0.07, 0.11)
-    ensure_cylinder_between(bm, (0.28, inboard_y, 0.12), u_out, 0.017, 0.014, segments=8, flatten_z=0.38)
-    ensure_cylinder_between(bm, (-0.28, inboard_y, 0.11), u_out, 0.017, 0.014, segments=8, flatten_z=0.38)
+    ensure_cylinder_between(bm, (0.28, inboard_y, 0.12), u_out, 0.019, 0.015, segments=8, flatten_z=0.38)
+    ensure_cylinder_between(bm, (-0.28, inboard_y, 0.11), u_out, 0.019, 0.015, segments=8, flatten_z=0.38)
 
     # Lower double wishbone
     l_out = (0.0, -side * 0.08, -0.12)
-    ensure_cylinder_between(bm, (0.26, inboard_y, -0.14), l_out, 0.019, 0.015, segments=8, flatten_z=0.36)
-    ensure_cylinder_between(bm, (-0.28, inboard_y, -0.15), l_out, 0.019, 0.015, segments=8, flatten_z=0.36)
+    ensure_cylinder_between(bm, (0.26, inboard_y, -0.14), l_out, 0.021, 0.017, segments=8, flatten_z=0.36)
+    ensure_cylinder_between(bm, (-0.28, inboard_y, -0.15), l_out, 0.021, 0.017, segments=8, flatten_z=0.36)
 
     # Pull-rod vs Push-rod diagonal actuation strut
     if layout == "pullrod":
-        ensure_cylinder_between(bm, (-0.06, -side * 0.08, 0.10), (-0.08, inboard_y, -0.16), 0.014, 0.014, segments=8)
+        ensure_cylinder_between(bm, (-0.06, -side * 0.08, 0.10), (-0.08, inboard_y, -0.16), 0.016, 0.016, segments=8)
     else:
-        ensure_cylinder_between(bm, (-0.06, -side * 0.08, -0.11), (-0.08, inboard_y, 0.16), 0.014, 0.014, segments=8)
+        ensure_cylinder_between(bm, (-0.06, -side * 0.08, -0.11), (-0.08, inboard_y, 0.16), 0.016, 0.016, segments=8)
 
     # Steering track rod (front) or driveshaft (rear)
     if is_front:

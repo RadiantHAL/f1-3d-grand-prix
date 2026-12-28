@@ -58,9 +58,50 @@ const KEYBIND_GROUPS: Array<{
   },
 ];
 
+const TOUCH_GUIDE_GROUPS: Array<{
+  title: string;
+  items: Array<{ label: string; keys: string[] }>;
+}> = [
+  {
+    title: "Left Thumb",
+    items: [
+      { label: "Steer Left / Right", keys: ["◀ / ▶ Pads"] },
+      { label: "Slider / Tilt Options", keys: ["Pause → Steer"] },
+    ],
+  },
+  {
+    title: "Right Thumb",
+    items: [
+      { label: "Throttle / Brake", keys: ["GAS / BRK"] },
+      { label: "ERS Mode / Boost", keys: ["Tap: H/M/O", "Hold: Boost"] },
+      { label: "DRS / 2026 Aero", keys: ["DRS / AERO"] },
+    ],
+  },
+  {
+    title: "Quick Actions",
+    items: [
+      { label: "Cycle Camera", keys: ["CAM"] },
+      { label: "Quick Radio / PTT", keys: ["Tap / Hold RAD"] },
+      { label: "Strategy Drawer", keys: ["MFD"] },
+    ],
+  },
+  {
+    title: "Mario Kart PLUS",
+    items: [
+      { label: "Fire Slot 1", keys: ["Tap Slot 1"] },
+      { label: "Swap Slots", keys: ["Tap Slot 2"] },
+      { label: "Fuse Mega Combo", keys: ["FUSE Btn"] },
+    ],
+  },
+];
+
 export const PauseOverlay: React.FC<PauseOverlayProps> = ({ actions }) => {
   const p = useTelemetryStore((s) => s.pauseState);
   const gfx = useTelemetryStore((s) => s.graphicsQuality);
+  const frameCapMode = useTelemetryStore((s) => s.frameCapMode);
+  const showPerfOverlay = useTelemetryStore((s) => s.showPerfOverlay);
+  const setShowPerfOverlay = useTelemetryStore((s) => s.setShowPerfOverlay);
+  const isTouchDevice = useTelemetryStore((s) => s.isTouchDevice);
   const accent = useTelemetryStore((s) => s.teamAccent);
   const fps = useTelemetryStore((s) => s.fps);
   const touchMode = useTelemetryStore((s) => s.touchControlsMode);
@@ -132,8 +173,11 @@ export const PauseOverlay: React.FC<PauseOverlayProps> = ({ actions }) => {
         </div>
 
         {showKeys ? (
-          <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-4 max-h-[56vh] overflow-y-auto pr-1">
-            {KEYBIND_GROUPS.map((grp) => (
+          <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-4 max-h-[56vh] overflow-y-auto pr-1 touch-scroll-y">
+            {(isTouchDevice && typeof window !== "undefined" && window.innerWidth < 768
+              ? TOUCH_GUIDE_GROUPS
+              : KEYBIND_GROUPS
+            ).map((grp) => (
               <div
                 key={grp.title}
                 className="rounded-md border border-white/10 bg-[#11151e]/90 p-3"
@@ -166,13 +210,13 @@ export const PauseOverlay: React.FC<PauseOverlayProps> = ({ actions }) => {
           </div>
         ) : (
           <div className="flex flex-col gap-3.5">
-            {/* Graphics & F1 Engine Sound */}
+            {/* Graphics, Frame Cap, Perf Overlay & F1 Engine Sound */}
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <div>
                 <div className="mb-1.5 flex items-center justify-between text-[10px] font-extrabold uppercase tracking-widest text-slate-400">
                   <span>Graphics Preset</span>
                   <span className="font-mono text-slate-300">
-                    {gfx === "low" ? "Fast" : gfx === "medium" ? "Balanced" : "TV"}
+                    {gfx === "low" ? "Fast" : gfx === "medium" ? "Default" : "TV"}
                   </span>
                 </div>
                 <SegmentedControl
@@ -202,6 +246,40 @@ export const PauseOverlay: React.FC<PauseOverlayProps> = ({ actions }) => {
                   value={p.f1EngineSound}
                   onChange={(m) => actions.setF1EngineSound(m)}
                   ariaLabel="F1 Engine Sound"
+                />
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <div>
+                <div className="mb-1.5 flex items-center justify-between text-[10px] font-extrabold uppercase tracking-widest text-slate-400">
+                  <span>Frame Cap</span>
+                  <span className="font-mono text-slate-300">{frameCapMode.toUpperCase()}</span>
+                </div>
+                <SegmentedControl
+                  options={[
+                    { value: "auto", label: "AUTO" },
+                    { value: "60", label: "60 FPS" },
+                    { value: "120", label: "120 FPS" },
+                  ]}
+                  value={frameCapMode}
+                  onChange={(m) => actions.setFrameCapMode(m)}
+                  ariaLabel="Frame Cap"
+                />
+              </div>
+              <div>
+                <div className="mb-1.5 flex items-center justify-between text-[10px] font-extrabold uppercase tracking-widest text-slate-400">
+                  <span>FPS &amp; Telemetry Overlay</span>
+                  <span className="font-mono text-slate-300">{showPerfOverlay ? "ON" : "OFF"}</span>
+                </div>
+                <SegmentedControl
+                  options={[
+                    { value: "off", label: "OFF" },
+                    { value: "on", label: "ON" },
+                  ]}
+                  value={showPerfOverlay ? "on" : "off"}
+                  onChange={(v) => setShowPerfOverlay(v === "on")}
+                  ariaLabel="FPS Overlay"
                 />
               </div>
             </div>

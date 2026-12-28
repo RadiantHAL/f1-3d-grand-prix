@@ -1,0 +1,96 @@
+{
+  "id": "monaco",
+  "geoId": "mc-1929",
+  "name": "Circuit de Monaco",
+  "country": "Monaco",
+  "lengthMeters": 3337,
+  "direction": "clockwise",
+  "biome": "street_harbour",
+  "nightCapable": false,
+  "pitSide": "right",
+  "pitSpeedLimitKmh": 60,
+  "runoffMeters": 1.6,
+  "baseWidth": 9.8,
+  "straightWidth": 12.2,
+  "hairpinWidth": 10.5,
+  "isStreet": true,
+  "defaultCamberDeg": 1.6,
+  "kerbColorA": [
+    0.84,
+    0.1,
+    0.1
+  ],
+  "kerbColorB": [
+    0.95,
+    0.95,
+    0.96
+  ],
+  "elevation": [
+    [
+      0.0,
+      0.0
+    ],
+    [
+      0.08,
+      2.0
+    ],
+    [
+      0.17,
+      22.0
+    ],
+    [
+      0.26,
+      40.0
+    ],
+    [
+      0.3,
+      42.0
+    ],
+    [
+      0.38,
+      26.0
+    ],
+    [
+      0.44,
+      10.0
+    ],
+    [
+      0.52,
+      2.0
+    ],
+    [
+      0.72,
+      1.0
+    ],
+    [
+      0.88,
+      0.0
+    ]
+  ],
+  "banking": [
+    [
+      0.14,
+      0.22,
+      3.0
+    ],
+    [
+      0.24,
+      0.3,
+      -2.0
+    ],
+    [
+      0.48,
+      0.56,
+      2.5
+    ]
+  ],
+  "drsZones": [
+    {
+      "name": "Start/Finish",
+      "startProgress": 0.94,
+      "endProgress": 0.07
+    }
+  ],
+  "category": "F1",
+  "dataSource": "osm_geojson_1to1"
+}

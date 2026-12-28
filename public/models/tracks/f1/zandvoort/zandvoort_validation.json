@@ -1,0 +1,20 @@
+{
+  "trackId": "zandvoort",
+  "status": "PASS",
+  "geometry": "PASS",
+  "elevation": "PASS",
+  "pitLane": "PASS",
+  "materials": "PASS",
+  "performance": "PASS",
+  "threeJsCompatibility": "PASS",
+  "metrics": {
+    "lengthM": 4240.1,
+    "lengthErrorPct": 0.44,
+    "elevationDeltaM": 15.0,
+    "maxGradePct": 4.8,
+    "dataSource": "osm_geojson_1to1",
+    "instanceCount": 322
+  },
+  "warnings": [],
+  "errors": []
+}

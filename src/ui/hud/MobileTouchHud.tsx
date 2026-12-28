@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { Pause, Maximize2, Minimize2, Camera, Sliders, Radio, Zap } from "lucide-react";
-import { useTelemetryStore } from "../../store/useTelemetryStore";
+import { useTelemetryStore, type ErsDeployLevel } from "../../store/useTelemetryStore";
 import type { GameUiActions } from "../gameBridge";
 
 interface MobileTouchHudProps {
@@ -27,6 +27,10 @@ export const MobileTouchHud: React.FC<MobileTouchHudProps> = ({ actions }) => {
   const drsAvailable = useTelemetryStore((s) => s.drsAvailable);
   const drsActive = useTelemetryStore((s) => s.drsActive);
   const boostLabel = useTelemetryStore((s) => s.boostLabel);
+  const ersPct = useTelemetryStore((s) => s.ersPct);
+  const ersLevel = useTelemetryStore((s) => s.ersLevel);
+  const f1RegYear = useTelemetryStore((s) => s.f1RegYear);
+  const vehicleClass = useTelemetryStore((s) => s.vehicleClass);
   const radioMenuOpen = useTelemetryStore((s) => s.radioMenuOpen);
   const pttActive = useTelemetryStore((s) => s.pttActive);
 
@@ -34,21 +38,52 @@ export const MobileTouchHud: React.FC<MobileTouchHudProps> = ({ actions }) => {
   const [rightHeld, setRightHeld] = useState(false);
   const [gasHeld, setGasHeld] = useState(false);
   const [brakeHeld, setBrakeHeld] = useState(false);
-  const [boostHeld, setBoostHeld] = useState(false);
+  const [ersHeld, setErsHeld] = useState(false);
+  const [drsHeld, setDrsHeld] = useState(false);
   const [sliderVal, setSliderVal] = useState(0);
   const [isFullscreen, setIsFullscreen] = useState(false);
+  const [keyboardUsed, setKeyboardUsed] = useState(false);
 
   const leftPtr = useRef<number | null>(null);
   const rightPtr = useRef<number | null>(null);
   const gasPtr = useRef<number | null>(null);
   const brakePtr = useRef<number | null>(null);
-  const boostPtr = useRef<number | null>(null);
+  const ersPtr = useRef<number | null>(null);
+  const drsPtr = useRef<number | null>(null);
+  const ersHoldTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const ersDidHold = useRef(false);
   const sliderPtr = useRef<number | null>(null);
   const sliderRef = useRef<HTMLDivElement | null>(null);
   const radioHoldTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const radioDidHold = useRef(false);
 
-  const enabled = active && !pauseOpen && !finishOpen && (touchMode === "on" || (touchMode === "auto" && isTouchDevice));
+  const enabled =
+    active &&
+    !pauseOpen &&
+    !finishOpen &&
+    (touchMode === "on" || (touchMode === "auto" && isTouchDevice && !keyboardUsed));
+
+  // Auto-hide touch overlay on tablets when a Bluetooth keyboard is used in AUTO mode; re-show on touch
+  useEffect(() => {
+    if (touchMode !== "auto" || !isTouchDevice) {
+      setKeyboardUsed(false);
+      return;
+    }
+    const onKey = (e: KeyboardEvent) => {
+      if (["KeyW", "KeyA", "KeyS", "KeyD", "ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"].includes(e.code)) {
+        setKeyboardUsed(true);
+      }
+    };
+    const onPtr = (e: PointerEvent) => {
+      if (e.pointerType === "touch") setKeyboardUsed(false);
+    };
+    window.addEventListener("keydown", onKey);
+    window.addEventListener("pointerdown", onPtr);
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      window.removeEventListener("pointerdown", onPtr);
+    };
+  }, [touchMode, isTouchDevice]);
 
   useEffect(() => {
     const onFs = () => setIsFullscreen(Boolean(document.fullscreenElement));
@@ -57,8 +92,10 @@ export const MobileTouchHud: React.FC<MobileTouchHudProps> = ({ actions }) => {
   }, []);
 
   useEffect(() => {
+    document.body.classList.toggle("touch-controls-active", Boolean(enabled));
     document.body.classList.toggle("touch-mfd-open", Boolean(enabled && touchMfdOpen));
     return () => {
+      document.body.classList.remove("touch-controls-active");
       document.body.classList.remove("touch-mfd-open");
     };
   }, [enabled, touchMfdOpen]);
@@ -76,7 +113,12 @@ export const MobileTouchHud: React.FC<MobileTouchHudProps> = ({ actions }) => {
       setRightHeld(false);
       setGasHeld(false);
       setBrakeHeld(false);
-      setBoostHeld(false);
+      setErsHeld(false);
+      setDrsHeld(false);
+      if (ersHoldTimer.current) {
+        clearTimeout(ersHoldTimer.current);
+        ersHoldTimer.current = null;
+      }
       setSliderVal(0);
     }
   }, [enabled, actions]);
@@ -257,7 +299,7 @@ export const MobileTouchHud: React.FC<MobileTouchHudProps> = ({ actions }) => {
               type="button"
               aria-label="Steer Left"
               {...bindHold("KeyA", leftPtr, setLeftHeld)}
-              className={`touch-panel flex h-[74px] w-[74px] cursor-pointer items-center justify-center rounded-xl border text-2xl font-black transition-colors ${
+              className={`touch-panel touch-steer-pad flex h-[74px] w-[74px] cursor-pointer items-center justify-center rounded-xl border text-2xl font-black transition-colors ${
                 leftHeld
                   ? "border-white bg-white/28 text-white"
                   : "border-white/20 bg-[#0b0e14]/78 text-slate-100"
@@ -269,7 +311,7 @@ export const MobileTouchHud: React.FC<MobileTouchHudProps> = ({ actions }) => {
               type="button"
               aria-label="Steer Right"
               {...bindHold("KeyD", rightPtr, setRightHeld)}
-              className={`touch-panel flex h-[74px] w-[74px] cursor-pointer items-center justify-center rounded-xl border text-2xl font-black transition-colors ${
+              className={`touch-panel touch-steer-pad flex h-[74px] w-[74px] cursor-pointer items-center justify-center rounded-xl border text-2xl font-black transition-colors ${
                 rightHeld
                   ? "border-white bg-white/28 text-white"
                   : "border-white/20 bg-[#0b0e14]/78 text-slate-100"
@@ -332,14 +374,15 @@ export const MobileTouchHud: React.FC<MobileTouchHudProps> = ({ actions }) => {
         )}
       </div>
 
-      {/* ── RIGHT THUMB: ACTION ARC (CAM | RADIO | DRS/BOOST) + GAS / BRAKE PEDALS ── */}
+      {/* ── RIGHT THUMB: ACTION ARC (CAM | RAD | ERS | DRS) + GAS / BRAKE PEDALS ── */}
       <div
-        className="pointer-events-auto fixed flex flex-col items-end gap-2"
+        className="touch-right-cluster pointer-events-auto fixed flex flex-col items-end gap-2"
         style={{
-          right: "max(12px, env(safe-area-inset-right))",
-          bottom: "max(14px, env(safe-area-inset-bottom))",
+          right: "max(10px, env(safe-area-inset-right))",
+          bottom: "max(12px, env(safe-area-inset-bottom))",
         }}
       >
+        {/* Row 1: CAM + RADIO */}
         <div className="flex items-center gap-1.5">
           <button
             type="button"
@@ -349,7 +392,7 @@ export const MobileTouchHud: React.FC<MobileTouchHudProps> = ({ actions }) => {
               e.stopPropagation();
               actions.cycleCamera();
             }}
-            className="touch-panel flex h-11 min-w-[50px] cursor-pointer items-center justify-center gap-1 rounded-lg border border-white/20 bg-[#0b0e14]/82 px-2 text-[9.5px] font-black uppercase text-white"
+            className="touch-panel flex h-11 min-w-[50px] cursor-pointer items-center justify-center gap-1 rounded-lg border border-white/20 bg-[#0b0e14]/86 px-2 text-[9.5px] font-black uppercase text-white"
           >
             <Camera className="h-3.5 w-3.5" />
             <span>CAM</span>
@@ -368,39 +411,126 @@ export const MobileTouchHud: React.FC<MobileTouchHudProps> = ({ actions }) => {
                   ? { borderColor: accent, backgroundColor: "rgba(225,6,0,0.22)" }
                   : undefined
             }
-            className="touch-panel flex h-11 min-w-[56px] cursor-pointer items-center justify-center gap-1 rounded-lg border border-white/20 bg-[#0b0e14]/82 px-2 text-[9.5px] font-black uppercase text-white"
+            className="touch-panel flex h-11 min-w-[54px] cursor-pointer items-center justify-center gap-1 rounded-lg border border-white/20 bg-[#0b0e14]/86 px-2 text-[9.5px] font-black uppercase text-white"
           >
             <Radio className="h-3.5 w-3.5" />
             <span>{pttActive ? "LIVE" : "RAD"}</span>
           </button>
+        </div>
+
+        {/* Row 2: Dedicated ALWAYS-VISIBLE ERS (battery % + tap cycle + hold boost) & DRS buttons */}
+        <div className="flex items-center gap-1.5">
+          <button
+            type="button"
+            data-touch-ers="1"
+            aria-label="ERS Mode or Hold Boost"
+            onPointerDown={(e) => {
+              e.preventDefault();
+              e.stopPropagation();
+              e.currentTarget.setPointerCapture?.(e.pointerId);
+              ersPtr.current = e.pointerId;
+              ersDidHold.current = false;
+              setErsHeld(true);
+              ersHoldTimer.current = setTimeout(() => {
+                ersDidHold.current = true;
+                actions.setVirtualInput("Space", true);
+              }, 220);
+            }}
+            onPointerUp={(e) => {
+              if (ersPtr.current !== null && e.pointerId !== ersPtr.current) return;
+              ersPtr.current = null;
+              setErsHeld(false);
+              if (ersHoldTimer.current) {
+                clearTimeout(ersHoldTimer.current);
+                ersHoldTimer.current = null;
+              }
+              if (ersDidHold.current) {
+                actions.setVirtualInput("Space", false);
+                ersDidHold.current = false;
+              } else {
+                const nextLvl = ((ersLevel % 3) + 1) as ErsDeployLevel;
+                actions.setErsLevel(nextLvl);
+              }
+            }}
+            onPointerCancel={(e) => {
+              if (ersPtr.current !== null && e.pointerId !== ersPtr.current) return;
+              ersPtr.current = null;
+              setErsHeld(false);
+              if (ersHoldTimer.current) {
+                clearTimeout(ersHoldTimer.current);
+                ersHoldTimer.current = null;
+              }
+              if (ersDidHold.current) {
+                actions.setVirtualInput("Space", false);
+                ersDidHold.current = false;
+              }
+            }}
+            className={`touch-panel relative flex h-12 min-w-[78px] cursor-pointer flex-col items-center justify-center overflow-hidden rounded-lg border px-2 text-white transition-colors ${
+              ersHeld
+                ? "border-cyan-300 bg-cyan-500/35"
+                : ersPct < 10
+                  ? "animate-pulse border-amber-400/70 bg-amber-950/60"
+                  : ersLevel === 3
+                    ? "border-amber-300/75 bg-[#0b0e14]/88"
+                    : "border-sky-400/55 bg-[#0b0e14]/88"
+            }`}
+          >
+            {/* Live vertical battery % fill */}
+            <span
+              className="pointer-events-none absolute inset-x-0 bottom-0 transition-[height] duration-150"
+              style={{
+                height: `${Math.max(0, Math.min(100, ersPct))}%`,
+                backgroundColor:
+                  ersHeld
+                    ? "rgba(34, 211, 238, 0.42)"
+                    : ersPct < 10
+                      ? "rgba(245, 158, 11, 0.35)"
+                      : ersLevel === 3
+                        ? "rgba(250, 204, 21, 0.28)"
+                        : "rgba(56, 189, 248, 0.24)",
+              }}
+            />
+            <span className="relative z-10 flex items-center gap-0.5 text-[10px] font-black uppercase leading-none">
+              <Zap className="h-3 w-3" />
+              <span>{vehicleClass === "f1" ? "ERS" : boostLabel}</span>
+            </span>
+            <span className="relative z-10 mt-0.5 font-mono text-[9px] font-bold leading-none tabular-nums text-slate-100">
+              {Math.round(ersPct)}% · {ersLevel === 1 ? "H" : ersLevel === 2 ? "M" : "O"}
+            </span>
+          </button>
 
           <button
             type="button"
-            aria-label="DRS or Boost"
-            {...bindHold("Space", boostPtr, setBoostHeld)}
-            style={
-              boostHeld || drsActive
-                ? { borderColor: "#22c55e", backgroundColor: "rgba(34,197,94,0.36)" }
+            data-touch-drs="1"
+            aria-label={vehicleClass === "f1" && f1RegYear >= 2026 ? "Active Aero DRS" : "DRS"}
+            {...bindHold("Space", drsPtr, setDrsHeld)}
+            className={`touch-panel flex h-12 min-w-[68px] cursor-pointer flex-col items-center justify-center rounded-lg border px-2 text-center transition-colors ${
+              drsActive || drsHeld
+                ? "border-emerald-300 bg-emerald-500/50 text-white"
                 : drsAvailable
-                  ? { borderColor: "#f59e0b", backgroundColor: "rgba(245,158,11,0.22)" }
-                  : undefined
-            }
-            className="touch-panel flex h-11 min-w-[66px] cursor-pointer items-center justify-center gap-1 rounded-lg border border-white/22 bg-[#0b0e14]/82 px-2.5 text-[10px] font-black uppercase text-white"
+                  ? "border-emerald-400 bg-emerald-500/25 text-emerald-200"
+                  : "border-white/18 bg-[#0b0e14]/86 text-slate-400"
+            }`}
           >
-            <Zap className="h-3.5 w-3.5" />
-            <span>{drsAvailable ? "DRS" : boostLabel}</span>
+            <span className="text-[10px] font-black uppercase leading-none">
+              {vehicleClass === "f1" && f1RegYear >= 2026 ? "AERO" : "DRS"}
+            </span>
+            <span className="mt-0.5 text-[8.5px] font-extrabold uppercase leading-none">
+              {drsActive ? "OPEN" : drsAvailable ? "READY" : "LOCK"}
+            </span>
           </button>
         </div>
 
+        {/* Row 3: BRK + GAS Pedals */}
         <div className="flex items-end gap-2">
           <button
             type="button"
             aria-label="Brake or Reverse"
             {...bindHold("KeyS", brakePtr, setBrakeHeld)}
-            className={`touch-panel flex h-[64px] w-[64px] cursor-pointer items-center justify-center rounded-xl border text-[11px] font-black uppercase tracking-wider transition-colors ${
+            className={`touch-panel flex h-[62px] w-[62px] cursor-pointer items-center justify-center rounded-xl border text-[11px] font-black uppercase tracking-wider transition-colors ${
               brakeHeld
                 ? "border-red-300 bg-red-600/55 text-white"
-                : "border-red-500/55 bg-red-950/65 text-red-100"
+                : "border-red-500/55 bg-red-950/68 text-red-100"
             }`}
           >
             BRK
@@ -409,10 +539,10 @@ export const MobileTouchHud: React.FC<MobileTouchHudProps> = ({ actions }) => {
             type="button"
             aria-label="Gas Throttle"
             {...bindHold("KeyW", gasPtr, setGasHeld)}
-            className={`touch-panel flex h-[84px] w-[74px] cursor-pointer items-center justify-center rounded-xl border text-xs font-black uppercase tracking-wider transition-colors ${
+            className={`touch-panel flex h-[80px] w-[72px] cursor-pointer items-center justify-center rounded-xl border text-xs font-black uppercase tracking-wider transition-colors ${
               gasHeld
                 ? "border-emerald-200 bg-emerald-500/60 text-white"
-                : "border-emerald-400/65 bg-emerald-950/70 text-emerald-100"
+                : "border-emerald-400/65 bg-emerald-950/72 text-emerald-100"
             }`}
           >
             GAS

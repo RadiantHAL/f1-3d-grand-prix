@@ -1,0 +1,97 @@
+{
+  "id": "interlagos",
+  "geoId": "br-1940",
+  "name": "Aut\u00f3dromo Jos\u00e9 Carlos Pace (Interlagos)",
+  "country": "Brazil",
+  "lengthMeters": 4309,
+  "direction": "counterclockwise",
+  "biome": "royal_park",
+  "nightCapable": false,
+  "pitSide": "left",
+  "pitSpeedLimitKmh": 80,
+  "runoffMeters": 12.5,
+  "baseWidth": 12.5,
+  "straightWidth": 14.8,
+  "hairpinWidth": 17.5,
+  "isStreet": false,
+  "defaultCamberDeg": 2.2,
+  "kerbColorA": [
+    0.08,
+    0.62,
+    0.24
+  ],
+  "kerbColorB": [
+    0.96,
+    0.8,
+    0.08
+  ],
+  "elevation": [
+    [
+      0.0,
+      0.0
+    ],
+    [
+      0.08,
+      -14.0
+    ],
+    [
+      0.22,
+      -28.0
+    ],
+    [
+      0.36,
+      -34.0
+    ],
+    [
+      0.5,
+      -43.0
+    ],
+    [
+      0.64,
+      -36.0
+    ],
+    [
+      0.76,
+      -24.0
+    ],
+    [
+      0.86,
+      -12.0
+    ],
+    [
+      0.95,
+      -2.0
+    ]
+  ],
+  "banking": [
+    [
+      0.04,
+      0.1,
+      5.0
+    ],
+    [
+      0.46,
+      0.56,
+      6.0
+    ],
+    [
+      0.78,
+      0.88,
+      7.0
+    ]
+  ],
+  "drsZones": [
+    {
+      "name": "Main Straight",
+      "startProgress": 0.86,
+      "endProgress": 0.05
+    },
+    {
+      "name": "Reta Oposta",
+      "startProgress": 0.17,
+      "endProgress": 0.3
+    }
+  ],
+  "category": "F1",
+  "dataSource": "osm_geojson_1to1"
+}

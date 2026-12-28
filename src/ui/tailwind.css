@@ -143,8 +143,18 @@ body[data-gfx-preset="low"] .ck-go {
   animation: none !important;
 }
 body[data-gfx-preset="medium"] #ui-root .hud-glass,
+body[data-gfx-preset="medium"] #ui-root *,
+body[data-gfx-preset="medium"] #overlay-title,
 body[data-gfx-preset="medium"] #overlay-weekend-setup,
-body[data-gfx-preset="medium"] #overlay-menu-settings {
+body[data-gfx-preset="medium"] #overlay-garage,
+body[data-gfx-preset="medium"] #overlay-menu-settings,
+body[data-gfx-preset="medium"] .mm-deck,
+body[data-gfx-preset="medium"] .ws-card,
+body[data-gfx-preset="medium"] .ms-card,
+body[data-gfx-preset="medium"] .cockpit,
+body[data-gfx-preset="medium"] .ck-monitor,
+body[data-gfx-preset="medium"] .ck-wheel,
+body[data-gfx-preset="medium"] .ck-halo {
   backdrop-filter: none !important;
   -webkit-backdrop-filter: none !important;
 }
@@ -277,6 +287,23 @@ body[data-mobile="1"] .touch-panel {
   }
 }
 
+/* When Touch Controls are active at ANY viewport width (mobile, tablet, or desktop ALWAYS ON):
+   move Radar under top-right pills and keep MFD hidden until MFD button is tapped */
+body.touch-controls-active .hud-radar {
+  top: calc(58px + env(safe-area-inset-top)) !important;
+  right: max(10px, env(safe-area-inset-right)) !important;
+  bottom: auto !important;
+  left: auto !important;
+  width: 118px !important;
+  padding: 3px !important;
+}
+body.touch-controls-active:not(.touch-mfd-open) .hud-mfd-dock {
+  display: none !important;
+}
+body.touch-controls-active.touch-mfd-open .hud-radar {
+  display: none !important;
+}
+
 /* Mobile MFD drawer override when opened via the touch MFD or RAD toggle pill */
 body.touch-mfd-open .hud-mfd-dock {
   display: flex !important;
@@ -289,7 +316,67 @@ body.touch-mfd-open .hud-mfd-dock {
   transform-origin: top right;
   z-index: 48;
 }
-/* When Quick Radio Commands (1–6) is open on mobile, hide the stacked MFD panel below so CAM/RAD/DRS stay clear */
+/* When Quick Radio Commands (1–6) is open on mobile, hide the stacked MFD panel below so CAM/RAD/ERS/DRS stay clear */
 body.touch-mfd-open .hud-mfd-dock[data-quick-radio-open="1"] .hud-mfd-card {
   display: none !important;
+}
+
+/* ============================================================================
+   4-Tier Responsive Web Design (Mobile / Tablet / Laptop / Desktop PC)
+   ============================================================================ */
+/* Tier 1 — Compact Mobile Landscape (e.g. 667×375, 844×390) */
+@media (max-width: 767px) and (max-height: 460px) {
+  .touch-steer-pad {
+    width: 58px !important;
+    height: 58px !important;
+    font-size: 18px !important;
+  }
+  .touch-right-cluster {
+    gap: 5px !important;
+  }
+  .touch-right-cluster button[data-touch-ers="1"],
+  .touch-right-cluster button[data-touch-drs="1"] {
+    height: 44px !important;
+  }
+  .hud-dash-pod {
+    transform: scale(0.68) !important;
+    transform-origin: bottom center !important;
+    bottom: max(6px, env(safe-area-inset-bottom)) !important;
+  }
+  .hud-perf-overlay {
+    top: max(4px, env(safe-area-inset-top)) !important;
+    font-size: 8.5px !important;
+    gap: 6px !important;
+  }
+}
+
+/* Tier 2 — Tablet (768px – 1024px) */
+@media (min-width: 768px) and (max-width: 1024px) {
+  .hud-tower {
+    width: 196px !important;
+    max-height: calc(100dvh - 180px) !important;
+  }
+  .touch-right-cluster {
+    right: max(16px, env(safe-area-inset-right)) !important;
+    bottom: max(16px, env(safe-area-inset-bottom)) !important;
+  }
+}
+
+/* Tier 3 — Laptop (1025px – 1440px, compact height like 1366×768) */
+@media (min-width: 1025px) and (max-width: 1440px) and (max-height: 820px) {
+  #overlay-title .mm-deck,
+  #overlay-weekend-setup .ws-card,
+  #overlay-menu-settings .ms-card,
+  #overlay-showroom .sr-card {
+    max-height: calc(100dvh - 20px);
+    overflow-y: auto;
+  }
+}
+
+/* Tier 4 — Ultrawide Desktop PC (> 1920px safe broadcast margin) */
+@media (min-width: 1921px) {
+  .hud-safe-frame {
+    max-width: 1920px;
+    margin-inline: auto;
+  }
 }

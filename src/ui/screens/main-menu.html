@@ -246,10 +246,23 @@
             <span class="ms-label">Graphics &amp; HUD Preset</span>
             <div class="ms-gfx-row" role="group" aria-label="Graphics Quality Preset">
               <button type="button" class="mini-btn" data-menu-gfx="low">Low</button>
-              <button type="button" class="mini-btn" data-menu-gfx="medium">Medium</button>
-              <button type="button" class="mini-btn active" data-menu-gfx="high">High</button>
+              <button type="button" class="mini-btn active" data-menu-gfx="medium">Medium</button>
+              <button type="button" class="mini-btn" data-menu-gfx="high">High</button>
             </div>
-            <small class="ms-hint">Low removes blur/shadows for smooth 60 FPS on integrated graphics.</small>
+            <small class="ms-hint">Medium is the universal 60/120 FPS default across Android, iOS, Windows &amp; macOS.</small>
+          </div>
+
+          <div class="ms-section">
+            <span class="ms-label">Frame Rate Cap &amp; Telemetry</span>
+            <div class="ms-gfx-row" role="group" aria-label="Frame Rate Cap">
+              <button type="button" class="mini-btn active" data-menu-fcap="auto">Auto</button>
+              <button type="button" class="mini-btn" data-menu-fcap="60">60 FPS</button>
+              <button type="button" class="mini-btn" data-menu-fcap="120">120 FPS</button>
+            </div>
+            <div class="ms-gfx-row" style="grid-template-columns: repeat(2, 1fr); margin-top: 6px;" role="group" aria-label="FPS Overlay">
+              <button type="button" class="mini-btn active" data-menu-fpsov="off">FPS Overlay: Off</button>
+              <button type="button" class="mini-btn" data-menu-fpsov="on">FPS Overlay: On</button>
+            </div>
           </div>
 
           <div class="ms-section">

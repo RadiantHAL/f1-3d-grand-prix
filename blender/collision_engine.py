@@ -1,7 +1,7 @@
-"""Simplified physics-only collision meshes exported separately from visual GLBs.
+"""1:1 variable-width, elevated, cambered physics-only collision meshes exported separately.
 
-Collision needs positions and object names only, so the meshes carry no normals,
-UVs or materials, and stations that add nothing to the shape are dropped.
+Tightened tolerance (3 cm, 20 m max segment) eliminates floating wheels, sinking tyres,
+and seam-bouncing across steep hills like Eau Rouge/Raidillon and Beau Rivage.
 """
 import math
 
@@ -9,16 +9,14 @@ from banking_engine import lateral_z_offset
 from barrier_engine import build_extruded_wall
 from geometry_engine import build_ribbon
 
-# Largest distance a dropped station may sit from the simplified surface.
-TOLERANCE_M = 0.05
-# Keep long straights in pieces so raycasts and bounding boxes stay tight.
-MAX_SEGMENT_M = 40.0
+TOLERANCE_M = 0.03
+MAX_SEGMENT_M = 20.0
 WALL_HEIGHT_M = 1.5
 WALL_THICKNESS_M = 0.5
 
 
 def _profile(f: dict, runoff: float) -> list[tuple]:
-    """The points this station contributes: across the road, then both walls."""
+    """The points this station contributes: across the variable-width road, then both walls."""
     def at(off: float, dz: float) -> tuple:
         return (f["x"] + f["nx"] * off, f["y"] + f["ny"] * off, f["z"] + dz)
 
@@ -28,7 +26,7 @@ def _profile(f: dict, runoff: float) -> list[tuple]:
     road = [tuple(a[k] + (b[k] - a[k]) * t for k in range(3)) for t in (0.0, 0.25, 0.5, 0.75, 1.0)]
     walls = []
     for edge, sign in ((left, 1.0), (right, -1.0)):
-        walls += [at(edge, -0.35), at(edge, WALL_HEIGHT_M), at(edge + sign * WALL_THICKNESS_M, WALL_HEIGHT_M)]
+        walls += [at(edge, -0.55), at(edge, WALL_HEIGHT_M), at(edge + sign * WALL_THICKNESS_M, WALL_HEIGHT_M)]
     return road + walls
 
 
@@ -41,7 +39,7 @@ def _distance(p: tuple, a: tuple, b: tuple) -> float:
 
 
 def simplify_frames(frames: list[dict], runoff: float, closed: bool, tolerance: float = TOLERANCE_M) -> list[dict]:
-    """Greedy station reduction that keeps every profile line within `tolerance`."""
+    """Greedy station reduction preserving elevation, banking & variable width within `tolerance`."""
     if len(frames) < 3:
         return frames
     path = frames + [frames[0]] if closed else frames
@@ -50,8 +48,6 @@ def simplify_frames(frames: list[dict], runoff: float, closed: bool, tolerance: 
     def fits(i: int, j: int) -> bool:
         if math.dist(profiles[i][2], profiles[j][2]) > MAX_SEGMENT_M:
             return False
-        # A wide quad is split along one diagonal, so a change in banking across it
-        # moves the surface even when both edges still fit.
         twist = (profiles[i][0][2] - profiles[i][4][2]) - (profiles[j][0][2] - profiles[j][4][2])
         if j > i + 1 and abs(twist) / 2 > tolerance:
             return False
@@ -69,7 +65,7 @@ def simplify_frames(frames: list[dict], runoff: float, closed: bool, tolerance: 
         keep.append(j)
         i = j
     if closed:
-        keep = keep[:-1]  # the last index is the first station again
+        keep = keep[:-1]
     return [path[k] for k in keep]
 
 

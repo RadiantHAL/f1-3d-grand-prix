@@ -25,9 +25,9 @@
     "rearTireWidth": 0.405
   },
   "dimensionsMeasured": {
-    "length_m": 5.597,
+    "length_m": 5.587,
     "width_m": 2.034,
-    "height_m": 1.055,
+    "height_m": 1.042,
     "ground_min_y_gltf": 0.0
   },
   "aeroConfig": {
@@ -57,16 +57,16 @@
   },
   "stats": {
     "lod0": {
-      "tris": 38564,
-      "sizeMb": 0.3447
+      "tris": 38384,
+      "sizeMb": 0.3442
     },
     "lod1": {
-      "tris": 15318,
-      "sizeMb": 0.2681
+      "tris": 15596,
+      "sizeMb": 0.2696
     },
     "lod2": {
-      "tris": 7776,
-      "sizeMb": 0.2151
+      "tris": 8946,
+      "sizeMb": 0.2241
     },
     "collision": {
       "tris": 84,

@@ -1,0 +1,74 @@
+{
+  "id": "marina_bay",
+  "geoId": "sg-2008",
+  "name": "Marina Bay Street Circuit",
+  "country": "Singapore",
+  "lengthMeters": 4940,
+  "direction": "counterclockwise",
+  "biome": "night_city",
+  "nightCapable": true,
+  "pitSide": "left",
+  "pitSpeedLimitKmh": 60,
+  "runoffMeters": 1.9,
+  "baseWidth": 10.2,
+  "straightWidth": 12.6,
+  "hairpinWidth": 10.5,
+  "isStreet": true,
+  "defaultCamberDeg": 1.5,
+  "kerbColorA": [
+    0.86,
+    0.1,
+    0.1
+  ],
+  "kerbColorB": [
+    0.96,
+    0.96,
+    0.97
+  ],
+  "elevation": [
+    [
+      0.0,
+      0.0
+    ],
+    [
+      0.2,
+      2.5
+    ],
+    [
+      0.42,
+      5.5
+    ],
+    [
+      0.64,
+      1.8
+    ],
+    [
+      0.82,
+      0.5
+    ],
+    [
+      0.94,
+      0.0
+    ]
+  ],
+  "banking": [],
+  "drsZones": [
+    {
+      "name": "Main Straight",
+      "startProgress": 0.93,
+      "endProgress": 0.06
+    },
+    {
+      "name": "Raffles Blvd",
+      "startProgress": 0.22,
+      "endProgress": 0.34
+    },
+    {
+      "name": "Esplanade",
+      "startProgress": 0.62,
+      "endProgress": 0.74
+    }
+  ],
+  "category": "F1",
+  "dataSource": "osm_geojson_1to1"
+}

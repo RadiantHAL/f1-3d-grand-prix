@@ -1,11 +1,12 @@
 #!/usr/bin/env python3
 """
-track_builder.py — Modular CLI orchestrator for the Master Brief track engine.
+track_builder.py — Unified 1:1 metric CLI orchestrator for the F1 / circuit track engine.
 Usage:
   blender --background --python blender/track_builder.py -- --track spa_francorchamps
 """
 import argparse
 import json
+import math
 import sys
 from pathlib import Path
 
@@ -19,7 +20,7 @@ from barrier_engine import build_barriers  # noqa: E402
 from chunk_streaming import build_chunked_stage  # noqa: E402
 from collision_engine import build_circuit_collision  # noqa: E402
 from config import TRACK_DATA_DIR, blender_to_three, default_output_dir  # noqa: E402
-from geometry_engine import build_ribbon  # noqa: E402
+from geometry_engine import build_ribbon, build_track_markings  # noqa: E402
 from glb_exporter import export_collision_glb, export_glb  # noqa: E402
 from kerb_engine import build_kerbs  # noqa: E402
 from materials_track import build_track_materials  # noqa: E402
@@ -38,15 +39,23 @@ def parse_args():
 
 
 def build_grid(frames: list[dict], closed: bool, slots: int = 22) -> list[dict]:
+    """Build 22 staggered 2-by-2 FIA starting grid slots by exact metric distance behind Start/Finish."""
     n = len(frames)
+    total_s = frames[-1]["s"] + (
+        math.hypot(frames[0]["x"] - frames[-1]["x"], frames[0]["y"] - frames[-1]["y"]) if closed else 0.0
+    )
+    total_s = max(1.0, total_s)
     grid = []
     for slot in range(slots):
         row = slot // 2
-        col = -1.0 if slot % 2 == 0 else 1.0
-        back_steps = max(1, int(round((8.0 + row * 8.0) / 8.0)))
-        idx = (n - back_steps) % n if closed else min(row, n - 1)
-        f = frames[idx]
-        lat = col * 2.2
+        side = -1.0 if slot % 2 == 0 else 1.0
+        if closed:
+            dist_back = 10.0 + row * 8.0 + (0.0 if side < 0 else 4.0)
+            target_s = (total_s - dist_back) % total_s
+            f = min(frames, key=lambda fr: abs(fr["s"] - target_s))
+        else:
+            f = frames[min(row, n - 1)]
+        lat = side * min(2.35, min(f["wl"], f["wr"]) * 0.42)
         grid.append({
             "slot": slot + 1,
             "pos": blender_to_three(f["x"] + f["nx"] * lat, f["y"] + f["ny"] * lat, f["z"]),
@@ -60,7 +69,15 @@ def write_metadata(frames: list[dict], data: dict, instances: list[dict], pit_me
     closed = bool(data["closed"])
     racing_line = build_racing_line(frames, closed)
     checkpoints = [
-        {"index": k, "progress": round(k / 12, 4), "pos": blender_to_three(frames[int(k / 12 * (n - 1)) % n]["x"], frames[int(k / 12 * (n - 1)) % n]["y"], frames[int(k / 12 * (n - 1)) % n]["z"])}
+        {
+            "index": k,
+            "progress": round(k / 12, 4),
+            "pos": blender_to_three(
+                frames[int(k / 12 * (n - 1)) % n]["x"],
+                frames[int(k / 12 * (n - 1)) % n]["y"],
+                frames[int(k / 12 * (n - 1)) % n]["z"],
+            ),
+        }
         for k in range(12)
     ]
     meta = {
@@ -84,6 +101,15 @@ def write_metadata(frames: list[dict], data: dict, instances: list[dict], pit_me
         "drsZones": data.get("drsZones", []),
         "sectors": data.get("sectors", [0.333, 0.666, 1.0]),
         "corners": data.get("corners", []),
+        "startGantry": (
+            {
+                "pos": blender_to_three(frames[0]["x"], frames[0]["y"], frames[0]["z"]),
+                "forward": blender_to_three(frames[0]["tx"], frames[0]["ty"], 0.0),
+                "widthMeters": round(frames[0]["wl"] + frames[0]["wr"], 2),
+            }
+            if closed and frames
+            else None
+        ),
         "startGrid": build_grid(frames, closed, 22),
         "racingLine": racing_line,
         "checkpoints": checkpoints,
@@ -105,10 +131,15 @@ def main():
     out_dir.mkdir(parents=True, exist_ok=True)
 
     bpy.ops.wm.read_factory_settings(use_empty=True)
-    mats = build_track_materials(data.get("biome", "ardennes_forest"))
+    biome = data.get("biome", "ardennes_forest")
+    is_street = biome in ("street_harbour", "night_city")
+    kerb_a = tuple(data.get("kerbColorA", [0.76, 0.08, 0.07]))
+    kerb_b = tuple(data.get("kerbColorB", [0.88, 0.88, 0.90]))
+    mats = build_track_materials(biome, kerb_color_a=kerb_a, kerb_color_b=kerb_b)
     closed = bool(data["closed"])
     frames = compute_frames(data["samples"], closed)
-    runoff = float(data.get("runoffMeters", 12.0))
+    runoff = float(data.get("runoffMeters", 1.8 if is_street else 12.0))
+    col_runoff = max(1.1, min(2.2, runoff)) if is_street else runoff
     chunk_m = float(data.get("chunkSizeMeters", 0))
     instances = build_instances(frames, data, closed)
 
@@ -120,18 +151,19 @@ def main():
 
     visual_objs = [
         build_ribbon(frames, lambda f: f["wl"], lambda f: -f["wr"], 0.0, 0.0, closed, mats["Track_Asphalt"], "Track_Asphalt", 0.12),
-        *build_kerbs(frames, closed, mats),
-        *build_runoff_and_terrain(frames, runoff, data.get("biome", "ardennes_forest"), closed, mats),
-        *build_barriers(frames, runoff, data.get("biome", "ardennes_forest"), closed, mats),
+        *build_track_markings(frames, data.get("drsZones", []), closed, mats),
+        *build_kerbs(frames, closed, mats, is_street=is_street),
+        *build_runoff_and_terrain(frames, runoff, biome, closed, mats),
+        *build_barriers(frames, runoff, biome, closed, mats),
     ]
     pit_objs, pit_meta = build_pitlane(frames, data.get("pitLane"), mats)
     visual_objs.extend(pit_objs)
 
     export_glb(visual_objs, out_dir / f"{data['id']}.glb", try_draco=True)
-    col_objs = build_circuit_collision(frames, runoff, closed, mats)
+    col_objs = build_circuit_collision(frames, col_runoff, closed, mats)
     export_collision_glb(col_objs, out_dir / f"{data['id']}_collision.glb")
     write_metadata(frames, data, instances, pit_meta, out_dir)
-    print(f"[OK] Built circuit {data['id']} ({len(frames)} samples, {len(instances)} instances) -> {out_dir}")
+    print(f"[OK] Built 1:1 circuit {data['id']} ({len(frames)} samples, {len(instances)} instances) -> {out_dir}")
 
 
 if __name__ == "__main__":

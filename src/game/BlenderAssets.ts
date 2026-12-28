@@ -134,6 +134,41 @@ const PROP_KEYS = new Set<BlenderModelKey>([
   "track_trees",
 ]);
 
+export function disposeObject3D(root: THREE.Object3D, disposeTextures = false): void {
+  root.traverse((obj) => {
+    if (obj instanceof THREE.Mesh) {
+      obj.geometry?.dispose();
+      const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
+      for (const m of mats) {
+        if (!m) continue;
+        if (disposeTextures && m instanceof THREE.MeshStandardMaterial) {
+          m.map?.dispose();
+          m.normalMap?.dispose();
+          m.roughnessMap?.dispose();
+          m.metalnessMap?.dispose();
+        }
+        m.dispose();
+      }
+    }
+  });
+}
+
+function optimizeGltfTextures(scene: THREE.Group): void {
+  const maxAniso = lowMemoryLodMode ? 2 : 4;
+  scene.traverse((obj) => {
+    if (!(obj instanceof THREE.Mesh)) return;
+    obj.castShadow = true;
+    obj.receiveShadow = true;
+    const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
+    for (const m of mats) {
+      if (m instanceof THREE.MeshStandardMaterial && m.map) {
+        m.map.anisotropy = Math.min(m.map.anisotropy || maxAniso, maxAniso);
+        m.map.generateMipmaps = true;
+      }
+    }
+  });
+}
+
 const cache = new Map<BlenderModelKey, THREE.Group>();
 const vehicleCache = new Map<string, THREE.Group>(); // key: `${cat}_${id}_lod0|1`
 let playerVehicleOverride: {
@@ -254,12 +289,7 @@ export function preloadBlenderAssets(onReady?: () => void): void {
     loader.load(
       item.url,
       (gltf) => {
-        gltf.scene.traverse((obj) => {
-          if (obj instanceof THREE.Mesh) {
-            obj.castShadow = true;
-            obj.receiveShadow = true;
-          }
-        });
+        optimizeGltfTextures(gltf.scene);
         vehicleCache.set(item.cacheKey, gltf.scene);
       },
       undefined,
@@ -277,12 +307,7 @@ export function preloadBlenderAssets(onReady?: () => void): void {
     loader.load(
       PROP_KEYS.has(key) ? `/models/props/${key}.glb` : `/models/${key}.glb`,
       (gltf) => {
-        gltf.scene.traverse((obj) => {
-          if (obj instanceof THREE.Mesh) {
-            obj.castShadow = true;
-            obj.receiveShadow = true;
-          }
-        });
+        optimizeGltfTextures(gltf.scene);
         cache.set(key, gltf.scene);
         doneOne();
       },
@@ -295,12 +320,7 @@ export function preloadBlenderAssets(onReady?: () => void): void {
     loader.load(
       item.url,
       (gltf) => {
-        gltf.scene.traverse((obj) => {
-          if (obj instanceof THREE.Mesh) {
-            obj.castShadow = true;
-            obj.receiveShadow = true;
-          }
-        });
+        optimizeGltfTextures(gltf.scene);
         for (const k of item.cacheKeys) {
           vehicleCache.set(k, gltf.scene);
         }

@@ -1,0 +1,98 @@
+{
+  "id": "red_bull_ring",
+  "geoId": "at-1969",
+  "name": "Red Bull Ring",
+  "country": "Austria",
+  "lengthMeters": 4318,
+  "direction": "clockwise",
+  "biome": "alpine_meadow",
+  "nightCapable": false,
+  "pitSide": "right",
+  "pitSpeedLimitKmh": 80,
+  "runoffMeters": 13.0,
+  "baseWidth": 12.5,
+  "straightWidth": 14.6,
+  "hairpinWidth": 17.8,
+  "isStreet": false,
+  "defaultCamberDeg": 2.0,
+  "kerbColorA": [
+    0.85,
+    0.1,
+    0.1
+  ],
+  "kerbColorB": [
+    0.96,
+    0.96,
+    0.97
+  ],
+  "elevation": [
+    [
+      0.0,
+      0.0
+    ],
+    [
+      0.12,
+      24.0
+    ],
+    [
+      0.28,
+      63.0
+    ],
+    [
+      0.4,
+      46.0
+    ],
+    [
+      0.56,
+      22.0
+    ],
+    [
+      0.7,
+      6.0
+    ],
+    [
+      0.82,
+      12.0
+    ],
+    [
+      0.92,
+      3.0
+    ]
+  ],
+  "banking": [
+    [
+      0.24,
+      0.3,
+      5.0
+    ],
+    [
+      0.56,
+      0.64,
+      4.5
+    ],
+    [
+      0.88,
+      0.94,
+      4.0
+    ]
+  ],
+  "drsZones": [
+    {
+      "name": "T1-T3",
+      "startProgress": 0.11,
+      "endProgress": 0.25
+    },
+    {
+      "name": "T3-T4",
+      "startProgress": 0.3,
+      "endProgress": 0.44
+    },
+    {
+      "name": "Main Straight",
+      "startProgress": 0.91,
+      "endProgress": 0.08
+    }
+  ],
+  "category": "F1",
+  "dataSource": "osm_geojson_1to1"
+}

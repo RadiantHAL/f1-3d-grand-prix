@@ -1,4 +1,4 @@
-import type { GraphicsQuality } from "../engine3d/Engine3D";
+import type { FrameCapMode, GraphicsQuality } from "../engine3d/Engine3D";
 import type { F1EngineSoundMode } from "../engine3d/SoundEngine";
 import type { TireCompound, TrackWeather } from "../game/Car";
 import type { DamageMode } from "../game/DamageSystem";
@@ -37,6 +37,7 @@ export interface GameUiActions {
 
   // Broadcast HUD & In-Session Overlays
   setGraphicsQuality: (q: GraphicsQuality) => void;
+  setFrameCapMode: (mode: FrameCapMode) => void;
   setDamageMode: (mode: DamageMode) => void;
   resumeSession: () => void;
   restartSession: () => void;

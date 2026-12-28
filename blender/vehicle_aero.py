@@ -76,9 +76,9 @@ def build_front_wing(
         camber=0.09,
         n_side=9,
     )
-    # Central nose mounting pylons
+    # Central nose mounting pylons anchored solidly under nosecone (zero top poke-through)
     for side in (-1, 1):
-        add_box(bm_main, (x_fw - 0.12, side * 0.075, 0.145), (0.22, 0.018, 0.075))
+        add_box(bm_main, (x_fw - 0.18, side * 0.075, 0.132), (0.24, 0.018, 0.072))
     fw_main = create_mesh_object("front_wing_main", bm_main, mats["carbon"], parent=fw_root, col=col)
     _smooth_35(fw_main)
 
@@ -292,12 +292,12 @@ def build_rear_wing_and_drs(
                 n_side=5,
             )
 
-    # Swan-neck mounting pylon(s) + DRS/Active-Aero actuator pod
+    # Swan-neck mounting pylon(s) + DRS/Active-Aero actuator pod (anchored deeply into RearCrash)
     if spec.rear_wing_style == "swan_twin" or is_2026:
         for side in (-1, 1):
-            ensure_cylinder_between(bm_asm, (-half_wb - 0.36, side * 0.068, 0.36), (x_rw + 0.08, side * 0.068, 0.78), 0.016, 0.014, segments=8, flatten_z=0.35)
+            ensure_cylinder_between(bm_asm, (-half_wb - 0.34, side * 0.068, 0.28), (x_rw + 0.08, side * 0.068, 0.78), 0.022, 0.017, segments=8, flatten_z=0.35)
     else:
-        ensure_cylinder_between(bm_asm, (-half_wb - 0.36, 0.0, 0.36), (x_rw + 0.08, 0.0, 0.78), 0.020, 0.016, segments=8, flatten_z=0.30)
+        ensure_cylinder_between(bm_asm, (-half_wb - 0.34, 0.0, 0.28), (x_rw + 0.08, 0.0, 0.78), 0.026, 0.020, segments=8, flatten_z=0.30)
     add_box(bm_asm, (x_rw - 0.04, 0.0, 0.86), (0.16, 0.044, 0.052))
     asm_obj = create_mesh_object("rear_wing_assembly", bm_asm, mats["carbon"], parent=rw_root, col=col)
     _smooth_35(asm_obj)

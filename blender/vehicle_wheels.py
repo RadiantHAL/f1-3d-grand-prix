@@ -158,6 +158,8 @@ def build_wheel_and_brakes(
             ]
             for i in range(len(eyebrow_pts) - 1):
                 ensure_cylinder_between(bm_eyebrow, eyebrow_pts[i], eyebrow_pts[i + 1], 0.034, 0.028, segments=8, flatten_z=0.22)
+            # Solid carbon support strut anchoring eyebrow directly into the brake duct hub
+            ensure_cylinder_between(bm_eyebrow, (-0.28, -outer_sign * 0.15, radius - 0.045), (0.0, disc_y - outer_sign * 0.04, 0.02), 0.020, 0.022, segments=8, flatten_z=0.35)
             create_mesh_object(f"OverWheel_Winglet_{suffix}", bm_eyebrow, mats["carbon"], parent=caliper_parent, col=col)
 
 

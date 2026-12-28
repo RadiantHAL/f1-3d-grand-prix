@@ -8,15 +8,13 @@
   "performance": "PASS",
   "threeJsCompatibility": "PASS",
   "metrics": {
-    "lengthM": 3332.0,
-    "lengthErrorPct": 0.15,
-    "elevationDeltaM": 53.8,
-    "maxGradePct": 19.4,
-    "dataSource": "gis_dem",
-    "instanceCount": 77
+    "lengthM": 3332.4,
+    "lengthErrorPct": 0.14,
+    "elevationDeltaM": 42.4,
+    "maxGradePct": 15.0,
+    "dataSource": "osm_geojson_1to1",
+    "instanceCount": 123
   },
-  "warnings": [
-    "Meshes without UVMap (non-ribbon walls/tunnels): 1"
-  ],
+  "warnings": [],
   "errors": []
 }

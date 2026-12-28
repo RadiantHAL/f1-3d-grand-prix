@@ -1294,7 +1294,7 @@ export class PitLane {
     const flightCases = makeInst(new THREE.BoxGeometry(1.25, 0.95, 0.8), cabMat, nBays * 2, "pit_inst_flight_cases");
     const blowers = makeInst(new THREE.CylinderGeometry(0.24, 0.28, 0.72, 10), metalMat, nBays, "pit_inst_cooling_blowers");
     const extinguishers = makeInst(new THREE.CylinderGeometry(0.1, 0.1, 0.65, 8), extMat, nBays * 2, "pit_inst_extinguishers");
-    const gunHoses = makeInst(new THREE.CylinderGeometry(0.028, 0.028, 2.25, 6), hoseMat, nBays * 4, "pit_inst_air_hoses");
+    const gunHoses = makeInst(new THREE.CylinderGeometry(0.028, 0.028, 1.55, 6), hoseMat, nBays * 4, "pit_inst_air_hoses");
     const idleBodies = makeInst(new THREE.CylinderGeometry(0.18, 0.22, 1.25, 8), crewBodyMat, nBays * 2, "pit_inst_idle_crew");
     const idleHeads = makeInst(new THREE.SphereGeometry(0.15, 8, 8), helmetMat, nBays * 2, "pit_inst_idle_heads");
 
@@ -1348,15 +1348,15 @@ export class PitLane {
       // Garage mouth props: cabinets, tyre blanket racks w/ green LED, flight cases, cooling blower
       setAt(cabinets, k * 2, pt, faceO + 1.2, 0.55, -3.7, 0);
       setAt(cabinets, k * 2 + 1, pt, faceO + 1.2, 0.55, 3.7, 0);
-      setAt(warmerRacks, k * 2, pt, faceO - 0.55, 0.80, -4.6, 0);
-      setAt(warmerRacks, k * 2 + 1, pt, faceO - 0.55, 0.80, 4.6, 0);
-      setAt(warmerLeds, k * 2, pt, faceO - 0.99, 1.38, -4.6, 0);
-      setAt(warmerLeds, k * 2 + 1, pt, faceO - 0.99, 1.38, 4.6, 0);
+      setAt(warmerRacks, k * 2, pt, faceO + 0.90, 0.80, -4.6, 0);
+      setAt(warmerRacks, k * 2 + 1, pt, faceO + 0.90, 0.80, 4.6, 0);
+      setAt(warmerLeds, k * 2, pt, faceO + 0.14, 1.38, -4.6, 0);
+      setAt(warmerLeds, k * 2 + 1, pt, faceO + 0.14, 1.38, 4.6, 0);
       setAt(flightCases, k * 2, pt, faceO + 0.55, 0.50, -5.2, 0.15);
       setAt(flightCases, k * 2 + 1, pt, faceO + 0.55, 0.50, 5.2, -0.15);
       setAt(blowers, k, pt, faceO - 0.65, 0.38, 2.4, 0);
-      setAt(extinguishers, k * 2, pt, PIT_CFG.laneInnerO + 0.45, 0.35, -5.4, 0);
-      setAt(extinguishers, k * 2 + 1, pt, faceO - 0.35, 0.35, -5.8, 0);
+      setAt(extinguishers, k * 2, pt, faceO + 0.35, 0.35, -5.4, 0);
+      setAt(extinguishers, k * 2 + 1, pt, faceO + 0.35, 0.35, 5.4, 0);
 
       // Crew grip mats & yellow floor cable ramps flanking the pit box
       setAt(gripMats, k * 2, pt, PIT_CFG.boxCenterO - 1.65, 0.04, 0, 0);
@@ -1366,7 +1366,7 @@ export class PitLane {
       // Overhead coiled air-gun hoses hanging from gantry
       const hoseOffsets: Array<[number, number]> = [[-1.6, -1.6], [-1.6, 1.6], [1.6, -1.6], [1.6, 1.6]];
       hoseOffsets.forEach(([ha, ho], hIdx) => {
-        setAt(gunHoses, k * 4 + hIdx, pt, PIT_CFG.boxCenterO + ho, 2.68, ha, 0);
+        setAt(gunHoses, k * 4 + hIdx, pt, PIT_CFG.boxCenterO + ho, 3.05, ha, 0);
       });
 
       // 2 idle mechanics positioned inside/near each illuminated bay mouth

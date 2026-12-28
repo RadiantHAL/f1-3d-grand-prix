@@ -8,12 +8,12 @@
   "performance": "PASS",
   "threeJsCompatibility": "PASS",
   "metrics": {
-    "lengthM": 5741.4,
-    "lengthErrorPct": 0.89,
-    "elevationDeltaM": 20.4,
-    "maxGradePct": 17.5,
-    "dataSource": "gis_dem",
-    "instanceCount": 270
+    "lengthM": 5762.1,
+    "lengthErrorPct": 0.53,
+    "elevationDeltaM": 10.6,
+    "maxGradePct": 2.3,
+    "dataSource": "osm_geojson_1to1",
+    "instanceCount": 345
   },
   "warnings": [],
   "errors": []

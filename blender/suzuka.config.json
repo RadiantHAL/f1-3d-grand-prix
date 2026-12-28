@@ -1,0 +1,92 @@
+{
+  "id": "suzuka",
+  "geoId": "jp-1962",
+  "name": "Suzuka Circuit",
+  "country": "Japan",
+  "lengthMeters": 5807,
+  "direction": "clockwise",
+  "biome": "ardennes_forest",
+  "nightCapable": false,
+  "pitSide": "right",
+  "pitSpeedLimitKmh": 80,
+  "runoffMeters": 13.0,
+  "baseWidth": 12.0,
+  "straightWidth": 14.5,
+  "hairpinWidth": 17.0,
+  "isStreet": false,
+  "defaultCamberDeg": 2.0,
+  "kerbColorA": [
+    0.82,
+    0.1,
+    0.1
+  ],
+  "kerbColorB": [
+    0.96,
+    0.96,
+    0.97
+  ],
+  "elevation": [
+    [
+      0.0,
+      0.0
+    ],
+    [
+      0.08,
+      -6.0
+    ],
+    [
+      0.18,
+      4.0
+    ],
+    [
+      0.3,
+      18.0
+    ],
+    [
+      0.44,
+      30.0
+    ],
+    [
+      0.58,
+      16.0
+    ],
+    [
+      0.7,
+      2.0
+    ],
+    [
+      0.8,
+      -10.0
+    ],
+    [
+      0.92,
+      -2.0
+    ]
+  ],
+  "banking": [
+    [
+      0.1,
+      0.24,
+      4.0
+    ],
+    [
+      0.58,
+      0.66,
+      5.0
+    ],
+    [
+      0.84,
+      0.89,
+      5.5
+    ]
+  ],
+  "drsZones": [
+    {
+      "name": "Main Straight",
+      "startProgress": 0.91,
+      "endProgress": 0.08
+    }
+  ],
+  "category": "F1",
+  "dataSource": "osm_geojson_1to1"
+}

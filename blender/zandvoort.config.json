@@ -1,0 +1,88 @@
+{
+  "id": "zandvoort",
+  "geoId": "nl-1948",
+  "name": "Circuit Zandvoort",
+  "country": "Netherlands",
+  "lengthMeters": 4259,
+  "direction": "clockwise",
+  "biome": "coastal_dunes",
+  "nightCapable": false,
+  "pitSide": "right",
+  "pitSpeedLimitKmh": 80,
+  "runoffMeters": 11.5,
+  "baseWidth": 11.5,
+  "straightWidth": 14.2,
+  "hairpinWidth": 16.5,
+  "isStreet": false,
+  "defaultCamberDeg": 2.0,
+  "kerbColorA": [
+    0.98,
+    0.4,
+    0.02
+  ],
+  "kerbColorB": [
+    0.96,
+    0.96,
+    0.97
+  ],
+  "elevation": [
+    [
+      0.0,
+      0.0
+    ],
+    [
+      0.1,
+      3.0
+    ],
+    [
+      0.24,
+      14.0
+    ],
+    [
+      0.42,
+      8.0
+    ],
+    [
+      0.58,
+      15.0
+    ],
+    [
+      0.74,
+      6.0
+    ],
+    [
+      0.86,
+      4.0
+    ],
+    [
+      0.94,
+      0.5
+    ]
+  ],
+  "banking": [
+    [
+      0.14,
+      0.21,
+      18.0
+    ],
+    [
+      0.85,
+      0.94,
+      18.0
+    ]
+  ],
+  "drsZones": [
+    {
+      "name": "Main Straight",
+      "startProgress": 0.86,
+      "endProgress": 0.08
+    },
+    {
+      "name": "T10-T11",
+      "startProgress": 0.6,
+      "endProgress": 0.72
+    }
+  ],
+  "category": "F1",
+  "dataSource": "osm_geojson_1to1"
+}

@@ -1,0 +1,97 @@
+{
+  "id": "cota",
+  "geoId": "us-2012",
+  "name": "Circuit of the Americas",
+  "country": "United States",
+  "lengthMeters": 5513,
+  "direction": "counterclockwise",
+  "biome": "texas_hills",
+  "nightCapable": false,
+  "pitSide": "left",
+  "pitSpeedLimitKmh": 80,
+  "runoffMeters": 14.0,
+  "baseWidth": 13.5,
+  "straightWidth": 15.0,
+  "hairpinWidth": 19.0,
+  "isStreet": false,
+  "defaultCamberDeg": 2.0,
+  "kerbColorA": [
+    0.85,
+    0.1,
+    0.1
+  ],
+  "kerbColorB": [
+    0.96,
+    0.96,
+    0.97
+  ],
+  "elevation": [
+    [
+      0.0,
+      0.0
+    ],
+    [
+      0.06,
+      40.0
+    ],
+    [
+      0.14,
+      16.0
+    ],
+    [
+      0.28,
+      22.0
+    ],
+    [
+      0.42,
+      8.0
+    ],
+    [
+      0.56,
+      24.0
+    ],
+    [
+      0.7,
+      12.0
+    ],
+    [
+      0.84,
+      4.0
+    ],
+    [
+      0.94,
+      -1.0
+    ]
+  ],
+  "banking": [
+    [
+      0.04,
+      0.08,
+      6.0
+    ],
+    [
+      0.68,
+      0.78,
+      5.5
+    ],
+    [
+      0.88,
+      0.94,
+      3.5
+    ]
+  ],
+  "drsZones": [
+    {
+      "name": "Back Straight",
+      "startProgress": 0.5,
+      "endProgress": 0.67
+    },
+    {
+      "name": "Main Straight",
+      "startProgress": 0.93,
+      "endProgress": 0.04
+    }
+  ],
+  "category": "F1",
+  "dataSource": "osm_geojson_1to1"
+}

@@ -1,0 +1,20 @@
+{
+  "trackId": "marina_bay",
+  "status": "PASS",
+  "geometry": "PASS",
+  "elevation": "PASS",
+  "pitLane": "PASS",
+  "materials": "PASS",
+  "performance": "PASS",
+  "threeJsCompatibility": "PASS",
+  "metrics": {
+    "lengthM": 4917.2,
+    "lengthErrorPct": 0.46,
+    "elevationDeltaM": 5.6,
+    "maxGradePct": 0.9,
+    "dataSource": "osm_geojson_1to1",
+    "instanceCount": 138
+  },
+  "warnings": [],
+  "errors": []
+}

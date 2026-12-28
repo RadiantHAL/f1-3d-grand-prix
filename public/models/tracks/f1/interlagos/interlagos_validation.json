@@ -1,0 +1,20 @@
+{
+  "trackId": "interlagos",
+  "status": "PASS",
+  "geometry": "PASS",
+  "elevation": "PASS",
+  "pitLane": "PASS",
+  "materials": "PASS",
+  "performance": "PASS",
+  "threeJsCompatibility": "PASS",
+  "metrics": {
+    "lengthM": 4303.1,
+    "lengthErrorPct": 0.14,
+    "elevationDeltaM": 43.2,
+    "maxGradePct": 7.0,
+    "dataSource": "osm_geojson_1to1",
+    "instanceCount": 321
+  },
+  "warnings": [],
+  "errors": []
+}

@@ -1,0 +1,122 @@
+{
+  "id": "spa_francorchamps",
+  "geoId": "be-1925",
+  "name": "Circuit de Spa-Francorchamps",
+  "country": "Belgium",
+  "lengthMeters": 7004,
+  "direction": "clockwise",
+  "biome": "ardennes_forest",
+  "nightCapable": false,
+  "pitSide": "right",
+  "pitSpeedLimitKmh": 80,
+  "runoffMeters": 14.0,
+  "baseWidth": 12.5,
+  "straightWidth": 14.8,
+  "hairpinWidth": 18.0,
+  "isStreet": false,
+  "defaultCamberDeg": 2.2,
+  "kerbColorA": [
+    0.86,
+    0.1,
+    0.1
+  ],
+  "kerbColorB": [
+    0.96,
+    0.8,
+    0.06
+  ],
+  "elevation": [
+    [
+      0.0,
+      0.0
+    ],
+    [
+      0.05,
+      3.0
+    ],
+    [
+      0.125,
+      -24.0
+    ],
+    [
+      0.155,
+      -15.0
+    ],
+    [
+      0.22,
+      22.0
+    ],
+    [
+      0.255,
+      34.0
+    ],
+    [
+      0.33,
+      44.0
+    ],
+    [
+      0.36,
+      48.0
+    ],
+    [
+      0.44,
+      18.0
+    ],
+    [
+      0.55,
+      -8.0
+    ],
+    [
+      0.65,
+      -34.0
+    ],
+    [
+      0.725,
+      -54.0
+    ],
+    [
+      0.84,
+      -32.0
+    ],
+    [
+      0.94,
+      -3.0
+    ]
+  ],
+  "banking": [
+    [
+      0.11,
+      0.16,
+      4.5
+    ],
+    [
+      0.39,
+      0.46,
+      5.5
+    ],
+    [
+      0.53,
+      0.6,
+      6.0
+    ],
+    [
+      0.8,
+      0.88,
+      3.5
+    ]
+  ],
+  "drsZones": [
+    {
+      "name": "Kemmel Straight",
+      "startProgress": 0.17,
+      "endProgress": 0.33
+    },
+    {
+      "name": "Main Straight",
+      "startProgress": 0.94,
+      "endProgress": 0.04
+    }
+  ],
+  "category": "F1",
+  "dataSource": "osm_geojson_1to1"
+}

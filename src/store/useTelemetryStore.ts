@@ -1,5 +1,5 @@
 import { create } from "zustand";
-import type { GraphicsQuality } from "../engine3d/Engine3D";
+import type { FrameCapMode, GraphicsQuality } from "../engine3d/Engine3D";
 import type { F1EngineSoundMode } from "../engine3d/SoundEngine";
 
 export type HudMode = "pro" | "casual" | "immersive";
@@ -165,6 +165,18 @@ export interface TelemetryState {
   teamAccent: string;
 
   graphicsQuality: GraphicsQuality;
+  frameCapMode: FrameCapMode;
+  showPerfOverlay: boolean;
+  perfStats: {
+    fps: number;
+    avgFps: number;
+    frameTimeMs: number;
+    drawCalls: number;
+    dpr: number;
+    targetFps: number;
+  };
+  f1RegYear: 2025 | 2026;
+  vehicleClass: string;
   fps: number;
   lowFpsPrompt: boolean;
   lowFpsDismissed: boolean;
@@ -275,6 +287,8 @@ export interface TelemetryState {
         | "setTiltSensitivity"
         | "setTouchMfdOpen"
         | "dismissPortrait"
+        | "setFrameCapMode"
+        | "setShowPerfOverlay"
       >
     >
   ) => void;
@@ -287,6 +301,8 @@ export interface TelemetryState {
   setTiltSensitivity: (val: number) => void;
   setTouchMfdOpen: (open: boolean) => void;
   dismissPortrait: () => void;
+  setFrameCapMode: (mode: FrameCapMode) => void;
+  setShowPerfOverlay: (show: boolean) => void;
   setPitEntryAssist: (v: boolean) => void;
   setPitReleaseAssist: (v: boolean) => void;
   setCinematicPitCam: (v: boolean) => void;
@@ -301,7 +317,12 @@ export const useTelemetryStore = create<TelemetryState>((set) => ({
   hudMode: "pro",
   teamAccent: "#e10600",
 
-  graphicsQuality: "high",
+  graphicsQuality: "medium",
+  frameCapMode: readLs<FrameCapMode>("f1_frame_cap", ["auto", "60", "120"], "auto"),
+  showPerfOverlay: readLs("f1_perf_overlay", ["1", "0"], "0") === "1",
+  perfStats: { fps: 60, avgFps: 60, frameTimeMs: 16.7, drawCalls: 0, dpr: 1, targetFps: 60 },
+  f1RegYear: 2026,
+  vehicleClass: "f1",
   fps: 60,
   lowFpsPrompt: false,
   lowFpsDismissed: false,
@@ -500,6 +521,14 @@ export const useTelemetryStore = create<TelemetryState>((set) => ({
   },
   setTouchMfdOpen: (touchMfdOpen) => set({ touchMfdOpen }),
   dismissPortrait: () => set({ portraitDismissed: true }),
+  setFrameCapMode: (frameCapMode) => {
+    try { localStorage.setItem("f1_frame_cap", frameCapMode); } catch { /* ignore */ }
+    set({ frameCapMode });
+  },
+  setShowPerfOverlay: (showPerfOverlay) => {
+    try { localStorage.setItem("f1_perf_overlay", showPerfOverlay ? "1" : "0"); } catch { /* ignore */ }
+    set({ showPerfOverlay });
+  },
   setPitEntryAssist: (pitEntryAssist) => {
     try { localStorage.setItem("f1_pit_entry_assist", pitEntryAssist ? "1" : "0"); } catch { /* ignore */ }
     set({ pitEntryAssist });
