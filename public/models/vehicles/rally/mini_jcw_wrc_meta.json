@@ -4,6 +4,7 @@
   "teamLabel": "Oxford Works",
   "number": "37",
   "category": "rally",
+  "specClass": "Historic",
   "year": 2011,
   "coordinates": {
     "forward": "+X",
@@ -24,9 +25,9 @@
     "rearTireWidth": 0.225
   },
   "dimensionsMeasured": {
-    "length_m": 4.2,
-    "width_m": 1.86,
-    "height_m": 1.5945,
+    "length_m": 4.2045,
+    "width_m": 1.8221,
+    "height_m": 1.5974,
     "ground_min_y_gltf": 0.0
   },
   "aeroConfig": {
@@ -51,16 +52,16 @@
   },
   "stats": {
     "lod0": {
-      "tris": 14592,
-      "sizeMb": 0.1687
+      "tris": 24502,
+      "sizeMb": 0.2245
     },
     "lod1": {
-      "tris": 13846,
-      "sizeMb": 0.1748
+      "tris": 14519,
+      "sizeMb": 0.2048
     },
     "lod2": {
-      "tris": 4754,
-      "sizeMb": 0.1228
+      "tris": 4960,
+      "sizeMb": 0.1482
     },
     "collision": {
       "tris": 24,

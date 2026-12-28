@@ -409,6 +409,47 @@ export const RacingHud: React.FC<RacingHudProps> = ({ actions }) => {
         teamAccent={s.teamAccent}
       />
 
+      {/* ─── MANUAL PIT TURN-IN TIMING MINI-GAME (when Auto Entry Assist is OFF) ─── */}
+      {s.pitTurnIn.active && (
+        <div
+          className="pointer-events-auto fixed bottom-36 left-1/2 flex w-72 -translate-x-1/2 flex-col gap-1.5 rounded-lg border border-amber-400/60 bg-[#0b0e14]/92 px-3.5 py-2.5 text-center shadow-xl"
+          style={{ borderTop: "2px solid #facc15" }}
+        >
+          <div className="flex items-center justify-between text-[9.5px] font-black uppercase tracking-[0.14em]">
+            <span className="text-amber-300">MANUAL PIT TURN-IN</span>
+            <span
+              className={`font-mono ${
+                s.pitTurnIn.result === "perfect"
+                  ? "text-emerald-400"
+                  : s.pitTurnIn.result
+                    ? "text-red-400"
+                    : "text-slate-300"
+              }`}
+            >
+              {s.pitTurnIn.result ? s.pitTurnIn.result.toUpperCase() : "HIT GREEN ZONE"}
+            </span>
+          </div>
+          <div className="relative h-3.5 w-full overflow-hidden rounded-full border border-white/15 bg-black/60">
+            <div className="absolute inset-y-0 left-[42%] w-[30%] bg-emerald-500/45" />
+            <div
+              className="absolute inset-y-0 w-1.5 -translate-x-1/2 rounded-full bg-white shadow"
+              style={{ left: `${Math.round(s.pitTurnIn.progress * 100)}%` }}
+            />
+          </div>
+          <button
+            type="button"
+            onPointerDown={(e) => {
+              e.preventDefault();
+              e.stopPropagation();
+              actions.triggerVirtualPress("Space");
+            }}
+            className="mt-0.5 flex h-9 w-full cursor-pointer items-center justify-center rounded bg-amber-500 text-[11px] font-black uppercase tracking-widest text-black active:bg-emerald-400"
+          >
+            TURN IN (SPACE)
+          </button>
+        </div>
+      )}
+
       {/* ─── BOTTOM-CENTER: Symmetrical Broadcast Telemetry & Dash Pod ─── */}
       {!s.pitWallTakeover.active && (
         <div

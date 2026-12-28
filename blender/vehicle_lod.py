@@ -92,7 +92,7 @@ def apply_lod_decimation(root: bpy.types.Object, target_tris: int) -> int:
             continue
         mesh_ratio = max(ratio, 0.45) if base_name in PRESERVE_HIGH_RATIO else ratio
         if base_name == "Body_Shell" and root.get("category") == "endurance":
-            mesh_ratio = max(mesh_ratio, 0.6 if target_tris > 10000 else 0.22)  # keep the arches smooth
+            mesh_ratio = max(mesh_ratio, 0.34 if target_tris > 10000 else 0.09)  # smooth arches inside LOD budgets
         mod = obj.modifiers.new(name="LOD_Decimate", type="DECIMATE")
         mod.decimate_type = "COLLAPSE"
         mod.ratio = mesh_ratio

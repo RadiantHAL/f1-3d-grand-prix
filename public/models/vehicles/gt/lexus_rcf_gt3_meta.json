@@ -25,7 +25,7 @@
     "rearTireWidth": 0.325
   },
   "dimensionsMeasured": {
-    "length_m": 4.837,
+    "length_m": 4.856,
     "width_m": 2.0255,
     "height_m": 1.28,
     "ground_min_y_gltf": 0.0
@@ -52,16 +52,16 @@
   },
   "stats": {
     "lod0": {
-      "tris": 69084,
-      "sizeMb": 0.3455
+      "tris": 68660,
+      "sizeMb": 0.3259
     },
     "lod1": {
-      "tris": 15010,
-      "sizeMb": 0.2208
+      "tris": 15028,
+      "sizeMb": 0.1983
     },
     "lod2": {
-      "tris": 6395,
-      "sizeMb": 0.1694
+      "tris": 6379,
+      "sizeMb": 0.147
     },
     "collision": {
       "tris": 24,

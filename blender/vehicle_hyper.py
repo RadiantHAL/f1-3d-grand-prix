@@ -300,27 +300,32 @@ def build_hyper(spec, mats, root, col):
     add_box(body, (scoop_x, 0, roof + .05), (.42, .22, .09))
     add_box(dark, (scoop_x + .22, 0, roof + .05), (.02, .17, .06))
 
-    # Driver, seat and steering wheel under the canopy
+    # Driver, seat, low-poly tubular rollcage & steering wheel under the canopy
     mt = tr_c + (tf_c - tr_c) * .6
     seat = bm("Cockpit_Interior", mats["cockpit_alcantara"])
     add_box(seat, (X(mt) - .16, 0, centre(mt)), (.14, .4, .36))
     bar(bm("Driver_Helmet", mats["helmet"]), (X(mt), 0, roof - .3), (X(mt), 0, roof - .13), .11, 12)
+    cage = bm("Roll_Cage", mats["carbon_matte"])
+    for sd in (-1, 1):
+        bar(cage, (X(mt) - .32, sd * cw * .72, centre(mt) - .08), (X(mt) - .26, sd * cw * .56, roof - .08), .015, 6)
+        bar(cage, (X(mt) - .26, sd * cw * .56, roof - .08), (X(mt) + .30, sd * cw * .52, roof - .10), .014, 6)
+    bar(cage, (X(mt) - .26, -cw * .56, roof - .08), (X(mt) - .26, cw * .56, roof - .08), .015, 6)
     wheel = create_empty("Steering_Wheel", location=(X(mt) + .28, 0, centre(mt) + .1), parent=root, col=col, display_size=.06)
     add_box(bm("Steering_Wheel_Mesh", mats["carbon"], wheel), (0, 0, 0), (.025, .28, .1))
 
     # Shark fin, wing, endplates and swan necks
-    wz = c.get("wing", 1.02)
+    wz = .97 if c.get("biplane") else c.get("wing", 1.02)
     wx = -hl + .16
     fin = bm("Shark_Fin", mats["carbon"])
     add_plate_strip(fin, [(scoop_x - .2, roof), (wx + .12, min(c["fin"], wz + .16)), (wx + .02, centre(.04)), (X(.2), centre(.2) - .02),
                           (X(tr_c) + .1, centre(tr_c) + .12)], y_center=0, thickness=.022)
     wing = bm("Aero_RearWing", mats["carbon"])
     span = hw * .9
-    for dx, dz, chord in [(.16, 0, .3)] + ([(-.06, .15, .2)] if c.get("biplane") else []):
+    for dx, dz, chord in [(.16, 0, .3)] + ([(-.06, .13, .19)] if c.get("biplane") else []):
         add_extruded_airfoil(bm=wing, y_stations=[-span + span * i / 8 for i in range(17)], chord_fn=lambda _y: chord,
                              x_le_fn=lambda _y: wx + dx, z_le_fn=lambda _y: wz + dz, aoa_deg_fn=lambda _y: -10,
                              thickness_ratio=.12, camber=.09, n_side=6)
-    top = .21 if c.get("biplane") else .11
+    top = .18 if c.get("biplane") else .11
     for sd in (-1, 1):
         add_plate_strip(wing, [(wx + .22, wz - .08), (wx + .15, wz + top), (wx - .2, wz + top + .02), (wx - .14, wz - .2)],
                         y_center=sd * span, thickness=.018)
@@ -351,8 +356,15 @@ def build_hyper(spec, mats, root, col):
         for sd in (-1, 1):
             for dy, dz in ((-.14, .07), (.14, 0), (-.05, -.08)):
                 bar(brake, (-hl - .02, sd * .68, .56), (-hl - .02, sd * (.68 + dy), .56 + dz), .016)
+    elif spec.id == "cadillac_v_series_r":
+        # Iconic vertical stacked rear LED blades flanking the diffuser
+        for sd in (-1, 1):
+            add_box(brake, (-hl - .015, sd * .86, .52), (.022, .028, .44))
+            add_box(brake, (-hl - .018, sd * .79, .48), (.018, .020, .30))
     else:
         add_box(brake, (-hl - .014, 0, .62), (.02, hw * 1.7, .032))
+        if spec.id in ("ferrari_499p", "porsche_963"):
+            add_box(brake, (-hl - .016, 0, .66), (.016, hw * 1.56, .016))
     add_box(bm("Rain_Light", mats["rain_light"]), (-hl - .03, 0, .38), (.03, .11, .06))
 
     # Livery atlas UVs: top view in the upper half, then right and left sides

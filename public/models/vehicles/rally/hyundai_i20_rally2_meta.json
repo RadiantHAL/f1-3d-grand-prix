@@ -4,6 +4,7 @@
   "teamLabel": "Alzenau Customer",
   "number": "28",
   "category": "rally",
+  "specClass": "Rally2",
   "year": 2024,
   "coordinates": {
     "forward": "+X",
@@ -24,9 +25,9 @@
     "rearTireWidth": 0.225
   },
   "dimensionsMeasured": {
-    "length_m": 4.13,
-    "width_m": 1.86,
-    "height_m": 1.5345,
+    "length_m": 4.1345,
+    "width_m": 1.8221,
+    "height_m": 1.5282,
     "ground_min_y_gltf": 0.0
   },
   "aeroConfig": {
@@ -51,16 +52,16 @@
   },
   "stats": {
     "lod0": {
-      "tris": 14376,
-      "sizeMb": 0.1459
+      "tris": 24194,
+      "sizeMb": 0.2284
     },
     "lod1": {
-      "tris": 14376,
-      "sizeMb": 0.1478
+      "tris": 14499,
+      "sizeMb": 0.2096
     },
     "lod2": {
-      "tris": 4754,
-      "sizeMb": 0.1022
+      "tris": 4946,
+      "sizeMb": 0.1544
     },
     "collision": {
       "tris": 24,

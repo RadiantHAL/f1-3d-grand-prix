@@ -4,6 +4,7 @@
   "teamLabel": "Velizy Rally",
   "number": "30",
   "category": "rally",
+  "specClass": "Rally2",
   "year": 2021,
   "coordinates": {
     "forward": "+X",
@@ -24,9 +25,9 @@
     "rearTireWidth": 0.225
   },
   "dimensionsMeasured": {
-    "length_m": 4.052,
-    "width_m": 1.86,
-    "height_m": 1.5445,
+    "length_m": 4.0565,
+    "width_m": 1.8221,
+    "height_m": 1.5382,
     "ground_min_y_gltf": 0.0
   },
   "aeroConfig": {
@@ -51,16 +52,16 @@
   },
   "stats": {
     "lod0": {
-      "tris": 14376,
-      "sizeMb": 0.2354
+      "tris": 24194,
+      "sizeMb": 0.2231
     },
     "lod1": {
-      "tris": 14376,
-      "sizeMb": 0.2373
+      "tris": 14498,
+      "sizeMb": 0.2038
     },
     "lod2": {
-      "tris": 4756,
-      "sizeMb": 0.1918
+      "tris": 4950,
+      "sizeMb": 0.1485
     },
     "collision": {
       "tris": 24,

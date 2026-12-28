@@ -4,6 +4,7 @@
   "teamLabel": "Turin Heritage",
   "number": "4",
   "category": "rally",
+  "specClass": "Historic",
   "year": 1992,
   "coordinates": {
     "forward": "+X",
@@ -24,9 +25,9 @@
     "rearTireWidth": 0.215
   },
   "dimensionsMeasured": {
-    "length_m": 4.01,
-    "width_m": 1.78,
-    "height_m": 1.4645,
+    "length_m": 3.9945,
+    "width_m": 1.7718,
+    "height_m": 1.4582,
     "ground_min_y_gltf": 0.0
   },
   "aeroConfig": {
@@ -51,16 +52,16 @@
   },
   "stats": {
     "lod0": {
-      "tris": 14552,
-      "sizeMb": 0.1464
+      "tris": 24502,
+      "sizeMb": 0.2076
     },
     "lod1": {
-      "tris": 13808,
-      "sizeMb": 0.1533
+      "tris": 14518,
+      "sizeMb": 0.1881
     },
     "lod2": {
-      "tris": 4764,
-      "sizeMb": 0.1016
+      "tris": 4947,
+      "sizeMb": 0.1322
     },
     "collision": {
       "tris": 24,

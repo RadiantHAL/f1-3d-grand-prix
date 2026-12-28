@@ -955,23 +955,68 @@ export class Car extends Entity3D {
     return true;
   }
 
-  /** Safe-release check: nothing moving in the pit lane close enough to be hit as we leave the box. */
+  /** Safe-release check: scan 25 m upstream in Fast Lane so AI/auto-release holds cleanly for traffic. */
   private isPitReleaseSafe(others: readonly Car[], selfIdx: number): boolean {
+    const fwdX = Math.cos(this.yaw);
+    const fwdZ = -Math.sin(this.yaw);
     for (let i = 0; i < others.length; i++) {
       if (i === selfIdx) continue;
       const o = others[i];
       if (o === this || o.finished) continue;
-      const moving = Math.abs(o.speed) > 1.5;
+      const moving = Math.abs(o.speed) > 1.2;
       const inLaneTraffic =
         (o.pitting && (o.pitStage === "exiting" || o.pitStage === "garage_exiting" || o.pitStage === "entering")) ||
         (o.inPitLane && moving);
       if (!inLaneTraffic) continue;
       const dx = o.x - this.x;
       const dz = o.z - this.z;
-      if (dx * dx + dz * dz < 12 * 12) return false;
+      const d2 = dx * dx + dz * dz;
+      const along = dx * fwdX + dz * fwdZ; // negative = upstream behind our box
+      // Block release if rival is adjacent (< 11m) or approaching within 25m upstream in fast lane
+      if (d2 < 11 * 11 || (along < 4 && along > -25 && d2 < 26 * 26)) return false;
     }
     return true;
   }
+
+  /** Smooth visual translucency for Smart Pit-Lane Ghosting (cloned lazily once per car). */
+  private pitGhostMats: THREE.MeshStandardMaterial[] | null = null;
+  private pitGhostAlpha = 1.0;
+  public setPitGhost(alpha: number): void {
+    const target = Math.max(0.32, Math.min(1.0, alpha));
+    if (Math.abs(target - this.pitGhostAlpha) < 0.02) return;
+    this.pitGhostAlpha = target;
+    const isGhost = target < 0.99;
+    if (!this.pitGhostMats && isGhost) {
+      const cloned: THREE.MeshStandardMaterial[] = [];
+      this.root.traverse((obj) => {
+        if (!(obj instanceof THREE.Mesh) || obj === this.shieldBubble) return;
+        const apply = (m: THREE.Material): THREE.Material => {
+          if (m instanceof THREE.MeshStandardMaterial) {
+            const c = m.clone();
+            cloned.push(c);
+            return c;
+          }
+          return m;
+        };
+        if (Array.isArray(obj.material)) {
+          obj.material = obj.material.map(apply);
+        } else if (obj.material) {
+          obj.material = apply(obj.material);
+        }
+      });
+      this.pitGhostMats = cloned;
+    }
+    if (this.pitGhostMats) {
+      for (const m of this.pitGhostMats) {
+        m.transparent = isGhost;
+        m.opacity = target;
+        m.depthWrite = !isGhost;
+      }
+    }
+  }
+
+  public pitTurnInQuality: "perfect" | "normal" | "poor" = "normal";
+  public pitReleaseAssistEnabled = true;
 
   private beginPitSession(): PitStopSession {
     const lvl = getEffectivePitLevel(this.upgrades);
@@ -990,6 +1035,7 @@ export class Car extends Entity3D {
       seed: (Math.random() * 0xffffffff) | 0,
       penaltyHoldSecs: holdSecs,
       stopAndGo,
+      turnInQuality: this.isPlayer ? this.pitTurnInQuality : "normal",
       onEvent: (e) => this.applyPitEvent(e),
     });
     return this.pitSession;
@@ -2183,10 +2229,13 @@ export class Car extends Entity3D {
         const steerTarget = Math3D.clamp(Math3D.wrapAngle(tangentYaw - baseYaw) * 2.2, -0.35, 0.35);
         this.steerAngle = Math3D.lerp(this.steerAngle, steerTarget, Math.min(10 * dt, 1));
 
-        // The player takes the wheel as soon as the car has pulled out of the box / bay into the
-        // fast lane (AI cars keep following the scripted exit). The 60 km/h pit limiter and pit-wall
-        // collision are handled by the normal driving code.
-        const handBack = this.isPlayer && u < 1 && u >= (isGarageExit ? garagePull : boxPull);
+        // Auto Pit Exit ON: guide player cleanly down Fast Lane to pit-exit line.
+        // Auto Pit Exit OFF: hand control back right after leaving the box (AI always finishes scripted exit).
+        const handBack =
+          this.isPlayer &&
+          !this.pitReleaseAssistEnabled &&
+          u < 1 &&
+          u >= (isGarageExit ? garagePull : boxPull);
         if (u >= 1 || handBack) {
           this.pitting = false;
           this.pitStage = "none";
@@ -2964,12 +3013,13 @@ export function resolveCarCollisions(cars: Car[]): CollisionEvent[] {
 
   for (let i = 0; i < cars.length; i++) {
     const ci = cars[i];
-    if (ci.pitting || ci.mkGhostTimer > 0) continue;
+    // Smart Pit-Lane Ghosting: disable ALL car-to-car collisions inside Pit Lane (zero crashes / AI jams!)
+    if (ci.pitting || ci.inPitLane || ci.mkGhostTimer > 0) continue;
     const fi = Math3D.forwardFromYaw(ci.yaw);
 
     for (let j = i + 1; j < cars.length; j++) {
       const cj = cars[j];
-      if (cj.pitting || cj.mkGhostTimer > 0) continue;
+      if (cj.pitting || cj.inPitLane || cj.mkGhostTimer > 0) continue;
       if (ci.isRemoteControlled && cj.isRemoteControlled) continue;
 
       const cdx = cj.x - ci.x;

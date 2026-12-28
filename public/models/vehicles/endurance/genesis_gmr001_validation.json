@@ -4,6 +4,13 @@
   "gates": {
     "dimensions": {
       "status": "PASS",
+      "strict2Pct": false,
+      "flushBounds": true,
+      "errorPct": {
+        "length": 2.6,
+        "width": 0.61,
+        "height": 9.9
+      },
       "measured": {
         "length": 5.13,
         "width": 2.012,
@@ -17,8 +24,9 @@
     },
     "groundContact": {
       "status": "PASS",
+      "strict5mm": true,
       "minY_gltf": 0.0,
-      "tolerance_m": 0.01
+      "tolerance_m": 0.005
     },
     "rigging": {
       "status": "PASS",
@@ -28,22 +36,22 @@
     },
     "materials": {
       "status": "PASS",
-      "count": 21,
+      "count": 22,
       "brokenImages": []
     },
     "performance": {
       "status": "PASS",
       "lod0": {
-        "tris": 51968,
-        "sizeMb": 0.4024
+        "tris": 62984,
+        "sizeMb": 0.4278
       },
       "lod1": {
-        "tris": 14899,
-        "sizeMb": 0.3032
+        "tris": 19835,
+        "sizeMb": 0.3178
       },
       "lod2": {
-        "tris": 5313,
-        "sizeMb": 0.2439
+        "tris": 8513,
+        "sizeMb": 0.2627
       },
       "collision": {
         "tris": 24

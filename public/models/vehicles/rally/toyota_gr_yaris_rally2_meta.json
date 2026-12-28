@@ -4,6 +4,7 @@
   "teamLabel": "Aichi Customer",
   "number": "25",
   "category": "rally",
+  "specClass": "Rally2",
   "year": 2025,
   "coordinates": {
     "forward": "+X",
@@ -24,9 +25,9 @@
     "rearTireWidth": 0.225
   },
   "dimensionsMeasured": {
-    "length_m": 4.085,
-    "width_m": 1.86,
-    "height_m": 1.5345,
+    "length_m": 4.0895,
+    "width_m": 1.8221,
+    "height_m": 1.5282,
     "ground_min_y_gltf": 0.0
   },
   "aeroConfig": {
@@ -51,16 +52,16 @@
   },
   "stats": {
     "lod0": {
-      "tris": 14376,
-      "sizeMb": 0.3101
+      "tris": 24194,
+      "sizeMb": 0.2211
     },
     "lod1": {
-      "tris": 14376,
-      "sizeMb": 0.312
+      "tris": 14498,
+      "sizeMb": 0.2025
     },
     "lod2": {
-      "tris": 4754,
-      "sizeMb": 0.2664
+      "tris": 4950,
+      "sizeMb": 0.1474
     },
     "collision": {
       "tris": 24,

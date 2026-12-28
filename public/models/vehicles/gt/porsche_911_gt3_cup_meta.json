@@ -4,6 +4,7 @@
   "teamLabel": "Stuttgart One-Make",
   "number": "11",
   "category": "gt",
+  "specClass": "CUP",
   "year": 2025,
   "coordinates": {
     "forward": "+X",
@@ -24,9 +25,9 @@
     "rearTireWidth": 0.31
   },
   "dimensionsMeasured": {
-    "length_m": 4.665,
-    "width_m": 1.9328,
-    "height_m": 1.35,
+    "length_m": 4.601,
+    "width_m": 1.928,
+    "height_m": 1.28,
     "ground_min_y_gltf": 0.0
   },
   "aeroConfig": {
@@ -51,16 +52,16 @@
   },
   "stats": {
     "lod0": {
-      "tris": 15288,
-      "sizeMb": 0.3541
+      "tris": 69168,
+      "sizeMb": 0.3362
     },
     "lod1": {
-      "tris": 14474,
-      "sizeMb": 0.3606
+      "tris": 14990,
+      "sizeMb": 0.1986
     },
     "lod2": {
-      "tris": 4746,
-      "sizeMb": 0.3037
+      "tris": 6330,
+      "sizeMb": 0.1454
     },
     "collision": {
       "tris": 24,

@@ -99,6 +99,8 @@ export interface PitSessionInit {
   penaltyHoldSecs?: number;
   /** If true, NO work is allowed on the car after holding in the pit box */
   stopAndGo?: boolean;
+  /** Manual Turn-In timing mini-game bonus/penalty */
+  turnInQuality?: "perfect" | "normal" | "poor";
   onEvent?: (e: PitEvent) => void;
 }
 
@@ -116,7 +118,7 @@ const W_REMOVE = 0.6;
 const W_FIT = 0.66;
 const W_FAULT_RECOVER = 0.32;
 const W_WING_STEP = 0.24;
-const W_WING_REPAIR = 0.5;
+const W_WING_REPAIR = 4.6; // authentic F1 25 nosecone swap (+~4.6–5.5s extra stationary time)
 const W_JACK_DOWN = 0.34;
 export const PIT_LIFT_M = 0.18; // car body lift at full jack extension (shared with the 3D jacks)
 const LIFT_READY = 0.96; // wheels may be worked once the car is this far up
@@ -199,8 +201,11 @@ export class PitStopSession {
 
   constructor(init: PitSessionInit) {
     this.plan = { ...init.plan };
-    this.crewRate = Math.max(0.2, init.crewRate);
-    this.faultChance = init.faultChance;
+    const qMult =
+      init.turnInQuality === "perfect" ? 1.15 : init.turnInQuality === "poor" ? 0.72 : 1.0;
+    this.crewRate = Math.max(0.2, init.crewRate * qMult);
+    this.faultChance =
+      init.turnInQuality === "poor" ? Math.min(0.42, init.faultChance + 0.22) : init.faultChance;
     this.rng = mulberry32(init.seed);
     this.onEvent = init.onEvent;
     this.wingValue = init.wingCurrent;

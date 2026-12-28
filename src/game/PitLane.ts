@@ -132,7 +132,15 @@ export class PitLane {
   private readonly uX0: number;
   private readonly uX1: number;
   private readonly limitEndU: number;
-  private exitLights: { red: THREE.MeshBasicMaterial[]; green: THREE.MeshBasicMaterial[] } = { red: [], green: [] };
+  private exitLights: {
+    red: THREE.MeshBasicMaterial[];
+    green: THREE.MeshBasicMaterial[];
+    blue: THREE.MeshBasicMaterial[];
+  } = { red: [], green: [], blue: [] };
+  private exitLightMode: "red" | "green" | "blue_flash" | "off" = "green";
+  private bayLights: Array<{ red: THREE.MeshBasicMaterial; green: THREE.MeshBasicMaterial }> = [];
+  private windsockSegments: THREE.Mesh[] = [];
+  private animTime = 0;
 
   /** One pit box per team, in CAR_CATALOG order. */
   public readonly boxProgress: readonly number[];
@@ -220,13 +228,39 @@ export class PitLane {
     return { x: pt.x + pt.nx * lat, z: pt.z + pt.nz * lat, progress: pr };
   }
 
-  /** Switch the exit traffic light (red = pit exit closed). */
-  public setExitLight(state: "red" | "green" | "off"): void {
+  /** Switch the exit traffic light (red = pit exit closed, blue_flash = fast-lane traffic approaching). */
+  public setExitLight(state: "red" | "green" | "blue_flash" | "off"): void {
+    this.exitLightMode = state;
     const set = (mats: THREE.MeshBasicMaterial[], on: boolean, hex: number): void => {
       for (const m of mats) m.color.setHex(on ? hex : 0x1a1d22);
     };
     set(this.exitLights.red, state === "red", 0xff2020);
-    set(this.exitLights.green, state === "green", 0x22ff55);
+    set(this.exitLights.green, state === "green" || state === "blue_flash", 0x22ff55);
+    set(this.exitLights.blue, state === "blue_flash", 0x0ea5e9);
+  }
+
+  /** Switch a single team bay's overhead gantry LED release traffic light. */
+  public setBayLight(teamIdx: number, state: "red" | "green" | "off"): void {
+    const bl = this.bayLights[teamIdx];
+    if (!bl) return;
+    bl.red.color.setHex(state === "red" ? 0xff2222 : 0x241416);
+    bl.green.color.setHex(state === "green" ? 0x22ff55 : 0x122217);
+  }
+
+  /** Animate windsock ripple and flashing blue fast-lane pit-exit warning LEDs. */
+  public update(dt: number): void {
+    this.animTime += dt;
+    if (this.exitLightMode === "blue_flash" && this.exitLights.blue.length > 0) {
+      const on = Math.sin(this.animTime * 11) > 0;
+      for (const m of this.exitLights.blue) m.color.setHex(on ? 0x38bdf8 : 0x0c2233);
+    }
+    if (this.windsockSegments.length > 0) {
+      for (let i = 0; i < this.windsockSegments.length; i++) {
+        const seg = this.windsockSegments[i];
+        seg.rotation.y = Math.sin(this.animTime * 3.4 - i * 0.7) * (0.06 + i * 0.04);
+        seg.rotation.z = -0.14 + Math.cos(this.animTime * 2.6 - i * 0.6) * (0.04 + i * 0.025);
+      }
+    }
   }
 
   // ======================================================================
@@ -407,6 +441,7 @@ export class PitLane {
     group.add(...this.buildBoxes(mats));
     group.add(...this.buildFurniture(mats));
     group.add(...this.buildDressing());
+    group.add(...this.buildF125PitProps());
     // Ground decals clearly labelling the dedicated Fast Lane
     for (const uPos of [this.uE1 + 0.008, (this.uE1 + this.uX0) / 2]) {
       const dpt = this.ptAtU(uPos);
@@ -457,6 +492,12 @@ export class PitLane {
       this.across(lines, bp - hl, lo, hi, 0.15, 0.03, white);
       this.across(lines, bp + hl, lo, hi, 0.15, 0.03, white);
       this.across(lines, bp + 3.5 / L, lo + 0.3, hi - 0.3, 0.45, 0.031, hex); // team stop bar
+      // Crisp L-shaped F1 25 front stop guides flanking the driver's front axle target
+      for (const sgn of [-1, 1]) {
+        const oc = PIT_CFG.boxCenterO + sgn * 1.15;
+        this.across(lines, bp + 3.15 / L, oc - 0.45, oc + 0.45, 0.22, 0.032, 0xfacc15);
+        this.stripP(lines, bp + 1.8 / L, bp + 3.25 / L, oc + sgn * 0.32, oc + sgn * 0.48, 0.032, 0xfacc15);
+      }
       for (const a of [-1.75, 1.75]) {
         for (const s of [-1, 1]) {
           const oc = PIT_CFG.boxCenterO + s * 0.95;
@@ -1046,10 +1087,10 @@ export class PitLane {
       g.add(house);
       for (const s of [-1, 1]) {
         [-0.5, 0.5].forEach((zz, k) => {
-          for (const [row, kind] of [[0.22, "red"], [-0.22, "green"]] as const) {
+          for (const [row, kind] of [[0.28, "red"], [0.0, "blue"], [-0.28, "green"]] as const) {
             const m = new THREE.MeshBasicMaterial({ color: 0x1a1d22 });
-            (kind === "red" ? this.exitLights.red : this.exitLights.green).push(m);
-            const d = new THREE.Mesh(new THREE.CircleGeometry(0.17, 20), m);
+            (kind === "red" ? this.exitLights.red : kind === "blue" ? this.exitLights.blue : this.exitLights.green).push(m);
+            const d = new THREE.Mesh(new THREE.CircleGeometry(0.13, 18), m);
             d.position.set(s * 0.155, top - 2.45 + row, zz * 1.0 + (k ? 0 : 0));
             d.rotation.y = s > 0 ? Math.PI / 2 : -Math.PI / 2;
             g.add(d);
@@ -1161,6 +1202,309 @@ export class PitLane {
       out.push(pm);
     }
     out.push(g);
+    return out;
+  }
+
+  // ======================================================================
+  // F1 25 Grand Pit Complex Props (InstancedMesh everywhere for locked 60 FPS)
+  // ======================================================================
+  private buildF125PitProps(): THREE.Object3D[] {
+    const out: THREE.Object3D[] = [];
+    const L = this.track.totalLen;
+    const dummy = new THREE.Object3D();
+    const color = new THREE.Color();
+
+    const makeInst = (
+      geo: THREE.BufferGeometry,
+      mat: THREE.Material,
+      count: number,
+      name: string,
+      cast = false
+    ): THREE.InstancedMesh => {
+      const m = new THREE.InstancedMesh(geo, mat, Math.max(1, count));
+      m.name = name;
+      m.castShadow = cast;
+      m.receiveShadow = true;
+      return m;
+    };
+
+    const setAt = (
+      mesh: THREE.InstancedMesh,
+      i: number,
+      pt: TrackPoint,
+      o: number,
+      y: number,
+      along = 0,
+      extraYaw = 0,
+      sx = 1,
+      sy = 1,
+      sz = 1,
+      hex?: number
+    ): void => {
+      const [x, , z] = this.P(pt, o, y, along);
+      dummy.position.set(x, pt.y + y, z);
+      dummy.rotation.set(0, Math.atan2(-pt.tz, pt.tx) + extraYaw, 0);
+      dummy.scale.set(sx, sy, sz);
+      dummy.updateMatrix();
+      mesh.setMatrixAt(i, dummy.matrix);
+      if (hex !== undefined) mesh.setColorAt(i, color.setHex(hex));
+    };
+
+    const nBays = this.boxProgress.length;
+    const pods = this.podCentres();
+    const faceO = PIT_CFG.laneOuterO + 0.15;
+
+    // 1. Open illuminated garage interiors: epoxy floor pad, telemetry screens, LED strip, tool cabinets, idle mechanics
+    const teleTex = PitLane.canvasTex(512, 128, (g, w, h) => {
+      g.fillStyle = "#070e18";
+      g.fillRect(0, 0, w, h);
+      g.strokeStyle = "#00d9ff";
+      g.lineWidth = 4;
+      g.strokeRect(4, 4, w - 8, h - 8);
+      for (let p = 0; p < 3; p++) {
+        const px = 20 + p * 162;
+        g.fillStyle = p === 0 ? "#22c55e" : p === 1 ? "#facc15" : "#38bdf8";
+        g.fillRect(px, 18, 120, 10);
+        g.fillStyle = "rgba(148,163,184,0.28)";
+        for (let r = 0; r < 5; r++) g.fillRect(px, 40 + r * 15, 130 - (r % 2) * 32, 8);
+      }
+    });
+    const bayBackMat = new THREE.MeshStandardMaterial({ color: 0x161b24, roughness: 0.72, metalness: 0.2 });
+    const bayLedMat = new THREE.MeshBasicMaterial({ color: 0xf1f5f9 });
+    const teleMat = new THREE.MeshBasicMaterial({ map: teleTex });
+    const cabMat = new THREE.MeshStandardMaterial({ color: 0x1f2633, roughness: 0.45, metalness: 0.55 });
+    const warmerMat = new THREE.MeshStandardMaterial({ color: 0x15181e, roughness: 0.85, metalness: 0.1 });
+    const ledGreenMat = new THREE.MeshBasicMaterial({ color: 0x22c55e });
+    const hoseMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.75 });
+    const matGripMat = new THREE.MeshStandardMaterial({ color: 0x181c22, roughness: 0.95 });
+    const rampMat = new THREE.MeshStandardMaterial({ color: 0xeab308, roughness: 0.65 });
+    const extMat = new THREE.MeshStandardMaterial({ color: 0xdc2626, roughness: 0.35, metalness: 0.3 });
+    const metalMat = new THREE.MeshStandardMaterial({ color: 0x94a3b8, roughness: 0.38, metalness: 0.72 });
+    const crewBodyMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.55, metalness: 0.15 });
+    const helmetMat = new THREE.MeshStandardMaterial({ color: 0xf1f5f9, roughness: 0.25, metalness: 0.3 });
+
+    const bayScreens = makeInst(new THREE.BoxGeometry(5.6, 1.5, 0.12), teleMat, nBays, "pit_inst_tele_screens");
+    const bayStrips = makeInst(new THREE.BoxGeometry(8.2, 0.1, 0.35), bayLedMat, nBays * 2, "pit_inst_bay_leds");
+    const bayBacks = makeInst(new THREE.BoxGeometry(9.4, 4.3, 0.35), bayBackMat, nBays, "pit_inst_bay_backs");
+    const cabinets = makeInst(new THREE.BoxGeometry(1.6, 1.05, 0.65), cabMat, nBays * 2, "pit_inst_cabinets");
+    const warmerRacks = makeInst(new THREE.BoxGeometry(1.4, 1.55, 0.85), warmerMat, nBays * 2, "pit_inst_tyre_warmers");
+    const warmerLeds = makeInst(new THREE.BoxGeometry(0.18, 0.12, 0.08), ledGreenMat, nBays * 2, "pit_inst_warmer_leds");
+    const gripMats = makeInst(new THREE.BoxGeometry(4.2, 0.03, 1.25), matGripMat, nBays * 2, "pit_inst_grip_mats");
+    const cableRamps = makeInst(new THREE.BoxGeometry(5.2, 0.06, 0.34), rampMat, nBays, "pit_inst_cable_ramps");
+    const flightCases = makeInst(new THREE.BoxGeometry(1.25, 0.95, 0.8), cabMat, nBays * 2, "pit_inst_flight_cases");
+    const blowers = makeInst(new THREE.CylinderGeometry(0.24, 0.28, 0.72, 10), metalMat, nBays, "pit_inst_cooling_blowers");
+    const extinguishers = makeInst(new THREE.CylinderGeometry(0.1, 0.1, 0.65, 8), extMat, nBays * 2, "pit_inst_extinguishers");
+    const gunHoses = makeInst(new THREE.CylinderGeometry(0.028, 0.028, 2.25, 6), hoseMat, nBays * 4, "pit_inst_air_hoses");
+    const idleBodies = makeInst(new THREE.CylinderGeometry(0.18, 0.22, 1.25, 8), crewBodyMat, nBays * 2, "pit_inst_idle_crew");
+    const idleHeads = makeInst(new THREE.SphereGeometry(0.15, 8, 8), helmetMat, nBays * 2, "pit_inst_idle_heads");
+
+    // 2. Pit-wall pods: antennas, GPS masts, mini satellite dishes, seated engineers & TV cameras
+    const antennas = makeInst(new THREE.CylinderGeometry(0.02, 0.035, 2.4, 6), metalMat, pods.length * 2, "pit_inst_antennas");
+    const dishes = makeInst(new THREE.SphereGeometry(0.32, 10, 6, 0, Math.PI * 2, 0, 1.15), metalMat, pods.length, "pit_inst_dishes");
+    const podEngBodies = makeInst(new THREE.BoxGeometry(0.42, 0.65, 0.4), crewBodyMat, pods.length * 2, "pit_inst_pod_engineers");
+    const podEngHeads = makeInst(new THREE.SphereGeometry(0.14, 8, 8), helmetMat, pods.length * 2, "pit_inst_pod_heads");
+    const tvTripods = makeInst(new THREE.CylinderGeometry(0.04, 0.28, 1.45, 6), cabMat, Math.max(1, Math.ceil(nBays / 3)), "pit_inst_tv_tripods");
+    const tvHeads = makeInst(new THREE.BoxGeometry(0.45, 0.28, 0.65), cabMat, Math.max(1, Math.ceil(nBays / 3)), "pit_inst_tv_cameras");
+
+    // Manual pit boards (P1 / BOX / +1.2s)
+    const boardTex = PitLane.canvasTex(256, 384, (g, w, h) => {
+      g.fillStyle = "#0e1218";
+      g.fillRect(0, 0, w, h);
+      g.strokeStyle = "#facc15";
+      g.lineWidth = 8;
+      g.strokeRect(6, 6, w - 12, h - 12);
+      g.fillStyle = "#22c55e";
+      g.font = "900 84px Arial Black, Arial, sans-serif";
+      g.textAlign = "center";
+      g.fillText("P1", w / 2, 108);
+      g.fillStyle = "#facc15";
+      g.font = "900 62px Arial Black, Arial, sans-serif";
+      g.fillText("BOX", w / 2, 224);
+      g.fillStyle = "#f8fafc";
+      g.font = "bold 54px Arial, sans-serif";
+      g.fillText("+1.2s", w / 2, 330);
+    });
+    const boardMat = new THREE.MeshBasicMaterial({ map: boardTex, side: THREE.DoubleSide });
+    const pitBoards = makeInst(new THREE.PlaneGeometry(0.75, 1.1), boardMat, Math.max(1, Math.floor(nBays / 2)), "pit_inst_pitboards");
+
+    // Per-bay overhead Red/Green LED release light housing (controlled via setBayLight)
+    const lightHouseGeo = new THREE.BoxGeometry(0.32, 0.56, 0.26);
+    const lightBulbGeo = new THREE.SphereGeometry(0.085, 10, 8);
+    const houseMat = new THREE.MeshStandardMaterial({ color: 0x0b0e14, roughness: 0.4, metalness: 0.5 });
+    this.bayLights = [];
+
+    let tvIdx = 0;
+    let boardIdx = 0;
+    this.boxProgress.forEach((bp, k) => {
+      const pt = this.track.pointAtProgress(bp);
+      const hex = CAR_CATALOG[k % CAR_CATALOG.length].primaryHex;
+
+      // Open illuminated bay interior
+      setAt(bayBacks, k, pt, faceO + 5.2, 2.15);
+      setAt(bayScreens, k, pt, faceO + 4.95, 2.45);
+      setAt(bayStrips, k * 2, pt, faceO + 1.8, 4.22);
+      setAt(bayStrips, k * 2 + 1, pt, faceO + 3.6, 4.22);
+
+      // Garage mouth props: cabinets, tyre blanket racks w/ green LED, flight cases, cooling blower
+      setAt(cabinets, k * 2, pt, faceO + 1.2, 0.55, -3.7, 0);
+      setAt(cabinets, k * 2 + 1, pt, faceO + 1.2, 0.55, 3.7, 0);
+      setAt(warmerRacks, k * 2, pt, faceO - 0.55, 0.80, -4.6, 0);
+      setAt(warmerRacks, k * 2 + 1, pt, faceO - 0.55, 0.80, 4.6, 0);
+      setAt(warmerLeds, k * 2, pt, faceO - 0.99, 1.38, -4.6, 0);
+      setAt(warmerLeds, k * 2 + 1, pt, faceO - 0.99, 1.38, 4.6, 0);
+      setAt(flightCases, k * 2, pt, faceO + 0.55, 0.50, -5.2, 0.15);
+      setAt(flightCases, k * 2 + 1, pt, faceO + 0.55, 0.50, 5.2, -0.15);
+      setAt(blowers, k, pt, faceO - 0.65, 0.38, 2.4, 0);
+      setAt(extinguishers, k * 2, pt, PIT_CFG.laneInnerO + 0.45, 0.35, -5.4, 0);
+      setAt(extinguishers, k * 2 + 1, pt, faceO - 0.35, 0.35, -5.8, 0);
+
+      // Crew grip mats & yellow floor cable ramps flanking the pit box
+      setAt(gripMats, k * 2, pt, PIT_CFG.boxCenterO - 1.65, 0.04, 0, 0);
+      setAt(gripMats, k * 2 + 1, pt, PIT_CFG.boxCenterO + 1.65, 0.04, 0, 0);
+      setAt(cableRamps, k, pt, PIT_CFG.boxCenterO + 3.05, 0.04, 0, 0);
+
+      // Overhead coiled air-gun hoses hanging from gantry
+      const hoseOffsets: Array<[number, number]> = [[-1.6, -1.6], [-1.6, 1.6], [1.6, -1.6], [1.6, 1.6]];
+      hoseOffsets.forEach(([ha, ho], hIdx) => {
+        setAt(gunHoses, k * 4 + hIdx, pt, PIT_CFG.boxCenterO + ho, 2.68, ha, 0);
+      });
+
+      // 2 idle mechanics positioned inside/near each illuminated bay mouth
+      setAt(idleBodies, k * 2, pt, faceO + 0.75, 0.72, -1.8, 0, 1, 1, 1, hex);
+      setAt(idleHeads, k * 2, pt, faceO + 0.75, 1.52, -1.8, 0);
+      setAt(idleBodies, k * 2 + 1, pt, faceO + 1.25, 0.72, 1.9, 0.3, 1, 1, 1, hex);
+      setAt(idleHeads, k * 2 + 1, pt, faceO + 1.25, 1.52, 1.9, 0.3);
+
+      // Per-bay overhead Red/Green LED release light facing driver (-X) right in eyeline
+      const lGroup = new THREE.Group();
+      const [lx, , lz] = this.P(pt, PIT_CFG.boxCenterO, 0, 3.85);
+      lGroup.position.set(lx, pt.y + 3.35, lz);
+      lGroup.rotation.y = Math.atan2(-pt.tz, pt.tx);
+      const redMat = new THREE.MeshBasicMaterial({ color: 0x241416 });
+      const greenMat = new THREE.MeshBasicMaterial({ color: 0x122217 });
+      const box = new THREE.Mesh(lightHouseGeo, houseMat);
+      const rBulb = new THREE.Mesh(lightBulbGeo, redMat);
+      rBulb.position.set(-0.17, 0.13, 0);
+      const gBulb = new THREE.Mesh(lightBulbGeo, greenMat);
+      gBulb.position.set(-0.17, -0.13, 0);
+      lGroup.add(box, rBulb, gBulb);
+      out.push(lGroup);
+      this.bayLights.push({ red: redMat, green: greenMat });
+
+      // Pit wall pod antennas, mini satellite dish & seated engineers
+      const ppt = this.track.pointAtProgress(pods[k] / L);
+      setAt(antennas, k * 2, ppt, POD_CENTRE_O, PIT_CFG.wallHeight + 3.25, -2.1, 0);
+      setAt(antennas, k * 2 + 1, ppt, POD_CENTRE_O, PIT_CFG.wallHeight + 3.25, 2.1, 0);
+      setAt(dishes, k, ppt, POD_CENTRE_O, PIT_CFG.wallHeight + 2.55, 0, Math.PI * 0.25);
+      setAt(podEngBodies, k * 2, ppt, POD_CENTRE_O - 0.1, PIT_CFG.wallHeight + 1.05, -0.9, 0, 1, 1, 1, hex);
+      setAt(podEngHeads, k * 2, ppt, POD_CENTRE_O - 0.1, PIT_CFG.wallHeight + 1.52, -0.9, 0);
+      setAt(podEngBodies, k * 2 + 1, ppt, POD_CENTRE_O - 0.1, PIT_CFG.wallHeight + 1.05, 0.9, 0, 1, 1, 1, hex);
+      setAt(podEngHeads, k * 2 + 1, ppt, POD_CENTRE_O - 0.1, PIT_CFG.wallHeight + 1.52, 0.9, 0);
+
+      // Every 3rd bay: tripod-mounted F1 TV broadcast camera along pit wall
+      if (k % 3 === 0 && tvIdx < tvTripods.count) {
+        setAt(tvTripods, tvIdx, pt, PIT_CFG.wallInnerO + 0.55, PIT_CFG.wallHeight + 0.72, 5.2, 0);
+        setAt(tvHeads, tvIdx, pt, PIT_CFG.wallInnerO + 0.55, PIT_CFG.wallHeight + 1.55, 5.2, -0.35);
+        tvIdx++;
+      }
+      // Every 2nd bay: manual pit-board stand overhanging track wall
+      if (k % 2 === 0 && boardIdx < pitBoards.count) {
+        setAt(pitBoards, boardIdx, pt, PIT_CFG.wallInnerO - 0.25, PIT_CFG.wallHeight + 1.25, -4.4, Math.PI * 0.5);
+        boardIdx++;
+      }
+    });
+
+    for (const im of [
+      bayBacks, bayScreens, bayStrips, cabinets, warmerRacks, warmerLeds, gripMats,
+      cableRamps, flightCases, blowers, extinguishers, gunHoses, idleBodies, idleHeads,
+      antennas, dishes, podEngBodies, podEngHeads, tvTripods, tvHeads, pitBoards,
+    ]) {
+      im.instanceMatrix.needsUpdate = true;
+      if (im.instanceColor) im.instanceColor.needsUpdate = true;
+      im.computeBoundingSphere();
+      out.push(im);
+    }
+
+    // 3. FIA Weighbridge Bay (past pit entry speed line)
+    {
+      const wbPt = this.ptAtU(this.uE1 + 20 / L);
+      const scaleMat = new THREE.MeshStandardMaterial({ color: 0x64748b, roughness: 0.32, metalness: 0.78 });
+      const scalePad = new THREE.Mesh(new THREE.BoxGeometry(5.6, 0.05, 3.0), scaleMat);
+      const [sx, , sz] = this.P(wbPt, PIT_CFG.laneOuterO - 1.65, 0.032);
+      scalePad.position.set(sx, wbPt.y + 0.032, sz);
+      scalePad.rotation.y = Math.atan2(-wbPt.tz, wbPt.tx);
+      const fiaMast = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.06, 3.1, 8), metalMat);
+      const [mx, , mz] = this.P(wbPt, PIT_CFG.laneOuterO + 0.15, 1.55);
+      fiaMast.position.set(mx, wbPt.y + 1.55, mz);
+      const fiaSignal = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.52, 0.28), houseMat);
+      fiaSignal.position.set(mx, wbPt.y + 3.15, mz);
+      const fiaRed = new THREE.Mesh(lightBulbGeo, new THREE.MeshBasicMaterial({ color: 0xef4444 }));
+      fiaRed.position.set(mx - 0.12, wbPt.y + 3.28, mz);
+      const fiaGrn = new THREE.Mesh(lightBulbGeo, new THREE.MeshBasicMaterial({ color: 0x22c55e }));
+      fiaGrn.position.set(mx - 0.12, wbPt.y + 3.02, mz);
+      out.push(scalePad, fiaMast, fiaSignal, fiaRed, fiaGrn);
+    }
+
+    // 4. Weather Sensor Mast + animated orange-white Windsock (near pit exit)
+    {
+      const wsPt = this.ptAtU(this.uX0 - 12 / L);
+      const [wx, , wz] = this.P(wsPt, PIT_CFG.laneOuterO + 0.65, 0);
+      const mast = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.08, 6.2, 8), metalMat);
+      mast.position.set(wx, wsPt.y + 3.1, wz);
+      out.push(mast);
+      const sockRoot = new THREE.Group();
+      sockRoot.position.set(wx, wsPt.y + 6.0, wz);
+      sockRoot.rotation.y = Math.atan2(-wsPt.tz, wsPt.tx) + 0.6;
+      this.windsockSegments = [];
+      let parentObj: THREE.Object3D = sockRoot;
+      for (let i = 0; i < 4; i++) {
+        const r0 = 0.28 - i * 0.045;
+        const r1 = 0.235 - i * 0.045;
+        const geo = new THREE.CylinderGeometry(r1, r0, 0.42, 10, 1, true);
+        geo.rotateZ(-Math.PI / 2);
+        geo.translate(0.21, 0, 0);
+        const seg = new THREE.Mesh(
+          geo,
+          new THREE.MeshBasicMaterial({ color: i % 2 === 0 ? 0xf97316 : 0xf8fafc, side: THREE.DoubleSide })
+        );
+        seg.position.set(i === 0 ? 0.12 : 0.40, 0, 0);
+        parentObj.add(seg);
+        this.windsockSegments.push(seg);
+        parentObj = seg;
+      }
+      out.push(sockRoot);
+    }
+
+    // 5. Parked FIA Safety Car & Medical Car Bay alongside pit exit
+    {
+      const buildParkedCar = (pt: TrackPoint, o: number, bodyHex: number, barHex: number): THREE.Group => {
+        const cg = new THREE.Group();
+        const [cx, , cz] = this.P(pt, o, 0.03);
+        cg.position.set(cx, pt.y + 0.03, cz);
+        cg.rotation.y = Math.atan2(-pt.tz, pt.tx);
+        const bodyMat = new THREE.MeshStandardMaterial({ color: bodyHex, roughness: 0.24, metalness: 0.55 });
+        const glassMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.12, metalness: 0.85 });
+        const tireMat = new THREE.MeshStandardMaterial({ color: 0x111317, roughness: 0.9 });
+        const barMat = new THREE.MeshBasicMaterial({ color: barHex });
+        cg.add(
+          MeshBuilder.createBox(4.45, 0.62, 1.92, bodyMat, [0, 0.52, 0]),
+          MeshBuilder.createBox(2.05, 0.46, 1.54, glassMat, [-0.18, 1.02, 0]),
+          MeshBuilder.createBox(0.28, 0.12, 1.05, barMat, [-0.12, 1.31, 0])
+        );
+        for (const [tx, tz] of [[1.35, -0.92], [1.35, 0.92], [-1.35, -0.92], [-1.35, 0.92]]) {
+          const w = new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.34, 0.26, 12), tireMat);
+          w.rotation.x = Math.PI / 2;
+          w.position.set(tx, 0.34, tz);
+          cg.add(w);
+        }
+        return cg;
+      };
+      const scPt = this.ptAtU(this.uX0 - 4 / L);
+      out.push(buildParkedCar(scPt, PIT_CFG.laneOuterO + 2.4, 0x0f766e, 0xfbbf24)); // Emerald FIA Safety Car + amber bar
+      const mcPt = this.ptAtU(this.uX0 + 6 / L);
+      out.push(buildParkedCar(mcPt, PIT_CFG.laneOuterO + 2.4, 0xb91c1c, 0x38bdf8)); // Crimson Medical Car + blue/white bar
+    }
+
     return out;
   }
 }

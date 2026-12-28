@@ -8484,6 +8484,7 @@ export class F1Game implements Game3D {
       }
 
       const p = this.cars[this.playerIdx];
+      this.updatePitComplexSystems(dt, input);
       this.pitCrew?.update(this.cars, dt);
       if (p.surface === "Gravel" && Math.abs(p.speed) > 10 && Math.random() < 0.65) {
         this.spawnGravelDust(p.x, p.z, engine);
@@ -8491,15 +8492,10 @@ export class F1Game implements Game3D {
       if (p.pitting && p.pitStage === "servicing") {
         this.pitGunSoundTimer -= dt;
         if (this.pitGunSoundTimer <= 0) {
-          this.pitGunSoundTimer = 0.55;
-          this.sound.playWheelGun();
+          this.pitGunSoundTimer = 0.48;
+          this.sound.playWheelGunZip();
         }
-        const fx = Math.cos(p.yaw);
-        const fz = -Math.sin(p.yaw);
-        const rx = Math.sin(p.yaw);
-        const rz = Math.cos(p.yaw);
-        engine.camera.position.set(p.x + fx * 3.4 + rx * 5.2, 2.5, p.z + fz * 3.4 + rz * 5.2);
-        engine.camera.lookAt(p.x, 0.75, p.z);
+        this.applyCinematicPitCamera(engine, p);
       } else {
         this.pitGunSoundTimer = 0.15;
         this.cameraRig.follow(
@@ -8544,6 +8540,7 @@ export class F1Game implements Game3D {
       resolveCarCollisions(this.cars);
 
       const p = this.cars[this.playerIdx];
+      this.track.pit.update(dt);
       this.pitCrew?.update(this.cars, dt);
       if (p.surface === "Gravel" && Math.abs(p.speed) > 10 && Math.random() < 0.65) {
         this.spawnGravelDust(p.x, p.z, engine);
@@ -8551,15 +8548,10 @@ export class F1Game implements Game3D {
       if (p.pitting && p.pitStage === "servicing") {
         this.pitGunSoundTimer -= dt;
         if (this.pitGunSoundTimer <= 0) {
-          this.pitGunSoundTimer = 0.55;
-          this.sound.playWheelGun();
+          this.pitGunSoundTimer = 0.48;
+          this.sound.playWheelGunZip();
         }
-        const fx = Math.cos(p.yaw);
-        const fz = -Math.sin(p.yaw);
-        const rx = Math.sin(p.yaw);
-        const rz = Math.cos(p.yaw);
-        engine.camera.position.set(p.x + fx * 3.4 + rx * 5.2, 2.5, p.z + fz * 3.4 + rz * 5.2);
-        engine.camera.lookAt(p.x, 0.75, p.z);
+        this.applyCinematicPitCamera(engine, p);
       } else {
         this.pitGunSoundTimer = 0.15;
         this.cameraRig.follow(
@@ -11032,17 +11024,198 @@ export class F1Game implements Game3D {
     this.pwDfValEl.textContent = String(v);
   }
 
-  /** Real stop events -> player-facing state (setup, selected tyre, queued wing). */
+  /** Real stop events -> player-facing state (setup, selected tyre, queued wing, Web Audio cues). */
   private onPlayerPitEvent(e: PitEvent): void {
-    if (e.type === "wing_step") {
+    if (e.type === "jack_up") {
+      this.sound.playJackClunk(true);
+    } else if (e.type === "jack_down") {
+      this.sound.playJackClunk(false);
+    } else if (e.type === "wheel_off" || e.type === "wheel_on") {
+      this.sound.playWheelGunZip();
+    } else if (e.type === "wing_step") {
       this.playerSetup.downforce = e.value;
       this.syncSetupUI();
     } else if (e.type === "compound_fitted") {
       this.selectedTire = e.compound;
       this.syncSetupUI();
-    } else if (e.type === "wing_done" || e.type === "released") {
+    } else if (e.type === "wing_done") {
       this.pitWingTarget = null;
+    } else if (e.type === "released") {
+      this.pitWingTarget = null;
+      this.sound.playPitReleaseCue();
+      // In RACE only, warn/penalize if Pit Release Assist OFF exits directly into fast-lane traffic
+      const store = useTelemetryStore.getState();
+      const p = this.cars[this.playerIdx];
+      if (p && !store.pitReleaseAssist && !this.currentMeta().isTimed) {
+        const fwdX = Math.cos(p.yaw);
+        const fwdZ = -Math.sin(p.yaw);
+        for (let i = 0; i < this.cars.length; i++) {
+          if (i === this.playerIdx) continue;
+          const o = this.cars[i];
+          if (!o.inPitLane || Math.abs(o.speed) < 2) continue;
+          const dx = o.x - p.x;
+          const dz = o.z - p.z;
+          const along = dx * fwdX + dz * fwdZ;
+          if (along < 4 && along > -25 && dx * dx + dz * dz < 26 * 26) {
+            p.penaltySeconds += 5;
+            this.announceRadio("Stewards: +5s penalty for Unsafe Release in the pit lane.");
+            break;
+          }
+        }
+      }
     }
+  }
+
+  private pitTurnInResult: "" | "perfect" | "early" | "late" = "";
+
+  /**
+   * Central F1 25 Pit Complex tick:
+   * - Animates Windsock & flashing blue pit-exit warning LEDs
+   * - Drives dynamic Pit-Exit Gantry Light (Red Flag / Blue Traffic / Green)
+   * - Smart Pit-Lane Ghosting (fades overlapping rival cars inside pit lane cleanly)
+   * - Auto Pit Entry braking/limiter assist OR Manual Turn-In Timing Mini-Game
+   * - Double Stack queuing for teammates entering the same pit box
+   */
+  private updatePitComplexSystems(dt: number, input: InputManager): void {
+    const pit = this.track.pit;
+    pit.update(dt);
+
+    // 1. Dynamic Pit-Exit Gantry Light
+    if (this.redFlagTimer > 0) {
+      pit.setExitLight("red");
+    } else {
+      const exitP = pit.exitEnd;
+      let trafficNearExit = false;
+      for (let i = 0; i < this.cars.length; i++) {
+        const c = this.cars[i];
+        if (c.inPitLane || c.pitting || c.finished) continue;
+        const d = pit.metresAhead(c.lastProgress, exitP);
+        if (d > 0 && d < 50 && Math.abs(c.speed) > 12) {
+          trafficNearExit = true;
+          break;
+        }
+      }
+      pit.setExitLight(trafficNearExit ? "blue_flash" : "green");
+    }
+
+    // 2. Smart Pit-Lane Ghosting (translucent visual fade when two cars in pit lane are < 8.5m apart)
+    for (let i = 0; i < this.cars.length; i++) {
+      const c = this.cars[i];
+      if (!c.inPitLane && !c.pitting) {
+        c.setPitGhost(1.0);
+        continue;
+      }
+      let overlap = false;
+      for (let j = 0; j < this.cars.length; j++) {
+        if (i === j) continue;
+        const o = this.cars[j];
+        if (!o.inPitLane && !o.pitting) continue;
+        const dx = o.x - c.x;
+        const dz = o.z - c.z;
+        if (dx * dx + dz * dz < 8.5 * 8.5) {
+          overlap = true;
+          break;
+        }
+      }
+      // Keep player crisp; smoothly fade overlapping rival cars translucent
+      c.setPitGhost(overlap && !c.isPlayer ? 0.38 : 1.0);
+    }
+
+    // 3. Double Stack Queuing: hold teammate behind pit box if lead car is servicing
+    for (let i = 0; i < this.cars.length; i++) {
+      const c = this.cars[i];
+      if (c.pitting || !c.inPitLane || c.finished) continue;
+      for (let j = 0; j < this.cars.length; j++) {
+        if (i === j) continue;
+        const lead = this.cars[j];
+        if (lead.team.id === c.team.id && lead.pitting && lead.pitStage === "servicing") {
+          const dx = lead.x - c.x;
+          const dz = lead.z - c.z;
+          const dist = Math.hypot(dx, dz);
+          if (dist < 10.5 && dist > 1.0 && Math.abs(c.speed) > 0.5) {
+            c.vx *= Math.max(0, 1 - 6.5 * dt);
+            c.vz *= Math.max(0, 1 - 6.5 * dt);
+            c.speed = Math.hypot(c.vx, c.vz);
+          }
+        }
+      }
+    }
+
+    // 4. Player Pit Entry Assist (ON) vs Manual Turn-In Timing Mini-Game (OFF)
+    const p = this.cars[this.playerIdx];
+    const store = useTelemetryStore.getState();
+    p.pitReleaseAssistEnabled = store.pitReleaseAssist;
+
+    if (p.inPitLane && !p.pitting && !p.finished) {
+      const slot = this.track.getTeamSlotIndex(p.team.id);
+      const boxPose = this.track.getPitBoxPose(slot);
+      const distToBox = Math.hypot(boxPose.x - p.x, boxPose.z - p.z);
+      const limitMs = 60 / 4.1;
+
+      if (store.pitEntryAssist) {
+        // Automatic braking + pit speed limiter safety (never overspeed accidentally)
+        if (p.speed > limitMs) {
+          const factor = Math.max(0.75, 1 - 3.6 * dt);
+          p.vx *= factor;
+          p.vz *= factor;
+          p.speed = Math.hypot(p.vx, p.vz);
+        }
+        p.pitTurnInQuality = "normal";
+        if (store.pitTurnIn.active) {
+          store.syncTelemetry({ pitTurnIn: { active: false, progress: 0, result: "" } });
+        }
+      } else if (distToBox < 30 && distToBox > 2.5) {
+        const barProg = Math.max(0, Math.min(1, 1 - distToBox / 30));
+        if (this.pitTurnInResult === "" && input.wasPressed("Space")) {
+          if (barProg >= 0.42 && barProg <= 0.72) {
+            this.pitTurnInResult = "perfect";
+            p.pitTurnInQuality = "perfect";
+            this.sound.playPitReleaseCue();
+          } else if (barProg < 0.42) {
+            this.pitTurnInResult = "early";
+            p.pitTurnInQuality = "poor";
+          } else {
+            this.pitTurnInResult = "late";
+            p.pitTurnInQuality = "poor";
+          }
+        }
+        store.syncTelemetry({
+          pitTurnIn: { active: true, progress: barProg, result: this.pitTurnInResult },
+        });
+      } else {
+        if (this.pitTurnInResult === "" && distToBox <= 2.5) p.pitTurnInQuality = "poor";
+        if (store.pitTurnIn.active) {
+          store.syncTelemetry({ pitTurnIn: { active: false, progress: 0, result: "" } });
+        }
+      }
+    } else {
+      if (!p.pitting) this.pitTurnInResult = "";
+      if (store.pitTurnIn.active) {
+        store.syncTelemetry({ pitTurnIn: { active: false, progress: 0, result: "" } });
+      }
+    }
+  }
+
+  /** Smooth F1 TV broadcast pit camera alternating Overhead Gantry and Front-Right Gunner angles. */
+  private applyCinematicPitCamera(engine: Engine3D, p: Car): void {
+    const store = useTelemetryStore.getState();
+    if (!store.cinematicPitCam) {
+      this.cameraRig.follow(engine.camera, p.x, p.z, p.yaw, false, false, 1 / 60, p.trackY);
+      return;
+    }
+    const fx = Math.cos(p.yaw);
+    const fz = -Math.sin(p.yaw);
+    const rx = Math.sin(p.yaw);
+    const rz = Math.cos(p.yaw);
+    const elapsed = p.pitSession ? p.pitSession.stopTime : 0;
+    if (elapsed < 1.25) {
+      // Front-right wheel gunner broadcast shot
+      engine.camera.position.set(p.x + fx * 3.6 + rx * 4.9, p.trackY + 2.05, p.z + fz * 3.6 + rz * 4.9);
+    } else {
+      // High overhead gantry shot showing crew + release traffic light
+      engine.camera.position.set(p.x - fx * 1.4 + rx * 2.2, p.trackY + 5.1, p.z - fz * 1.4 + rz * 2.2);
+    }
+    engine.camera.lookAt(p.x + fx * 0.4, p.trackY + 0.72, p.z + fz * 0.4);
   }
 
   private setEngineerPersona(persona: EngineerPersona): void {

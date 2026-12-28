@@ -251,6 +251,14 @@ export interface TelemetryState {
   tiltSensitivity: number;
   touchMfdOpen: boolean;
   portraitDismissed: boolean;
+  pitEntryAssist: boolean;
+  pitReleaseAssist: boolean;
+  cinematicPitCam: boolean;
+  pitTurnIn: {
+    active: boolean;
+    progress: number; // 0..1 bar cursor
+    result: "" | "perfect" | "early" | "late";
+  };
   mkPlus: MkPlusHudState;
 
   syncTelemetry: (
@@ -279,6 +287,9 @@ export interface TelemetryState {
   setTiltSensitivity: (val: number) => void;
   setTouchMfdOpen: (open: boolean) => void;
   dismissPortrait: () => void;
+  setPitEntryAssist: (v: boolean) => void;
+  setPitReleaseAssist: (v: boolean) => void;
+  setCinematicPitCam: (v: boolean) => void;
 }
 
 let radioSeq = 0;
@@ -422,6 +433,10 @@ export const useTelemetryStore = create<TelemetryState>((set) => ({
   })(),
   touchMfdOpen: false,
   portraitDismissed: false,
+  pitEntryAssist: readLs("f1_pit_entry_assist", ["1", "0"], "1") === "1",
+  pitReleaseAssist: readLs("f1_pit_release_assist", ["1", "0"], "1") === "1",
+  cinematicPitCam: readLs("f1_cinematic_pit_cam", ["1", "0"], "1") === "1",
+  pitTurnIn: { active: false, progress: 0, result: "" },
   mkPlus: {
     active: false,
     lives: 3,
@@ -485,4 +500,16 @@ export const useTelemetryStore = create<TelemetryState>((set) => ({
   },
   setTouchMfdOpen: (touchMfdOpen) => set({ touchMfdOpen }),
   dismissPortrait: () => set({ portraitDismissed: true }),
+  setPitEntryAssist: (pitEntryAssist) => {
+    try { localStorage.setItem("f1_pit_entry_assist", pitEntryAssist ? "1" : "0"); } catch { /* ignore */ }
+    set({ pitEntryAssist });
+  },
+  setPitReleaseAssist: (pitReleaseAssist) => {
+    try { localStorage.setItem("f1_pit_release_assist", pitReleaseAssist ? "1" : "0"); } catch { /* ignore */ }
+    set({ pitReleaseAssist });
+  },
+  setCinematicPitCam: (cinematicPitCam) => {
+    try { localStorage.setItem("f1_cinematic_pit_cam", cinematicPitCam ? "1" : "0"); } catch { /* ignore */ }
+    set({ cinematicPitCam });
+  },
 }));

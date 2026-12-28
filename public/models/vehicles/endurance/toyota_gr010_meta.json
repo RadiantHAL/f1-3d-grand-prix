@@ -52,16 +52,16 @@
   },
   "stats": {
     "lod0": {
-      "tris": 66172,
-      "sizeMb": 0.4874
+      "tris": 65680,
+      "sizeMb": 0.4781
     },
     "lod1": {
-      "tris": 28220,
-      "sizeMb": 0.3819
+      "tris": 19925,
+      "sizeMb": 0.3658
     },
     "lod2": {
-      "tris": 11207,
-      "sizeMb": 0.3194
+      "tris": 8401,
+      "sizeMb": 0.3113
     },
     "collision": {
       "tris": 24,

@@ -4,6 +4,7 @@
   "teamLabel": "Fuji Clubsport",
   "number": "90",
   "category": "gt",
+  "specClass": "GT4",
   "year": 2025,
   "coordinates": {
     "forward": "+X",
@@ -24,9 +25,9 @@
     "rearTireWidth": 0.285
   },
   "dimensionsMeasured": {
-    "length_m": 4.54,
-    "width_m": 1.8944,
-    "height_m": 1.288,
+    "length_m": 4.476,
+    "width_m": 1.893,
+    "height_m": 1.29,
     "ground_min_y_gltf": 0.0
   },
   "aeroConfig": {
@@ -51,16 +52,16 @@
   },
   "stats": {
     "lod0": {
-      "tris": 15232,
-      "sizeMb": 0.3078
+      "tris": 69096,
+      "sizeMb": 0.3499
     },
     "lod1": {
-      "tris": 14450,
-      "sizeMb": 0.3149
+      "tris": 15003,
+      "sizeMb": 0.2159
     },
     "lod2": {
-      "tris": 4744,
-      "sizeMb": 0.2581
+      "tris": 6365,
+      "sizeMb": 0.1632
     },
     "collision": {
       "tris": 24,

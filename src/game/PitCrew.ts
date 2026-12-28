@@ -6,7 +6,7 @@ import { CAR_CATALOG } from "./CarCatalog";
 import { type Track } from "./Track";
 import { PIT_LIFT_M, WHEEL_OPS } from "./PitStopSession";
 
-type CrewRole = "gunner" | "carrier" | "jack" | "lollipop" | "fire";
+type CrewRole = "gunner" | "carrier" | "jack" | "lollipop" | "fire" | "stabiliser" | "wing";
 
 interface CrewMember {
   group: THREE.Group;
@@ -28,6 +28,13 @@ interface TeamPit {
   jackFront: THREE.Mesh;
   jackRear: THREE.Mesh;
   blend: number;
+}
+
+interface DustPuff {
+  mesh: THREE.Mesh;
+  vel: THREE.Vector3;
+  life: number;
+  maxLife: number;
 }
 
 // Wheel positions in the pit-box local frame (x = car forward, z = toward the track)
@@ -86,6 +93,9 @@ const bump = (v: number, a: number, b: number, c: number): number =>
 export class PitCrewManager {
   public readonly group = new THREE.Group();
   private readonly teams: TeamPit[] = [];
+  private readonly puffs: DustPuff[] = [];
+  private puffCursor = 0;
+  private puffCooldown = 0;
   private time = 0;
 
   constructor(
@@ -97,7 +107,17 @@ export class PitCrewManager {
     const fireMat = mats.standard(0xdc2626, 0.4, 0.3);
     const gunMat = mats.standard(0x475569, 0.3, 0.7);
 
-    for (let t = 0; t < Math.min(CAR_CATALOG.length, 6); t++) {
+    // Compact pooled brake-dust puffs for wheel-gun bursts (zero runtime allocs, 60 FPS safe)
+    const puffGeo = new THREE.SphereGeometry(0.11, 6, 5);
+    for (let i = 0; i < 20; i++) {
+      const pMat = new THREE.MeshBasicMaterial({ color: 0xcbd5e1, transparent: true, opacity: 0.45, depthWrite: false });
+      const mesh = new THREE.Mesh(puffGeo, pMat);
+      mesh.visible = false;
+      this.group.add(mesh);
+      this.puffs.push({ mesh, vel: new THREE.Vector3(), life: 0, maxLife: 0.45 });
+    }
+
+    for (let t = 0; t < CAR_CATALOG.length; t++) {
       const pose = track.getPitBoxPose(t);
       const boxY = track.pointAtProgress(pose.progress).y;
       const root = new THREE.Group();
@@ -217,6 +237,34 @@ export class PitCrewManager {
         });
       }
 
+      // Two side stabilisers steadying the sidepods during jack lift/service
+      for (const sign of [-1, 1]) {
+        const st = makeFigure(teamHex, suitMat, mats);
+        add({
+          group: st.group,
+          arm: st.arm,
+          role: "stabiliser",
+          wheelIdx: -1,
+          idle: nextIdle(),
+          work: new THREE.Vector2(0.0, sign * 1.48),
+          face: sign < 0 ? -Math.PI / 2 : Math.PI / 2,
+        });
+      }
+
+      // Two front-wing mechanics ready for nosecone swap / flap adjustment
+      for (const sign of [-1, 1]) {
+        const wm = makeFigure(teamHex, suitMat, mats);
+        add({
+          group: wm.group,
+          arm: wm.arm,
+          role: "wing",
+          wheelIdx: -1,
+          idle: nextIdle(),
+          work: new THREE.Vector2(2.85, sign * 1.25),
+          face: Math.PI,
+        });
+      }
+
       // Hydraulic jacks under nose and rear
       const jackFront = MeshBuilder.createBox(0.4, 0.2, 0.7, jackMat, [2.15, 0.1, 0], false);
       const jackRear = MeshBuilder.createBox(0.4, 0.2, 0.7, jackMat, [-2.0, 0.1, 0], false);
@@ -236,6 +284,21 @@ export class PitCrewManager {
 
   public update(cars: readonly Car[], dt: number): void {
     this.time += dt;
+    this.puffCooldown = Math.max(0, this.puffCooldown - dt);
+
+    // Update pooled brake-dust puff particles
+    for (const p of this.puffs) {
+      if (p.life <= 0) continue;
+      p.life -= dt;
+      if (p.life <= 0) {
+        p.mesh.visible = false;
+        continue;
+      }
+      const k = p.life / p.maxLife;
+      p.mesh.position.addScaledVector(p.vel, dt);
+      p.mesh.scale.setScalar(0.8 + (1 - k) * 1.8);
+      (p.mesh.material as THREE.MeshBasicMaterial).opacity = k * 0.42;
+    }
 
     for (let t = 0; t < this.teams.length; t++) {
       const team = this.teams[t];
@@ -261,6 +324,12 @@ export class PitCrewManager {
       const moving = team.blend > 0.02 && team.blend < 0.98;
       const lift = sess ? sess.lift : 0;
       const releasing = sess ? sess.phase === "release" || sess.phase === "done" : stage === "exiting";
+
+      // Sync per-bay overhead gantry LED release traffic light with real stop state
+      this.track.pit.setBayLight(
+        t,
+        !active ? "off" : releasing && (!sess || sess.releaseSafe) ? "green" : "red"
+      );
 
       team.jackFront.visible = !!sess && (sess.jackExtension("jackFront") > 0.001 || lift > 0);
       team.jackRear.visible = !!sess && (sess.jackExtension("jackRear") > 0.001 || lift > 0);
@@ -311,6 +380,14 @@ export class PitCrewManager {
             m.group.rotation.x += 0.26;
             m.arm.rotation.z = 1.2 + Math.sin(this.time * 42 + i) * 0.16;
             if (m.flash) m.flash.visible = Math.sin(this.time * 55 + i * 2) > 0.1;
+            if (this.puffCooldown <= 0 && m.flash) {
+              this.puffCooldown = 0.085;
+              const pf = this.puffs[this.puffCursor++ % this.puffs.length];
+              m.flash.getWorldPosition(pf.mesh.position);
+              pf.vel.set((Math.random() - 0.5) * 0.6, 0.45 + Math.random() * 0.45, (Math.random() - 0.5) * 0.6);
+              pf.life = pf.maxLife;
+              pf.mesh.visible = true;
+            }
           } else {
             m.arm.rotation.z = 0.12;
             if (m.flash) m.flash.visible = false;
@@ -341,6 +418,18 @@ export class PitCrewManager {
           const crouch = jackLift;
           m.group.scale.y = 1 - crouch * 0.18;
           m.arm.rotation.z = 0.12 + crouch * 0.8 + (crouch > 0.5 ? Math.sin(this.time * 6) * 0.08 : 0);
+        } else if (m.role === "stabiliser") {
+          m.arm.rotation.z = servicing ? 1.15 : 0.14;
+          if (servicing) m.group.position.y -= 0.12;
+        } else if (m.role === "wing") {
+          const wingWorking = !!sess && sess.ops.frontWing.status === "working";
+          if (wingWorking) {
+            m.group.position.x -= 0.65;
+            m.group.position.y -= 0.18;
+            m.arm.rotation.z = 1.1 + Math.sin(this.time * 16 + i) * 0.22;
+          } else {
+            m.arm.rotation.z = 0.15;
+          }
         } else if (m.role === "lollipop") {
           // raise the board at the stop, drop it as the car is released
           m.arm.rotation.z = 0.12 + (servicing && !releasing ? 1.2 : 0) + (releasing && active ? 0.4 : 0);

@@ -726,4 +726,60 @@ export class SoundEngine {
       osc.stop(t + d + 0.35);
     }
   }
+
+  /** Crisp pneumatic F1 wheel-gun zip routed through masterGain/limiter (silenced automatically on ESC pause). */
+  public playWheelGunZip(): void {
+    const out = this.outputNode();
+    if (this.muted || this.audioPaused || !this.ctx || !out) return;
+    const t = this.ctx.currentTime;
+    const osc = this.ctx.createOscillator();
+    const g = this.ctx.createGain();
+    osc.type = "sawtooth";
+    osc.frequency.setValueAtTime(640, t);
+    osc.frequency.exponentialRampToValueAtTime(1480, t + 0.08);
+    osc.frequency.exponentialRampToValueAtTime(920, t + 0.16);
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.linearRampToValueAtTime(0.065, t + 0.012);
+    g.gain.exponentialRampToValueAtTime(0.0008, t + 0.17);
+    osc.connect(g).connect(out);
+    osc.start(t);
+    osc.stop(t + 0.19);
+  }
+
+  /** Metallic hydraulic jack lift/drop clunk. */
+  public playJackClunk(up: boolean): void {
+    const out = this.outputNode();
+    if (this.muted || this.audioPaused || !this.ctx || !out) return;
+    const t = this.ctx.currentTime;
+    const osc = this.ctx.createOscillator();
+    const g = this.ctx.createGain();
+    osc.type = "triangle";
+    osc.frequency.setValueAtTime(up ? 130 : 190, t);
+    osc.frequency.exponentialRampToValueAtTime(up ? 240 : 68, t + 0.09);
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.linearRampToValueAtTime(0.08, t + 0.008);
+    g.gain.exponentialRampToValueAtTime(0.0008, t + 0.12);
+    osc.connect(g).connect(out);
+    osc.start(t);
+    osc.stop(t + 0.14);
+  }
+
+  /** Crisp F1 green-light pit release beep. */
+  public playPitReleaseCue(): void {
+    const out = this.outputNode();
+    if (this.muted || this.audioPaused || !this.ctx || !out) return;
+    const t = this.ctx.currentTime;
+    for (const [f, d] of [[880, 0], [1174, 0.07]] as const) {
+      const osc = this.ctx.createOscillator();
+      const g = this.ctx.createGain();
+      osc.type = "sine";
+      osc.frequency.setValueAtTime(f, t + d);
+      g.gain.setValueAtTime(0.0001, t + d);
+      g.gain.linearRampToValueAtTime(0.075, t + d + 0.01);
+      g.gain.exponentialRampToValueAtTime(0.0008, t + d + 0.18);
+      osc.connect(g).connect(out);
+      osc.start(t + d);
+      osc.stop(t + d + 0.2);
+    }
+  }
 }

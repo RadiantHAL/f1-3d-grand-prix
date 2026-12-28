@@ -76,6 +76,51 @@ BODY = {
     "aston_martin_vantage_gt3": ((.94, .34, 1.01, .73, .98, .89), (.68, 3.0, .97), (.12, .04, .10))}
 
 
+# Consolidate ALL 26 remaining GT / GT4 / GT2 / GTE / CUP cars onto their exact
+# real-life engine-layout archetype (zero generic box fallbacks across all 37 cars).
+_EXTRA_ARCHETYPES = {
+    # GT3 expansion
+    "corvette_z06_gt3r": ("ferrari_296_gt3", dict(grille=("wide", .96, .16), lamp=(.34, .09, 24, .68), tail="bar")),
+    "nissan_gtr_gt3": ("bmw_m4_gt3", dict(grille=("trapezoid", .88, .36), lamp=(.26, .10, 14, .70), tail="ring")),
+    "bentley_continental_gt3": ("mercedes_amg_gt3", dict(grille=("hex", .94, .38), lamp=(.22, .16, 0, .68), tail="ring")),
+    "honda_nsx_gt3": ("acura_nsx_gt3", {}),
+    # CUP
+    "porsche_911_gt3_cup": ("porsche_911_gt3r", {}),
+    # GT4 (compact road-derived aero & slightly higher beltline)
+    "toyota_gr_supra_gt4": ("aston_martin_vantage_gt3", dict(grille=("split", .88, .18), lamp=(.30, .10, 18, .69), tail="slim")),
+    "bmw_m4_gt4": ("bmw_m4_gt3", {}),
+    "mercedes_amg_gt4": ("mercedes_amg_gt3", {}),
+    "mclaren_artura_gt4": ("mclaren_720s_gt3", {}),
+    "porsche_718_cayman_gt4_rs": ("porsche_911_gt3r", dict(cab=(.70, .56, .42, .22), tail="bar")),
+    "aston_martin_vantage_gt4": ("aston_martin_vantage_gt3", {}),
+    "chevrolet_camaro_gt4r": ("ford_mustang_gt3", dict(grille=("wide", .92, .22), lamp=(.24, .08, 4, .71), tail="bar")),
+    "ford_mustang_gt4": ("ford_mustang_gt3", {}),
+    "audi_r8_lms_gt4": ("audi_r8_lms_gt3", {}),
+    "alpine_a110_gt4": ("porsche_911_gt3r", dict(cab=(.70, .54, .38, .16), grille=("wide", .72, .14), tail="slim")),
+    # GT2
+    "porsche_911_gt2_rs_cs": ("porsche_911_gt3r", {}),
+    "audi_r8_lms_gt2": ("audi_r8_lms_gt3", {}),
+    "ktm_xbow_gt2": ("lamborghini_huracan_gt3", dict(roof=-.06, grille=("split", .82, .14), tail="slim")),
+    "lamborghini_huracan_st_evo2": ("lamborghini_huracan_gt3", {}),
+    "maserati_mc20_gt2": ("ferrari_296_gt3", dict(grille=("wide", .86, .18), lamp=(.30, .09, 16, .68), tail="slim")),
+    # GTE
+    "ferrari_488_gte_evo": ("ferrari_296_gt3", {}),
+    "porsche_911_rsr_19": ("porsche_911_gt3r", {}),
+    "corvette_c8r_gte": ("ferrari_296_gt3", dict(grille=("wide", .94, .15), tail="bar")),
+    "aston_martin_vantage_gte": ("aston_martin_vantage_gt3", {}),
+    "bmw_m8_gte": ("bmw_m4_gt3", {}),
+    "ford_gt_gte": ("mclaren_720s_gt3", dict(roof=-.05, buttress=True, tail="ring")),
+}
+_BASE_ARCH = {}
+for _cid, (_base, _ov) in _EXTRA_ARCHETYPES.items():
+    _BASE_ARCH[_cid] = _base
+    S[_cid] = {**S[_base], **_ov}
+    NOSE[_cid] = NOSE[_base]
+    BODY[_cid] = BODY[_base]
+    if _base in CARVE:
+        CARVE[_cid] = CARVE[_base]
+
+
 def inside(poly, x, z):
     """Signed distance to a polygon in the side view: positive inside."""
     hit, best = False, 9.0
@@ -99,6 +144,7 @@ def interp(pts, t):
 
 def build_gt3(spec, mats, root, col):
     c = S[spec.id]
+    arch_id = _BASE_ARCH.get(spec.id, spec.id)
     L, W, H, rh, wr = spec.length, spec.width, spec.height, spec.ride_height, spec.wheel_radius
     hl, hw = L / 2, W / 2
     H = H + max(-0.008, min(0.0, c.get("roof", 0)))
@@ -417,28 +463,28 @@ def build_gt3(spec, mats, root, col):
         "aston_martin_vantage_gt3": (.38, .09, .22), "lexus_rcf_gt3": (.42, .07, .23)}
     for sd in (-1, 1):
         cx, cy = X(.93), sd * hw * .60 * (1 - c.get("taper", .2) * .2)
-        if spec.id == "porsche_911_gt3r":
+        if arch_id == "porsche_911_gt3r":
             def at(u, v):
                 return (cx - .03 + u, cy + sd * (.04 + v))
             outline = [at(.14 * math.cos(q), .11 * math.sin(q)) for q in [math.tau * i / 16 for i in range(16)]]
             marks = [((u, v), (u + .035, v)) for u in (-.07, .04) for v in (-.045, .045)]
         else:
-            wide, tall, sweep = LAMPS.get(spec.id, (.34, .09, .14))
+            wide, tall, sweep = LAMPS.get(arch_id, (.34, .09, .14))
             def at(a, h):  # a: 0 inner tip .. 1 outer tip, h: -1 rear edge .. 1 front edge
                 half_h = tall / 2 * (.55 + .45 * math.sin(math.pi * min(.92, max(.08, a))))
                 return (cx - sweep * (a - .35) + h * half_h, cy + sd * wide * (a - .4))
             outline = [at(i / 6, 1) for i in range(7)] + [at(1 - i / 6, -1) for i in range(7)]
-            if spec.id == "ford_mustang_gt3":
+            if arch_id == "ford_mustang_gt3":
                 marks = [((a, -.6), (a + .07, .6)) for a in (.2, .46, .72)]
-            elif spec.id == "lamborghini_huracan_gt3":
+            elif arch_id == "lamborghini_huracan_gt3":
                 marks = [((.1, 0), (.55, 0)), ((.55, 0), (.92, .6)), ((.55, 0), (.92, -.6))]
-            elif spec.id == "lexus_rcf_gt3":
+            elif arch_id == "lexus_rcf_gt3":
                 marks = [((.08, .5), (.9, .5)), ((.9, .5), (.72, -.8))]
-            elif spec.id == "bmw_m4_gt3":
+            elif arch_id == "bmw_m4_gt3":
                 marks = [m for o in (.08, .52) for m in (((o, .55), (o + .3, .55)), ((o + .3, .55), (o + .38, -.5)))]
             else:
                 marks = [((.08 + .21 * i, .45), (.29 + .21 * i, .45)) for i in range(4)]
-        if spec.id == "mclaren_720s_gt3":  # one clean eye socket instead of stacked layers
+        if arch_id == "mclaren_720s_gt3":  # one clean eye socket instead of stacked layers
             outline = [(cx - .03 + .23 * math.cos(q), sd * hw * .57 + .13 * math.sin(q)) for q in [math.tau * i / 18 for i in range(18)]]
             marks = []
             strip(led, (cx + .12, sd * hw * .52), (cx - .02, sd * hw * .68), .02, .019)
@@ -579,10 +625,12 @@ def build_gt3(spec, mats, root, col):
         add_plate_strip(diff, [(-hl + .55, rh + .01), (-hl + .015, rh + .06), (-hl + .015, rh + .27), (-hl + .55, rh + .08)],
                         y_center=y, thickness=.016)
 
-    # Swan-neck wing (flush within spec bounds)
+    # Swan-neck or compact GT4 wing (flush within spec bounds)
+    is_gt4 = getattr(spec, "spec_class", "GT3") == "GT4"
     wing = bm("Aero_RearWing", mats["carbon"])
-    span, wz, wx = W * .46, H - .08, -hl + .22
-    add_extruded_airfoil(bm=wing, y_stations=[-span + span * i / 8 for i in range(17)], chord_fn=lambda _y: .28,
+    span, wz, wx = W * (.42 if is_gt4 else .46), H - (.14 if is_gt4 else .08), -hl + .22
+    wing_chord = .18 if is_gt4 else .28
+    add_extruded_airfoil(bm=wing, y_stations=[-span + span * i / 8 for i in range(17)], chord_fn=lambda _y: wing_chord,
                          x_le_fn=lambda _y: wx + .16, z_le_fn=lambda _y: wz, aoa_deg_fn=lambda _y: -10,
                          thickness_ratio=.13, camber=.1, n_side=6)
     for s in (-1, 1):
@@ -598,27 +646,28 @@ def build_gt3(spec, mats, root, col):
                          chord_fn=lambda _y: .08, x_le_fn=lambda _y: .05, z_le_fn=lambda _y: 0, aoa_deg_fn=lambda _y: -16,
                          thickness_ratio=.14, camber=.08, n_side=4)
 
-    # Cockpit: dashboard, seat, cage, helmet, yoke
+    # Shared GT interior: tubular FIA rollcage, bucket seat, dashboard, helmet & yoke
+    from vehicle_interior import build_closed_cockpit_interior
     mt = (roof_r + roof_f) / 2
     mx, floor = X(mt), deck(mt)
-    seat = bm("Cockpit_Interior", mats["cockpit_alcantara"])
-    add_box(seat, (mx - .16, .3, floor), (.14, .44, .42))
-    add_box(seat, (X(base_f) - .22, 0, floor - .02), (.24, half(base_f) * 1.3, .1))
-    helm = bm("Driver_Helmet", mats["helmet"])
-    hz = min(H - .14, floor + .24)
-    bar(helm, (mx, .3, hz - .1), (mx, .3, hz + .07), .11, 12)
-    cage = bm("Roll_Cage", mats["carbon_matte"])
-    for x in (mx - .3, mx + .22):
-        for s in (-1, 1):
-            bar(cage, (x, s * .48, floor - .1), (x, s * .38, H - .14), .016)
-        bar(cage, (x, -.38, H - .14), (x, .38, H - .14), .016)
-    bar(cage, (mx - .3, -.46, floor - .05), (mx - .3, .38, H - .15), .015)
-    steer = create_empty("Steering_Wheel", location=(mx + .26, .3, floor + .1), parent=root, col=col, display_size=.06)
-    yoke = bm("Steering_Wheel_Mesh", mats["carbon"], steer)
-    for y, z, dy, dz in ((0, .06, .26, .03), (0, -.06, .22, .03), (-.13, 0, .035, .15), (.13, 0, .035, .15)):
-        add_box(yoke, (0, y, z), (.025, dy, dz))
+    build_closed_cockpit_interior(
+        spec,
+        mats,
+        root,
+        col,
+        x_center=mx,
+        floor_z=floor - 0.14,
+        roof_z=H,
+        cabin_hw=half(mt) * 0.62,
+        is_rally=False,
+    )
 
-    uv = body.loops.layers.uv.new("UVMap")
+    # Tow strap accents (front & rear)
+    tow = bm("Tow_Straps", accent)
+    add_box(tow, (hl - 0.012, 0.36, rh + 0.18), (0.04, 0.045, 0.014))
+    add_box(tow, (-hl + 0.012, -0.36, rh + 0.22), (0.04, 0.045, 0.014))
+
+    uv = body.loops.layers.uv.get("UVMap") or body.loops.layers.uv.new("UVMap")
     body.normal_update()
     for f in body.faces:
         side = abs(f.normal.z) < .62 and abs(f.normal.y) > .35
@@ -632,6 +681,10 @@ def build_gt3(spec, mats, root, col):
     if spec.id == "lexus_rcf_gt3":
         for sd in (-1, 1):
             add_box(bm("Wing_Endplates", accent), (wx, sd * (span + .016), wz), (.3, .008, .14))
+    # Ensure Headlights rig node is non-empty without protruding past the sculpted nose/lens
+    if "Headlights" in groups and len(groups["Headlights"][0].verts) == 0:
+        for sd in (-1, 1):
+            add_box(groups["Headlights"][0], (bow(hl, hw * .55) - .26, sd * hw * .55, rh + .22), (.02, .06, .016))
     matte = extra("GtSecondaryDeep", (.02, .02, .025))
     for name, (mesh, mat, parent) in groups.items():
         obj = create_mesh_object(name, mesh, mat, parent=parent, col=col)
@@ -658,8 +711,10 @@ def build_gt3(spec, mats, root, col):
     tree.links.new(tex.outputs["Color"], tree.nodes["Principled BSDF"].inputs["Base Color"])
     mats["carbon"].node_tree.nodes["Principled BSDF"].inputs["Roughness"].default_value = .35
 
-    # Endurance-yellow headlights
+    # Endurance-yellow headlights for GT3/GTE/LMH; crisp white-blue for GT4/GT2/CUP
     hb = mats["headlight"].node_tree.nodes.get("Principled BSDF")
     if hb:
+        is_yellow = getattr(spec, "spec_class", "GT3") in ("GT3", "GTE")
+        col_hl = (1.0, .72, .08, 1) if is_yellow else (.94, .97, 1.0, 1)
         for key in ("Base Color", "Emission Color"):
-            hb.inputs[key].default_value = (1.0, .72, .08, 1)
+            hb.inputs[key].default_value = col_hl

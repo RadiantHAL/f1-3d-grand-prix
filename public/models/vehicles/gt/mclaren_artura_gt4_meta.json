@@ -4,6 +4,7 @@
   "teamLabel": "Woking Junior",
   "number": "24",
   "category": "gt",
+  "specClass": "GT4",
   "year": 2025,
   "coordinates": {
     "forward": "+X",
@@ -24,9 +25,9 @@
     "rearTireWidth": 0.295
   },
   "dimensionsMeasured": {
-    "length_m": 4.62,
-    "width_m": 1.9328,
-    "height_m": 1.2695,
+    "length_m": 4.556,
+    "width_m": 1.9181,
+    "height_m": 1.202,
     "ground_min_y_gltf": 0.0
   },
   "aeroConfig": {
@@ -51,16 +52,16 @@
   },
   "stats": {
     "lod0": {
-      "tris": 15244,
-      "sizeMb": 0.3153
+      "tris": 69528,
+      "sizeMb": 0.3448
     },
     "lod1": {
-      "tris": 14462,
-      "sizeMb": 0.3227
+      "tris": 15014,
+      "sizeMb": 0.2095
     },
     "lod2": {
-      "tris": 4744,
-      "sizeMb": 0.2655
+      "tris": 6397,
+      "sizeMb": 0.1577
     },
     "collision": {
       "tris": 24,

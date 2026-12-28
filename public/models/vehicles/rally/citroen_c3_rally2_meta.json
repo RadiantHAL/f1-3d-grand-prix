@@ -4,6 +4,7 @@
   "teamLabel": "Satory Customer",
   "number": "27",
   "category": "rally",
+  "specClass": "Rally2",
   "year": 2024,
   "coordinates": {
     "forward": "+X",
@@ -24,9 +25,9 @@
     "rearTireWidth": 0.225
   },
   "dimensionsMeasured": {
-    "length_m": 4.086,
-    "width_m": 1.86,
-    "height_m": 1.5545,
+    "length_m": 4.0905,
+    "width_m": 1.8221,
+    "height_m": 1.5482,
     "ground_min_y_gltf": 0.0
   },
   "aeroConfig": {
@@ -51,16 +52,16 @@
   },
   "stats": {
     "lod0": {
-      "tris": 14376,
-      "sizeMb": 0.1457
+      "tris": 24194,
+      "sizeMb": 0.2213
     },
     "lod1": {
-      "tris": 14376,
-      "sizeMb": 0.1476
+      "tris": 14498,
+      "sizeMb": 0.2024
     },
     "lod2": {
-      "tris": 4752,
-      "sizeMb": 0.1019
+      "tris": 4950,
+      "sizeMb": 0.1473
     },
     "collision": {
       "tris": 24,

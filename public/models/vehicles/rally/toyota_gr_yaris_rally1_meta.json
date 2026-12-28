@@ -4,6 +4,7 @@
   "teamLabel": "Nagoya Gazoo Works",
   "number": "33",
   "category": "rally",
+  "specClass": "Rally1",
   "year": 2025,
   "coordinates": {
     "forward": "+X",
@@ -24,9 +25,9 @@
     "rearTireWidth": 0.235
   },
   "dimensionsMeasured": {
-    "length_m": 4.335,
-    "width_m": 1.9,
-    "height_m": 1.5245,
+    "length_m": 4.3195,
+    "width_m": 1.8774,
+    "height_m": 1.5182,
     "ground_min_y_gltf": 0.0
   },
   "aeroConfig": {
@@ -51,16 +52,16 @@
   },
   "stats": {
     "lod0": {
-      "tris": 14608,
-      "sizeMb": 0.2711
+      "tris": 24778,
+      "sizeMb": 0.2241
     },
     "lod1": {
-      "tris": 13860,
-      "sizeMb": 0.2778
+      "tris": 14498,
+      "sizeMb": 0.2039
     },
     "lod2": {
-      "tris": 4762,
-      "sizeMb": 0.2255
+      "tris": 4952,
+      "sizeMb": 0.1481
     },
     "collision": {
       "tris": 24,

@@ -1,76 +1,111 @@
-"""Render the labelled 11-car GT3 sheet: python render_gt_sheet.py out.png (needs bpy and Pillow)."""
-import math, os, sys, tempfile, time
-import bpy, mathutils
-from PIL import Image, ImageDraw, ImageFont
+"""Render contact sheet covering ALL 37 GT / GT3 / GT4 / GT2 / GTE / CUP vehicles.
 
-ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "public/models/vehicles/gt")
-CARS = [("ferrari_296_gt3", "#51 Ferrari 296 GT3", "AF Corse"), ("mclaren_720s_gt3", "#59 McLaren 720S GT3 Evo", "Garage 59"),
-        ("porsche_911_gt3r", "#911 Porsche 911 GT3 R", "Manthey EMA"), ("mercedes_amg_gt3", "#4 Mercedes-AMG GT3 Evo", "Mercedes-AMG Team HRT"),
-        ("bmw_m4_gt3", "#31 BMW M4 GT3", "Team WRT"), ("aston_martin_vantage_gt3", "#23 Aston Martin Vantage GT3", "Heart of Racing Team"),
-        ("lamborghini_huracan_gt3", "#63 Lamborghini Huracán GT3", "Iron Lynx"), ("audi_r8_lms_gt3", "#25 Audi R8 LMS GT3", "Saintéloc Racing"),
-        ("ford_mustang_gt3", "#77 Ford Mustang GT3", "Proton Competition"), ("acura_nsx_gt3", "#66 Acura NSX GT3", "Gradient Racing"),
-        ("lexus_rcf_gt3", "#14 Lexus RC F GT3", "Vasser Sullivan")]
-W, H, LABEL, COLS = 1365, 904, 120, 3
-if os.environ.get("CLASS") == "endurance":
-    import json
-    specs = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "specs/endurance.json")))["vehicles"]
-    CARS = [(v["id"], f"#{v['number']} {v['display_name']}", v["team_label"]) for v in specs]
-    ROOT = ROOT.replace("vehicles/gt", "vehicles/endurance")
-    W, H, LABEL, COLS = 1024, 640, 100, 4
-tmp = os.environ.get("TILES") or tempfile.mkdtemp()  # set TILES to resume a long render
-os.makedirs(tmp, exist_ok=True)
-STOP = time.time() + float(os.environ.get("BUDGET", 1e9))
-tiles = []
-for car, title, team in CARS:
-    if os.path.exists(f"{tmp}/{car}.png"):
-        tiles.append((Image.open(f"{tmp}/{car}.png").convert("RGBA"), title, team))
-        continue
-    if time.time() > STOP:
-        sys.exit("time budget used; run again")
-    bpy.ops.wm.read_factory_settings(use_empty=True)
-    bpy.ops.import_scene.gltf(filepath=f"{ROOT}/{car}_lod0.glb")
-    sc = bpy.context.scene
-    cam = bpy.data.objects.new("c", bpy.data.cameras.new("c"))
-    sc.collection.objects.link(cam)
-    sc.camera, cam.data.lens, cam.location = cam, 66, (8, -6.5, 3.4)
-    cam.rotation_euler = (mathutils.Vector((0, 0, .45)) - cam.location).to_track_quat("-Z", "Y").to_euler()
-    sun = bpy.data.objects.new("s", bpy.data.lights.new("s", "SUN"))
-    sun.data.energy, sun.rotation_euler = 3, (.6, .3, .3)
-    sc.collection.objects.link(sun)
-    sc.world = bpy.data.worlds.new("w")
-    sc.world.use_nodes = True
-    nt = sc.world.node_tree
-    coord, split, ramp = (nt.nodes.new(k) for k in ("ShaderNodeTexCoord", "ShaderNodeSeparateXYZ", "ShaderNodeValToRGB"))
-    nt.links.new(coord.outputs["Generated"], split.inputs[0])
-    nt.links.new(split.outputs["Z"], ramp.inputs[0])
-    stops = ramp.color_ramp.elements
-    stops[0].position, stops[0].color = 0, (.12, .13, .15, 1)
-    stops[1].position, stops[1].color = .12, (.3, .32, .36, 1)
-    stops.new(.55).color = (.22, .25, .3, 1)
-    stops.new(.9).color = (.5, .52, .56, 1)
-    nt.links.new(ramp.outputs[0], nt.nodes["Background"].inputs[0])
-    for pos, power in (((-1, 5, 6), 60), ((5, 3, 2), 40)):
-        rim = bpy.data.objects.new("r", bpy.data.lights.new("r", "AREA"))
-        rim.data.energy, rim.data.size, rim.location = power, 3, pos
-        rim.rotation_euler = (-mathutils.Vector(pos)).to_track_quat("-Z", "Y").to_euler()
-        sc.collection.objects.link(rim)
-    sc.render.engine, sc.cycles.samples, sc.render.film_transparent = "CYCLES", 16, True
-    sc.render.resolution_x, sc.render.resolution_y = W, H
-    sc.render.filepath = f"{tmp}/{car}.png"
-    bpy.ops.render.render(write_still=True)
-    tiles.append((Image.open(sc.render.filepath).convert("RGBA"), title, team))
+Two-step (no Pillow needed inside Blender):
+  1. /Applications/Blender.app/Contents/MacOS/Blender --background --python blender/render_gt_sheet.py -- tiles
+  2. python3 blender/render_gt_sheet.py composite
+"""
 
-GREY = (150, 154, 160)
-sheet = Image.new("RGB", (4096, 4096 if COLS == 3 else (H + LABEL) * 3 + 60), GREY)  # one background, including the empty cell
-draw = ImageDraw.Draw(sheet)
-def font(size):
+from __future__ import annotations
+
+import json
+import os
+import sys
+
+SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
+PROJECT_ROOT = os.path.dirname(SCRIPT_DIR)
+SPEC_PATH = os.path.join(SCRIPT_DIR, "specs", "gt.json")
+GT_DIR = os.path.join(PROJECT_ROOT, "public", "models", "vehicles", "gt")
+TILE_DIR = os.path.join(SCRIPT_DIR, "output_models", "_gt_tiles")
+OUT_SHEET = os.path.join(SCRIPT_DIR, "output_models", "gt_sheet.png")
+
+
+def render_tiles():
+    import bpy
+    import mathutils
+
+    os.makedirs(TILE_DIR, exist_ok=True)
+    vehicles = json.load(open(SPEC_PATH, encoding="utf-8"))["vehicles"]
+    for v in vehicles:
+        cid = v["id"]
+        glb = os.path.join(GT_DIR, f"{cid}_lod0.glb")
+        if not os.path.exists(glb):
+            continue
+        out_tile = os.path.join(TILE_DIR, f"{cid}.png")
+        if os.path.exists(out_tile):
+            continue
+        bpy.ops.wm.read_factory_settings(use_empty=True)
+        bpy.ops.import_scene.gltf(filepath=glb)
+        sc = bpy.context.scene
+        sc.render.engine = "CYCLES"
+        sc.cycles.samples = 12
+        sc.cycles.use_denoising = False
+        sc.render.film_transparent = True
+        sc.render.resolution_x = 680
+        sc.render.resolution_y = 400
+
+        cam = bpy.data.objects.new("Cam", bpy.data.cameras.new("Cam"))
+        sc.collection.objects.link(cam)
+        sc.camera = cam
+        cam.data.lens = 64
+        cam.location = (7.2, -5.6, 2.5)
+        cam.rotation_euler = (mathutils.Vector((0.0, 0.0, 0.48)) - cam.location).to_track_quat("-Z", "Y").to_euler()
+
+        sun = bpy.data.objects.new("Sun", bpy.data.lights.new("Sun", "SUN"))
+        sun.data.energy = 3.2
+        sun.rotation_euler = (0.58, 0.25, 0.35)
+        sc.collection.objects.link(sun)
+        for pos, power in (((-2, 5, 6), 65), ((5, -4, 3), 55)):
+            area = bpy.data.objects.new("Area", bpy.data.lights.new("Area", "AREA"))
+            area.data.energy, area.data.size, area.location = power, 3.5, pos
+            area.rotation_euler = (-mathutils.Vector(pos)).to_track_quat("-Z", "Y").to_euler()
+            sc.collection.objects.link(area)
+
+        sc.world = bpy.data.worlds.new("Studio")
+        sc.world.use_nodes = True
+        bg = sc.world.node_tree.nodes.get("Background")
+        if bg:
+            bg.inputs[0].default_value = (0.52, 0.54, 0.58, 1.0)
+            bg.inputs[1].default_value = 0.8
+
+        sc.render.filepath = out_tile
+        bpy.ops.render.render(write_still=True)
+    print(f"[GT TILES DONE] {TILE_DIR}")
+
+
+def composite_sheet():
+    from PIL import Image, ImageDraw, ImageFont
+
+    vehicles = json.load(open(SPEC_PATH, encoding="utf-8"))["vehicles"]
+    COLS, TW, TH, LABEL = 6, 680, 400, 68
+    rows = (len(vehicles) + COLS - 1) // COLS
     try:
-        return ImageFont.truetype("DejaVuSans-Bold.ttf", size)
+        f_title = ImageFont.truetype("/System/Library/Fonts/Supplemental/Arial Bold.ttf", 22)
+        f_sub = ImageFont.truetype("/System/Library/Fonts/Supplemental/Arial.ttf", 16)
     except OSError:
-        return ImageFont.load_default(size)
-for n, (img, title, team) in enumerate(tiles):
-    x, y = n % COLS * W, n // COLS * (H + LABEL)
-    sheet.paste(img, (x, y), img)
-    draw.text((x + W / 2, y + H + 6), title, font=font(44), fill=(12, 14, 18), anchor="ma")
-    draw.text((x + W / 2, y + H + 66), team, font=font(32), fill=(35, 38, 45), anchor="ma")
-sheet.save(sys.argv[1])
+        f_title = ImageFont.load_default(size=22)
+        f_sub = ImageFont.load_default(size=16)
+
+    sheet = Image.new("RGB", (COLS * TW, rows * (TH + LABEL) + 74), (24, 28, 36))
+    draw = ImageDraw.Draw(sheet)
+    draw.text((COLS * TW // 2, 36), f"GT / GT3 / GT4 / GT2 / GTE / CUP 1:1 COLLECTION — ALL {len(vehicles)} CARS", font=f_title, fill=(244, 246, 250), anchor="mm")
+    for idx, v in enumerate(vehicles):
+        tile_p = os.path.join(TILE_DIR, f"{v['id']}.png")
+        if not os.path.exists(tile_p):
+            continue
+        tile = Image.open(tile_p).convert("RGBA")
+        x = (idx % COLS) * TW
+        y = 74 + (idx // COLS) * (TH + LABEL)
+        draw.rectangle([x + 6, y + 6, x + TW - 6, y + TH + LABEL - 6], fill=(38, 42, 52))
+        sheet.paste(tile, (x, y), tile)
+        draw.text((x + TW // 2, y + TH + 18), f"#{v['number']} {v['display_name']}", font=f_title, fill=(246, 248, 252), anchor="mm")
+        draw.text((x + TW // 2, y + TH + 45), f"{v['spec_class']} • {v['team_label']}", font=f_sub, fill=(182, 189, 204), anchor="mm")
+    sheet.save(OUT_SHEET, "PNG")
+    print(f"[GT SHEET] Saved {OUT_SHEET}")
+
+
+if __name__ == "__main__":
+    mode = sys.argv[sys.argv.index("--") + 1] if "--" in sys.argv else (sys.argv[1] if len(sys.argv) > 1 else "composite")
+    if mode == "tiles":
+        render_tiles()
+    else:
+        composite_sheet()

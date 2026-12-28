@@ -58,7 +58,8 @@ def build_wheel_and_brakes(
         except ValueError:
             pass
 
-    gt3 = spec.id in GT3_STYLES or spec.category == "endurance"
+    gt3 = spec.category in ("gt", "endurance")
+    is_rally = spec.category == "rally"
     # Spokes (team-specific count)
     spoke_y = outer_sign * (hw * 0.30)
     for s in range(spec.rim_spokes):
@@ -70,6 +71,15 @@ def build_wheel_and_brakes(
                 ensure_cylinder_between(bm_rim, (p_in[0], outer_sign * hw * .12, p_in[2]),
                                         ((r_in - .004) * math.cos(ang + d), outer_sign * hw * .8, (r_in - .004) * math.sin(ang + d)),
                                         0.016, 0.009, segments=6)
+        elif is_rally:  # rugged open multi-spoke / turbine rally rim
+            ensure_cylinder_between(
+                bm_rim,
+                (0.062 * math.cos(ang), outer_sign * (hw * 0.34), 0.062 * math.sin(ang)),
+                ((r_in - 0.004) * math.cos(ang + 0.05), outer_sign * (hw * 0.78), (r_in - 0.004) * math.sin(ang + 0.05)),
+                0.018,
+                0.014,
+                segments=6,
+            )
         else:
             ensure_cylinder_between(bm_rim, p_in, p_out, 0.011, 0.008, segments=6)
 
@@ -84,7 +94,7 @@ def build_wheel_and_brakes(
         segments=24,
     )
 
-    if not gt3:
+    if spec.category == "f1":
         # Outer F1 aero wheel cover disc (slightly recessed inside outer rim lip)
         cover_y = outer_sign * (hw * 0.70)
         ensure_cylinder_between(
@@ -153,7 +163,16 @@ def build_wheel_and_brakes(
 
 def add_sidewall_lettering(spec, suffix, y, r, parent, col):
     curve = bpy.data.curves.new("txt", "FONT")
-    curve.body, curve.size, curve.align_x, curve.align_y = "SLICK LMH" if spec.category == "endurance" else "SLICK GT3", .042, "CENTER", "CENTER"
+    if spec.category == "endurance":
+        label = "SLICK LMH"
+        color = (.75, .55, .03, 1)
+    elif spec.category == "rally":
+        label = "HANKOOK WRC" if getattr(spec, "spec_class", "") == "Rally1" else "GRAVEL RALLY"
+        color = (.94, .94, .96, 1)
+    else:
+        label = f"SLICK {getattr(spec, 'spec_class', 'GT3')}"
+        color = (.75, .55, .03, 1)
+    curve.body, curve.size, curve.align_x, curve.align_y = label, .038, "CENTER", "CENTER"
     curve.resolution_u = 2
     tmp = bpy.data.objects.new("txt", curve)
     bpy.context.scene.collection.objects.link(tmp)
@@ -171,5 +190,5 @@ def add_sidewall_lettering(spec, suffix, y, r, parent, col):
             bm.faces.new([verts[i] for i in p.vertices])
     mat = bpy.data.materials.new(f"Mat_{spec.id}_GtLettering_{suffix}")
     mat.use_nodes = True
-    mat.node_tree.nodes["Principled BSDF"].inputs["Base Color"].default_value = (.75, .55, .03, 1)
+    mat.node_tree.nodes["Principled BSDF"].inputs["Base Color"].default_value = color
     create_mesh_object(f"Sidewall_Text_{suffix}", bm, mat, parent=parent, col=col)

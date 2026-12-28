@@ -69,6 +69,12 @@ export const PauseOverlay: React.FC<PauseOverlayProps> = ({ actions }) => {
   const setSteerMode = useTelemetryStore((s) => s.setTouchSteerMode);
   const tiltSens = useTelemetryStore((s) => s.tiltSensitivity);
   const setTiltSens = useTelemetryStore((s) => s.setTiltSensitivity);
+  const pitEntryAssist = useTelemetryStore((s) => s.pitEntryAssist);
+  const setPitEntryAssist = useTelemetryStore((s) => s.setPitEntryAssist);
+  const pitReleaseAssist = useTelemetryStore((s) => s.pitReleaseAssist);
+  const setPitReleaseAssist = useTelemetryStore((s) => s.setPitReleaseAssist);
+  const cinematicPitCam = useTelemetryStore((s) => s.cinematicPitCam);
+  const setCinematicPitCam = useTelemetryStore((s) => s.setCinematicPitCam);
   const [showKeys, setShowKeys] = useState(false);
 
   if (!p.open) return null;
@@ -302,6 +308,52 @@ export const PauseOverlay: React.FC<PauseOverlayProps> = ({ actions }) => {
               >
                 <Keyboard className="h-3.5 w-3.5" />
                 Key Hints {p.showKeyHints ? "ON" : "OFF"}
+              </button>
+            </div>
+
+            {/* F1 25 Pit Assists (persisted in localStorage) */}
+            <div className="grid grid-cols-3 gap-2 rounded-md border border-white/10 bg-[#11151e]/75 p-2.5">
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.currentTarget.blur();
+                  setPitEntryAssist(!pitEntryAssist);
+                }}
+                className={`flex cursor-pointer items-center justify-center rounded border py-1.5 text-[9.5px] font-extrabold uppercase tracking-wider ${
+                  pitEntryAssist
+                    ? "border-emerald-400/50 bg-emerald-500/15 text-emerald-200"
+                    : "border-white/15 bg-black/40 text-slate-400"
+                }`}
+              >
+                Auto Entry {pitEntryAssist ? "ON" : "OFF"}
+              </button>
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.currentTarget.blur();
+                  setPitReleaseAssist(!pitReleaseAssist);
+                }}
+                className={`flex cursor-pointer items-center justify-center rounded border py-1.5 text-[9.5px] font-extrabold uppercase tracking-wider ${
+                  pitReleaseAssist
+                    ? "border-emerald-400/50 bg-emerald-500/15 text-emerald-200"
+                    : "border-white/15 bg-black/40 text-slate-400"
+                }`}
+              >
+                Auto Exit {pitReleaseAssist ? "ON" : "OFF"}
+              </button>
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.currentTarget.blur();
+                  setCinematicPitCam(!cinematicPitCam);
+                }}
+                className={`flex cursor-pointer items-center justify-center rounded border py-1.5 text-[9.5px] font-extrabold uppercase tracking-wider ${
+                  cinematicPitCam
+                    ? "border-sky-400/50 bg-sky-500/15 text-sky-200"
+                    : "border-white/15 bg-black/40 text-slate-400"
+                }`}
+              >
+                Pit Cam {cinematicPitCam ? "ON" : "OFF"}
               </button>
             </div>
 
