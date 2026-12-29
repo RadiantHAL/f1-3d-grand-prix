@@ -162,10 +162,10 @@ export class VehicleDamageState {
     for (const c of ["FL", "FR", "RL", "RR"] as const) {
       const st = this.tyrePunctures[c];
       if (st === "deflated") {
-        cornerDropM[c] = 0.028; // 28 mm drop
+        cornerDropM[c] = 0.034; // 34 mm drop (clearly visible deflated corner)
         puncturedCount += 1;
       } else if (st === "shredded") {
-        cornerDropM[c] = 0.035; // 35 mm drop (riding on rim)
+        cornerDropM[c] = 0.044; // 44 mm drop (riding on exposed rim)
         puncturedCount += 1;
       }
     }
@@ -173,10 +173,10 @@ export class VehicleDamageState {
     const rightDrop = cornerDropM.FR + cornerDropM.RR;
     const frontDrop = cornerDropM.FL + cornerDropM.FR;
     const rearDrop = cornerDropM.RL + cornerDropM.RR;
-    // Slight chassis tilt toward the flat corner + steering pull
-    const rollOffsetRad = (rightDrop - leftDrop) * 0.45;
-    const pitchOffsetRad = (rearDrop - frontDrop) * 0.30;
-    const pullFromFlat = (rightDrop - leftDrop) * 2.2;
+    // Slight chassis tilt toward the flat corner + steering pull toward punctured side (+yaw=LEFT, -yaw=RIGHT)
+    const rollOffsetRad = (rightDrop - leftDrop) * 0.55;
+    const pitchOffsetRad = (rearDrop - frontDrop) * 0.35;
+    const pullFromFlat = (leftDrop - rightDrop) * 2.4;
     return {
       cornerDropM,
       rollOffsetRad,

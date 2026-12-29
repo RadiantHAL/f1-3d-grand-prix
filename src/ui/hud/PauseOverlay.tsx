@@ -44,7 +44,6 @@ const KEYBIND_GROUPS: Array<{
       { label: "Toggle Racing Line", keys: ["L"] },
       { label: "Mute / Unmute Audio", keys: ["V"] },
       { label: "Pause / Resume", keys: ["Esc"] },
-      { label: "Restart Session", keys: ["R"] },
       { label: "Confirm / Exit Menu", keys: ["Enter", "M"] },
     ],
   },
@@ -510,7 +509,7 @@ export const PauseOverlay: React.FC<PauseOverlayProps> = ({ actions }) => {
               className="flex cursor-pointer items-center gap-1.5 rounded-md border border-white/15 bg-white/8 px-3 py-2 text-xs font-extrabold uppercase tracking-wider text-slate-200 hover:bg-white/15"
             >
               <RotateCcw className="h-3.5 w-3.5" />
-              Restart (R)
+              Restart Session
             </button>
             <button
               type="button"

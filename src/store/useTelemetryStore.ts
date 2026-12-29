@@ -1,6 +1,7 @@
 import { create } from "zustand";
 import type { FrameCapMode, GraphicsQuality } from "../engine3d/Engine3D";
 import type { F1EngineSoundMode } from "../engine3d/SoundEngine";
+import type { TyrePunctureState } from "../game/DamageSystem";
 
 export type HudMode = "pro" | "casual" | "immersive";
 export type FuelMixMode = "lean" | "standard" | "rich";
@@ -209,6 +210,8 @@ export interface TelemetryState {
   tyreAgeLaps: number;
   tyreTemps: [number, number, number, number];
   tyreCornerWear: [number, number, number, number];
+  /** Canonical [FL, FR, RL, RR] puncture state from driver's perspective. */
+  tyrePunctures: [TyrePunctureState, TyrePunctureState, TyrePunctureState, TyrePunctureState];
   nextPitTire: string;
   pitRequested: boolean;
   pitCountdown: { active: boolean; text: string } | null;
@@ -355,6 +358,7 @@ export const useTelemetryStore = create<TelemetryState>((set) => ({
   tyreAgeLaps: 1,
   tyreTemps: [85, 85, 85, 85],
   tyreCornerWear: [100, 100, 100, 100],
+  tyrePunctures: ["intact", "intact", "intact", "intact"],
   nextPitTire: "medium",
   pitRequested: false,
   pitCountdown: null,

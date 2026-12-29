@@ -564,15 +564,34 @@ function build2025F1Rig(
   });
 
   root.add(clone);
+  root.updateMatrixWorld(true);
 
   const findNode = (name: string): THREE.Object3D | null => clone.getObjectByName(name) ?? null;
 
-  const frontLeftSteer = (findNode("Steer_FL") as THREE.Group | null) ?? new THREE.Group();
-  const frontRightSteer = (findNode("Steer_FR") as THREE.Group | null) ?? new THREE.Group();
-  const wheelFL = findNode("Wheel_FL") as THREE.Group | null;
-  const wheelFR = findNode("Wheel_FR") as THREE.Group | null;
-  const wheelRL = findNode("Wheel_RL") as THREE.Group | null;
-  const wheelRR = findNode("Wheel_RR") as THREE.Group | null;
+  // Canonical driver's perspective in Three.js (+X forward, +Y up, -Z LEFT, +Z RIGHT):
+  // Blender exports -Y (left) as glTF +Z (right). Auto-detect swapped L/R nodes via actual local Z sign!
+  const localZ = (obj: THREE.Object3D | null): number | null => {
+    if (!obj) return null;
+    const p = new THREE.Vector3();
+    obj.getWorldPosition(p);
+    root.worldToLocal(p);
+    return p.z;
+  };
+  const probeFL = localZ(findNode("Susp_FL") ?? findNode("Wheel_FL") ?? findNode("Steer_FL"));
+  const probeFR = localZ(findNode("Susp_FR") ?? findNode("Wheel_FR") ?? findNode("Steer_FR"));
+  const lrSwapped = probeFL !== null && probeFR !== null ? probeFL > probeFR : (probeFL !== null && probeFL > 0);
+  const mapCorner = (c: "FL" | "FR" | "RL" | "RR"): "FL" | "FR" | "RL" | "RR" => {
+    if (!lrSwapped) return c;
+    return c === "FL" ? "FR" : c === "FR" ? "FL" : c === "RL" ? "RR" : "RL";
+  };
+  const mapSide = (s: "L" | "R"): "L" | "R" => (lrSwapped ? (s === "L" ? "R" : "L") : s);
+
+  const frontLeftSteer = (findNode(`Steer_${mapCorner("FL")}`) as THREE.Group | null) ?? new THREE.Group();
+  const frontRightSteer = (findNode(`Steer_${mapCorner("FR")}`) as THREE.Group | null) ?? new THREE.Group();
+  const wheelFL = findNode(`Wheel_${mapCorner("FL")}`) as THREE.Group | null;
+  const wheelFR = findNode(`Wheel_${mapCorner("FR")}`) as THREE.Group | null;
+  const wheelRL = findNode(`Wheel_${mapCorner("RL")}`) as THREE.Group | null;
+  const wheelRR = findNode(`Wheel_${mapCorner("RR")}`) as THREE.Group | null;
   const wheels: THREE.Group[] = [wheelFL, wheelFR, wheelRL, wheelRR].filter(
     (w): w is THREE.Group => w !== null
   );
@@ -606,12 +625,12 @@ function build2025F1Rig(
   const hideDefault = (node: THREE.Object3D | null) => {
     if (node) node.visible = false;
   };
-  const frontWingFractureL = findNode("front_wing_fracture_L");
-  const frontWingFractureR = findNode("front_wing_fracture_R");
-  const sidepodDamageL = findNode("sidepod_damage_L");
-  const sidepodDamageR = findNode("sidepod_damage_R");
-  const floorDamageL = findNode("floor_damage_L");
-  const floorDamageR = findNode("floor_damage_R");
+  const frontWingFractureL = findNode(`front_wing_fracture_${mapSide("L")}`);
+  const frontWingFractureR = findNode(`front_wing_fracture_${mapSide("R")}`);
+  const sidepodDamageL = findNode(`sidepod_damage_${mapSide("L")}`);
+  const sidepodDamageR = findNode(`sidepod_damage_${mapSide("R")}`);
+  const floorDamageL = findNode(`floor_damage_${mapSide("L")}`);
+  const floorDamageR = findNode(`floor_damage_${mapSide("R")}`);
   hideDefault(frontWingFractureL);
   hideDefault(frontWingFractureR);
   hideDefault(sidepodDamageL);
@@ -620,18 +639,58 @@ function build2025F1Rig(
   hideDefault(floorDamageR);
 
   const corners = ["FL", "FR", "RL", "RR"] as const;
+  const wheelByCorner: Record<(typeof corners)[number], THREE.Group | null> = {
+    FL: wheelFL,
+    FR: wheelFR,
+    RL: wheelRL,
+    RR: wheelRR,
+  };
+  const makeFallbackPunctureMesh = (parent: THREE.Object3D, isShredded: boolean): THREE.Group => {
+    const g = new THREE.Group();
+    const rimMat = new THREE.MeshStandardMaterial({
+      color: isShredded ? 0x64748b : 0x334155,
+      metalness: 0.85,
+      roughness: isShredded ? 0.45 : 0.65,
+    });
+    const carcassMat = new THREE.MeshStandardMaterial({
+      color: 0x111216,
+      roughness: 0.96,
+      metalness: 0.05,
+    });
+    const width = parent.name.includes("R") && !parent.name.includes("FR") ? 0.36 : 0.29;
+    const rim = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.22, width * 0.96, 16), rimMat);
+    rim.rotation.x = Math.PI / 2;
+    const outer = new THREE.Mesh(
+      new THREE.CylinderGeometry(isShredded ? 0.255 : 0.305, isShredded ? 0.24 : 0.295, width * (isShredded ? 0.72 : 1.04), 16),
+      carcassMat
+    );
+    outer.rotation.x = Math.PI / 2;
+    outer.scale.set(1.06, 0.78, 1);
+    const scrapeRing = new THREE.Mesh(
+      new THREE.TorusGeometry(0.225, 0.014, 6, 18),
+      new THREE.MeshBasicMaterial({ color: isShredded ? 0xef4444 : 0x991b1b })
+    );
+    g.add(outer, rim, scrapeRing);
+    g.visible = false;
+    parent.add(g);
+    return g;
+  };
   const suspPivots: Partial<Record<(typeof corners)[number], THREE.Object3D>> = {};
   const suspBaseY: Partial<Record<(typeof corners)[number], number>> = {};
   const tireStates: Partial<Record<(typeof corners)[number], { intact?: THREE.Object3D; deflated?: THREE.Object3D; shredded?: THREE.Object3D }>> = {};
   for (const c of corners) {
-    const sp = findNode(`Susp_${c}`);
+    const srcC = mapCorner(c);
+    const sp = findNode(`Susp_${srcC}`) ?? wheelByCorner[c] ?? undefined;
     if (sp) {
       suspPivots[c] = sp;
       suspBaseY[c] = sp.position.y;
     }
-    const intact = findNode(`Tire_Mesh_${c}`) ?? undefined;
-    const deflated = findNode(`Tire_Deflated_${c}`) ?? undefined;
-    const shredded = findNode(`Tire_Shredded_${c}`) ?? undefined;
+    const intact = findNode(`Tire_Mesh_${srcC}`) ?? undefined;
+    let deflated = findNode(`Tire_Deflated_${srcC}`) ?? undefined;
+    let shredded = findNode(`Tire_Shredded_${srcC}`) ?? undefined;
+    const host = wheelByCorner[c] ?? sp;
+    if (!deflated && host) deflated = makeFallbackPunctureMesh(host, false);
+    if (!shredded && host) shredded = makeFallbackPunctureMesh(host, true);
     if (deflated) deflated.visible = false;
     if (shredded) shredded.visible = false;
     tireStates[c] = { intact, deflated, shredded };
@@ -653,21 +712,21 @@ function build2025F1Rig(
       lightPod: lightPodNode,
       mudflaps: mudflapsNode,
       frontWingMain: findNode("front_wing_main") ?? undefined,
-      frontWingFlapL: findNode("front_wing_flap_L") ?? undefined,
-      frontWingFlapR: findNode("front_wing_flap_R") ?? undefined,
-      frontWingEndplateL: findNode("front_wing_endplate_L") ?? undefined,
-      frontWingEndplateR: findNode("front_wing_endplate_R") ?? undefined,
+      frontWingFlapL: findNode(`front_wing_flap_${mapSide("L")}`) ?? undefined,
+      frontWingFlapR: findNode(`front_wing_flap_${mapSide("R")}`) ?? undefined,
+      frontWingEndplateL: findNode(`front_wing_endplate_${mapSide("L")}`) ?? undefined,
+      frontWingEndplateR: findNode(`front_wing_endplate_${mapSide("R")}`) ?? undefined,
       frontWingFractureL: frontWingFractureL ?? undefined,
       frontWingFractureR: frontWingFractureR ?? undefined,
       rearWingAssembly: findNode("rear_wing_assembly") ?? undefined,
-      rearWingEndplateL: findNode("rear_wing_endplate_L") ?? undefined,
-      rearWingEndplateR: findNode("rear_wing_endplate_R") ?? undefined,
+      rearWingEndplateL: findNode(`rear_wing_endplate_${mapSide("L")}`) ?? undefined,
+      rearWingEndplateR: findNode(`rear_wing_endplate_${mapSide("R")}`) ?? undefined,
       sidepodDamageL: sidepodDamageL ?? undefined,
       sidepodDamageR: sidepodDamageR ?? undefined,
       floorDamageL: floorDamageL ?? undefined,
       floorDamageR: floorDamageR ?? undefined,
-      activeFrontFlapL: findNode("Active_FrontFlap_L") ?? undefined,
-      activeFrontFlapR: findNode("Active_FrontFlap_R") ?? undefined,
+      activeFrontFlapL: findNode(`Active_FrontFlap_${mapSide("L")}`) ?? undefined,
+      activeFrontFlapR: findNode(`Active_FrontFlap_${mapSide("R")}`) ?? undefined,
       suspPivots,
       suspBaseY,
       tireStates,

@@ -134,6 +134,31 @@ export function getNumberDecalMaterial(spec: CarTeamSpec): THREE.MeshBasicMateri
   return mat;
 }
 
+function proceduralWheelDamagePivots(
+  frontLeftSteer: THREE.Group,
+  frontRightSteer: THREE.Group,
+  flWheel: THREE.Group,
+  frWheel: THREE.Group,
+  rlWheel: THREE.Group,
+  rrWheel: THREE.Group
+) {
+  return {
+    suspPivots: { FL: frontLeftSteer, FR: frontRightSteer, RL: rlWheel, RR: rrWheel },
+    suspBaseY: {
+      FL: frontLeftSteer.position.y,
+      FR: frontRightSteer.position.y,
+      RL: rlWheel.position.y,
+      RR: rrWheel.position.y,
+    },
+    tireStates: {
+      FL: flWheel.userData.tireStates as TireStateMeshes | undefined,
+      FR: frWheel.userData.tireStates as TireStateMeshes | undefined,
+      RL: rlWheel.userData.tireStates as TireStateMeshes | undefined,
+      RR: rrWheel.userData.tireStates as TireStateMeshes | undefined,
+    },
+  };
+}
+
 function makeWingEndplateShape(): THREE.Shape {
   const s = new THREE.Shape();
   s.moveTo(-0.42, 0);
@@ -174,7 +199,9 @@ function buildWheelAssembly(
   const teamAccentMat = mats.standard(spec.accentHex, 0.3, 0.4);
   const silverMat = mats.standard(0xdbe2ec, 0.25, 0.78);
 
-  wheelGroup.add(
+  const intactTire = new THREE.Group();
+  intactTire.name = "Tire_Intact";
+  intactTire.add(
     MeshBuilder.createCylinder(
       radius,
       radius,
@@ -185,6 +212,29 @@ function buildWheelAssembly(
       Math.PI / 2
     )
   );
+  wheelGroup.add(intactTire);
+
+  // Visible deflated & shredded puncture carcasses (never vanish on puncture!)
+  const rimR_dmg = radius * 0.63;
+  const deflatedTire = new THREE.Group();
+  deflatedTire.name = "Tire_Deflated";
+  const deflatedRubber = MeshBuilder.createCylinder(radius * 0.87, radius * 0.84, width * 1.06, 18, mats.standard(0x111216, 0.96, 0.05), [0, 0, 0], Math.PI / 2, false);
+  deflatedRubber.scale.set(1.06, 0.82, 1);
+  const deflatedRim = MeshBuilder.createCylinder(rimR_dmg, rimR_dmg, width * 1.02, 16, mats.standard(0x475569, 0.42, 0.85), [0, 0, 0], Math.PI / 2, false);
+  deflatedTire.add(deflatedRubber, deflatedRim);
+  deflatedTire.visible = false;
+
+  const shreddedTire = new THREE.Group();
+  shreddedTire.name = "Tire_Shredded";
+  const shredCarcass = MeshBuilder.createCylinder(radius * 0.72, radius * 0.69, width * 0.78, 14, mats.standard(0x0c0d10, 0.98, 0.04), [0, 0, 0], Math.PI / 2, false);
+  shredCarcass.scale.set(1.08, 0.76, 1);
+  const exposedRim = MeshBuilder.createCylinder(rimR_dmg * 1.03, rimR_dmg * 1.03, width * 0.98, 16, mats.standard(0x94a3b8, 0.35, 0.9), [0, 0, 0], Math.PI / 2, false);
+  const redDamageBand = MeshBuilder.createTorus(rimR_dmg * 1.04, 0.015, 6, 18, Math.PI * 2, new THREE.MeshBasicMaterial({ color: 0xef4444 }), [0, 0, (isLeft ? -1 : 1) * (width * 0.49)], [0, 0, 0], false);
+  shreddedTire.add(shredCarcass, exposedRim, redDamageBand);
+  shreddedTire.visible = false;
+
+  wheelGroup.add(deflatedTire, shreddedTire);
+  wheelGroup.userData.tireStates = { intact: intactTire, deflated: deflatedTire, shredded: shreddedTire };
 
   const sideSign = isLeft ? -1 : 1;
   const coverZ = sideSign * (width * 0.5 + 0.005);
@@ -964,6 +1014,7 @@ function buildGtOrRallyModel(
         frontAero: gtFrontAeroPivot,
         rearAero: gtRearAeroPivot,
         headlightMats: [headlightMat],
+        ...proceduralWheelDamagePivots(frontLeftSteer, frontRightSteer, flWheel, frWheel, rlWheel, rrWheel),
       },
     };
   }
@@ -1175,6 +1226,7 @@ function buildGtOrRallyModel(
       mudflaps: rallyMudflapsPivot,
       windshieldCrack,
       headlightMats: [headlightMat],
+      ...proceduralWheelDamagePivots(frontLeftSteer, frontRightSteer, flWheel, frWheel, rlWheel, rrWheel),
     },
   };
 }
@@ -1715,6 +1767,7 @@ function buildEnduranceModel(
       frontAero: endFrontAeroPivot,
       rearAero: endRearAeroPivot,
       headlightMats: [headlightMat],
+      ...proceduralWheelDamagePivots(frontLeftSteer, frontRightSteer, flWheel, frWheel, rlWheel, rrWheel),
     },
   };
 }
@@ -2266,6 +2319,7 @@ function buildCarBody(
     damagePivots: {
       frontAero: f1FrontAeroPivot,
       rearAero: f1RearAeroPivot,
+      ...proceduralWheelDamagePivots(frontLeftSteer, frontRightSteer, flWheel, frWheel, rlWheel, rrWheel),
     },
   };
 }

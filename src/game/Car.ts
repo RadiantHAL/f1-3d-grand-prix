@@ -468,6 +468,7 @@ export class Car extends Entity3D {
   public rearWingDamage = 0; // 0..1
   public suspensionDamage = 0; // 0..1
   public readonly damageState = new VehicleDamageState("f1");
+  public justPuncturedCorner: TyreCorner | null = null;
   public justDetachedPart: string | null = null;
   public tireTemp = 85; // °C
   public brakeTemp = 260; // °C
@@ -1057,8 +1058,10 @@ export class Car extends Entity3D {
       case "compound_fitted":
         this.setTireCompound(e.compound);
         this.tireWear = 100;
+        this.tireWearCorners = { fl: 100, fr: 100, rl: 100, rr: 100 };
         this.tireTemp = 82;
         this.damageState.clearAllPunctures();
+        this.justPuncturedCorner = null;
         break;
       case "wing_step":
         this.setup.downforce = e.value;
@@ -1236,14 +1239,28 @@ export class Car extends Entity3D {
   }
 
   public setTyrePunctured(corner: TyreCorner, state: TyrePunctureState = "deflated"): boolean {
+    const prev = this.damageState.tyrePunctures[corner];
     const changed = this.damageState.setTyrePunctured(corner, state, getDamageMode());
-    if (changed) this.syncTransform();
+    if (changed) {
+      if (state !== "intact") {
+        const wk = corner.toLowerCase() as keyof typeof this.tireWearCorners;
+        this.tireWearCorners[wk] = 0;
+        const c = this.tireWearCorners;
+        const avg = (c.fl + c.fr + c.rl + c.rr) / 4;
+        const worst = Math.min(c.fl, c.fr, c.rl, c.rr);
+        this.tireWear = Math.min(this.tireWear, avg * 0.65 + worst * 0.35);
+        if (prev === "intact") this.justPuncturedCorner = corner;
+      }
+      this.syncTransform();
+    }
     return changed;
   }
 
   public getPuncturedCornersWorldPositions(): Array<{ corner: TyreCorner; x: number; y: number; z: number; shredded: boolean }> {
     const out: Array<{ corner: TyreCorner; x: number; y: number; z: number; shredded: boolean }> = [];
     const tmp = new THREE.Vector3();
+    const fwd = Math3D.forwardFromYaw(this.yaw);
+    const right = Math3D.rightFromYaw(this.yaw);
     for (const c of ["FL", "FR", "RL", "RR"] as const) {
       const st = this.damageState.tyrePunctures[c];
       if (st === "intact") continue;
@@ -1253,14 +1270,12 @@ export class Car extends Entity3D {
         out.push({ corner: c, x: tmp.x, y: Math.max(0.06, tmp.y - 0.30), z: tmp.z, shredded: st === "shredded" });
       } else {
         const sx = c.startsWith("F") ? 1.55 : -1.55;
-        const sz = c.endsWith("L") ? -0.82 : 0.82;
-        const cy = Math.cos(this.yaw);
-        const sy = Math.sin(this.yaw);
+        const sz = c.endsWith("L") ? -0.82 : 0.82; // canonical: -Z=LEFT, +Z=RIGHT
         out.push({
           corner: c,
-          x: this.x + sx * cy - sz * sy,
+          x: this.x + fwd.x * sx + right.x * sz,
           y: this.trackY + 0.08,
-          z: this.z + sx * sy + sz * cy,
+          z: this.z + fwd.z * sx + right.z * sz,
           shredded: st === "shredded",
         });
       }
@@ -1449,20 +1464,25 @@ export class Car extends Entity3D {
         pivots.frontAero.rotation.z = f.stage === "cracked" ? -f.droopRad : 0;
       }
 
-      // Per-corner puncture tyre state swap + 28–35 mm ride-height drop
+      // Per-corner puncture tyre state swap + 34–44 mm ride-height drop + rolling wobble
       if (pivots.tireStates) {
+        const rolling = Math.abs(this.speed) > 1.0 && !this.pitting;
         for (const c of ["FL", "FR", "RL", "RR"] as const) {
           const st = this.damageState.tyrePunctures[c];
           const ts = pivots.tireStates[c];
+          const hasReplacement = st === "deflated" ? Boolean(ts?.deflated) : st === "shredded" ? Boolean(ts?.shredded) : true;
           if (ts) {
-            if (ts.intact) ts.intact.visible = st === "intact";
+            // Never hide the intact wheel unless a visible damaged carcass mesh exists
+            if (ts.intact) ts.intact.visible = st === "intact" || !hasReplacement;
             if (ts.deflated) ts.deflated.visible = st === "deflated";
             if (ts.shredded) ts.shredded.visible = st === "shredded";
           }
           const sp = pivots.suspPivots?.[c];
           const baseY = pivots.suspBaseY?.[c];
           if (sp && baseY !== undefined) {
-            sp.position.y = baseY - pOff.cornerDropM[c];
+            const wobbleY = st !== "intact" && rolling ? Math.sin(this.wheelSpin * 2.0) * (st === "shredded" ? 0.022 : 0.012) : 0;
+            sp.position.y = baseY - pOff.cornerDropM[c] + wobbleY;
+            sp.rotation.x = st !== "intact" && rolling ? Math.sin(this.wheelSpin * 1.5) * 0.055 : 0;
           }
         }
       }
@@ -2031,12 +2051,12 @@ export class Car extends Entity3D {
       ];
       for (const [wk, tc] of cMap) {
         if (this.tireWearCorners[wk] <= 8 && this.damageState.tyrePunctures[tc] === "intact") {
-          this.damageState.setTyrePunctured(tc, "deflated", curDmgMode);
+          this.setTyrePunctured(tc, "deflated");
         }
         if (this.damageState.tyrePunctures[tc] === "deflated" && Math.abs(this.speed) > 10) {
           this.damageState.punctureDriveTime[tc] += dt;
           if (this.damageState.punctureDriveTime[tc] >= (curDmgMode === "realistic" ? 10 : 18)) {
-            this.damageState.setTyrePunctured(tc, "shredded", curDmgMode);
+            this.setTyrePunctured(tc, "shredded");
           }
         }
       }
@@ -2597,7 +2617,13 @@ export class Car extends Entity3D {
     const preLatVel = this.vx * preRight.x + this.vz * preRight.z;
     const slipRatio = Math3D.clamp(preLatVel / Math.max(absSpd, 10), -1, 1);
     const counterSteerDamp = slipRatio * (this.vehicleClass === "rally" ? 0.42 : 0.78);
-    const pull = getDamageMode() === "realistic" ? this.damageState.steeringPull : 0;
+    const dmgModeForPull = getDamageMode();
+    const pull =
+      dmgModeForPull === "realistic"
+        ? punctureOffsets.steeringPull
+        : dmgModeForPull === "medium"
+          ? punctureOffsets.steeringPull * 0.65
+          : 0;
     this.yaw += ((this.smoothSteer + pull) * turnRate * reverseSign - counterSteerDamp) * dt;
 
     const newFwd = Math3D.forwardFromYaw(this.yaw);
@@ -3103,8 +3129,12 @@ export function resolveCarCollisions(cars: Car[]): CollisionEvent[] {
         const involvesPlayer = ci.isPlayer || cj.isPlayer;
         const threshold = involvesPlayer ? 1.2 : 4.0;
         if (impact > threshold) {
-          const cross = Math.sign(bestNx * Math.cos(ci.yaw) - bestNz * Math.sin(ci.yaw));
-          const nudge = Math.min(impact * 0.004, 0.08) * cross;
+          // Canonical lateral right-vector dot product (+dot = RIGHT side, -dot = LEFT side)
+          const rightI = Math3D.rightFromYaw(ci.yaw);
+          const rightJ = Math3D.rightFromYaw(cj.yaw);
+          const latDotI = bestNx * rightI.x + bestNz * rightI.z;
+          const latDotJ = -bestNx * rightJ.x - bestNz * rightJ.z;
+          const nudge = Math.min(impact * 0.004, 0.08) * Math.sign(latDotI || 1);
           if (!iRemote) ci.yaw += nudge;
           if (!jRemote) cj.yaw -= nudge;
 
@@ -3123,7 +3153,7 @@ export function resolveCarCollisions(cars: Car[]): CollisionEvent[] {
               ci.damageState.vehicleClass = ci.vehicleClass;
               const r = ci.damageState.applyImpact("front", Math.min(1, impact / 22), dmgMode);
               if (r.detachedParts.length > 0) ci.justDetachedPart = r.detachedParts[0];
-              const hitSide: "L" | "R" = cross >= 0 ? "R" : "L";
+              const hitSide: "L" | "R" = latDotI >= 0 ? "R" : "L";
               ci.damageState.frontWingSide = impact > 16 ? "both" : hitSide;
               ci.damageState.applySideOrKerbImpact(hitSide, Math.min(1, impact / 18), dmgMode);
               if (impact > (dmgMode === "realistic" ? 14 : 20)) {
@@ -3136,7 +3166,7 @@ export function resolveCarCollisions(cars: Car[]): CollisionEvent[] {
               cj.damageState.vehicleClass = cj.vehicleClass;
               const r = cj.damageState.applyImpact("rear", Math.min(1, impact / 22), dmgMode);
               if (r.detachedParts.length > 0) cj.justDetachedPart = r.detachedParts[0];
-              const hitSideJ: "L" | "R" = cross >= 0 ? "L" : "R";
+              const hitSideJ: "L" | "R" = latDotJ >= 0 ? "R" : "L";
               cj.damageState.applySideOrKerbImpact(hitSideJ, Math.min(1, impact / 18), dmgMode);
               if (impact > (dmgMode === "realistic" ? 15 : 22)) {
                 cj.setTyrePunctured(hitSideJ === "L" ? "RL" : "RR", impact > 25 ? "shredded" : "deflated");

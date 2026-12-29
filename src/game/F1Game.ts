@@ -43,6 +43,7 @@ import {
   MaterialLibrary,
   SoundEngine,
 } from "../engine3d";
+import * as Math3D from "../engine3d/Math3D";
 import { RaceControlManager } from "./raceControl/RaceControlManager";
 import {
   RaceEngineerService,
@@ -1133,6 +1134,8 @@ export class F1Game implements Game3D {
   private drivingStyle: "conserve" | "balanced" | "attack" = "balanced";
   private briefingTire: TireCompound = "soft";
   private formationTime = 0;
+  private formationGridding = false;
+  private formationGridLockTimer = 0;
   private rfStatusText = document.getElementById("rf-status-text")!;
   private rfStep4 = document.getElementById("rf-step-4")!;
   private rfStep5 = document.getElementById("rf-step-5")!;
@@ -1200,6 +1203,75 @@ export class F1Game implements Game3D {
 
   constructor() {
     if (this.lapRecorder) mountRecorderPanel(this.lapRecorder);
+    if (typeof window !== "undefined") {
+      (window as unknown as Record<string, unknown>).__f1Debug = {
+        getState: () => {
+          const p = this.cars[this.playerIdx];
+          return {
+            phase: this.phase.kind,
+            formationProgress: this.formationLapProgress,
+            formationGridding: this.formationGridding,
+            formationGridLockTimer: this.formationGridLockTimer,
+            carCount: this.cars.length,
+            playerIdx: this.playerIdx,
+            player: p
+              ? {
+                  x: p.x,
+                  z: p.z,
+                  yaw: p.yaw,
+                  speedKmh: p.displayKmh(),
+                  tireWear: p.tireWear,
+                  tireWearCorners: { ...p.tireWearCorners },
+                  tyrePunctures: { ...p.damageState.tyrePunctures },
+                }
+              : null,
+            aiSummary: this.cars
+              .filter((c) => !c.isPlayer)
+              .map((c, idx) => ({
+                idx,
+                x: Number(c.x.toFixed(1)),
+                z: Number(c.z.toFixed(1)),
+                yaw: Number(c.yaw.toFixed(3)),
+                speed: Number(c.speed.toFixed(1)),
+              })),
+          };
+        },
+        puncture: (corner: "FL" | "FR" | "RL" | "RR", state: "deflated" | "shredded" = "shredded") => {
+          const p = this.cars[this.playerIdx];
+          if (!p) return false;
+          const ok = p.setTyrePunctured(corner, state);
+          if (ok && p.justPuncturedCorner) {
+            const cName =
+              p.justPuncturedCorner === "FL"
+                ? "Front-Left"
+                : p.justPuncturedCorner === "FR"
+                  ? "Front-Right"
+                  : p.justPuncturedCorner === "RL"
+                    ? "Rear-Left"
+                    : "Rear-Right";
+            p.justPuncturedCorner = null;
+            this.announceRadio(`${cName} puncture! Box this lap!`);
+          }
+          return ok;
+        },
+        fitFreshTyres: () => {
+          const p = this.cars[this.playerIdx];
+          if (!p) return false;
+          p.damageState.clearAllPunctures();
+          p.justPuncturedCorner = null;
+          p.tireWear = 100;
+          p.tireWearCorners = { fl: 100, fr: 100, rl: 100, rr: 100 };
+          p.tireTemps = { fl: 82, fr: 82, rl: 82, rr: 82 };
+          p.tireTemp = 82;
+          p.syncTransform();
+          this.announceRadio("Fresh tyres fitted. All four corners clear — push now!");
+          return true;
+        },
+        setFormationProgress: (prog: number) => {
+          this.formationLapProgress = Math.max(0, Math.min(1, prog));
+        },
+      };
+    }
     this.buildLobbySelectors();
     this.buildSimpleCoinsControls();
     this.buildCreatorControls();
@@ -7425,13 +7497,7 @@ export class F1Game implements Game3D {
     }
 
     if (this.paused) {
-      if (input.wasPressed("KeyR")) {
-        this.paused = false;
-        this.cancelActiveRadio();
-        this.sound.stopAll();
-        this.sound.resumeAudio();
-        this.restartCurrentSession();
-      } else if (input.wasPressed("KeyM")) {
+      if (input.wasPressed("KeyM")) {
         this.paused = false;
         this.cancelActiveRadio();
         this.sound.stopAll();
@@ -7555,11 +7621,6 @@ export class F1Game implements Game3D {
 
     if (input.wasPressed("KeyM") && this.phase.kind !== "title") {
       this.returnToMenu();
-      return;
-    }
-
-    if (input.wasPressed("KeyR") && this.phase.kind !== "title") {
-      this.restartCurrentSession();
       return;
     }
 
@@ -7786,17 +7847,29 @@ export class F1Game implements Game3D {
     } else if (this.phase.kind === "formation") {
       this.phase.remaining -= dt;
       this.formationTime += dt;
-      // Keep the Safety Car leading at controlled formation pace (1 full lap)
-      if (!this.safetyCar.active) {
-        this.safetyCar.deploy(this.track, 0, 9999);
-        this.safetyCar.progress = this.track.lapFraction(50);
-      }
+      const trackLen = Math.max(this.track.totalLen, 100);
       const scSpeed = 28; // ~100 km/h formation lap speed behind Safety Car
-      const scDp = (scSpeed * dt) / Math.max(this.track.totalLen, 100);
-      this.safetyCar.speed = scSpeed;
-      this.safetyCar.timer = 999;
-      this.formationLapProgress += scDp;
-      this.safetyCar.placeAt(this.track, this.safetyCar.progress + scDp);
+      const scDp = (scSpeed * dt) / trackLen;
+      this.formationLapProgress = Math.min(1.0, this.formationLapProgress + scDp);
+
+      const remLapM = (1 - this.formationLapProgress) * trackLen;
+      if (!this.formationGridding && (this.formationLapProgress >= 0.94 || remLapM <= 120)) {
+        this.formationGridding = true;
+        this.formationGridLockTimer = 0;
+        this.safetyCar.recall();
+      }
+      if (this.formationGridding) {
+        this.formationGridLockTimer += dt;
+      } else {
+        // Keep the Safety Car leading at controlled formation pace (1 full lap)
+        if (!this.safetyCar.active) {
+          this.safetyCar.deploy(this.track, 0, 9999);
+          this.safetyCar.progress = this.track.lapFraction(50);
+        }
+        this.safetyCar.speed = scSpeed;
+        this.safetyCar.timer = 999;
+        this.safetyCar.placeAt(this.track, this.safetyCar.progress + scDp);
+      }
 
       const playerControls: Controls = {
         throttle: input.isAnyHeld(["KeyW", "ArrowUp"]),
@@ -7806,21 +7879,24 @@ export class F1Game implements Game3D {
         boost: false,
       };
       const leaderSpeedCap = 26.5;
-      const halfW = this.track.halfWidth;
-      const safeMargin = Math.max(2.2, halfW - 2.4);
+      const maxWeaveAmp = Math.min(3.0, this.track.halfWidth * 0.35);
 
       const gapAheadToSC = (carProg: number): number => {
+        if (!this.safetyCar.active) return 0.5;
         let g = this.safetyCar.progress - (((carProg % 1) + 1) % 1);
         if (g < -0.5) g += 1;
         if (g > 0.5) g -= 1;
         return g;
       };
 
+      const wrapDelta = (a: number): number => Math.atan2(Math.sin(a), Math.cos(a));
+
+      let allAiGridded = true;
       for (let i = 0; i < this.cars.length; i++) {
         const car = this.cars[i];
         const scGap = gapAheadToSC(car.totalProgress);
         // Hard rule: NO car can overtake the Safety Car during formation lap
-        const blockedBySC = scGap < this.track.lapFraction(30);
+        const blockedBySC = this.safetyCar.active && scGap < this.track.lapFraction(30);
         if (car.isPlayer) {
           const ctrl: Controls = {
             ...playerControls,
@@ -7828,7 +7904,7 @@ export class F1Game implements Game3D {
             brake: playerControls.brake || blockedBySC || car.speed > 31,
           };
           car.update(dt, ctrl, this.track, this.totalLaps, this.formationTime, this.cars, i, this.weather, true, true, false);
-          if (scGap < this.track.lapFraction(15) && car.speed > scSpeed * 0.85) {
+          if (this.safetyCar.active && scGap < this.track.lapFraction(15) && car.speed > scSpeed * 0.85) {
             car.speed = scSpeed * 0.85;
           }
           const weave = playerControls.left || playerControls.right ? 1 : 0.3;
@@ -7838,48 +7914,119 @@ export class F1Game implements Game3D {
           t.rl = Math.min(92, t.rl + dt * (1.1 + weave * 2.2));
           t.rr = Math.min(92, t.rr + dt * (1.1 + weave * 2.2));
         } else {
-          // Curvature check ahead: NEVER overwrite corner steering with raw weaving!
-          const curProg = ((car.totalProgress % 1) + 1) % 1;
-          const s0 = this.track.pointAtProgress(curProg);
-          const s1 = this.track.pointAtProgress((curProg + this.track.lapFraction(38)) % 1);
-          const s2 = this.track.pointAtProgress((curProg + this.track.lapFraction(75)) % 1);
-          const inCorner =
-            Math.max(Math.abs(s0.curvature), Math.abs(s1.curvature), Math.abs(s2.curvature)) > 0.008;
+          // Pure-pursuit spline lookahead controller (zero circles, zero bang-bang oscillation)
+          const q = this.track.query(car.x, car.z, car.trackY);
+          const curProg = ((q.progress % 1) + 1) % 1;
+          const curPt = this.track.pointAtProgress(curProg);
+          const slotPos = gridSlotPosition(i, trackLen);
+          const slotPt = this.track.pointAtProgress(slotPos.progress);
+          const boxX = slotPt.x + slotPt.nx * slotPos.lateral;
+          const boxZ = slotPt.z + slotPt.nz * slotPos.lateral;
 
-          const baseCtrl = car.aiControls(this.track, this.cars, i, this.weather, this.totalLaps, true);
+          // Upcoming corner curvature check across 0m / 30m / 65m
+          const s1 = this.track.pointAtProgress((curProg + this.track.lapFraction(30)) % 1);
+          const s2 = this.track.pointAtProgress((curProg + this.track.lapFraction(65)) % 1);
+          const maxCurv = Math.max(Math.abs(curPt.curvature), Math.abs(s1.curvature), Math.abs(s2.curvature));
+          const inCorner = maxCurv > 0.006;
 
-          // Maintain safe longitudinal gap behind car directly ahead
-          let tooClose = blockedBySC;
-          let veryClose = scGap < this.track.lapFraction(20);
-          if (i > 0) {
-            const ahead = this.cars[i - 1];
-            const dist = Math.hypot(ahead.x - car.x, ahead.z - car.z);
-            if (dist < 17) tooClose = true;
-            if (dist < 11) veryClose = true;
-          }
+          let targetLat = 0;
+          let targetSpeedCap = leaderSpeedCap;
+          let lookM = Math3D.clamp(14 + Math.max(0, car.speed) * 0.45, 14, 24);
+          let tx: number;
+          let tz: number;
+          let lockedInBox = false;
 
-          // Compute gentle lateral weaving ONLY on straights, strictly inside track limits
-          let left = baseCtrl.left;
-          let right = baseCtrl.right;
-          if (!inCorner) {
-            const curLat = (car.x - s0.x) * s0.nx + (car.z - s0.z) * s0.nz;
-            const targetLat = Math.max(-safeMargin, Math.min(safeMargin, Math.sin(this.formationTime * 2.1 + i * 0.85) * 2.1));
-            const latErr = targetLat - curLat;
-            if (Math.abs(latErr) > 0.45) {
-              left = latErr < 0;
-              right = latErr > 0;
+          if (this.formationGridding) {
+            // Smooth arrival into staggered starting grid box; weaving disabled in final 120m
+            const distToBox = Math.hypot(boxX - car.x, boxZ - car.z);
+            let progAhead = slotPos.progress - curProg;
+            if (progAhead < -0.5) progAhead += 1;
+            if (progAhead > 0.5) progAhead -= 1;
+            const alongBoxM = progAhead * trackLen;
+
+            if (distToBox <= 0.55 || (alongBoxM <= 1.2 && Math.abs(car.speed) < 2.0 && distToBox <= 8.0)) {
+              // Lock smoothly into assigned grid box
+              car.x = boxX;
+              car.z = boxZ;
+              car.vx = 0;
+              car.vz = 0;
+              car.speed = 0;
+              car.yaw = Math.atan2(-slotPt.tz, slotPt.tx);
+              car.syncTransform();
+              lockedInBox = true;
+            } else {
+              allAiGridded = false;
+              targetLat = slotPos.lateral;
+              targetSpeedCap = Math.min(20, Math.max(2.5, Math.sqrt(2 * 6.5 * Math.max(0, alongBoxM))));
+              if (alongBoxM > 0 && alongBoxM < lookM + 8) {
+                tx = boxX;
+                tz = boxZ;
+              } else {
+                const lookPt = this.track.pointAtProgress((curProg + this.track.lapFraction(lookM)) % 1);
+                tx = lookPt.x + lookPt.nx * targetLat;
+                tz = lookPt.z + lookPt.nz * targetLat;
+              }
+            }
+          } else {
+            // Blend gentle tyre-warming weave ONLY on straight sections, strictly inside ±35% track width
+            const weaveBlend = inCorner ? 0 : Math3D.clamp(1 - maxCurv / 0.006, 0, 1);
+            targetLat = Math3D.clamp(
+              Math.sin(this.formationTime * 1.6 + i * 0.9) * maxWeaveAmp * weaveBlend,
+              -maxWeaveAmp,
+              maxWeaveAmp
+            );
+            const lookPt = this.track.pointAtProgress((curProg + this.track.lapFraction(lookM)) % 1);
+            tx = lookPt.x + lookPt.nx * targetLat;
+            tz = lookPt.z + lookPt.nz * targetLat;
+            if (inCorner) {
+              targetSpeedCap = Math.min(targetSpeedCap, Math3D.clamp(24 - maxCurv * 420, 11, leaderSpeedCap));
             }
           }
 
-          const formCtrl: Controls = {
-            throttle: !tooClose && car.speed < leaderSpeedCap,
-            brake: veryClose || car.speed > leaderSpeedCap + 3,
-            left,
-            right,
-            boost: false,
-          };
-          car.update(dt, formCtrl, this.track, this.totalLaps, this.formationTime, this.cars, i, this.weather, true, true, false);
-          const warm = !inCorner ? 1.6 : 0.7;
+          if (!lockedInBox) {
+            // Longitudinal overshoot guard: if target fell behind car tangent, advance lookahead +16m
+            const fwdDot = (tx! - car.x) * curPt.tx + (tz! - car.z) * curPt.tz;
+            if (fwdDot < 0) {
+              const advPt = this.track.pointAtProgress((curProg + this.track.lapFraction(lookM + 16)) % 1);
+              tx = advPt.x + advPt.nx * targetLat;
+              tz = advPt.z + advPt.nz * targetLat;
+            }
+
+            // Strictly normalized heading error in [-PI, PI]
+            const desiredYaw = Math.atan2(-(tz! - car.z), tx! - car.x);
+            const headingErr = wrapDelta(desiredYaw - car.yaw);
+            const steerAxis = Math3D.clamp(headingErr / 0.42, -1, 1);
+
+            // Maintain safe longitudinal spacing behind any car directly ahead
+            let tooClose = blockedBySC;
+            let veryClose = this.safetyCar.active && scGap < this.track.lapFraction(20);
+            const carFwd = Math3D.forwardFromYaw(car.yaw);
+            for (let j = 0; j < this.cars.length; j++) {
+              if (j === i) continue;
+              const other = this.cars[j];
+              const dx = other.x - car.x;
+              const dz = other.z - car.z;
+              const along = dx * carFwd.x + dz * carFwd.z;
+              const lat = Math.abs(dx * -carFwd.z + dz * carFwd.x);
+              if (along > 0 && along < 18 && lat < 4.2) {
+                tooClose = true;
+                if (along < 11) veryClose = true;
+                targetSpeedCap = Math.min(targetSpeedCap, Math.max(0, other.speed * 0.9));
+              }
+            }
+
+            const formCtrl: Controls = {
+              throttle: !tooClose && car.speed < targetSpeedCap - 0.5,
+              brake: veryClose || car.speed > targetSpeedCap + 1.5,
+              left: false,
+              right: false,
+              steerAxis,
+              boost: false,
+            };
+            car.update(dt, formCtrl, this.track, this.totalLaps, this.formationTime, this.cars, i, this.weather, true, true, false);
+          }
+
+          const warm = !this.formationGridding && !inCorner ? 1.6 : 0.7;
           const t = car.tireTemps;
           t.fl = Math.min(88, t.fl + dt * warm);
           t.fr = Math.min(88, t.fr + dt * warm);
@@ -7889,17 +8036,22 @@ export class F1Game implements Game3D {
       }
       const p = this.cars[this.playerIdx];
       this.cameraRig.follow(engine.camera, p.x, p.z, p.yaw, false, false, dt, p.trackY);
-      const lapComplete = this.formationLapProgress >= 0.96 || this.phase.remaining <= 0;
+      const lapComplete =
+        this.formationLapProgress >= 0.995 ||
+        this.phase.remaining <= 0 ||
+        (this.formationGridding && (allAiGridded || this.formationGridLockTimer >= 3.0));
       const canAdvanceFormation = !this.mpActiveRoom || this.mpIsHost;
       if (canAdvanceFormation && (lapComplete || input.wasPressed("Enter"))) {
         this.completeFormationToCountdown();
       } else {
         const pct = Math.min(99, Math.round(this.formationLapProgress * 100));
         this.elScBanner.classList.remove("hidden", "red-flag", "in-lap");
-        this.elScBanner.querySelector(".sc-badge")!.textContent = "SC FORM";
-        this.elScText.textContent = canAdvanceFormation
-          ? "STAY BEHIND SAFETY CAR • WEAVE TO WARM TYRES • ENTER TO GRID UP"
-          : "STAY BEHIND SAFETY CAR • WEAVE TO WARM TYRES • WAITING FOR HOST";
+        this.elScBanner.querySelector(".sc-badge")!.textContent = this.formationGridding ? "GRID UP" : "SC FORM";
+        this.elScText.textContent = this.formationGridding
+          ? "FINAL 120M • LINE UP ON YOUR GRID BOX"
+          : canAdvanceFormation
+            ? "STAY BEHIND SAFETY CAR • WEAVE TO WARM TYRES • ENTER TO GRID UP"
+            : "STAY BEHIND SAFETY CAR • WEAVE TO WARM TYRES • WAITING FOR HOST";
         this.elScTimer.textContent = `${pct}%`;
       }
     } else if (this.phase.kind === "countdown") {
@@ -8292,6 +8444,21 @@ export class F1Game implements Game3D {
             this.spawnSparks(hitCar.x, hitCar.z, 1.0, engine);
             if (hitCar.isPlayer) {
               this.announceRadio(`Damage alert: ${detached.replace(/([A-Z])/g, " $1").toUpperCase()} detached! Box for repairs.`);
+            }
+          }
+          if (hitCar?.justPuncturedCorner) {
+            const pCorner = hitCar.justPuncturedCorner;
+            hitCar.justPuncturedCorner = null;
+            if (hitCar.isPlayer) {
+              const cName =
+                pCorner === "FL"
+                  ? "Front-Left"
+                  : pCorner === "FR"
+                    ? "Front-Right"
+                    : pCorner === "RL"
+                      ? "Rear-Left"
+                      : "Rear-Right";
+              this.announceRadio(`${cName} puncture! Box this lap!`);
             }
           }
         }
@@ -10214,11 +10381,31 @@ export class F1Game implements Game3D {
       const offX = (span - (maxX - minX)) * 0.5;
       const offZ = (span - (maxZ - minZ)) * 0.5;
 
+      const tp = p.damageState.tyrePunctures;
+      const tyrePunctures: [typeof tp.FL, typeof tp.FR, typeof tp.RL, typeof tp.RR] = [
+        tp.FL,
+        tp.FR,
+        tp.RL,
+        tp.RR,
+      ];
+      if (p.justPuncturedCorner) {
+        const pCorner = p.justPuncturedCorner;
+        p.justPuncturedCorner = null;
+        const cName =
+          pCorner === "FL"
+            ? "Front-Left"
+            : pCorner === "FR"
+              ? "Front-Right"
+              : pCorner === "RL"
+                ? "Rear-Left"
+                : "Rear-Right";
+        this.announceRadio(`${cName} puncture! Box this lap!`);
+      }
       const cornerWear: [number, number, number, number] = [
-        Math.round(p.tireWearCorners.fl),
-        Math.round(p.tireWearCorners.fr),
-        Math.round(p.tireWearCorners.rl),
-        Math.round(p.tireWearCorners.rr),
+        tp.FL !== "intact" ? 0 : Math.round(p.tireWearCorners.fl),
+        tp.FR !== "intact" ? 0 : Math.round(p.tireWearCorners.fr),
+        tp.RL !== "intact" ? 0 : Math.round(p.tireWearCorners.rl),
+        tp.RR !== "intact" ? 0 : Math.round(p.tireWearCorners.rr),
       ];
       const cornerTemps: [number, number, number, number] = [
         Math.round(p.tireTemps.fl),
@@ -10344,6 +10531,7 @@ export class F1Game implements Game3D {
         tyreAgeLaps: Math.max(1, p.lap),
         tyreTemps: cornerTemps,
         tyreCornerWear: cornerWear,
+        tyrePunctures,
         nextPitTire: this.nextPitTire,
         pitRequested: p.pitRequested,
         frontWingSetting: this.pitWingTarget ?? this.playerSetup.downforce,
@@ -12631,6 +12819,8 @@ export class F1Game implements Game3D {
   private startFormationLap(): void {
     this.formationTime = 0;
     this.formationLapProgress = 0;
+    this.formationGridding = false;
+    this.formationGridLockTimer = 0;
     const pCar = this.cars[this.playerIdx];
     if (pCar) {
       pCar.setTireCompound(this.briefingTire);
@@ -12639,20 +12829,27 @@ export class F1Game implements Game3D {
     }
     const aiTire: TireCompound =
       this.weather === "wet" ? "wet" : this.weather === "damp" ? "inter" : "medium";
-    const gapProg = Math.min(18 / Math.max(this.track.totalLen, 500), 0.0085);
+    const gapM = 14;
+    const maxSpreadFrac = Math.min((this.cars.length * gapM) / Math.max(this.track.totalLen, 500), 0.14);
+    const stepFrac = this.cars.length > 1 ? maxSpreadFrac / (this.cars.length - 1) : 0;
     this.cars.forEach((c, idx) => {
       if (!c.isPlayer) c.setTireCompound(idx % 2 === 0 && this.weather === "dry" ? "soft" : aiTire);
       c.tireTemps = { fl: 62, fr: 62, rl: 62, rr: 62 };
       c.tireTemp = 62;
-      const startProg = (((1 - this.track.lapFraction(35) - idx * gapProg) % 1) + 1) % 1;
+      const startProg = (((1 - this.track.lapFraction(35) - idx * stepFrac) % 1) + 1) % 1;
+      const pt = this.track.pointAtProgress(startProg);
       c.setRollingStart(startProg, 20, this.track);
+      const colLat = idx % 2 === 0 ? -Math.min(3.0, this.track.halfWidth * 0.25) : Math.min(3.0, this.track.halfWidth * 0.25);
+      c.x = pt.x + pt.nx * colLat;
+      c.z = pt.z + pt.nz * colLat;
+      c.syncTransform();
     });
     // Deploy Safety Car ahead of P1 for the entire formation lap
     this.safetyCar.deploy(this.track, 0.0, 9999);
     this.safetyCar.speed = 28;
     this.safetyCar.placeAt(this.track, this.track.lapFraction(35));
 
-    const fullLapSecs = Math.max(25, Math.ceil(this.track.totalLen / 25) + 10);
+    const fullLapSecs = Math.max(25, Math.ceil(this.track.totalLen / 25) + 15);
     this.phase = { kind: "formation", remaining: fullLapSecs };
     this.updateOverlays();
     this.announceRadio(

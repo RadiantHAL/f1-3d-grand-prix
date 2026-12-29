@@ -917,76 +917,98 @@ export const RacingHud: React.FC<RacingHudProps> = ({ actions }) => {
                     <div className="flex flex-col gap-2">
                       {([0, 2] as const).map((i) => {
                         const label = i === 0 ? "FL" : "RL";
-                        const w = Math.max(0, Math.min(100, s.tyreCornerWear[i] ?? s.tyreWear));
+                        const isPunc = s.tyrePunctures[i] !== "intact";
+                        const w = isPunc ? 0 : Math.max(0, Math.min(100, s.tyreCornerWear[i] ?? s.tyreWear));
                         const temp = Math.round(s.tyreTemps[i] ?? 85);
-                        const tc = tempColor(temp);
-                        const cliff = w < 30;
+                        const tc = isPunc ? "#ef4444" : tempColor(temp);
+                        const cliff = !isPunc && w < 30;
                         return (
                           <div
                             key={label}
-                            className={`rounded-[3px] border px-1.5 py-1 ${cliff ? "mfd-cliff-pulse border-amber-400/80" : "border-white/10"}`}
-                            style={{ background: `linear-gradient(180deg, ${tc}24 0%, rgba(0,0,0,0.45) 100%)` }}
+                            className={`rounded-[3px] border px-1.5 py-1 ${
+                              isPunc
+                                ? "animate-pulse border-red-500 bg-red-600/35"
+                                : cliff
+                                  ? "mfd-cliff-pulse border-amber-400/80"
+                                  : "border-white/10"
+                            }`}
+                            style={
+                              isPunc
+                                ? undefined
+                                : { background: `linear-gradient(180deg, ${tc}24 0%, rgba(0,0,0,0.45) 100%)` }
+                            }
                           >
                             <div className="flex items-center justify-between">
-                              <span className="text-[8px] font-extrabold text-slate-400">{label}</span>
+                              <span className={`text-[8px] font-extrabold ${isPunc ? "text-red-200" : "text-slate-400"}`}>{label}</span>
                               <span className="font-mono text-[9.5px] font-black" style={{ color: tc }}>
-                                {temp}°C
+                                {isPunc ? "0%" : `${temp}°C`}
                               </span>
                             </div>
                             <div className="mt-1 h-1.5 w-full overflow-hidden rounded-[1px] bg-white/10">
                               <div
                                 className="h-full transition-all duration-150"
-                                style={{ width: `${w}%`, backgroundColor: wearColor(w) }}
+                                style={{ width: isPunc ? "100%" : `${w}%`, backgroundColor: isPunc ? "#ef4444" : wearColor(w) }}
                               />
                             </div>
-                            <div className="mt-0.5 text-right font-mono text-[9px] font-black text-white">
-                              {w}%
+                            <div className={`mt-0.5 text-right font-mono text-[8.5px] font-black ${isPunc ? "text-red-200" : "text-white"}`}>
+                              {isPunc ? "PUNCTURE" : `${w}%`}
                             </div>
                           </div>
                         );
                       })}
                     </div>
 
-                    {/* Top-Down F1 Car Silhouette */}
+                    {/* Top-Down F1 Car Silhouette (Canonical: FL top-left, FR top-right, RL bottom-left, RR bottom-right) */}
                     <svg viewBox="0 0 60 116" className="mx-auto h-[98px] w-[46px]" aria-hidden="true">
                       <rect x="6" y="4" width="48" height="8" rx="1.5" fill="#1e293b" stroke="rgba(255,255,255,0.22)" strokeWidth="1" />
                       <path d="M26 12 L34 12 L38 40 L44 50 L44 82 L36 96 L24 96 L16 82 L16 50 L22 40 Z" fill="#161b26" stroke="rgba(255,255,255,0.22)" strokeWidth="1" />
                       <ellipse cx="30" cy="50" rx="5.5" ry="11" fill="#090c12" stroke={s.teamAccent} strokeWidth="1.2" />
                       <rect x="12" y="100" width="36" height="10" rx="1.5" fill="#1e293b" stroke="rgba(255,255,255,0.22)" strokeWidth="1" />
-                      <rect x="6" y="18" width="9" height="18" rx="2" fill={tempColor(Math.round(s.tyreTemps[0] ?? 85))} />
-                      <rect x="45" y="18" width="9" height="18" rx="2" fill={tempColor(Math.round(s.tyreTemps[1] ?? 85))} />
-                      <rect x="5" y="76" width="10" height="20" rx="2" fill={tempColor(Math.round(s.tyreTemps[2] ?? 85))} />
-                      <rect x="45" y="76" width="10" height="20" rx="2" fill={tempColor(Math.round(s.tyreTemps[3] ?? 85))} />
+                      <rect x="6" y="18" width="9" height="18" rx="2" fill={s.tyrePunctures[0] !== "intact" ? "#ef4444" : tempColor(Math.round(s.tyreTemps[0] ?? 85))} className={s.tyrePunctures[0] !== "intact" ? "animate-pulse" : undefined} />
+                      <rect x="45" y="18" width="9" height="18" rx="2" fill={s.tyrePunctures[1] !== "intact" ? "#ef4444" : tempColor(Math.round(s.tyreTemps[1] ?? 85))} className={s.tyrePunctures[1] !== "intact" ? "animate-pulse" : undefined} />
+                      <rect x="5" y="76" width="10" height="20" rx="2" fill={s.tyrePunctures[2] !== "intact" ? "#ef4444" : tempColor(Math.round(s.tyreTemps[2] ?? 85))} className={s.tyrePunctures[2] !== "intact" ? "animate-pulse" : undefined} />
+                      <rect x="45" y="76" width="10" height="20" rx="2" fill={s.tyrePunctures[3] !== "intact" ? "#ef4444" : tempColor(Math.round(s.tyreTemps[3] ?? 85))} className={s.tyrePunctures[3] !== "intact" ? "animate-pulse" : undefined} />
                     </svg>
 
                     {/* Right Tyres (FR / RR) */}
                     <div className="flex flex-col gap-2">
                       {([1, 3] as const).map((i) => {
                         const label = i === 1 ? "FR" : "RR";
-                        const w = Math.max(0, Math.min(100, s.tyreCornerWear[i] ?? s.tyreWear));
+                        const isPunc = s.tyrePunctures[i] !== "intact";
+                        const w = isPunc ? 0 : Math.max(0, Math.min(100, s.tyreCornerWear[i] ?? s.tyreWear));
                         const temp = Math.round(s.tyreTemps[i] ?? 85);
-                        const tc = tempColor(temp);
-                        const cliff = w < 30;
+                        const tc = isPunc ? "#ef4444" : tempColor(temp);
+                        const cliff = !isPunc && w < 30;
                         return (
                           <div
                             key={label}
-                            className={`rounded-[3px] border px-1.5 py-1 ${cliff ? "mfd-cliff-pulse border-amber-400/80" : "border-white/10"}`}
-                            style={{ background: `linear-gradient(180deg, ${tc}24 0%, rgba(0,0,0,0.45) 100%)` }}
+                            className={`rounded-[3px] border px-1.5 py-1 ${
+                              isPunc
+                                ? "animate-pulse border-red-500 bg-red-600/35"
+                                : cliff
+                                  ? "mfd-cliff-pulse border-amber-400/80"
+                                  : "border-white/10"
+                            }`}
+                            style={
+                              isPunc
+                                ? undefined
+                                : { background: `linear-gradient(180deg, ${tc}24 0%, rgba(0,0,0,0.45) 100%)` }
+                            }
                           >
                             <div className="flex items-center justify-between">
-                              <span className="text-[8px] font-extrabold text-slate-400">{label}</span>
+                              <span className={`text-[8px] font-extrabold ${isPunc ? "text-red-200" : "text-slate-400"}`}>{label}</span>
                               <span className="font-mono text-[9.5px] font-black" style={{ color: tc }}>
-                                {temp}°C
+                                {isPunc ? "0%" : `${temp}°C`}
                               </span>
                             </div>
                             <div className="mt-1 h-1.5 w-full overflow-hidden rounded-[1px] bg-white/10">
                               <div
                                 className="h-full transition-all duration-150"
-                                style={{ width: `${w}%`, backgroundColor: wearColor(w) }}
+                                style={{ width: isPunc ? "100%" : `${w}%`, backgroundColor: isPunc ? "#ef4444" : wearColor(w) }}
                               />
                             </div>
-                            <div className="mt-0.5 text-right font-mono text-[9px] font-black text-white">
-                              {w}%
+                            <div className={`mt-0.5 text-right font-mono text-[8.5px] font-black ${isPunc ? "text-red-200" : "text-white"}`}>
+                              {isPunc ? "PUNCTURE" : `${w}%`}
                             </div>
                           </div>
                         );
@@ -1161,11 +1183,16 @@ export const RacingHud: React.FC<RacingHudProps> = ({ actions }) => {
               {/* ── TAB 4: CAR (2-Col Damage Schematic + ENG/BRK/FUEL + BB/ERS) ── */}
               {s.mfdTab === "car" && (
                 <div className="grid grid-cols-[62px_1fr] items-center gap-2">
-                  {/* Top-Down F1 Damage Schematic */}
+                  {/* Top-Down F1 Damage Schematic (Canonical FL top-left, FR top-right, RL bottom-left, RR bottom-right) */}
                   <svg viewBox="0 0 64 118" className="mx-auto h-[106px] w-[58px]" aria-label="Car Damage Schematic">
                     {/* Front Wing L/R */}
                     <rect x="6" y="4" width="25" height="9" rx="1" fill={dmgColor(s.damageParts.frontLeft)} stroke="rgba(0,0,0,0.45)" strokeWidth="1" />
                     <rect x="33" y="4" width="25" height="9" rx="1" fill={dmgColor(s.damageParts.frontRight)} stroke="rgba(0,0,0,0.45)" strokeWidth="1" />
+                    {/* Wheels FL / FR / RL / RR */}
+                    <rect x="2" y="18" width="10" height="19" rx="2" fill={s.tyrePunctures[0] !== "intact" ? "#ef4444" : wearColor(s.tyreCornerWear[0] ?? 100)} className={s.tyrePunctures[0] !== "intact" ? "animate-pulse" : undefined} stroke="rgba(0,0,0,0.5)" strokeWidth="1" />
+                    <rect x="52" y="18" width="10" height="19" rx="2" fill={s.tyrePunctures[1] !== "intact" ? "#ef4444" : wearColor(s.tyreCornerWear[1] ?? 100)} className={s.tyrePunctures[1] !== "intact" ? "animate-pulse" : undefined} stroke="rgba(0,0,0,0.5)" strokeWidth="1" />
+                    <rect x="1" y="75" width="11" height="20" rx="2" fill={s.tyrePunctures[2] !== "intact" ? "#ef4444" : wearColor(s.tyreCornerWear[2] ?? 100)} className={s.tyrePunctures[2] !== "intact" ? "animate-pulse" : undefined} stroke="rgba(0,0,0,0.5)" strokeWidth="1" />
+                    <rect x="52" y="75" width="11" height="20" rx="2" fill={s.tyrePunctures[3] !== "intact" ? "#ef4444" : wearColor(s.tyreCornerWear[3] ?? 100)} className={s.tyrePunctures[3] !== "intact" ? "animate-pulse" : undefined} stroke="rgba(0,0,0,0.5)" strokeWidth="1" />
                     {/* Nose & Monocoque */}
                     <path d="M27 14 L37 14 L40 46 L24 46 Z" fill="#1e293b" stroke="rgba(255,255,255,0.22)" strokeWidth="1" />
                     {/* Sidepods & Floor */}
@@ -1177,6 +1204,14 @@ export const RacingHud: React.FC<RacingHudProps> = ({ actions }) => {
 
                   {/* Separate Telemetry & Live Adjustments */}
                   <div className="flex flex-col gap-1">
+                    {s.tyrePunctures.some((st) => st !== "intact") && (
+                      <div className="animate-pulse rounded-[2px] border border-red-500 bg-red-600/35 px-1.5 py-0.5 text-center font-mono text-[8.5px] font-black uppercase tracking-wider text-red-100">
+                        PUNCTURE:{" "}
+                        {(["FL", "FR", "RL", "RR"] as const)
+                          .filter((_, idx) => s.tyrePunctures[idx] !== "intact")
+                          .join(", ")}
+                      </div>
+                    )}
                     <div className="flex items-center justify-between border-b border-white/6 pb-0.5">
                       <span className="text-[8.5px] font-bold text-slate-400">ENG</span>
                       <strong className="font-mono text-[10px]" style={{ color: tempColor(s.engineTempC) }}>
