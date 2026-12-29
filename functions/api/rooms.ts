@@ -25,11 +25,28 @@ const JSON_HEADERS = {
   "Content-Type": "application/json",
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Methods": "GET, POST, PUT, PATCH, OPTIONS",
-  "Access-Control-Allow-Headers": "Content-Type",
+  "Access-Control-Allow-Headers": "Content-Type, X-Host-Token",
 };
 
 function json(data: unknown, status = 200): Response {
   return new Response(JSON.stringify(data), { status, headers: JSON_HEADERS });
+}
+
+function generateHostToken(): string {
+  const bytes = new Uint8Array(32);
+  crypto.getRandomValues(bytes);
+  return Array.from(bytes)
+    .map((b) => b.toString(16).padStart(2, "0"))
+    .join("");
+}
+
+function timingSafeEqualStr(a: string, b: string): boolean {
+  if (a.length !== b.length || a.length === 0) return false;
+  let diff = 0;
+  for (let i = 0; i < a.length; i++) {
+    diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  }
+  return diff === 0;
 }
 
 async function ensureRoomMetaTable(db: D1Database): Promise<void> {
@@ -39,10 +56,16 @@ async function ensureRoomMetaTable(db: D1Database): Promise<void> {
         code TEXT PRIMARY KEY,
         status TEXT NOT NULL DEFAULT 'waiting',
         settings_json TEXT,
+        host_token_hash TEXT,
         updated_at INTEGER NOT NULL
       )`
     )
     .run();
+  try {
+    await db.prepare(`ALTER TABLE room_meta ADD COLUMN host_token_hash TEXT`).run();
+  } catch {
+    // Column already exists on migrated D1 databases
+  }
 }
 
 async function ensurePlayerStateTable(db: D1Database): Promise<void> {
@@ -220,23 +243,31 @@ export async function onRequestPost(ctx: PagesContext): Promise<Response> {
   const passTrim = String(body.password ?? "").trim();
   const passHash = passTrim ? await hashPass(passTrim) : null;
 
-  await db
-    .prepare(
-      `INSERT INTO rooms (id, name, code, visibility, password_hash, host, mode, max_drivers, partner_name, track_id, transport, created_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-       ON CONFLICT(code) DO UPDATE SET
-         name=excluded.name, visibility=excluded.visibility, password_hash=excluded.password_hash,
-         mode=excluded.mode, max_drivers=excluded.max_drivers, partner_name=excluded.partner_name,
-         track_id=excluded.track_id, transport=excluded.transport`
-    )
-    .bind(id, name, code, visibility, passHash, host, mode, maxDrivers, partnerName, trackId, transport, createdAt)
-    .run();
-
-  const saved = await db
-    .prepare(`SELECT id FROM rooms WHERE code = ?`)
+  const existingRoom = await db
+    .prepare(`SELECT id FROM rooms WHERE code = ? LIMIT 1`)
     .bind(code)
     .first<{ id: string }>();
-  const roomId = saved?.id ?? id;
+  if (existingRoom) {
+    return json({ error: `Room "${code}" already exists` }, 409);
+  }
+
+  try {
+    await db
+      .prepare(
+        `INSERT INTO rooms (id, name, code, visibility, password_hash, host, mode, max_drivers, partner_name, track_id, transport, created_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+      )
+      .bind(id, name, code, visibility, passHash, host, mode, maxDrivers, partnerName, trackId, transport, createdAt)
+      .run();
+  } catch (err) {
+    const msg = err instanceof Error ? err.message : String(err);
+    if (/UNIQUE|constraint|already exists/i.test(msg)) {
+      return json({ error: `Room "${code}" already exists` }, 409);
+    }
+    throw err;
+  }
+
+  const roomId = id;
 
   await db
     .prepare(
@@ -254,6 +285,9 @@ export async function onRequestPost(ctx: PagesContext): Promise<Response> {
       .run();
   }
 
+  const hostToken = generateHostToken();
+  const hostTokenHash = await hashPass(hostToken);
+
   await ensureRoomMetaTable(db);
   await ensurePlayerStateTable(db);
   await db.prepare(`DELETE FROM room_player_state WHERE code = ?`).bind(code).run();
@@ -263,31 +297,35 @@ export async function onRequestPost(ctx: PagesContext): Promise<Response> {
       : null;
   await db
     .prepare(
-      `INSERT OR REPLACE INTO room_meta (code, status, settings_json, updated_at)
-       VALUES (?, 'waiting', ?, ?)`
+      `INSERT OR REPLACE INTO room_meta (code, status, settings_json, host_token_hash, updated_at)
+       VALUES (?, 'waiting', ?, ?, ?)`
     )
-    .bind(code, settingsObj ? JSON.stringify(settingsObj) : null, createdAt)
+    .bind(code, settingsObj ? JSON.stringify(settingsObj) : null, hostTokenHash, createdAt)
     .run();
 
-  return json({
-    room: {
-      id: roomId,
-      name,
-      code,
-      visibility,
-      host,
-      mode,
-      maxDrivers,
-      humanPlayers: partnerName ? [host, partnerName] : [host],
-      partnerName,
-      trackId,
-      transport,
-      createdAt,
-      status: "waiting",
-      settings: settingsObj,
-      playerStates: {},
+  return json(
+    {
+      room: {
+        id: roomId,
+        name,
+        code,
+        visibility,
+        host,
+        mode,
+        maxDrivers,
+        humanPlayers: partnerName ? [host, partnerName] : [host],
+        partnerName,
+        trackId,
+        transport,
+        createdAt,
+        status: "waiting",
+        settings: settingsObj,
+        playerStates: {},
+      },
+      hostToken,
     },
-  });
+    201
+  );
 }
 
 export async function onRequestPut(ctx: PagesContext): Promise<Response> {
@@ -416,14 +454,24 @@ export async function onRequestPatch(ctx: PagesContext): Promise<Response> {
   }
 
   const hostReq = String(body.host ?? "").trim().toLowerCase();
-  if (room.host.toLowerCase() !== hostReq) {
-    return json({ error: "Only the room host can update settings or start the race" }, 403);
-  }
+  const incomingToken = (
+    ctx.request.headers.get("X-Host-Token") ??
+    (typeof body.hostToken === "string" ? body.hostToken : "")
+  ).trim();
 
   const existing = await db
-    .prepare(`SELECT status, settings_json FROM room_meta WHERE code = ? LIMIT 1`)
+    .prepare(`SELECT status, settings_json, host_token_hash FROM room_meta WHERE code = ? LIMIT 1`)
     .bind(code)
-    .first<{ status?: string; settings_json?: string | null }>();
+    .first<{ status?: string; settings_json?: string | null; host_token_hash?: string | null }>();
+
+  if (
+    room.host.toLowerCase() !== hostReq ||
+    !incomingToken ||
+    !existing?.host_token_hash ||
+    !timingSafeEqualStr(await hashPass(incomingToken), existing.host_token_hash)
+  ) {
+    return json({ error: "Valid host token required to update settings or start the race" }, 403);
+  }
 
   const nextStatus =
     body.status === "started" || body.status === "waiting"
@@ -438,10 +486,9 @@ export async function onRequestPatch(ctx: PagesContext): Promise<Response> {
 
   await db
     .prepare(
-      `INSERT OR REPLACE INTO room_meta (code, status, settings_json, updated_at)
-       VALUES (?, ?, ?, ?)`
+      `UPDATE room_meta SET status = ?, settings_json = ?, updated_at = ? WHERE code = ?`
     )
-    .bind(code, nextStatus, nextSettings ? JSON.stringify(nextSettings) : null, Date.now())
+    .bind(nextStatus, nextSettings ? JSON.stringify(nextSettings) : null, Date.now(), code)
     .run();
 
   if (typeof body.trackId === "string" || typeof body.maxDrivers === "number") {

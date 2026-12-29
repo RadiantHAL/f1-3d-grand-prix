@@ -102,6 +102,18 @@ export interface MpDbConfig {
 const DB_ROOMS_KEY = "f1_mp_db_rooms_v1";
 const DB_TELEMETRY_KEY = "f1_mp_db_telemetry_v1";
 const DB_CFG_KEY = "f1_mp_db_cfg_v1";
+const DB_HOST_TOKENS_KEY = "f1_mp_host_tokens_v1";
+
+function saveHostToken(code: string, token: string): void {
+  const tokens = safeReadJson<Record<string, string>>(DB_HOST_TOKENS_KEY, {});
+  tokens[code.trim().toUpperCase()] = token;
+  safeWriteJson(DB_HOST_TOKENS_KEY, tokens);
+}
+
+function getHostToken(code: string): string {
+  const tokens = safeReadJson<Record<string, string>>(DB_HOST_TOKENS_KEY, {});
+  return tokens[code.trim().toUpperCase()] ?? "";
+}
 
 function safeReadJson<T>(key: string, fallback: T): T {
   try {
@@ -284,14 +296,25 @@ export class MultiplayerBackend {
     safeWriteJson(DB_ROOMS_KEY, existing.slice(0, 40));
 
     // Sync to Cloudflare D1 (SQLite) when deployed
+    let res: Response | null = null;
     try {
-      await fetch("/api/rooms", {
+      res = await fetch("/api/rooms", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(room),
       });
     } catch {
-      // Stored locally in fallback DB
+      // Stored locally in fallback DB when offline / Vite dev without Functions
+    }
+    if (res) {
+      if (res.status === 409) {
+        const err = (await res.json().catch(() => ({}))) as { error?: string };
+        throw new Error(err.error || `Room "${room.code}" already exists`);
+      }
+      if (res.ok) {
+        const payload = (await res.json().catch(() => ({}))) as { hostToken?: string };
+        if (payload.hostToken) saveHostToken(room.code, payload.hostToken);
+      }
     }
 
     if (this.hasSupabase()) {
@@ -463,10 +486,13 @@ export class MultiplayerBackend {
     });
     safeWriteJson(DB_ROOMS_KEY, next);
     try {
+      const hostToken = getHostToken(cleanCode);
+      const headers: Record<string, string> = { "Content-Type": "application/json" };
+      if (hostToken) headers["X-Host-Token"] = hostToken;
       const res = await fetch("/api/rooms", {
         method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ code: cleanCode, host, ...patch }),
+        headers,
+        body: JSON.stringify({ code: cleanCode, host, hostToken: hostToken || undefined, ...patch }),
       });
       return res.ok;
     } catch {

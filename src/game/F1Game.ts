@@ -5932,21 +5932,29 @@ export class F1Game implements Game3D {
       const passInput = (mpRoomPassIn?.value ?? "").trim();
       const roomCode = codeInput || genRoomCode();
       if (mpRoomCodeIn) mpRoomCodeIn.value = roomCode;
-      const room = await this.mpBackend.createRoom({
-        name: (mpRoomNameIn?.value ?? "").trim() || `${host}'s Server`,
-        code: roomCode,
-        visibility: this.mpVisibility,
-        password: passInput || undefined,
-        host,
-        mode: this.mpMode,
-        maxDrivers: this.mpGridSize,
-        humanPlayers: this.mpPartnerName ? [host, this.mpPartnerName] : [host],
-        partnerName: this.mpPartnerName,
-        trackId: this.selectedTrackId,
-        transport: this.mpTransport,
-        status: "waiting",
-        settings: currentMpRoomSettings(),
-      });
+      let room: MpServerRoom;
+      try {
+        room = await this.mpBackend.createRoom({
+          name: (mpRoomNameIn?.value ?? "").trim() || `${host}'s Server`,
+          code: roomCode,
+          visibility: this.mpVisibility,
+          password: passInput || undefined,
+          host,
+          mode: this.mpMode,
+          maxDrivers: this.mpGridSize,
+          humanPlayers: this.mpPartnerName ? [host, this.mpPartnerName] : [host],
+          partnerName: this.mpPartnerName,
+          trackId: this.selectedTrackId,
+          transport: this.mpTransport,
+          status: "waiting",
+          settings: currentMpRoomSettings(),
+        });
+      } catch (err) {
+        if (mpWsStatus) {
+          mpWsStatus.textContent = err instanceof Error ? err.message : "Could not create room (code already exists).";
+        }
+        return;
+      }
       this.mpActiveRoom = room;
       this.mpIsHost = true;
       const status = this.mpBackend.connectTransport(room);
