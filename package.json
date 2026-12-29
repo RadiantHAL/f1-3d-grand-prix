@@ -27,7 +27,10 @@
     "test:ai-laps": "esbuild scripts/test-ai-laps.ts --bundle --platform=node --format=esm --outfile=/tmp/test-ai-laps.mjs --log-level=error --banner:js=\"import{createRequire}from'module';const require=createRequire(import.meta.url);\" && node /tmp/test-ai-laps.mjs",
     "test:career": "esbuild scripts/test-career-dynamics.ts --bundle --platform=node --format=esm --outfile=/tmp/test-career-dynamics.mjs --log-level=error && node /tmp/test-career-dynamics.mjs",
     "test:damage": "esbuild scripts/test-damage.ts --bundle --platform=node --format=esm --outfile=/tmp/test-damage.mjs --log-level=error && node /tmp/test-damage.mjs",
-    "audit:vehicles101": "esbuild scripts/audit-vehicles-101.ts --bundle --platform=node --format=esm --outfile=/tmp/audit-vehicles-101.mjs --log-level=error && node /tmp/audit-vehicles-101.mjs"
+    "audit:vehicles101": "esbuild scripts/audit-vehicles-101.ts --bundle --platform=node --format=esm --outfile=/tmp/audit-vehicles-101.mjs --log-level=error && node /tmp/audit-vehicles-101.mjs",
+    "check:coderabbit": "node scripts/predeploy-check.mjs --coderabbit-only",
+    "check:predeploy": "node scripts/predeploy-check.mjs",
+    "deploy": "npm run check:predeploy && npx wrangler pages deploy dist --project-name f1-3d-grand-prix --branch main"
   },
   "dependencies": {
     "gsap": "^3.15.1",
