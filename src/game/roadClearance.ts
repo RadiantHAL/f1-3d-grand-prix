@@ -90,17 +90,82 @@ export class RoadSpace {
     return out;
   }
 
-  /** Does anything spanning heights lo..hi at (x, z) get in the way? */
+  /** Does anything spanning heights lo..hi at (x, z) get in the way? (Zero-allocation hot path) */
   public blocks(x: number, z: number, lo: number, hi: number, margin = 0.2): boolean {
-    return this.surfacesAt(x, z, margin).some((s) => hi > s.y + FLUSH_M && lo < s.y + s.clear);
+    const list = this.cells.get(Math.floor(x / CELL) * 100003 + Math.floor(z / CELL));
+    if (!list) return false;
+    const widest = this.halfWidth + PIT_CFG.laneOuterO + margin;
+    const widest2 = widest * widest;
+    for (let i = 0; i < list.length; i++) {
+      const s = list[i];
+      const rx = x - s.ax, rz = z - s.az;
+      const raw = (rx * s.dx + rz * s.dz) / s.len2;
+      const t = raw < 0 ? 0 : raw > 1 ? 1 : raw;
+      const ox = rx - s.dx * t, oz = rz - s.dz * t;
+      const d2 = ox * ox + oz * oz;
+      if (d2 > widest2) continue;
+      const sy = s.ay + s.dy * t;
+      if (hi <= sy + FLUSH_M) continue;
+      const lat = ox * s.nx + oz * s.nz;
+      const half = (lat < 0 && s.inPit ? this.halfWidth : this.halfWidth + this.kerbWidth) + margin;
+      if (d2 < half * half && lo < sy + CLEAR_M) return true;
+      if (s.pitTo > s.pitFrom && lat < 0 && raw >= 0 && raw <= 1) {
+        const o = -lat - this.halfWidth;
+        if (o > s.pitFrom - margin && o < s.pitTo + margin && lo < sy + PIT_CLEAR_M) return true;
+      }
+    }
+    return false;
   }
 
-  /** As blocks(), but also true for ground-level strips that would fight with the road. */
+  /** As blocks(), but also true for ground-level strips that would fight with the road. (Zero-allocation hot path) */
   public covers(x: number, z: number, y: number): boolean {
-    // its own road shares its height and edge; a road at another height gets a margin, so no lip overhangs it
-    let tight: RoadSurface[] | null = null;
-    return this.surfacesAt(x, z, 0.6).some((s) => y > s.y - 0.5 && // ground above any road hides it, however high
-      (Math.abs(y - s.y) > 0.3 || (tight ??= this.surfacesAt(x, z, -0.05)).some((t) => Math.abs(t.y - s.y) < 0.05)));
+    const list = this.cells.get(Math.floor(x / CELL) * 100003 + Math.floor(z / CELL));
+    if (!list) return false;
+    const margin = 0.6;
+    const widest = this.halfWidth + PIT_CFG.laneOuterO + margin;
+    const widest2 = widest * widest;
+    for (let i = 0; i < list.length; i++) {
+      const s = list[i];
+      const rx = x - s.ax, rz = z - s.az;
+      const raw = (rx * s.dx + rz * s.dz) / s.len2;
+      const t = raw < 0 ? 0 : raw > 1 ? 1 : raw;
+      const ox = rx - s.dx * t, oz = rz - s.dz * t;
+      const d2 = ox * ox + oz * oz;
+      if (d2 > widest2) continue;
+      const sy = s.ay + s.dy * t;
+      if (y <= sy - 0.5) continue;
+      const lat = ox * s.nx + oz * s.nz;
+      const half = (lat < 0 && s.inPit ? this.halfWidth : this.halfWidth + this.kerbWidth) + margin;
+      const onMain = d2 < half * half;
+      const onPit =
+        s.pitTo > s.pitFrom && lat < 0 && raw >= 0 && raw <= 1 &&
+        -lat - this.halfWidth > s.pitFrom - margin && -lat - this.halfWidth < s.pitTo + margin;
+      if (!onMain && !onPit) continue;
+      if (Math.abs(y - sy) > 0.3) return true;
+      // Check tight (-0.05) match at same height without allocating
+      const tightM = -0.05;
+      const tWidest = this.halfWidth + PIT_CFG.laneOuterO + tightM;
+      const tWidest2 = tWidest * tWidest;
+      for (let j = 0; j < list.length; j++) {
+        const s2 = list[j];
+        const rx2 = x - s2.ax, rz2 = z - s2.az;
+        const raw2 = (rx2 * s2.dx + rz2 * s2.dz) / s2.len2;
+        const t2 = raw2 < 0 ? 0 : raw2 > 1 ? 1 : raw2;
+        const ox2 = rx2 - s2.dx * t2, oz2 = rz2 - s2.dz * t2;
+        const d2_2 = ox2 * ox2 + oz2 * oz2;
+        if (d2_2 > tWidest2) continue;
+        const sy2 = s2.ay + s2.dy * t2;
+        if (Math.abs(sy2 - sy) >= 0.05) continue;
+        const lat2 = ox2 * s2.nx + oz2 * s2.nz;
+        const half2 = (lat2 < 0 && s2.inPit ? this.halfWidth : this.halfWidth + this.kerbWidth) + tightM;
+        if (d2_2 < half2 * half2) return true;
+        if (s2.pitTo > s2.pitFrom && lat2 < 0 && raw2 >= 0 && raw2 <= 1) {
+          const o2 = -lat2 - this.halfWidth;
+          if (o2 > s2.pitFrom - tightM && o2 < s2.pitTo + tightM) return true;
+        }
+      }
+    }
+    return false;
   }
 
   private readonly box = new THREE.Box3();
@@ -188,26 +253,87 @@ export function clipQuad<Q extends Quad>(
   /** Height change for a kept cell, to layer strips that overlap instead of cutting a hole. */
   lift?: (mid: V) => number
 ): Q[] {
-  const span = (a: V, b: V) => Math.hypot(b[0] - a[0], b[2] - a[2]);
-  const across = Math.max(1, Math.ceil(Math.max(span(q.p0Left, q.p0Right), span(q.p1Left, q.p1Right)) / cellM));
-  const along = Math.max(1, Math.ceil(Math.max(span(q.p0Left, q.p1Left), span(q.p0Right, q.p1Right)) / cellM));
-  const mix = (a: V, b: V, t: number): V => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
-  const at = (u: number, v: number): V => mix(mix(q.p0Left, q.p0Right, u), mix(q.p1Left, q.p1Right, u), v);
-  const out: Q[] = [];
+  const l0 = q.p0Left, r0 = q.p0Right, r1 = q.p1Right, l1 = q.p1Left;
+  const sA0 = Math.hypot(r0[0] - l0[0], r0[2] - l0[2]);
+  const sA1 = Math.hypot(r1[0] - l1[0], r1[2] - l1[2]);
+  const sB0 = Math.hypot(l1[0] - l0[0], l1[2] - l0[2]);
+  const sB1 = Math.hypot(r1[0] - r0[0], r1[2] - r0[2]);
+  const across = Math.max(1, Math.ceil((sA0 > sA1 ? sA0 : sA1) / cellM));
+  const along = Math.max(1, Math.ceil((sB0 > sB1 ? sB0 : sB1) / cellM));
+  const invA = 1 / across;
+  const invB = 1 / along;
+
+  const setPt = (out: V, u: number, v: number): void => {
+    const ax = l0[0] + (r0[0] - l0[0]) * u;
+    const ay = l0[1] + (r0[1] - l0[1]) * u;
+    const az = l0[2] + (r0[2] - l0[2]) * u;
+    const bx = l1[0] + (r1[0] - l1[0]) * u;
+    const by = l1[1] + (r1[1] - l1[1]) * u;
+    const bz = l1[2] + (r1[2] - l1[2]) * u;
+    out[0] = ax + (bx - ax) * v;
+    out[1] = ay + (by - ay) * v;
+    out[2] = az + (bz - az) * v;
+  };
+
+  // Scratch 5-point buffer avoids allocating millions of temporary V tuples when nothing is dropped
+  const c0: V = [0, 0, 0], c1: V = [0, 0, 0], c2: V = [0, 0, 0], c3: V = [0, 0, 0], mid: V = [0, 0, 0];
+  const probe: V[] = [c0, c1, c2, c3, mid];
+  let out: Q[] | null = null;
   let dropped = false;
-  for (let i = 0; i < across; i++)
+  for (let i = 0; i < across; i++) {
+    const u0 = i * invA, u1 = (i + 1) * invA;
     for (let j = 0; j < along; j++) {
-      const cell = { ...q, p0Left: at(i / across, j / along), p0Right: at((i + 1) / across, j / along),
-        p1Right: at((i + 1) / across, (j + 1) / along), p1Left: at(i / across, (j + 1) / along) };
-      const c = [cell.p0Left, cell.p0Right, cell.p1Right, cell.p1Left];
-      const mid = mix(mix(c[0], c[2], 0.5), mix(c[1], c[3], 0.5), 0.5);
-      if (!keep([...c, mid])) { dropped = true; continue; }
-      const dy = lift?.(mid) ?? 0;
-      if (dy) {
-        dropped = true; // the pieces are needed, not the whole quad
-        for (const corner of c) corner[1] += dy;
+      const v0 = j * invB, v1 = (j + 1) * invB;
+      setPt(c0, u0, v0);
+      setPt(c1, u1, v0);
+      setPt(c2, u1, v1);
+      setPt(c3, u0, v1);
+      mid[0] = (c0[0] + c1[0] + c2[0] + c3[0]) * 0.25;
+      mid[1] = (c0[1] + c1[1] + c2[1] + c3[1]) * 0.25;
+      mid[2] = (c0[2] + c1[2] + c2[2] + c3[2]) * 0.25;
+      if (!keep(probe)) {
+        if (!dropped) {
+          dropped = true;
+          out = [];
+          // Replay earlier kept cells only when at least one cell is actually dropped/lifted
+          for (let pi = 0; pi <= i; pi++) {
+            const pu0 = pi * invA, pu1 = (pi + 1) * invA;
+            const pjMax = pi < i ? along : j;
+            for (let pj = 0; pj < pjMax; pj++) {
+              const pv0 = pj * invB, pv1 = (pj + 1) * invB;
+              const p0L: V = [0, 0, 0], p0R: V = [0, 0, 0], p1R: V = [0, 0, 0], p1L: V = [0, 0, 0];
+              setPt(p0L, pu0, pv0); setPt(p0R, pu1, pv0); setPt(p1R, pu1, pv1); setPt(p1L, pu0, pv1);
+              out.push({ ...q, p0Left: p0L, p0Right: p0R, p1Right: p1R, p1Left: p1L });
+            }
+          }
+        }
+        continue;
       }
-      out.push(cell);
+      const dy = lift ? lift(mid) : 0;
+      if (dy && !dropped) {
+        dropped = true;
+        out = [];
+        for (let pi = 0; pi <= i; pi++) {
+          const pu0 = pi * invA, pu1 = (pi + 1) * invA;
+          const pjMax = pi < i ? along : j;
+          for (let pj = 0; pj < pjMax; pj++) {
+            const pv0 = pj * invB, pv1 = (pj + 1) * invB;
+            const p0L: V = [0, 0, 0], p0R: V = [0, 0, 0], p1R: V = [0, 0, 0], p1L: V = [0, 0, 0];
+            setPt(p0L, pu0, pv0); setPt(p0R, pu1, pv0); setPt(p1R, pu1, pv1); setPt(p1L, pu0, pv1);
+            out.push({ ...q, p0Left: p0L, p0Right: p0R, p1Right: p1R, p1Left: p1L });
+          }
+        }
+      }
+      if (out) {
+        out.push({
+          ...q,
+          p0Left: [c0[0], c0[1] + dy, c0[2]],
+          p0Right: [c1[0], c1[1] + dy, c1[2]],
+          p1Right: [c2[0], c2[1] + dy, c2[2]],
+          p1Left: [c3[0], c3[1] + dy, c3[2]],
+        });
+      }
     }
-  return dropped ? out : [q];
+  }
+  return out ?? [q];
 }

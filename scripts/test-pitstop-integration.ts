@@ -56,7 +56,8 @@ const step = (cars: any[], dt = 1 / 60, tNow = { t: 0 }) => {
   ok(maxLift > 0.12, `car body lifted by jacks (max y ${maxLift.toFixed(3)})`);
   ok(liftWhileWheelOff, "car is raised while wheels are being fitted");
   ok(events.indexOf("wheel_off") < events.indexOf("compound_fitted") && events.includes("wing_step") && events.at(-1) === "released", "event order sane: " + [...new Set(events)].join(">"));
-  ok((p.lastPitDuration ?? 0) > 1.5 && (p.lastPitDuration ?? 0) < 4.5, `stop time from events (${p.lastPitDuration?.toFixed(2)}s)`);
+  const baseA = p.pitSession?.baselineTime ?? 5.5;
+  ok((p.lastPitDuration ?? 0) >= baseA * 0.9 && (p.lastPitDuration ?? 0) <= baseA + 1.5, `nosecone swap stop time matches physics baseline (${p.lastPitDuration?.toFixed(2)}s vs base ${baseA.toFixed(2)}s)`);
   // duplicate prevention
   const before = p.pitStopsCompleted; p.startPitStop("soft", track);
   ok(p.pitStage === "exiting" && p.pitStopsCompleted === before, "cannot restart a stop while pitting");
@@ -92,5 +93,6 @@ const step = (cars: any[], dt = 1 / 60, tNow = { t: 0 }) => {
   const T = { t: 0 }; let n = 0;
   while (a.pitStage !== "exiting" && n++ < 60 * 15) step(cars, 1 / 60, T);
   ok(a.pitStopsCompleted === 1 && a.tireCompound === "hard", "AI stop completes through the same session");
+  ok((a.lastPitDuration ?? 0) > 1.5 && (a.lastPitDuration ?? 0) < 4.5, `clean tyre-only AI stop time (${a.lastPitDuration?.toFixed(2)}s)`);
 }
 console.log(fails ? `\n${fails} FAILED` : "\nALL PASSED"); process.exit(fails ? 1 : 0);

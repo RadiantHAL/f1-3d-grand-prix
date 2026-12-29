@@ -657,18 +657,46 @@ export class Track {
    * lowest road within reach, where reach covers the corridor plus one grid cell,
    * so no triangle spanning the corridor can rise through it.
    */
-  private reachSamples?: Float64Array;
+  private reachGrid?: Map<number, number[]>;
+  private reachCellSize = 0;
+
   private terrainMeshHeight(x: number, z: number): number {
     const reach = Math.max(this.barrierDist, this.halfWidth + PIT_CFG.garageCenterO) + 3 + this.terrainCell() * Math.SQRT2;
-    // every other sample, lowest first: the first one within reach is the answer
-    this.reachSamples ??= Float64Array.from(
-      this.points.filter((_, i) => i % 2 === 0).sort((a, b) => this.baseY(a) - this.baseY(b)).flatMap((p) => [p.x, p.z, this.baseY(p)]));
-    const s = this.reachSamples;
-    const open = this.terrainHeightAt(x, z).y;
-    for (let i = 0; i < s.length; i += 3) {
-      if ((x - s[i]) ** 2 + (z - s[i + 1]) ** 2 <= reach * reach) return Math.min(open, s[i + 2] - 0.3);
+    const reach2 = reach * reach;
+    if (!this.reachGrid || this.reachCellSize !== reach) {
+      this.reachCellSize = reach;
+      const grid = new Map<number, number[]>();
+      const pts = this.points;
+      for (let i = 0; i < pts.length; i += 2) {
+        const p = pts[i];
+        const by = this.baseY(p);
+        const cx = Math.floor(p.x / reach);
+        const cz = Math.floor(p.z / reach);
+        const k = cx * 100003 + cz;
+        let bucket = grid.get(k);
+        if (!bucket) grid.set(k, (bucket = []));
+        bucket.push(p.x, p.z, by);
+      }
+      this.reachGrid = grid;
     }
-    return open;
+    const open = this.terrainHeightAt(x, z).y;
+    const cx = Math.floor(x / reach);
+    const cz = Math.floor(z / reach);
+    let minY = Infinity;
+    for (let dx = -1; dx <= 1; dx++) {
+      for (let dz = -1; dz <= 1; dz++) {
+        const bucket = this.reachGrid.get((cx + dx) * 100003 + (cz + dz));
+        if (!bucket) continue;
+        for (let i = 0; i < bucket.length; i += 3) {
+          const ddx = x - bucket[i];
+          const ddz = z - bucket[i + 1];
+          if (ddx * ddx + ddz * ddz <= reach2 && bucket[i + 2] < minY) {
+            minY = bucket[i + 2];
+          }
+        }
+      }
+    }
+    return minY < Infinity ? Math.min(open, minY - 0.3) : open;
   }
 
   private lineFn?: (metres: number) => number;
@@ -991,35 +1019,67 @@ export class Track {
   private joinKerbs(quads: RibbonQuad[]): RibbonQuad[] {
     const asphalt = this.halfWidth - 0.85;
     const outer = this.halfWidth + this.kerbWidth - 0.05;
+    const outer2 = outer * outer;
     const cellM = 16;
-    const cells = new Map<string, TrackPoint[]>();
+    const cells = new Map<number, TrackPoint[]>();
     for (const p of this.points) {
-      const key = `${Math.floor(p.x / cellM)},${Math.floor(p.z / cellM)}`;
+      const key = Math.floor(p.x / cellM) * 100003 + Math.floor(p.z / cellM);
       let list = cells.get(key);
       if (!list) cells.set(key, (list = []));
       list.push(p);
     }
-    const near = (x: number, z: number, radius = outer): TrackPoint[] => {
-      const reach = Math.ceil(radius / cellM);
+    const hasCrowded = (mx: number, mz: number, size: number, ownArc: number): boolean => {
+      const r = outer + size;
+      const r2 = r * r;
+      const reach = Math.ceil(r / cellM);
+      const bx = Math.floor(mx / cellM);
+      const bz = Math.floor(mz / cellM);
+      for (let i = -reach; i <= reach; i++) {
+        for (let j = -reach; j <= reach; j++) {
+          const list = cells.get((bx + i) * 100003 + (bz + j));
+          if (!list) continue;
+          for (let k = 0; k < list.length; k++) {
+            const p = list[k];
+            const dx = p.x - mx, dz = p.z - mz;
+            const d2 = dx * dx + dz * dz;
+            if (d2 >= r2) continue;
+            const gap = Math.abs(p.arcLen - ownArc);
+            const dist = Math.sqrt(d2);
+            if (Math.min(gap, this.totalLen - gap) >= Math.max(0, dist - size) * 1.25 + 8) return true;
+          }
+        }
+      }
+      return false;
+    };
+    const near = (x: number, z: number): TrackPoint[] => {
+      const reach = Math.ceil(outer / cellM);
+      const bx = Math.floor(x / cellM);
+      const bz = Math.floor(z / cellM);
       const found: TrackPoint[] = [];
-      for (let i = -reach; i <= reach; i++)
-        for (let j = -reach; j <= reach; j++)
-          for (const p of cells.get(`${Math.floor(x / cellM) + i},${Math.floor(z / cellM) + j}`) ?? [])
-            if ((p.x - x) ** 2 + (p.z - z) ** 2 < radius * radius) found.push(p);
+      for (let i = -reach; i <= reach; i++) {
+        for (let j = -reach; j <= reach; j++) {
+          const list = cells.get((bx + i) * 100003 + (bz + j));
+          if (!list) continue;
+          for (let k = 0; k < list.length; k++) {
+            const p = list[k];
+            const dx = p.x - x, dz = p.z - z;
+            if (dx * dx + dz * dz < outer2) found.push(p);
+          }
+        }
+      }
       return found;
     };
     return quads.flatMap((q) => {
-      const own = this.query((q.p0Left[0] + q.p1Right[0]) / 2, (q.p0Left[2] + q.p1Right[2]) / 2, q.p0Left[1]);
-      const ownArc = own.progress * this.totalLen;
-      // most quads have no other stretch anywhere near: leave those whole without cutting them up
       const c = [q.p0Left, q.p0Right, q.p1Right, q.p1Left];
       const mx = (c[0][0] + c[2][0]) / 2, mz = (c[0][2] + c[2][2]) / 2;
-      const size = Math.max(...c.map((v) => Math.hypot(v[0] - mx, v[2] - mz)));
-      const crowded = near(mx, mz, outer + size).some((p) => {
-        const gap = Math.abs(p.arcLen - ownArc);
-        return Math.min(gap, this.totalLen - gap) >= Math.max(0, Math.hypot(p.x - mx, p.z - mz) - size) * 1.25 + 8;
-      });
-      if (!crowded) return [q];
+      const own = this.query(mx, mz, q.p0Left[1]);
+      const ownArc = own.progress * this.totalLen;
+      let size = 0;
+      for (let i = 0; i < 4; i++) {
+        const d = Math.hypot(c[i][0] - mx, c[i][2] - mz);
+        if (d > size) size = d;
+      }
+      if (!hasCrowded(mx, mz, size, ownArc)) return [q];
       /** Another stretch's sample within kerb reach of the point, at about the same height. */
       const others = (x: number, y: number, z: number): { d: number; arc: number }[] =>
         near(x, z).flatMap((p) => {

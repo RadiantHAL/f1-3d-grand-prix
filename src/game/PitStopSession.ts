@@ -614,18 +614,20 @@ export class PitStopSession {
     const target = this.plan.wingTarget ?? this.wingValue;
     const steps = Math.abs(target - this.wingStartValue);
     const repair = this.needsRepair();
-    const total = steps * W_WING_STEP + (repair ? W_WING_REPAIR : 0);
+    // Replacing a damaged nosecone installs the replacement already set to target — do not stack adjustment time on top
+    const total = repair && this.frontWingDamage > 0 ? W_WING_REPAIR : steps * W_WING_STEP;
     st.wingWorkDone += work;
     op.progress = total <= 0 ? 1 : clamp01(st.wingWorkDone / total);
 
     // adjustment clicks land as real setup changes while the mechanics work
-    const stepsDone = Math.min(steps, Math.floor(st.wingWorkDone / W_WING_STEP));
+    const stepUnit = repair && this.frontWingDamage > 0 && steps > 0 ? W_WING_REPAIR / (steps + 1) : W_WING_STEP;
+    const stepsDone = Math.min(steps, Math.floor(st.wingWorkDone / Math.max(stepUnit, 1e-4)));
     const want = this.wingStartValue + this.wingTargetDir * stepsDone;
     while (this.wingValue !== want) {
       this.wingValue += Math.sign(want - this.wingValue);
       this.emit({ type: "wing_step", value: this.wingValue, t: this.stopTime });
     }
-    if (repair && this.frontWingDamage > 0 && st.wingWorkDone >= steps * W_WING_STEP + W_WING_REPAIR) {
+    if (repair && this.frontWingDamage > 0 && st.wingWorkDone >= W_WING_REPAIR) {
       this.frontWingDamage = 0;
       this.emit({ type: "wing_repaired", t: this.stopTime });
     }
@@ -661,8 +663,9 @@ export class PitStopSession {
     if (!op.required || op.status === "completed") return 0;
     const target = this.plan.wingTarget ?? this.wingValue;
     const total =
-      Math.abs(target - this.wingStartValue) * W_WING_STEP +
-      (this.needsRepair() && this.frontWingDamage > 0 ? W_WING_REPAIR : 0);
+      this.needsRepair() && this.frontWingDamage > 0
+        ? W_WING_REPAIR
+        : Math.abs(target - this.wingStartValue) * W_WING_STEP;
     const left = Math.max(total - this.internal.frontWing.wingWorkDone, 0);
     return left + (op.status === "working" ? 0 : W_POSITION);
   }
