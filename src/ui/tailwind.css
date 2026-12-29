@@ -380,3 +380,72 @@ body.touch-mfd-open .hud-mfd-dock[data-quick-radio-open="1"] .hud-mfd-card {
     margin-inline: auto;
   }
 }
+
+/* Fix 1: Compact Main Menu header & scrollable options on short landscape phones (e.g. 844×390) */
+@media (max-width: 960px) and (max-height: 500px) {
+  #overlay-title.main-menu-overlay {
+    padding: 6px 10px !important;
+  }
+  #overlay-title .mm-deck {
+    height: calc(100dvh - 12px) !important;
+    max-height: calc(100dvh - 12px) !important;
+    overflow: hidden !important;
+    display: flex !important;
+    flex-direction: column !important;
+    width: min(520px, 94vw) !important;
+    padding-bottom: 0 !important;
+  }
+  #overlay-title .mm-header {
+    padding: 6px 10px !important;
+    gap: 4px !important;
+    flex: 0 0 auto !important;
+  }
+  #overlay-title .mm-kicker {
+    display: none !important;
+  }
+  #overlay-title .mm-brand h1 {
+    font-size: 1rem !important;
+    line-height: 1.1 !important;
+  }
+  #overlay-title .mm-util-row {
+    flex-wrap: nowrap !important;
+    overflow-x: auto !important;
+    gap: 4px !important;
+    scrollbar-width: none;
+  }
+  #overlay-title .mm-util-row::-webkit-scrollbar {
+    display: none;
+  }
+  #overlay-title .mm-util-row button {
+    min-height: 30px !important;
+    min-width: auto !important;
+    padding: 3px 8px !important;
+    font-size: 0.62rem !important;
+    flex-shrink: 0 !important;
+  }
+  #overlay-title .mm-tabs {
+    padding: 0 6px !important;
+    flex: 0 0 auto !important;
+  }
+  #overlay-title .mm-tab {
+    padding: 5px 6px !important;
+    font-size: 0.62rem !important;
+  }
+  #overlay-title .mm-body {
+    flex: 1 1 auto !important;
+    min-height: 0 !important;
+    overflow-y: auto !important;
+    -webkit-overflow-scrolling: touch !important;
+    touch-action: pan-y !important;
+    padding: 8px 10px !important;
+  }
+  #overlay-title .mm-footer {
+    padding: 6px 10px !important;
+    flex: 0 0 auto !important;
+  }
+  #overlay-title #btn-start {
+    min-height: 36px !important;
+    padding: 8px 12px !important;
+    font-size: 0.78rem !important;
+  }
+}
