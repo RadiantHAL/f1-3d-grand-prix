@@ -105,7 +105,7 @@ import {
   type TractionAssist,
 } from "./Car";
 import { getDamageMode, setDamageMode, type DamageMode } from "./DamageSystem";
-import { preloadBlenderAssets } from "./BlenderAssets";
+import { preloadPreviewVehicle, preloadSessionAssets } from "./BlenderAssets";
 import { getCarSpec, CAR_CATALOG, type CarModelId, type CarTeamSpec, type VehicleClass } from "./CarCatalog";
 import { HYPER_TEAMS } from "./HyperRoster";
 import { carNo, carSpecForSeat, gtCode, gtDriver, isGtRoster, seatPace, setRosterClass } from "./GtRoster";
@@ -1578,21 +1578,10 @@ export class F1Game implements Game3D {
     this.initRainSystem(engine);
     this.bindMobileControls(engine.input);
     this.initAiRaceEngineer();
-    preloadBlenderAssets(() => {
-      // Rebuild cars & track with real Blender .glb models regardless of restored phase
-      const pCar = this.cars[this.playerIdx];
-      const savedPose = pCar ? { x: pCar.x, z: pCar.z, yaw: pCar.yaw } : null;
-      this.loadTrack(
-        this.gameMode === "creator" || this.selectedTrackId === "custom_creator"
-          ? buildCreatorTrackSpec(this.creatorProject)
-          : getTrackPreset(this.selectedTrackId)
-      );
-      if (savedPose && this.phase.kind === "active" && this.cars[this.playerIdx]) {
-        const np = this.cars[this.playerIdx];
-        np.x = savedPose.x;
-        np.z = savedPose.z;
-        np.yaw = savedPose.yaw;
-        np.syncTransform();
+    preloadPreviewVehicle(this.vehicleClass, this.selectedCarId, () => {
+      // Refresh preview car with the loaded Blender .glb without eagerly fetching 86 MB of assets
+      if (this.phase.kind === "title") {
+        this.spawnGrid(null, false);
       }
     });
     // Do NOT auto-resume the old game; always open the Main Menu and ask Yes / No
@@ -2731,6 +2720,13 @@ export class F1Game implements Game3D {
     this.pendingSavedGame = null;
     this.mmResumeBanner?.classList.add("hidden");
     this.paused = false;
+    preloadSessionAssets(this.vehicleClass, () => {
+      this.loadTrack(
+        this.gameMode === "creator" || this.selectedTrackId === "custom_creator"
+          ? buildCreatorTrackSpec(this.creatorProject)
+          : getTrackPreset(this.selectedTrackId)
+      );
+    });
     if (this.gameMode === "creator") {
       this.openCreatorStudio();
     } else if (this.gameMode === "team_career" || this.gameMode === "driver_only") {
@@ -4465,6 +4461,7 @@ export class F1Game implements Game3D {
     };
 
     document.getElementById("btn-open-showroom")?.addEventListener("click", async () => {
+      preloadSessionAssets(this.vehicleClass);
       srOverlay?.classList.remove("hidden");
       if (srTabsEl && srTabsEl.children.length === 0) {
         srTabsEl.innerHTML = srClasses

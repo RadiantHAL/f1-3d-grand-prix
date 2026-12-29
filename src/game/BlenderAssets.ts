@@ -222,88 +222,120 @@ const loader = new GLTFLoader();
 const dracoLoader = new DRACOLoader();
 dracoLoader.setDecoderPath("/draco/gltf/");
 loader.setDRACOLoader(dracoLoader);
-let started = false;
+let propsLoaded = false;
+const loadedSessionClasses = new Set<string>();
 
-export function preloadBlenderAssets(onReady?: () => void): void {
-  if (started) return;
-  started = true;
+const PROP_KEYS_LIST: BlenderModelKey[] = [
+  "pit_garage",
+  "track_gantry",
+  "grandstand",
+  "floodlight_tower",
+  "drs_board",
+  "tyre_wall",
+  "catch_fence",
+  "braking_board",
+  "track_trees",
+  "pit_gantry",
+  "pit_wall_pod",
+  "pit_equip_front_jack",
+  "pit_equip_rear_jack",
+  "pit_equip_wing_trolley",
+  "pit_equip_tyre_trolley",
+  "pit_crew_figure",
+];
 
-  const keys: BlenderModelKey[] = [
-    "pit_garage",
-    "track_gantry",
-    "grandstand",
-    "floodlight_tower",
-    "drs_board",
-    "tyre_wall",
-    "catch_fence",
-    "braking_board",
-    "track_trees",
-    "pit_gantry",
-    "pit_wall_pod",
-    "pit_equip_front_jack",
-    "pit_equip_rear_jack",
-    "pit_equip_wing_trolley",
-    "pit_equip_tyre_trolley",
-    "pit_crew_figure",
-  ];
+function vehicleUrlForClass(vehicleClass: VehicleClass, teamId: CarModelId, lod: "lod0" | "lod1" = "lod1"): { url: string; cacheKey: string } {
+  if (vehicleClass === "gt") {
+    const gid = TEAM_TO_GT_VEHICLE_ID[teamId] ?? TEAM_TO_GT_VEHICLE_ID.rossa;
+    return { url: `/models/vehicles/gt/${gid}_${lod}.glb`, cacheKey: `gt_${gid}_${lod}` };
+  }
+  if (vehicleClass === "rally") {
+    const rid = TEAM_TO_RALLY_VEHICLE_ID[teamId] ?? TEAM_TO_RALLY_VEHICLE_ID.rossa;
+    return { url: `/models/vehicles/rally/${rid}_${lod}.glb`, cacheKey: `rally_${rid}_${lod}` };
+  }
+  if (vehicleClass === "endurance") {
+    const eid = HYPER_TEAMS[teamId]?.model ?? Object.values(HYPER_TEAMS)[0].model;
+    return { url: `/models/vehicles/endurance/${eid}_${lod}.glb`, cacheKey: `endurance_${eid}_${lod}` };
+  }
+  const map = f1RegYear === 2026 ? TEAM_TO_VEHICLE_ID_2026 : TEAM_TO_VEHICLE_ID;
+  const fid = map[teamId] ?? map.rossa;
+  return { url: `/models/vehicles/f1/${fid}_${lod}.glb`, cacheKey: `f1_${fid}_${lod}` };
+}
 
-  const activeF1Ids = f1RegYear === 2026 ? UNIQUE_VEHICLE_IDS_2026 : UNIQUE_VEHICLE_IDS;
-  const altF1Ids = f1RegYear === 2026 ? UNIQUE_VEHICLE_IDS : UNIQUE_VEHICLE_IDS_2026;
-  const vehicleLoads: Array<{ cacheKeys: string[]; url: string }> = activeF1Ids.map((vid) => ({
-    url: `/models/vehicles/f1/${vid}_lod1.glb`,
-    cacheKeys: [`f1_${vid}_lod1`],
-  }));
-  // Background-preload active F1 LOD0 + alternate era F1 LOD0/LOD1 + GT3 (LOD0/LOD1) & Rally GLBs
-  const secondaryLoads: Array<{ cacheKey: string; url: string }> = [];
-  for (const vid of activeF1Ids) {
-    secondaryLoads.push({ cacheKey: `f1_${vid}_lod0`, url: `/models/vehicles/f1/${vid}_lod0.glb` });
+/** Lazy first-load helper: fetches ONLY the single active preview car GLB (~280 KB) for the Main Menu. */
+export function preloadPreviewVehicle(
+  vehicleClass: VehicleClass,
+  teamId: CarModelId,
+  onReady?: () => void
+): void {
+  const { url, cacheKey } = vehicleUrlForClass(vehicleClass, teamId, "lod1");
+  if (vehicleCache.has(cacheKey)) {
+    onReady?.();
+    return;
   }
-  for (const vid of altF1Ids) {
-    secondaryLoads.push({ cacheKey: `f1_${vid}_lod1`, url: `/models/vehicles/f1/${vid}_lod1.glb` });
-    secondaryLoads.push({ cacheKey: `f1_${vid}_lod0`, url: `/models/vehicles/f1/${vid}_lod0.glb` });
+  loader.load(
+    url,
+    (gltf) => {
+      optimizeGltfTextures(gltf.scene);
+      vehicleCache.set(cacheKey, gltf.scene);
+      onReady?.();
+    },
+    undefined,
+    () => onReady?.()
+  );
+}
+
+/** Lazily load only the active class's vehicle GLBs (lod1) and track/pit props when entering a session/showroom. */
+export function preloadSessionAssets(
+  vehicleClass: VehicleClass,
+  onReady?: () => void
+): void {
+  const classTag = vehicleClass === "f1" ? `f1_${f1RegYear}` : vehicleClass;
+  const needProps = !propsLoaded;
+  const needClass = !loadedSessionClasses.has(classTag);
+  if (!needProps && !needClass) {
+    onReady?.();
+    return;
   }
-  for (const gid of UNIQUE_GT_IDS) {
-    secondaryLoads.push({ cacheKey: `gt_${gid}_lod1`, url: `/models/vehicles/gt/${gid}_lod1.glb` });
-    secondaryLoads.push({ cacheKey: `gt_${gid}_lod0`, url: `/models/vehicles/gt/${gid}_lod0.glb` });
-  }
-  for (const rid of UNIQUE_RALLY_IDS) {
-    secondaryLoads.push({ cacheKey: `rally_${rid}_lod1`, url: `/models/vehicles/rally/${rid}_lod1.glb` });
-    if (lowMemoryLodMode) {
-      secondaryLoads.push({ cacheKey: `rally_${rid}_lod2`, url: `/models/vehicles/rally/${rid}_lod2.glb` });
+
+  const propKeys = needProps ? PROP_KEYS_LIST : [];
+  if (needProps) propsLoaded = true;
+
+  const vehicleLoads: Array<{ cacheKey: string; url: string }> = [];
+  if (needClass) {
+    loadedSessionClasses.add(classTag);
+    if (vehicleClass === "f1") {
+      const ids = f1RegYear === 2026 ? UNIQUE_VEHICLE_IDS_2026 : UNIQUE_VEHICLE_IDS;
+      for (const vid of ids) {
+        vehicleLoads.push({ url: `/models/vehicles/f1/${vid}_lod1.glb`, cacheKey: `f1_${vid}_lod1` });
+      }
+    } else if (vehicleClass === "gt") {
+      for (const gid of UNIQUE_GT_IDS) {
+        vehicleLoads.push({ url: `/models/vehicles/gt/${gid}_lod1.glb`, cacheKey: `gt_${gid}_lod1` });
+      }
+    } else if (vehicleClass === "rally") {
+      for (const rid of UNIQUE_RALLY_IDS) {
+        vehicleLoads.push({ url: `/models/vehicles/rally/${rid}_lod1.glb`, cacheKey: `rally_${rid}_lod1` });
+      }
+    } else if (vehicleClass === "endurance") {
+      for (const eid of UNIQUE_ENDURANCE_IDS) {
+        vehicleLoads.push({ url: `/models/vehicles/endurance/${eid}_lod1.glb`, cacheKey: `endurance_${eid}_lod1` });
+      }
     }
   }
-  for (const eid of UNIQUE_ENDURANCE_IDS) {
-    secondaryLoads.push({ cacheKey: `endurance_${eid}_lod1`, url: `/models/vehicles/endurance/${eid}_lod1.glb` });
-    secondaryLoads.push({ cacheKey: `endurance_${eid}_lod2`, url: `/models/vehicles/endurance/${eid}_lod2.glb` });
-    if (!lowMemoryLodMode) {
-      secondaryLoads.push({ cacheKey: `endurance_${eid}_lod0`, url: `/models/vehicles/endurance/${eid}_lod0.glb` });
-    }
-  }
-  for (const rid of ["papaya", "enstone", "grove", "kannapolis", "hinwil", "silver_arrow"]) {
-    secondaryLoads.push({
-      cacheKey: `rallynorm_${rid}`,
-      url: `/models/vehicles/rally_normalized/rally_${rid}.glb`,
-    });
-  }
-  for (const item of secondaryLoads) {
-    loader.load(
-      item.url,
-      (gltf) => {
-        optimizeGltfTextures(gltf.scene);
-        vehicleCache.set(item.cacheKey, gltf.scene);
-      },
-      undefined,
-      () => {}
-    );
-  }
 
-  let remaining = keys.length + vehicleLoads.length;
+  const pendingVehicles = vehicleLoads.filter((v) => !vehicleCache.has(v.cacheKey));
+  let remaining = propKeys.length + pendingVehicles.length;
+  if (remaining === 0) {
+    onReady?.();
+    return;
+  }
   const doneOne = (): void => {
     remaining -= 1;
     if (remaining === 0) onReady?.();
   };
 
-  for (const key of keys) {
+  for (const key of propKeys) {
     loader.load(
       PROP_KEYS.has(key) ? `/models/props/${key}.glb` : `/models/${key}.glb`,
       (gltf) => {
@@ -316,20 +348,22 @@ export function preloadBlenderAssets(onReady?: () => void): void {
     );
   }
 
-  for (const item of vehicleLoads) {
+  for (const item of pendingVehicles) {
     loader.load(
       item.url,
       (gltf) => {
         optimizeGltfTextures(gltf.scene);
-        for (const k of item.cacheKeys) {
-          vehicleCache.set(k, gltf.scene);
-        }
+        vehicleCache.set(item.cacheKey, gltf.scene);
         doneOne();
       },
       undefined,
       () => doneOne()
     );
   }
+}
+
+export function preloadBlenderAssets(onReady?: () => void): void {
+  preloadSessionAssets("f1", onReady);
 }
 
 const bannerCache = new Map<string, THREE.MeshBasicMaterial>();

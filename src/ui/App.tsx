@@ -1,14 +1,16 @@
-import React, { useEffect, useState } from "react";
+import React, { Suspense, lazy, useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { RotateCw } from "lucide-react";
 import { useTelemetryStore } from "../store/useTelemetryStore";
-import { CareerHub } from "./career/CareerHub";
-import { DebriefOverlay } from "./hud/DebriefOverlay";
-import { MobileTouchHud } from "./hud/MobileTouchHud";
-import { PauseOverlay } from "./hud/PauseOverlay";
-import { RacingHud } from "./hud/RacingHud";
 import { F1AiDifficultyCard } from "./menus/F1AiDifficultyCard";
 import type { GameUiActions } from "./gameBridge";
+
+// Lazy-load non-menu UI panels so initial Main Menu load stays lean (< 10 MB total)
+const CareerHub = lazy(() => import("./career/CareerHub").then((m) => ({ default: m.CareerHub })));
+const DebriefOverlay = lazy(() => import("./hud/DebriefOverlay").then((m) => ({ default: m.DebriefOverlay })));
+const MobileTouchHud = lazy(() => import("./hud/MobileTouchHud").then((m) => ({ default: m.MobileTouchHud })));
+const PauseOverlay = lazy(() => import("./hud/PauseOverlay").then((m) => ({ default: m.PauseOverlay })));
+const RacingHud = lazy(() => import("./hud/RacingHud").then((m) => ({ default: m.RacingHud })));
 
 interface AppProps {
   actions: GameUiActions;
@@ -55,11 +57,13 @@ export const App: React.FC<AppProps> = ({ actions }) => {
 
   return (
     <>
-      <CareerHub actions={actions} />
-      <RacingHud actions={actions} />
-      <MobileTouchHud actions={actions} />
-      <PauseOverlay actions={actions} />
-      <DebriefOverlay actions={actions} />
+      <Suspense fallback={null}>
+        <CareerHub actions={actions} />
+        <RacingHud actions={actions} />
+        <MobileTouchHud actions={actions} />
+        <PauseOverlay actions={actions} />
+        <DebriefOverlay actions={actions} />
+      </Suspense>
       {showRotateOverlay &&
         createPortal(
           <div
