@@ -73,8 +73,8 @@ function runCodeRabbit() {
   }
 
   const scopeArgs = hasOriginMainDiff() ? ["--base", "origin/main"] : ["--uncommitted"];
-  console.log(`\n==> CodeRabbit review (${scopeArgs.join(" ")})`);
-  const res = spawnSync(cli, ["review", "--agent", ...scopeArgs], {
+  console.log(`\n==> CodeRabbit review (${scopeArgs.join(" ")}, fresh --gate major)`);
+  const res = spawnSync(cli, ["review", "--agent", "--gate", "major", ...scopeArgs], {
     encoding: "utf8",
     maxBuffer: 20 * 1024 * 1024,
   });
@@ -86,6 +86,7 @@ function runCodeRabbit() {
 
   const lines = `${res.stdout ?? ""}`.split(/\r?\n/).filter((l) => l.trim().startsWith("{"));
   const findings = [];
+  const errors = [];
   let completeEvent = null;
 
   for (const line of lines) {
@@ -100,12 +101,18 @@ function runCodeRabbit() {
     } else if (ev.type === "complete") {
       completeEvent = ev;
     } else if (ev.type === "error") {
+      errors.push(ev);
       console.error(`[FAIL] CodeRabbit error: ${ev.message ?? JSON.stringify(ev)}`);
     }
   }
 
   if (res.stderr?.trim()) {
     console.error(res.stderr.trim());
+  }
+
+  if (errors.length > 0) {
+    console.error(`[FAIL] CodeRabbit emitted ${errors.length} error event(s).`);
+    return false;
   }
 
   if (!completeEvent) {
@@ -118,27 +125,39 @@ function runCodeRabbit() {
     return false;
   }
 
-  const blocking = [];
-  if (findings.length === 0) {
-    console.log("[PASS] CodeRabbit completed with 0 findings.");
-    return true;
-  }
-
-  console.log(`\nCodeRabbit findings (${findings.length}):`);
-  for (const f of findings) {
-    const sev = String(f.severity ?? "info").toLowerCase();
-    const loc = f.fileName ? `${f.fileName}${f.startLine ? `:${f.startLine}` : ""}` : "unknown";
-    const summary = String(f.comment ?? f.title ?? "").split("\n")[0].slice(0, 180);
-    console.log(`  [${sev}] ${loc} — ${summary}`);
-    if (sev === "critical" || sev === "major") blocking.push(f);
-  }
-
-  if (blocking.length > 0) {
-    console.error(`\n[BLOCK] ${blocking.length} critical/major CodeRabbit finding(s) must be fixed before deploy.`);
+  if (completeEvent.outcome && completeEvent.outcome !== "completed") {
+    console.error(`[FAIL] CodeRabbit review outcome: ${completeEvent.outcome}`);
     return false;
   }
 
-  console.log("\n[PASS] CodeRabbit completed with no critical/major findings.");
+  if (Number(completeEvent.unreviewedFileCount ?? 0) > 0) {
+    console.error(`[FAIL] CodeRabbit left ${completeEvent.unreviewedFileCount} file(s) unreviewed.`);
+    return false;
+  }
+
+  const blocking = [];
+  if (findings.length > 0) {
+    console.log(`\nCodeRabbit findings (${findings.length}):`);
+    for (const f of findings) {
+      const sev = String(f.severity ?? "info").toLowerCase();
+      const loc = f.fileName ? `${f.fileName}${f.startLine ? `:${f.startLine}` : ""}` : "unknown";
+      const summary = String(f.comment ?? f.title ?? "").split("\n")[0].slice(0, 180);
+      console.log(`  [${sev}] ${loc} — ${summary}`);
+      if (sev === "critical" || sev === "major") blocking.push(f);
+    }
+  }
+
+  if (res.status === 2 || blocking.length > 0) {
+    console.error(`\n[BLOCK] ${blocking.length} critical/major CodeRabbit finding(s) must be fixed before deploy (exit ${res.status ?? 2}).`);
+    return false;
+  }
+
+  if (res.status !== 0) {
+    console.error(`[FAIL] CodeRabbit exited with status ${res.status ?? 1}.`);
+    return false;
+  }
+
+  console.log(findings.length === 0 ? "[PASS] CodeRabbit completed with 0 findings." : "\n[PASS] CodeRabbit completed with no critical/major findings.");
   return true;
 }
 

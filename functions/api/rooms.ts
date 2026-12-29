@@ -268,40 +268,48 @@ export async function onRequestPost(ctx: PagesContext): Promise<Response> {
   }
 
   const roomId = id;
-
-  await db
-    .prepare(
-      `INSERT OR IGNORE INTO room_players (room_id, username, seat, joined_at) VALUES (?, ?, 1, ?)`
-    )
-    .bind(roomId, host, createdAt)
-    .run();
-
-  if (partnerName) {
-    await db
-      .prepare(
-        `INSERT OR IGNORE INTO room_players (room_id, username, seat, joined_at) VALUES (?, ?, 2, ?)`
-      )
-      .bind(roomId, partnerName, createdAt)
-      .run();
-  }
-
   const hostToken = generateHostToken();
   const hostTokenHash = await hashPass(hostToken);
-
-  await ensureRoomMetaTable(db);
-  await ensurePlayerStateTable(db);
-  await db.prepare(`DELETE FROM room_player_state WHERE code = ?`).bind(code).run();
   const settingsObj =
     body.settings && typeof body.settings === "object"
       ? (body.settings as Record<string, unknown>)
       : null;
-  await db
-    .prepare(
-      `INSERT OR REPLACE INTO room_meta (code, status, settings_json, host_token_hash, updated_at)
-       VALUES (?, 'waiting', ?, ?, ?)`
-    )
-    .bind(code, settingsObj ? JSON.stringify(settingsObj) : null, hostTokenHash, createdAt)
-    .run();
+
+  try {
+    await db
+      .prepare(
+        `INSERT OR IGNORE INTO room_players (room_id, username, seat, joined_at) VALUES (?, ?, 1, ?)`
+      )
+      .bind(roomId, host, createdAt)
+      .run();
+
+    if (partnerName) {
+      await db
+        .prepare(
+          `INSERT OR IGNORE INTO room_players (room_id, username, seat, joined_at) VALUES (?, ?, 2, ?)`
+        )
+        .bind(roomId, partnerName, createdAt)
+        .run();
+    }
+
+    await ensureRoomMetaTable(db);
+    await ensurePlayerStateTable(db);
+    await db.prepare(`DELETE FROM room_player_state WHERE code = ?`).bind(code).run();
+    await db
+      .prepare(
+        `INSERT OR REPLACE INTO room_meta (code, status, settings_json, host_token_hash, updated_at)
+         VALUES (?, 'waiting', ?, ?, ?)`
+      )
+      .bind(code, settingsObj ? JSON.stringify(settingsObj) : null, hostTokenHash, createdAt)
+      .run();
+  } catch (err) {
+    // Roll back partial room creation so the room code is never left orphaned without a host token
+    await db.prepare(`DELETE FROM room_player_state WHERE code = ?`).bind(code).run().catch(() => {});
+    await db.prepare(`DELETE FROM room_meta WHERE code = ?`).bind(code).run().catch(() => {});
+    await db.prepare(`DELETE FROM room_players WHERE room_id = ?`).bind(roomId).run().catch(() => {});
+    await db.prepare(`DELETE FROM rooms WHERE id = ?`).bind(roomId).run().catch(() => {});
+    throw err;
+  }
 
   return json(
     {

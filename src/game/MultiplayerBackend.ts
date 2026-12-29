@@ -104,15 +104,22 @@ const DB_TELEMETRY_KEY = "f1_mp_db_telemetry_v1";
 const DB_CFG_KEY = "f1_mp_db_cfg_v1";
 const DB_HOST_TOKENS_KEY = "f1_mp_host_tokens_v1";
 
+const sessionHostTokens = new Map<string, string>();
+
 function saveHostToken(code: string, token: string): void {
+  const key = code.trim().toUpperCase();
+  sessionHostTokens.set(key, token);
   const tokens = safeReadJson<Record<string, string>>(DB_HOST_TOKENS_KEY, {});
-  tokens[code.trim().toUpperCase()] = token;
+  tokens[key] = token;
   safeWriteJson(DB_HOST_TOKENS_KEY, tokens);
 }
 
 function getHostToken(code: string): string {
+  const key = code.trim().toUpperCase();
+  const inMem = sessionHostTokens.get(key);
+  if (inMem) return inMem;
   const tokens = safeReadJson<Record<string, string>>(DB_HOST_TOKENS_KEY, {});
-  return tokens[code.trim().toUpperCase()] ?? "";
+  return tokens[key] ?? "";
 }
 
 function safeReadJson<T>(key: string, fallback: T): T {
@@ -291,11 +298,7 @@ export class MultiplayerBackend {
       createdAt: Date.now(),
     };
 
-    const existing = safeReadJson<MpServerRoom[]>(DB_ROOMS_KEY, []).filter((r) => r.code !== room.code);
-    existing.unshift(room);
-    safeWriteJson(DB_ROOMS_KEY, existing.slice(0, 40));
-
-    // Sync to Cloudflare D1 (SQLite) when deployed
+    // Sync to Cloudflare D1 (SQLite) when deployed BEFORE mutating local room store
     let res: Response | null = null;
     try {
       res = await fetch("/api/rooms", {
@@ -304,7 +307,7 @@ export class MultiplayerBackend {
         body: JSON.stringify(room),
       });
     } catch {
-      // Stored locally in fallback DB when offline / Vite dev without Functions
+      // Offline / Vite dev without Functions — fall through to local fallback DB write
     }
     if (res) {
       if (res.status === 409) {
@@ -316,6 +319,10 @@ export class MultiplayerBackend {
         if (payload.hostToken) saveHostToken(room.code, payload.hostToken);
       }
     }
+
+    const existing = safeReadJson<MpServerRoom[]>(DB_ROOMS_KEY, []).filter((r) => r.code !== room.code);
+    existing.unshift(room);
+    safeWriteJson(DB_ROOMS_KEY, existing.slice(0, 40));
 
     if (this.hasSupabase()) {
       try {

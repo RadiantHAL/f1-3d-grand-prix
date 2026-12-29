@@ -1578,12 +1578,6 @@ export class F1Game implements Game3D {
     this.initRainSystem(engine);
     this.bindMobileControls(engine.input);
     this.initAiRaceEngineer();
-    preloadPreviewVehicle(this.vehicleClass, this.selectedCarId, () => {
-      // Refresh preview car with the loaded Blender .glb without eagerly fetching 86 MB of assets
-      if (this.phase.kind === "title") {
-        this.spawnGrid(null, false);
-      }
-    });
     // Do NOT auto-resume the old game; always open the Main Menu and ask Yes / No
     this.loadTrack(getTrackPreset(this.selectedTrackId));
     this.phase = { kind: "title" };
@@ -1611,6 +1605,12 @@ export class F1Game implements Game3D {
       }
     }
     this.restorePrefs();
+    preloadPreviewVehicle(this.vehicleClass, this.selectedCarId, () => {
+      // Refresh preview car with the restored Blender .glb without eagerly fetching 86 MB of assets
+      if (this.phase.kind === "title") {
+        this.spawnGrid(null, false);
+      }
+    });
     this.updateOverlays();
     engine.prewarmScene();
   }
@@ -2716,33 +2716,33 @@ export class F1Game implements Game3D {
     if (seed && document.activeElement !== seed) seed.value = String(this.weatherSeed);
   }
 
+  private launchSeq = 0;
+
   private launchSelectedMode(): void {
     this.pendingSavedGame = null;
     this.mmResumeBanner?.classList.add("hidden");
     this.paused = false;
+    const seq = ++this.launchSeq;
+    const mode = this.gameMode;
     preloadSessionAssets(this.vehicleClass, () => {
-      this.loadTrack(
-        this.gameMode === "creator" || this.selectedTrackId === "custom_creator"
-          ? buildCreatorTrackSpec(this.creatorProject)
-          : getTrackPreset(this.selectedTrackId)
-      );
-    });
-    if (this.gameMode === "creator") {
-      this.openCreatorStudio();
-    } else if (this.gameMode === "team_career" || this.gameMode === "driver_only") {
-      // Resume a season in progress; restarting here sent players back to Round 1's track.
-      // "New" on the profile screen still starts over.
-      const save = SaveManager.loadCareerSlots()[this.selectedProfileSlot - 1];
-      if (save.occupied && save.gameMode === this.gameMode && save.careerRound > 0) {
-        this.loadProfileSlot(this.selectedProfileSlot, false);
+      if (seq !== this.launchSeq || this.phase.kind !== "title") return;
+      if (mode === "creator") {
+        this.openCreatorStudio();
+      } else if (mode === "team_career" || mode === "driver_only") {
+        // Resume a season in progress; restarting here sent players back to Round 1's track.
+        // "New" on the profile screen still starts over.
+        const save = SaveManager.loadCareerSlots()[this.selectedProfileSlot - 1];
+        if (save.occupied && save.gameMode === mode && save.careerRound > 0) {
+          this.loadProfileSlot(this.selectedProfileSlot, false);
+        } else {
+          this.startCareerSeason();
+        }
+      } else if (mode === "time_trial" || mode === "free_roam") {
+        this.startWeekend();
       } else {
-        this.startCareerSeason();
+        this.openWeekendSetup();
       }
-    } else if (this.gameMode === "time_trial" || this.gameMode === "free_roam") {
-      this.startWeekend();
-    } else {
-      this.openWeekendSetup();
-    }
+    });
   }
 
   private getMaxLapsFor305km(): number {

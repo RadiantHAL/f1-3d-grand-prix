@@ -285,25 +285,52 @@ export function preloadPreviewVehicle(
   );
 }
 
+let propsPromise: Promise<void> | null = null;
+const classPromises = new Map<string, Promise<void>>();
+
 /** Lazily load only the active class's vehicle GLBs (lod1) and track/pit props when entering a session/showroom. */
 export function preloadSessionAssets(
   vehicleClass: VehicleClass,
   onReady?: () => void
 ): void {
   const classTag = vehicleClass === "f1" ? `f1_${f1RegYear}` : vehicleClass;
-  const needProps = !propsLoaded;
-  const needClass = !loadedSessionClasses.has(classTag);
-  if (!needProps && !needClass) {
-    onReady?.();
-    return;
+  const tasks: Promise<void>[] = [];
+
+  if (!propsLoaded && !propsPromise) {
+    propsPromise = new Promise<void>((resolve) => {
+      let remaining = PROP_KEYS_LIST.length;
+      if (remaining === 0) {
+        propsLoaded = true;
+        propsPromise = null;
+        resolve();
+        return;
+      }
+      const done = (): void => {
+        remaining -= 1;
+        if (remaining === 0) {
+          propsLoaded = true;
+          propsPromise = null;
+          resolve();
+        }
+      };
+      for (const key of PROP_KEYS_LIST) {
+        loader.load(
+          PROP_KEYS.has(key) ? `/models/props/${key}.glb` : `/models/${key}.glb`,
+          (gltf) => {
+            optimizeGltfTextures(gltf.scene);
+            cache.set(key, gltf.scene);
+            done();
+          },
+          undefined,
+          () => done()
+        );
+      }
+    });
   }
+  if (propsPromise) tasks.push(propsPromise);
 
-  const propKeys = needProps ? PROP_KEYS_LIST : [];
-  if (needProps) propsLoaded = true;
-
-  const vehicleLoads: Array<{ cacheKey: string; url: string }> = [];
-  if (needClass) {
-    loadedSessionClasses.add(classTag);
+  if (!loadedSessionClasses.has(classTag) && !classPromises.has(classTag)) {
+    const vehicleLoads: Array<{ cacheKey: string; url: string }> = [];
     if (vehicleClass === "f1") {
       const ids = f1RegYear === 2026 ? UNIQUE_VEHICLE_IDS_2026 : UNIQUE_VEHICLE_IDS;
       for (const vid of ids) {
@@ -322,44 +349,44 @@ export function preloadSessionAssets(
         vehicleLoads.push({ url: `/models/vehicles/endurance/${eid}_lod1.glb`, cacheKey: `endurance_${eid}_lod1` });
       }
     }
+    const pendingVehicles = vehicleLoads.filter((v) => !vehicleCache.has(v.cacheKey));
+    if (pendingVehicles.length === 0) {
+      loadedSessionClasses.add(classTag);
+    } else {
+      const p = new Promise<void>((resolve) => {
+        let remaining = pendingVehicles.length;
+        const done = (): void => {
+          remaining -= 1;
+          if (remaining === 0) {
+            loadedSessionClasses.add(classTag);
+            classPromises.delete(classTag);
+            resolve();
+          }
+        };
+        for (const item of pendingVehicles) {
+          loader.load(
+            item.url,
+            (gltf) => {
+              optimizeGltfTextures(gltf.scene);
+              vehicleCache.set(item.cacheKey, gltf.scene);
+              done();
+            },
+            undefined,
+            () => done()
+          );
+        }
+      });
+      classPromises.set(classTag, p);
+    }
   }
+  const existingClass = classPromises.get(classTag);
+  if (existingClass) tasks.push(existingClass);
 
-  const pendingVehicles = vehicleLoads.filter((v) => !vehicleCache.has(v.cacheKey));
-  let remaining = propKeys.length + pendingVehicles.length;
-  if (remaining === 0) {
+  if (tasks.length === 0) {
     onReady?.();
     return;
   }
-  const doneOne = (): void => {
-    remaining -= 1;
-    if (remaining === 0) onReady?.();
-  };
-
-  for (const key of propKeys) {
-    loader.load(
-      PROP_KEYS.has(key) ? `/models/props/${key}.glb` : `/models/${key}.glb`,
-      (gltf) => {
-        optimizeGltfTextures(gltf.scene);
-        cache.set(key, gltf.scene);
-        doneOne();
-      },
-      undefined,
-      () => doneOne()
-    );
-  }
-
-  for (const item of pendingVehicles) {
-    loader.load(
-      item.url,
-      (gltf) => {
-        optimizeGltfTextures(gltf.scene);
-        vehicleCache.set(item.cacheKey, gltf.scene);
-        doneOne();
-      },
-      undefined,
-      () => doneOne()
-    );
-  }
+  void Promise.all(tasks).then(() => onReady?.());
 }
 
 export function preloadBlenderAssets(onReady?: () => void): void {

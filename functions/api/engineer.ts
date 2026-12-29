@@ -83,13 +83,10 @@ function checkRateLimit(ip: string, now = Date.now()): { ok: boolean; retryAfter
   }
   const stamps = (ipBuckets.get(ip) ?? []).filter((t) => now - t < RATE_WINDOW_MS);
   const burst = stamps.filter((t) => now - t < BURST_WINDOW_MS);
-  if (burst.length >= RATE_LIMIT_BURST) {
-    const waitMs = Math.max(1000, BURST_WINDOW_MS - (now - burst[0]));
-    ipBuckets.set(ip, stamps);
-    return { ok: false, retryAfterSec: Math.ceil(waitMs / 1000) };
-  }
-  if (stamps.length >= RATE_LIMIT_WINDOW) {
-    const waitMs = Math.max(1000, RATE_WINDOW_MS - (now - stamps[0]));
+  const burstWaitMs = burst.length >= RATE_LIMIT_BURST ? Math.max(1000, BURST_WINDOW_MS - (now - burst[0])) : 0;
+  const windowWaitMs = stamps.length >= RATE_LIMIT_WINDOW ? Math.max(1000, RATE_WINDOW_MS - (now - stamps[0])) : 0;
+  const waitMs = Math.max(burstWaitMs, windowWaitMs);
+  if (waitMs > 0) {
     ipBuckets.set(ip, stamps);
     return { ok: false, retryAfterSec: Math.ceil(waitMs / 1000) };
   }
