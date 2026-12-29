@@ -27,6 +27,15 @@ export const App: React.FC<AppProps> = ({ actions }) => {
   const portraitDismissed = useTelemetryStore((s) => s.portraitDismissed);
   const dismissPortrait = useTelemetryStore((s) => s.dismissPortrait);
 
+  const showRotateOverlay = isTouch && isPortrait && !portraitDismissed;
+
+  useEffect(() => {
+    document.body.classList.toggle("portrait-rotate-lock", showRotateOverlay);
+    return () => {
+      document.body.classList.remove("portrait-rotate-lock");
+    };
+  }, [showRotateOverlay]);
+
   useEffect(() => {
     setPortals({
       menu: document.getElementById("react-ai-card-menu"),
@@ -51,28 +60,31 @@ export const App: React.FC<AppProps> = ({ actions }) => {
       <MobileTouchHud actions={actions} />
       <PauseOverlay actions={actions} />
       <DebriefOverlay actions={actions} />
-      {isTouch && isPortrait && !portraitDismissed && (
-        <div
-          className="pointer-events-auto fixed inset-0 z-[90] flex flex-col items-center justify-center gap-4 bg-[#0b0e14]/96 p-6 text-center text-white"
-          role="dialog"
-          aria-label="Rotate Device"
-        >
-          <RotateCw className="h-12 w-12 text-[#e10600]" />
-          <h2 className="m-0 text-lg font-extrabold uppercase tracking-wider">
-            Rotate to Landscape for Best Racing
-          </h2>
-          <p className="m-0 max-w-xs text-xs text-slate-300">
-            Side-by-side steering and pedal touch controls fit best in landscape mode.
-          </p>
-          <button
-            type="button"
-            onClick={dismissPortrait}
-            className="min-h-[44px] cursor-pointer rounded-md border border-white/25 bg-white/10 px-5 text-xs font-extrabold uppercase tracking-wider text-white"
+      {showRotateOverlay &&
+        createPortal(
+          <div
+            className="pointer-events-auto fixed inset-0 z-[9999] flex flex-col items-center justify-center gap-4 bg-[#0b0e14] p-6 text-center text-white"
+            role="dialog"
+            aria-modal="true"
+            aria-label="Rotate Device"
           >
-            Continue Anyway
-          </button>
-        </div>
-      )}
+            <RotateCw className="h-12 w-12 text-[#e10600]" />
+            <h2 className="m-0 text-lg font-extrabold uppercase tracking-wider">
+              Rotate to Landscape for Best Racing
+            </h2>
+            <p className="m-0 max-w-xs text-xs text-slate-300">
+              Side-by-side steering and pedal touch controls fit best in landscape mode.
+            </p>
+            <button
+              type="button"
+              onClick={dismissPortrait}
+              className="min-h-[44px] cursor-pointer rounded-md border border-white/25 bg-white/10 px-5 text-xs font-extrabold uppercase tracking-wider text-white"
+            >
+              Continue Anyway
+            </button>
+          </div>,
+          document.body
+        )}
       {portals.menu &&
         createPortal(<F1AiDifficultyCard onSelect={actions.setF1Difficulty} />, portals.menu)}
       {portals.ws &&
