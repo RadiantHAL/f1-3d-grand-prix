@@ -1,0 +1,71 @@
+{
+  "id": "dallara_f3_2025",
+  "displayName": "Dallara F3 2025",
+  "teamLabel": "ART Hitech Academy",
+  "number": "2",
+  "category": "open_wheel",
+  "specClass": "F3",
+  "year": 2025,
+  "coordinates": {
+    "forward": "+X",
+    "up": "+Y",
+    "left": "+Z",
+    "groundY": 0.0,
+    "units": "meters"
+  },
+  "dimensionsSpec": {
+    "length": 4.96,
+    "width": 1.88,
+    "height": 1.04,
+    "wheelbase": 2.88,
+    "frontTrack": 1.54,
+    "rearTrack": 1.5,
+    "wheelRadius": 0.33,
+    "frontTireWidth": 0.255,
+    "rearTireWidth": 0.325
+  },
+  "dimensionsMeasured": {
+    "length_m": 5.09,
+    "width_m": 1.833,
+    "height_m": 1.6038,
+    "ground_min_y_gltf": 0.0
+  },
+  "aeroConfig": {
+    "specClass": "F3",
+    "layout": "formula_halo",
+    "wingStyle": "standard",
+    "roofScoop": false,
+    "surfaceTire": "slick"
+  },
+  "performance": {
+    "topSpeedKmh": 300,
+    "downforceRating": 7.6,
+    "massKg": 673
+  },
+  "assets": {
+    "lod0": "/models/vehicles/open_wheel/dallara_f3_2025_lod0.glb",
+    "lod1": "/models/vehicles/open_wheel/dallara_f3_2025_lod1.glb",
+    "lod2": "/models/vehicles/open_wheel/dallara_f3_2025_lod2.glb",
+    "collision": "/models/vehicles/open_wheel/dallara_f3_2025_collision.glb",
+    "meta": "/models/vehicles/open_wheel/dallara_f3_2025_meta.json",
+    "validation": "/models/vehicles/open_wheel/dallara_f3_2025_validation.json"
+  },
+  "stats": {
+    "lod0": {
+      "tris": 11704,
+      "sizeMb": 0.3076
+    },
+    "lod1": {
+      "tris": 11704,
+      "sizeMb": 0.3097
+    },
+    "lod2": {
+      "tris": 4712,
+      "sizeMb": 0.2732
+    },
+    "collision": {
+      "tris": 84,
+      "sizeMb": 0.0019
+    }
+  }
+}

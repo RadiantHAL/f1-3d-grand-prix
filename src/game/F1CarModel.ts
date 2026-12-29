@@ -1777,9 +1777,10 @@ export function buildF1CarModel(
   spec: CarTeamSpec,
   isPlayer: boolean,
   mats: MaterialLibrary,
-  vehicleClass: VehicleClass = "f1"
+  vehicleClass: VehicleClass = "f1",
+  seat?: 1 | 2
 ): F1CarRig {
-  const rig = buildCarBody(root, spec, isPlayer, mats, vehicleClass);
+  const rig = buildCarBody(root, spec, isPlayer, mats, vehicleClass, seat);
   addContactShadow(root);
   return rig;
 }
@@ -1789,9 +1790,10 @@ function buildCarBody(
   spec: CarTeamSpec,
   isPlayer: boolean,
   mats: MaterialLibrary,
-  vehicleClass: VehicleClass = "f1"
+  vehicleClass: VehicleClass = "f1",
+  seat?: 1 | 2
 ): F1CarRig {
-  const blenderRig = buildBlenderCarRig(root, vehicleClass, spec, isPlayer);
+  const blenderRig = buildBlenderCarRig(root, vehicleClass, spec, isPlayer, seat);
   if (blenderRig) {
     return blenderRig;
   }

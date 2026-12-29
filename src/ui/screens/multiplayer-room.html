@@ -22,19 +22,27 @@
           </div>
           <div id="mp-voice-status" class="hint u-mt-4px-ta-right">Voice Chat OFF — click to talk with teammates.</div>
 
+          <div id="mp-live-summary-pills" class="mp-live-pills" aria-live="polite"></div>
+
           <div class="mp-room-section">
             <span class="mp-label">JOINED PLAYERS (AUTO-UPDATES WHEN FRIENDS JOIN)</span>
             <div id="mp-gather-players" class="mp-gather-players"></div>
           </div>
 
           <div class="mp-room-section">
-            <span class="mp-label">STEP 1: PICK YOUR 2026 F1 DRIVER (22 DRIVERS &mdash; EXCLUSIVE) &rarr; STEP 2: CLICK OK</span>
-            <label class="setup-row u-mt-6px">
-              <span>2026 F1 Driver &amp; Team (No duplicates allowed)</span>
-              <select id="mp-room-team-select" class="mp-select"></select>
-            </label>
+            <div class="mp-gather-set-head">
+              <span id="mp-veh-section-label" class="mp-label">STEP 1: PICK YOUR VEHICLE &rarr; STEP 2: CLICK READY</span>
+              <span id="mp-veh-count-badge" class="pill muted">0 CARS</span>
+            </div>
+            <div id="mp-discipline-notice" class="mp-disc-notice hidden" role="status"></div>
+            <div id="mp-endurance-class-row" class="chip-row u-mt-6px hidden">
+              <span class="mp-glabel" style="min-width:auto;margin-right:6px;">Class</span>
+              <button type="button" class="mini-btn active" data-mp-end-cls="Hypercar">Hypercar</button>
+              <button type="button" class="mini-btn secondary" data-mp-end-cls="GT3">GT3</button>
+            </div>
+            <div id="mp-vehicle-grid" class="mp-vehicle-grid" role="listbox" aria-label="Choose your vehicle"></div>
             <div class="mp-ready-bar">
-              <span id="mp-page-ready-status" class="hint">Choose one of the 22 F1 drivers, then click OK to lock it in.</span>
+              <span id="mp-page-ready-status" class="hint">Pick your car, then click Ready to lock it in.</span>
               <div class="u-d-flex-ai-center-gap-8px-fw-wrap">
                 <button id="mp-team-lock-btn" type="button" class="mini-btn secondary">Team Lock: OFF</button>
                 <button id="mp-page-ready-btn" type="button" class="mini-btn">OK — Lock In Pick</button>
@@ -45,29 +53,107 @@
 
           <div class="mp-gather-settings">
             <div class="mp-gather-set-head">
-              <span class="mp-label">WEEKEND &amp; RACE SETTINGS</span>
+              <span class="mp-label">MATCH, DISCIPLINE &amp; RACE SETTINGS</span>
               <span id="mp-gather-lock-hint" class="hint">Only Admin can change these settings.</span>
             </div>
             <div class="mp-gather-grid">
               <div class="mp-gather-row">
-                <span class="mp-glabel">Practice</span>
-                <div class="chip-row">
-                  <button type="button" class="mini-btn mp-adm-ctrl" data-mp-fp="0">Off</button>
-                  <button type="button" class="mini-btn mp-adm-ctrl" data-mp-fp="1">FP1</button>
-                  <button type="button" class="mini-btn mp-adm-ctrl" data-mp-fp="2">FP1–2</button>
-                  <button type="button" class="mini-btn mp-adm-ctrl" data-mp-fp="3">FP1–3</button>
+                <span class="mp-glabel">Game Mode</span>
+                <div class="chip-row u-fw-wrap-gap-6px">
+                  <button type="button" class="mini-btn mp-adm-ctrl" data-mp-room-mode="gp_race">Simple Race</button>
+                  <button type="button" class="mini-btn mp-adm-ctrl" data-mp-room-mode="race_weekend">Race Weekend</button>
+                  <button type="button" class="mini-btn mp-adm-ctrl" data-mp-room-mode="mario_kart">Mario Kart PLUS</button>
+                  <button type="button" class="mini-btn mp-adm-ctrl" data-mp-room-mode="team_career">Co-Op Team Mode</button>
                 </div>
               </div>
               <div class="mp-gather-row">
-                <span class="mp-glabel">Qualifying</span>
-                <div class="chip-row">
-                  <button type="button" class="mini-btn mp-adm-ctrl" data-mp-q="0">Off</button>
-                  <button type="button" class="mini-btn mp-adm-ctrl" data-mp-q="1">1× Q</button>
-                  <button type="button" class="mini-btn mp-adm-ctrl" data-mp-q="2">2× Q1–2</button>
-                  <button type="button" class="mini-btn mp-adm-ctrl" data-mp-q="3">3× Q1–3</button>
+                <span class="mp-glabel">Discipline</span>
+                <div class="chip-row mp-disc-scroll">
+                  <button type="button" class="mini-btn mp-adm-ctrl" data-mp-disc="f1">Formula 1</button>
+                  <button type="button" class="mini-btn mp-adm-ctrl" data-mp-disc="f2">F2</button>
+                  <button type="button" class="mini-btn mp-adm-ctrl" data-mp-disc="f3">F3</button>
+                  <button type="button" class="mini-btn mp-adm-ctrl" data-mp-disc="indycar">IndyCar</button>
+                  <button type="button" class="mini-btn mp-adm-ctrl" data-mp-disc="formula_e">Formula E</button>
+                  <button type="button" class="mini-btn mp-adm-ctrl" data-mp-disc="endurance">Endurance</button>
+                  <button type="button" class="mini-btn mp-adm-ctrl" data-mp-disc="lmp2">LMP2</button>
+                  <button type="button" class="mini-btn mp-adm-ctrl" data-mp-disc="gt3">GT3</button>
+                  <button type="button" class="mini-btn mp-adm-ctrl" data-mp-disc="gt4">GT4</button>
+                  <button type="button" class="mini-btn mp-adm-ctrl" data-mp-disc="cup">CUP</button>
+                  <button type="button" class="mini-btn mp-adm-ctrl" data-mp-disc="nascar">NASCAR</button>
+                  <button type="button" class="mini-btn mp-adm-ctrl" data-mp-disc="tcr">TCR</button>
+                  <button type="button" class="mini-btn mp-adm-ctrl" data-mp-disc="supercars">Supercars</button>
+                  <button type="button" class="mini-btn mp-adm-ctrl" data-mp-disc="rally">Rally</button>
                 </div>
               </div>
-              <div id="react-ai-card-mp" style="grid-column:1 / -1"></div>
+              <div id="mp-f1-era-row" class="mp-gather-row">
+                <span class="mp-glabel">F1 Era</span>
+                <div class="chip-row">
+                  <button type="button" class="mini-btn mp-adm-ctrl" data-mp-f1-era="2025">2025</button>
+                  <button type="button" class="mini-btn mp-adm-ctrl" data-mp-f1-era="2026">2026</button>
+                </div>
+              </div>
+              <div class="mp-gather-row">
+                <span class="mp-glabel">Track</span>
+                <select id="mp-adm-track" class="mp-select mp-adm-ctrl" style="max-width:260px;"></select>
+              </div>
+              <div class="mp-gather-row">
+                <span class="mp-glabel">Laps</span>
+                <div class="chip-row">
+                  <button type="button" class="mini-btn mp-adm-ctrl" data-mp-laps="3">3</button>
+                  <button type="button" class="mini-btn mp-adm-ctrl" data-mp-laps="5">5</button>
+                  <button type="button" class="mini-btn mp-adm-ctrl" data-mp-laps="10">10</button>
+                  <button type="button" class="mini-btn mp-adm-ctrl" data-mp-laps="15">15</button>
+                  <button type="button" class="mini-btn mp-adm-ctrl" data-mp-laps="20">20</button>
+                </div>
+              </div>
+              <div class="mp-gather-row">
+                <span class="mp-glabel">Weather</span>
+                <div class="chip-row u-fw-wrap-gap-6px">
+                  <button type="button" class="mini-btn mp-adm-ctrl" data-mp-weather="random">Random</button>
+                  <button type="button" class="mini-btn mp-adm-ctrl" data-mp-weather="chaos">Chaos</button>
+                  <button type="button" class="mini-btn mp-adm-ctrl" data-mp-weather="dry">Dry</button>
+                  <button type="button" class="mini-btn mp-adm-ctrl" data-mp-weather="damp">Damp</button>
+                  <button type="button" class="mini-btn mp-adm-ctrl" data-mp-weather="wet">Wet</button>
+                </div>
+              </div>
+              <div class="mp-gather-row">
+                <span class="mp-glabel">AI Grid &amp; Mode</span>
+                <div class="chip-row u-fw-wrap-gap-6px">
+                  <button id="mp-adm-ai-fill" type="button" class="mini-btn mp-adm-ctrl">AI Grid Fill: ON</button>
+                  <button type="button" class="mini-btn mp-adm-ctrl" data-mp-aimode="STD">STD</button>
+                  <button type="button" class="mini-btn mp-adm-ctrl" data-mp-aimode="AGGRO + TOW">AGGRO + TOW</button>
+                </div>
+              </div>
+              <div class="mp-gather-row">
+                <span class="mp-glabel">AI Difficulty</span>
+                <div class="chip-row u-fw-wrap-gap-6px">
+                  <button type="button" class="mini-btn mp-adm-ctrl" data-mp-diff="easy">EASY</button>
+                  <button type="button" class="mini-btn mp-adm-ctrl" data-mp-diff="medium">MEDIUM</button>
+                  <button type="button" class="mini-btn mp-adm-ctrl" data-mp-diff="hard">HARD</button>
+                  <button type="button" class="mini-btn mp-adm-ctrl" data-mp-diff="expert">EXPERT</button>
+                  <button type="button" class="mini-btn mp-adm-ctrl" data-mp-diff="legend">LEGEND</button>
+                </div>
+              </div>
+              <div id="mp-weekend-session-rows" class="mp-gather-row" style="grid-column:1 / -1;flex-direction:column;align-items:flex-start;gap:8px;">
+                <div class="mp-gather-row" style="width:100%;">
+                  <span class="mp-glabel">Practice</span>
+                  <div class="chip-row">
+                    <button type="button" class="mini-btn mp-adm-ctrl" data-mp-fp="0">Off</button>
+                    <button type="button" class="mini-btn mp-adm-ctrl" data-mp-fp="1">FP1</button>
+                    <button type="button" class="mini-btn mp-adm-ctrl" data-mp-fp="2">FP1–2</button>
+                    <button type="button" class="mini-btn mp-adm-ctrl" data-mp-fp="3">FP1–3</button>
+                  </div>
+                </div>
+                <div class="mp-gather-row" style="width:100%;">
+                  <span class="mp-glabel">Qualifying</span>
+                  <div class="chip-row">
+                    <button type="button" class="mini-btn mp-adm-ctrl" data-mp-q="0">Off</button>
+                    <button type="button" class="mini-btn mp-adm-ctrl" data-mp-q="1">1× Q</button>
+                    <button type="button" class="mini-btn mp-adm-ctrl" data-mp-q="2">2× Q1–2</button>
+                    <button type="button" class="mini-btn mp-adm-ctrl" data-mp-q="3">3× Q1–3</button>
+                  </div>
+                </div>
+              </div>
               <div class="mp-gather-row">
                 <span class="mp-glabel">Format</span>
                 <div class="chip-row">

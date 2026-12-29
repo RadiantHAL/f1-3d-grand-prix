@@ -196,7 +196,13 @@ export async function setPlayerSelectedVehicle(
         }
       });
       vehicleCache.set(cacheKey, gltf.scene);
-    } catch {
+    } catch (error) {
+      console.error("[BlenderAssets] Failed to load selected vehicle GLB:", {
+        id,
+        vehicleClass: category,
+        url,
+        error,
+      });
       return false;
     }
   }
@@ -213,6 +219,68 @@ export async function setPlayerSelectedVehicle(
 
 export function clearPlayerSelectedVehicle(): void {
   playerVehicleOverride = null;
+}
+
+const remoteVehicleOverrides = new Map<string, { id: string; category: string }>();
+
+export function getF1VehicleIdForTeam(teamId: CarModelId, era: 2025 | 2026 = f1RegYear): string {
+  const map = era === 2026 ? TEAM_TO_VEHICLE_ID_2026 : TEAM_TO_VEHICLE_ID;
+  return map[teamId];
+}
+
+export function getTeamForVehicleId(vehicleId: string, discipline: string): CarModelId | null {
+  if (discipline === "endurance") {
+    for (const [tid, spec] of Object.entries(HYPER_TEAMS)) {
+      if (spec.model === vehicleId) return tid as CarModelId;
+    }
+  }
+  if (discipline === "gt3" || discipline === "endurance") {
+    for (const [tid, vid] of Object.entries(TEAM_TO_GT_VEHICLE_ID)) {
+      if (vid === vehicleId) return tid as CarModelId;
+    }
+  }
+  if (discipline === "rally") {
+    for (const [tid, vid] of Object.entries(TEAM_TO_RALLY_VEHICLE_ID)) {
+      if (vid === vehicleId) return tid as CarModelId;
+    }
+  }
+  return null;
+}
+
+export async function setRemoteVehicleOverride(
+  teamId: string,
+  seat: 1 | 2,
+  id: string,
+  category: string
+): Promise<boolean> {
+  const cacheKey = `${category}_${id}_lod0`;
+  if (!vehicleCache.has(cacheKey)) {
+    const url = `/models/vehicles/${category}/${id}_lod0.glb`;
+    try {
+      const gltf = await loader.loadAsync(url);
+      gltf.scene.traverse((obj) => {
+        if (obj instanceof THREE.Mesh) {
+          obj.castShadow = true;
+          obj.receiveShadow = true;
+        }
+      });
+      vehicleCache.set(cacheKey, gltf.scene);
+    } catch (error) {
+      console.error("[BlenderAssets] Failed to load remote vehicle GLB:", {
+        id,
+        vehicleClass: category,
+        url,
+        error,
+      });
+      return false;
+    }
+  }
+  remoteVehicleOverrides.set(`${teamId}:${seat}`, { id, category });
+  return true;
+}
+
+export function clearRemoteVehicleOverrides(): void {
+  remoteVehicleOverrides.clear();
 }
 
 export function getPlayerSelectedVehicle() {
@@ -244,44 +312,188 @@ const PROP_KEYS_LIST: BlenderModelKey[] = [
   "pit_crew_figure",
 ];
 
-function vehicleUrlForClass(vehicleClass: VehicleClass, teamId: CarModelId, lod: "lod0" | "lod1" = "lod1"): { url: string; cacheKey: string } {
+export const SAFETY_CAR_GLB = {
+  id: "mercedes_amg_gt3",
+  category: "gt",
+  url: "/models/vehicles/gt/mercedes_amg_gt3_lod1.glb",
+  cacheKey: "gt_mercedes_amg_gt3_lod1",
+} as const;
+
+const vehicleGlbListeners = new Set<() => void>();
+const inFlightGlbUrls = new Set<string>();
+const failedGlbUrls = new Set<string>();
+
+export function onVehicleGlbLoaded(cb: () => void): () => void {
+  vehicleGlbListeners.add(cb);
+  return () => {
+    vehicleGlbListeners.delete(cb);
+  };
+}
+
+function notifyVehicleGlbLoaded(): void {
+  for (const cb of vehicleGlbListeners) {
+    try {
+      cb();
+    } catch (err) {
+      console.error("[BlenderAssets] GLB loaded listener error:", err);
+    }
+  }
+}
+
+export function getSafetyCarGlbScene(): THREE.Group | null {
+  return vehicleCache.get(SAFETY_CAR_GLB.cacheKey) ?? null;
+}
+
+export function preloadSafetyCarGlb(onReady?: () => void): void {
+  if (vehicleCache.has(SAFETY_CAR_GLB.cacheKey)) {
+    onReady?.();
+    return;
+  }
+  if (inFlightGlbUrls.has(SAFETY_CAR_GLB.url)) {
+    return;
+  }
+  inFlightGlbUrls.add(SAFETY_CAR_GLB.url);
+  loader.load(
+    SAFETY_CAR_GLB.url,
+    (gltf) => {
+      inFlightGlbUrls.delete(SAFETY_CAR_GLB.url);
+      failedGlbUrls.delete(SAFETY_CAR_GLB.url);
+      optimizeGltfTextures(gltf.scene);
+      vehicleCache.set(SAFETY_CAR_GLB.cacheKey, gltf.scene);
+      notifyVehicleGlbLoaded();
+      onReady?.();
+    },
+    undefined,
+    (error) => {
+      inFlightGlbUrls.delete(SAFETY_CAR_GLB.url);
+      failedGlbUrls.add(SAFETY_CAR_GLB.url);
+      console.error("[BlenderAssets] Failed to load Safety Car GLB:", {
+        id: SAFETY_CAR_GLB.id,
+        vehicleClass: "safety_car",
+        url: SAFETY_CAR_GLB.url,
+        error,
+      });
+      onReady?.();
+    }
+  );
+}
+
+export function getVehicleGlbInfo(
+  vehicleClass: VehicleClass,
+  teamId: CarModelId,
+  lod: "lod0" | "lod1" | "lod2" = "lod1"
+): { id: string; category: string; url: string; cacheKey: string } {
   if (vehicleClass === "gt") {
     const gid = TEAM_TO_GT_VEHICLE_ID[teamId] ?? TEAM_TO_GT_VEHICLE_ID.rossa;
-    return { url: `/models/vehicles/gt/${gid}_${lod}.glb`, cacheKey: `gt_${gid}_${lod}` };
+    return {
+      id: gid,
+      category: "gt",
+      url: `/models/vehicles/gt/${gid}_${lod}.glb`,
+      cacheKey: `gt_${gid}_${lod}`,
+    };
   }
   if (vehicleClass === "rally") {
     const rid = TEAM_TO_RALLY_VEHICLE_ID[teamId] ?? TEAM_TO_RALLY_VEHICLE_ID.rossa;
-    return { url: `/models/vehicles/rally/${rid}_${lod}.glb`, cacheKey: `rally_${rid}_${lod}` };
+    return {
+      id: rid,
+      category: "rally",
+      url: `/models/vehicles/rally/${rid}_${lod}.glb`,
+      cacheKey: `rally_${rid}_${lod}`,
+    };
   }
   if (vehicleClass === "endurance") {
     const eid = HYPER_TEAMS[teamId]?.model ?? Object.values(HYPER_TEAMS)[0].model;
-    return { url: `/models/vehicles/endurance/${eid}_${lod}.glb`, cacheKey: `endurance_${eid}_${lod}` };
+    return {
+      id: eid,
+      category: "endurance",
+      url: `/models/vehicles/endurance/${eid}_${lod}.glb`,
+      cacheKey: `endurance_${eid}_${lod}`,
+    };
   }
   const map = f1RegYear === 2026 ? TEAM_TO_VEHICLE_ID_2026 : TEAM_TO_VEHICLE_ID;
   const fid = map[teamId] ?? map.rossa;
-  return { url: `/models/vehicles/f1/${fid}_${lod}.glb`, cacheKey: `f1_${fid}_${lod}` };
+  return {
+    id: fid,
+    category: "f1",
+    url: `/models/vehicles/f1/${fid}_${lod}.glb`,
+    cacheKey: `f1_${fid}_${lod}`,
+  };
 }
 
-/** Lazy first-load helper: fetches ONLY the single active preview car GLB (~280 KB) for the Main Menu. */
+function ensureVehicleGlbLoaded(
+  vehicleClass: VehicleClass,
+  teamId: CarModelId,
+  lod: "lod0" | "lod1" | "lod2"
+): void {
+  const info = getVehicleGlbInfo(vehicleClass, teamId, lod);
+  if (vehicleCache.has(info.cacheKey) || inFlightGlbUrls.has(info.url) || failedGlbUrls.has(info.url)) {
+    return;
+  }
+  inFlightGlbUrls.add(info.url);
+  loader.load(
+    info.url,
+    (gltf) => {
+      inFlightGlbUrls.delete(info.url);
+      failedGlbUrls.delete(info.url);
+      optimizeGltfTextures(gltf.scene);
+      vehicleCache.set(info.cacheKey, gltf.scene);
+      notifyVehicleGlbLoaded();
+    },
+    undefined,
+    (error) => {
+      inFlightGlbUrls.delete(info.url);
+      failedGlbUrls.add(info.url);
+      console.error("[BlenderAssets] Failed to load vehicle GLB:", {
+        id: info.id,
+        vehicleClass,
+        url: info.url,
+        error,
+      });
+    }
+  );
+}
+
+/** Lazy first-load helper: fetches the active preview car GLB (lod0 on desktop, lod1 on low-memory) for the Main Menu. */
 export function preloadPreviewVehicle(
   vehicleClass: VehicleClass,
   teamId: CarModelId,
   onReady?: () => void
 ): void {
-  const { url, cacheKey } = vehicleUrlForClass(vehicleClass, teamId, "lod1");
-  if (vehicleCache.has(cacheKey)) {
+  if (vehicleQualityMode === "blender") {
+    preloadSafetyCarGlb();
+  }
+  const lod: "lod0" | "lod1" = lowMemoryLodMode ? "lod1" : "lod0";
+  const info = getVehicleGlbInfo(vehicleClass, teamId, lod);
+  if (vehicleCache.has(info.cacheKey)) {
     onReady?.();
     return;
   }
+  if (inFlightGlbUrls.has(info.url)) {
+    return;
+  }
+  inFlightGlbUrls.add(info.url);
   loader.load(
-    url,
+    info.url,
     (gltf) => {
+      inFlightGlbUrls.delete(info.url);
+      failedGlbUrls.delete(info.url);
       optimizeGltfTextures(gltf.scene);
-      vehicleCache.set(cacheKey, gltf.scene);
+      vehicleCache.set(info.cacheKey, gltf.scene);
+      notifyVehicleGlbLoaded();
       onReady?.();
     },
     undefined,
-    () => onReady?.()
+    (error) => {
+      inFlightGlbUrls.delete(info.url);
+      failedGlbUrls.add(info.url);
+      console.error("[BlenderAssets] Failed to load preview vehicle GLB:", {
+        id: info.id,
+        vehicleClass,
+        url: info.url,
+        error,
+      });
+      onReady?.();
+    }
   );
 }
 
@@ -348,6 +560,7 @@ export function preloadSessionAssets(
       for (const eid of UNIQUE_ENDURANCE_IDS) {
         vehicleLoads.push({ url: `/models/vehicles/endurance/${eid}_lod1.glb`, cacheKey: `endurance_${eid}_lod1` });
       }
+      vehicleLoads.push({ url: SAFETY_CAR_GLB.url, cacheKey: SAFETY_CAR_GLB.cacheKey });
     }
     const pendingVehicles = vehicleLoads.filter((v) => !vehicleCache.has(v.cacheKey));
     if (pendingVehicles.length === 0) {
@@ -372,7 +585,15 @@ export function preloadSessionAssets(
               done();
             },
             undefined,
-            () => done()
+            (error) => {
+              console.error("[BlenderAssets] Failed to preload session vehicle GLB:", {
+                id: item.cacheKey,
+                vehicleClass,
+                url: item.url,
+                error,
+              });
+              done();
+            }
           );
         }
       });
@@ -478,7 +699,8 @@ function build2025F1Rig(
   isPlayer: boolean,
   vehicleClass: VehicleClass,
   customPaintHex?: number,
-  customWheelHex?: number
+  customWheelHex?: number,
+  isCustomOverride = false
 ): F1CarRig {
   const clone = src.clone(true);
   const tireRingMat = new THREE.MeshStandardMaterial({
@@ -577,6 +799,12 @@ function build2025F1Rig(
           }
           cloned.roughness = finish.roughness;
           cloned.metalness = finish.metalness;
+        } else if (isCustomOverride) {
+          // Preserve Showroom / Multiplayer selected vehicle's own packed Blender livery texture
+          cloned.vertexColors = false;
+          if (cloned.map) {
+            cloned.color.setHex(0xffffff);
+          }
         } else if (isGtRoster()) {
           cloned.vertexColors = false;
           cloned.map = lower.includes("livery") ? (isHyperRoster() ? hyperLiveryTexture : gtLiveryTexture)(spec) : null;
@@ -822,203 +1050,19 @@ export function setVehicleQuality(mode: VehicleQualityMode): void {
   }
 }
 
-function buildNormalizedF1Rig(
-  root: THREE.Group,
-  src: THREE.Group,
-  spec: CarTeamSpec
-): F1CarRig {
-  const clone = src.clone(true);
-  const tireRingMat = new THREE.MeshStandardMaterial({
-    color: spec.tireRingHex,
-    roughness: 0.42,
-    metalness: 0.15,
-  });
-  let rainLightMat: THREE.MeshStandardMaterial | undefined;
-  let boundCompoundRing = false;
-
-  clone.traverse((obj) => {
-    if (!(obj instanceof THREE.Mesh)) return;
-    obj.visible = true;
-    obj.frustumCulled = false;
-    obj.castShadow = true;
-    obj.receiveShadow = true;
-    const applyMat = (m: THREE.Material): THREE.Material => {
-      if (!(m instanceof THREE.MeshStandardMaterial)) return m;
-      const lower = m.name.toLowerCase();
-      if (lower.includes("compoundring") || lower.includes("tirestripe")) {
-        boundCompoundRing = true;
-        return tireRingMat;
-      }
-      const cloned = m.clone();
-      if (lower.includes("taillight") || lower.includes("rainlight")) {
-        rainLightMat = cloned;
-      } else if (lower.includes("livery")) {
-        cloned.envMapIntensity = 1.35;
-      } else if (lower.includes("rim")) {
-        cloned.envMapIntensity = 1.5;
-      }
-      return cloned;
-    };
-    obj.material = Array.isArray(obj.material)
-      ? obj.material.map(applyMat)
-      : applyMat(obj.material);
-  });
-
-  root.add(clone);
-  const findNode = (name: string): THREE.Object3D | null => clone.getObjectByName(name) ?? null;
-  let frontLeftSteer = (findNode("Steer_FL") as THREE.Group | null) ?? new THREE.Group();
-  let frontRightSteer = (findNode("Steer_FR") as THREE.Group | null) ?? new THREE.Group();
-  let wheels = ["Wheel_FL", "Wheel_FR", "Wheel_RL", "Wheel_RR"]
-    .map((n) => findNode(n) as THREE.Group | null)
-    .filter((w): w is THREE.Group => w !== null);
-
-  // Normalized GLBs exported without named child nodes (only material names) get wheels
-  // grouped geometrically into 4 properly centered pivot groups so spin, steering,
-  // and compound sidewall rings work seamlessly across F1, GT, and Rally cars.
-  if (wheels.length < 4) {
-    clone.updateMatrixWorld(true);
-    const invCloneMat = new THREE.Matrix4().copy(clone.matrixWorld).invert();
-    const isWheelMaterial = (mat: THREE.Material): boolean => {
-      const n = mat.name.toLowerCase();
-      return (
-        n.includes("tyre_rubber") ||
-        n.includes("tire_rubber") ||
-        n.includes("wheel_rim") ||
-        n.includes("wheel_hub") ||
-        n.includes("wheel_nut") ||
-        n.includes("compoundring") ||
-        n.includes("tirestripe")
-      );
-    };
-    const isWheelMesh = (m: THREE.Mesh): boolean => {
-      const mats = Array.isArray(m.material) ? m.material : [m.material];
-      return mats.some(isWheelMaterial);
-    };
-    const buckets: Record<"FL" | "FR" | "RL" | "RR", THREE.Mesh[]> = {
-      FL: [],
-      FR: [],
-      RL: [],
-      RR: [],
-    };
-    const tempBox = new THREE.Box3();
-    const tempCenter = new THREE.Vector3();
-    const relMat = new THREE.Matrix4();
-    clone.traverse((obj) => {
-      if (!(obj instanceof THREE.Mesh) || !isWheelMesh(obj)) return;
-      obj.geometry.computeBoundingBox();
-      if (!obj.geometry.boundingBox) return;
-      relMat.multiplyMatrices(invCloneMat, obj.matrixWorld);
-      tempBox.copy(obj.geometry.boundingBox).applyMatrix4(relMat);
-      tempBox.getCenter(tempCenter);
-      if (tempCenter.x >= 0) {
-        if (tempCenter.z < 0) buckets.FL.push(obj);
-        else buckets.FR.push(obj);
-      } else {
-        if (tempCenter.z < 0) buckets.RL.push(obj);
-        else buckets.RR.push(obj);
-      }
-    });
-
-    const builtWheels: THREE.Group[] = [];
-    const corners: Array<"FL" | "FR" | "RL" | "RR"> = ["FL", "FR", "RL", "RR"];
-    for (const corner of corners) {
-      const meshes = buckets[corner];
-      if (meshes.length === 0) continue;
-      const cornerBox = new THREE.Box3();
-      const meshBox = new THREE.Box3();
-      for (const m of meshes) {
-        m.geometry.computeBoundingBox();
-        if (!m.geometry.boundingBox) continue;
-        relMat.multiplyMatrices(invCloneMat, m.matrixWorld);
-        meshBox.copy(m.geometry.boundingBox).applyMatrix4(relMat);
-        cornerBox.union(meshBox);
-      }
-      const center = new THREE.Vector3();
-      const size = new THREE.Vector3();
-      cornerBox.getCenter(center);
-      cornerBox.getSize(size);
-
-      const spinPivot = new THREE.Group();
-      spinPivot.name = `Wheel_${corner}`;
-      if (corner === "FL" || corner === "FR") {
-        const steerPivot = new THREE.Group();
-        steerPivot.name = `Steer_${corner}`;
-        steerPivot.position.copy(center);
-        clone.add(steerPivot);
-        steerPivot.add(spinPivot);
-        if (corner === "FL") frontLeftSteer = steerPivot;
-        else frontRightSteer = steerPivot;
-      } else {
-        spinPivot.position.copy(center);
-        clone.add(spinPivot);
-      }
-      clone.updateMatrixWorld(true);
-      for (const m of meshes) {
-        spinPivot.attach(m);
-      }
-      if (!boundCompoundRing) {
-        const r = Math.max(0.2, Math.min(size.x, size.y) * 0.36);
-        const ringGeo = new THREE.TorusGeometry(r, 0.018, 8, 28);
-        const isLeft = corner === "FL" || corner === "RL";
-        const ring = new THREE.Mesh(ringGeo, tireRingMat);
-        ring.position.set(0, 0, (isLeft ? -1 : 1) * (size.z * 0.5 + 0.008));
-        spinPivot.add(ring);
-      }
-      builtWheels.push(spinPivot);
-    }
-    if (builtWheels.length > 0) {
-      wheels = builtWheels;
-    }
-  } else if (!boundCompoundRing) {
-    // Named wheel nodes exist, but no Tyre_CompoundRing material — attach outer rings directly
-    clone.updateMatrixWorld(true);
-    for (const w of wheels) {
-      const box = new THREE.Box3().setFromObject(w);
-      const size = new THREE.Vector3();
-      box.getSize(size);
-      const r = Math.max(0.2, Math.min(size.x, size.y) * 0.36);
-      const ringGeo = new THREE.TorusGeometry(r, 0.018, 8, 28);
-      const isLeft = w.name.endsWith("_FL") || w.name.endsWith("_RL");
-      const ring = new THREE.Mesh(ringGeo, tireRingMat);
-      ring.position.set(0, 0, (isLeft ? -1 : 1) * (size.z * 0.5 + 0.008));
-      w.add(ring);
-    }
-  }
-  const drsFlap = (findNode("DRS_Flap") as THREE.Group | null) ?? new THREE.Group();
-  const flame = new THREE.Mesh(
-    new THREE.ConeGeometry(0.14, 0.95, 10),
-    new THREE.MeshBasicMaterial({ color: 0xffaa22 })
-  );
-  flame.rotation.z = Math.PI / 2;
-  flame.position.set(-2.65, 0.38, 0);
-  flame.visible = false;
-  root.add(flame);
-
-  return {
-    frontLeftSteer,
-    frontRightSteer,
-    wheels,
-    drsFlap,
-    flame,
-    tireRingMat,
-    rainLightMat,
-  };
-}
-
 export function buildBlenderCarRig(
   root: THREE.Group,
   vehicleClass: VehicleClass,
   spec: CarTeamSpec,
-  isPlayer: boolean
+  isPlayer: boolean,
+  seat?: 1 | 2
 ): F1CarRig | null {
+  // Always respect NON-BLENDER mode across every vehicle class (including overrides)
   if (vehicleQualityMode === "normal") {
-    if (vehicleClass === "rally") {
-      const normSrc = vehicleCache.get(`rallynorm_${spec.id}`);
-      if (normSrc) return buildNormalizedF1Rig(root, normSrc, spec);
-    }
-    // F1 and GT3 use our refined 1:1 procedural 2025 F1 & modern GT3 models sharing the exact same liveries
     return null;
   }
+
+  // Honor explicit Showroom / Multiplayer per-player GLB overrides in BLENDER mode
   if (isPlayer && playerVehicleOverride) {
     const key = `${playerVehicleOverride.category}_${playerVehicleOverride.id}_lod0`;
     const customSrc = vehicleCache.get(key);
@@ -1030,68 +1074,67 @@ export function buildBlenderCarRig(
         true,
         vehicleClass,
         playerVehicleOverride.paintHex,
-        playerVehicleOverride.wheelHex
+        playerVehicleOverride.wheelHex,
+        true
       );
     }
+    console.error("[BlenderAssets] Custom override GLB not cached in BLENDER mode:", {
+      id: playerVehicleOverride.id,
+      vehicleClass: playerVehicleOverride.category,
+      url: `/models/vehicles/${playerVehicleOverride.category}/${playerVehicleOverride.id}_lod0.glb`,
+    });
   }
-  if (vehicleClass === "f1") {
-    const map = f1RegYear === 2026 ? TEAM_TO_VEHICLE_ID_2026 : TEAM_TO_VEHICLE_ID;
-    const vid = map[spec.id];
-    const preferred =
-      lowMemoryLodMode && !isPlayer
-        ? `f1_${vid}_lod2`
-        : isPlayer && !lowMemoryLodMode
-          ? `f1_${vid}_lod0`
-          : `f1_${vid}_lod1`;
-    const fallback = `f1_${vid}_lod1`;
-    const f1Src = vehicleCache.get(preferred) ?? vehicleCache.get(fallback) ?? vehicleCache.get(`f1_${vid}_lod0`);
-    if (f1Src) {
-      return build2025F1Rig(root, f1Src, spec, isPlayer, "f1");
-    }
-  } else if (vehicleClass === "gt") {
-    const gid = TEAM_TO_GT_VEHICLE_ID[spec.id];
-    const preferred =
-      lowMemoryLodMode && !isPlayer
-        ? `gt_${gid}_lod2`
-        : isPlayer && !lowMemoryLodMode
-          ? `gt_${gid}_lod0`
-          : `gt_${gid}_lod1`;
-    const fallback = `gt_${gid}_lod1`;
-    const gtSrc = vehicleCache.get(preferred) ?? vehicleCache.get(fallback) ?? vehicleCache.get(`gt_${gid}_lod0`);
-    if (gtSrc) {
-      const rig = build2025F1Rig(root, gtSrc, spec, isPlayer, "gt");
-      addGtTrim(root, spec);
-      return rig;
-    }
-  } else if (vehicleClass === "rally") {
-    const rid = TEAM_TO_RALLY_VEHICLE_ID[spec.id];
-    const rallySrc =
-      (lowMemoryLodMode && !isPlayer ? vehicleCache.get(`rally_${rid}_lod2`) : undefined) ??
-      vehicleCache.get(`rally_${rid}_lod1`) ??
-      vehicleCache.get(`rally_${rid}_lod0`);
-    if (rallySrc) {
-      return build2025F1Rig(root, rallySrc, spec, isPlayer, "rally");
-    }
-  } else if (vehicleClass === "endurance") {
-    const eid = HYPER_TEAMS[spec.id].model;
-    const preferred =
-      lowMemoryLodMode && !isPlayer
-        ? `endurance_${eid}_lod2`
-        : isPlayer && !lowMemoryLodMode
-          ? `endurance_${eid}_lod0`
-          : `endurance_${eid}_lod1`;
-    const endSrc =
-      vehicleCache.get(preferred) ??
-      vehicleCache.get(`endurance_${eid}_lod1`) ??
-      vehicleCache.get(`endurance_${eid}_lod0`);
-    if (endSrc) {
-      const rig = build2025F1Rig(root, endSrc, spec, isPlayer, "endurance");
-      addGtTrim(root, spec);
-      return rig;
+  if (!isPlayer && remoteVehicleOverrides.size > 0) {
+    const remoteOv =
+      (seat ? remoteVehicleOverrides.get(`${spec.id}:${seat}`) : undefined) ??
+      remoteVehicleOverrides.get(`${spec.id}:1`) ??
+      remoteVehicleOverrides.get(`${spec.id}:2`);
+    if (remoteOv) {
+      const key = `${remoteOv.category}_${remoteOv.id}_lod0`;
+      const rSrc = vehicleCache.get(key);
+      if (rSrc) {
+        return build2025F1Rig(root, rSrc, spec, false, vehicleClass, undefined, undefined, true);
+      }
+      console.error("[BlenderAssets] Remote override GLB not cached in BLENDER mode:", {
+        id: remoteOv.id,
+        vehicleClass: remoteOv.category,
+        url: `/models/vehicles/${remoteOv.category}/${remoteOv.id}_lod0.glb`,
+      });
     }
   }
 
-  // No model loaded yet: the caller falls back to the procedural F1CarModel.
+  // Universal class resolution across F1 (2025/2026), GT, Rally, and Endurance
+  const preferredLod: "lod0" | "lod1" | "lod2" =
+    lowMemoryLodMode && !isPlayer
+      ? "lod2"
+      : isPlayer && !lowMemoryLodMode
+        ? "lod0"
+        : "lod1";
+  const prefInfo = getVehicleGlbInfo(vehicleClass, spec.id, preferredLod);
+  const lod1Info = getVehicleGlbInfo(vehicleClass, spec.id, "lod1");
+  const lod0Info = getVehicleGlbInfo(vehicleClass, spec.id, "lod0");
+  const src =
+    vehicleCache.get(prefInfo.cacheKey) ??
+    vehicleCache.get(lod1Info.cacheKey) ??
+    vehicleCache.get(lod0Info.cacheKey);
+  if (src) {
+    const rig = build2025F1Rig(root, src, spec, isPlayer, vehicleClass);
+    if (vehicleClass === "gt" || vehicleClass === "endurance") {
+      addGtTrim(root, spec);
+    }
+    return rig;
+  }
+
+  // Not yet loaded — kick off on-demand fetch immediately so we switch once ready instead of staying stuck
+  if (failedGlbUrls.has(prefInfo.url)) {
+    console.error("[BlenderAssets] Cannot render Blender model (previous load failed):", {
+      id: prefInfo.id,
+      vehicleClass,
+      url: prefInfo.url,
+    });
+  } else {
+    ensureVehicleGlbLoaded(vehicleClass, spec.id, preferredLod);
+  }
   return null;
 }
 

@@ -209,6 +209,25 @@ export const PauseOverlay: React.FC<PauseOverlayProps> = ({ actions }) => {
           </div>
         ) : (
           <div className="flex flex-col gap-3.5">
+            {/* Vehicle Models (All Classes) */}
+            <div>
+              <div className="mb-1.5 flex items-center justify-between text-[10px] font-extrabold uppercase tracking-widest text-slate-400">
+                <span>Vehicle Models (All Classes)</span>
+                <span className="font-mono text-slate-300">
+                  {p.vehicleQuality === "blender" ? "3D GLB" : "Procedural"}
+                </span>
+              </div>
+              <SegmentedControl
+                options={[
+                  { value: "normal", label: "NON-BLENDER" },
+                  { value: "blender", label: "BLENDER" },
+                ]}
+                value={p.vehicleQuality}
+                onChange={(m) => actions.setVehicleQuality(m)}
+                ariaLabel="Vehicle Models (All Classes)"
+              />
+            </div>
+
             {/* Graphics, Frame Cap, Perf Overlay & F1 Engine Sound */}
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <div>

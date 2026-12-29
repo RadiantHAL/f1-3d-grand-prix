@@ -1,0 +1,71 @@
+{
+  "id": "chevy_camaro_zl1_supercar",
+  "displayName": "Chevrolet Camaro ZL1 Gen3 Supercar",
+  "teamLabel": "Triple Eight Bull",
+  "number": "88",
+  "category": "touring",
+  "specClass": "Supercars",
+  "year": 2025,
+  "coordinates": {
+    "forward": "+X",
+    "up": "+Y",
+    "left": "+Z",
+    "groundY": 0.0,
+    "units": "meters"
+  },
+  "dimensionsSpec": {
+    "length": 4.78,
+    "width": 2.0,
+    "height": 1.34,
+    "wheelbase": 2.81,
+    "frontTrack": 1.72,
+    "rearTrack": 1.72,
+    "wheelRadius": 0.345,
+    "frontTireWidth": 0.295,
+    "rearTireWidth": 0.295
+  },
+  "dimensionsMeasured": {
+    "length_m": 5.03,
+    "width_m": 2.04,
+    "height_m": 1.35,
+    "ground_min_y_gltf": 0.0
+  },
+  "aeroConfig": {
+    "specClass": "Supercars",
+    "layout": "supercar_coupe",
+    "wingStyle": "standard",
+    "roofScoop": false,
+    "surfaceTire": "slick"
+  },
+  "performance": {
+    "topSpeedKmh": 300,
+    "downforceRating": 6.2,
+    "massKg": 1335
+  },
+  "assets": {
+    "lod0": "/models/vehicles/touring/chevy_camaro_zl1_supercar_lod0.glb",
+    "lod1": "/models/vehicles/touring/chevy_camaro_zl1_supercar_lod1.glb",
+    "lod2": "/models/vehicles/touring/chevy_camaro_zl1_supercar_lod2.glb",
+    "collision": "/models/vehicles/touring/chevy_camaro_zl1_supercar_collision.glb",
+    "meta": "/models/vehicles/touring/chevy_camaro_zl1_supercar_meta.json",
+    "validation": "/models/vehicles/touring/chevy_camaro_zl1_supercar_validation.json"
+  },
+  "stats": {
+    "lod0": {
+      "tris": 12580,
+      "sizeMb": 0.1439
+    },
+    "lod1": {
+      "tris": 12580,
+      "sizeMb": 0.146
+    },
+    "lod2": {
+      "tris": 4748,
+      "sizeMb": 0.1054
+    },
+    "collision": {
+      "tris": 84,
+      "sizeMb": 0.0019
+    }
+  }
+}

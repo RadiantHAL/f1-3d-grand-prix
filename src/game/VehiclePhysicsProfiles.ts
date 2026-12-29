@@ -1,10 +1,19 @@
 export type VehicleSpecClass =
   | "F1"
+  | "F2"
+  | "F3"
+  | "IndyCar"
+  | "Formula E"
   | "GT3"
   | "GT4"
   | "GT2"
   | "GTE"
+  | "CUP"
   | "Endurance"
+  | "LMP2"
+  | "NASCAR"
+  | "TCR"
+  | "Supercars"
   | "Rally1"
   | "Rally2"
   | "Rally3"
@@ -13,9 +22,12 @@ export type VehicleSpecClass =
 
 export type EngineSoundProfile =
   | "f1_v6_hybrid"
+  | "f2_v6_turbo"
+  | "formula_e_ev"
   | "gt_flat6"
   | "gt_v8"
   | "gt_v10"
+  | "nascar_v8"
   | "endurance_proto"
   | "rally_i4_turbo"
   | "rally_groupb_i5";
@@ -25,7 +37,7 @@ export type DrivetrainType = "RWD" | "AWD" | "FWD";
 export interface ClassPhysicsProfile {
   specClass: VehicleSpecClass;
   label: string;
-  category: "f1" | "gt" | "endurance" | "rally";
+  category: "f1" | "gt" | "endurance" | "rally" | "nascar" | "open_wheel" | "touring";
   horsepower: number;
   torqueNm: number;
   massKg: number;
@@ -256,12 +268,190 @@ export const CLASS_PHYSICS_PROFILES: Record<VehicleSpecClass, ClassPhysicsProfil
     soundProfile: "rally_groupb_i5",
     engineLabel: "Group B I5 / Twin-Charged / Boxer",
   },
+  CUP: {
+    specClass: "CUP",
+    label: "One-Make Cup / Challenge",
+    category: "gt",
+    horsepower: 510,
+    torqueNm: 530,
+    massKg: 1260,
+    drivetrain: "RWD",
+    maxSpeedKmh: 295,
+    downforceMult: 0.68,
+    slickGripMult: 0.90,
+    gravelGripMult: 0.56,
+    turboLagSec: 0.04,
+    absEnabled: true,
+    tcEnabled: false,
+    handlingRating: 8.1,
+    soundProfile: "gt_flat6",
+    engineLabel: "4.0L NA Flat-6 / 3.0L V6TT Cup",
+  },
+  NASCAR: {
+    specClass: "NASCAR",
+    label: "NASCAR Next Gen / Truck",
+    category: "nascar",
+    horsepower: 670,
+    torqueNm: 710,
+    massKg: 1550,
+    drivetrain: "RWD",
+    maxSpeedKmh: 322,
+    downforceMult: 0.48,
+    slickGripMult: 0.83,
+    gravelGripMult: 0.52,
+    turboLagSec: 0.02,
+    absEnabled: false,
+    tcEnabled: false,
+    handlingRating: 6.9,
+    soundProfile: "nascar_v8",
+    engineLabel: "5.86L Pushrod V8",
+  },
+  LMP2: {
+    specClass: "LMP2",
+    label: "LMP2 Prototype",
+    category: "endurance",
+    horsepower: 600,
+    torqueNm: 555,
+    massKg: 930,
+    drivetrain: "RWD",
+    maxSpeedKmh: 330,
+    downforceMult: 0.89,
+    slickGripMult: 0.96,
+    gravelGripMult: 0.52,
+    turboLagSec: 0.03,
+    absEnabled: false,
+    tcEnabled: true,
+    handlingRating: 9.3,
+    soundProfile: "endurance_proto",
+    engineLabel: "4.2L Gibson GK428 NA V8",
+  },
+  F2: {
+    specClass: "F2",
+    label: "FIA Formula 2",
+    category: "open_wheel",
+    horsepower: 620,
+    torqueNm: 570,
+    massKg: 795,
+    drivetrain: "RWD",
+    maxSpeedKmh: 335,
+    downforceMult: 0.84,
+    slickGripMult: 0.94,
+    gravelGripMult: 0.46,
+    turboLagSec: 0.06,
+    absEnabled: false,
+    tcEnabled: false,
+    hasDrs: true,
+    handlingRating: 9.2,
+    soundProfile: "f2_v6_turbo",
+    engineLabel: "3.4L Mecachrome V6 Turbo",
+  },
+  F3: {
+    specClass: "F3",
+    label: "FIA Formula 3",
+    category: "open_wheel",
+    horsepower: 380,
+    torqueNm: 345,
+    massKg: 673,
+    drivetrain: "RWD",
+    maxSpeedKmh: 300,
+    downforceMult: 0.76,
+    slickGripMult: 0.90,
+    gravelGripMult: 0.46,
+    turboLagSec: 0.02,
+    absEnabled: false,
+    tcEnabled: false,
+    hasDrs: true,
+    handlingRating: 8.9,
+    soundProfile: "f2_v6_turbo",
+    engineLabel: "3.4L NA V6",
+  },
+  IndyCar: {
+    specClass: "IndyCar",
+    label: "IndyCar DW12 IR18",
+    category: "open_wheel",
+    horsepower: 750,
+    torqueNm: 610,
+    massKg: 780,
+    drivetrain: "RWD",
+    maxSpeedKmh: 380,
+    downforceMult: 0.86,
+    slickGripMult: 0.95,
+    gravelGripMult: 0.46,
+    turboLagSec: 0.04,
+    absEnabled: false,
+    tcEnabled: false,
+    hasErs: true,
+    handlingRating: 9.1,
+    soundProfile: "f2_v6_turbo",
+    engineLabel: "2.2L Twin-Turbo V6 Hybrid",
+  },
+  "Formula E": {
+    specClass: "Formula E",
+    label: "Formula E Gen3 Evo",
+    category: "open_wheel",
+    horsepower: 476,
+    torqueNm: 690,
+    massKg: 840,
+    drivetrain: "AWD",
+    maxSpeedKmh: 322,
+    downforceMult: 0.64,
+    slickGripMult: 0.87,
+    gravelGripMult: 0.56,
+    turboLagSec: 0.0,
+    absEnabled: false,
+    tcEnabled: false,
+    hasErs: true,
+    handlingRating: 8.7,
+    soundProfile: "formula_e_ev",
+    engineLabel: "350 kW Dual-Motor EV AWD",
+  },
+  TCR: {
+    specClass: "TCR",
+    label: "TCR Touring Car",
+    category: "touring",
+    horsepower: 350,
+    torqueNm: 420,
+    massKg: 1265,
+    drivetrain: "FWD",
+    maxSpeedKmh: 260,
+    downforceMult: 0.52,
+    slickGripMult: 0.85,
+    gravelGripMult: 0.64,
+    turboLagSec: 0.09,
+    absEnabled: true,
+    tcEnabled: true,
+    handlingRating: 7.7,
+    soundProfile: "rally_i4_turbo",
+    engineLabel: "2.0L I4 Turbo FWD",
+  },
+  Supercars: {
+    specClass: "Supercars",
+    label: "Gen3 V8 Supercars",
+    category: "touring",
+    horsepower: 635,
+    torqueNm: 650,
+    massKg: 1335,
+    drivetrain: "RWD",
+    maxSpeedKmh: 300,
+    downforceMult: 0.58,
+    slickGripMult: 0.86,
+    gravelGripMult: 0.54,
+    turboLagSec: 0.02,
+    absEnabled: false,
+    tcEnabled: false,
+    handlingRating: 7.6,
+    soundProfile: "nascar_v8",
+    engineLabel: "5.4L / 5.7L NA V8",
+  },
 };
 
 export function getPhysicsProfile(specClass: string | undefined, category?: string): ClassPhysicsProfile {
   if (specClass && specClass in CLASS_PHYSICS_PROFILES) {
     return CLASS_PHYSICS_PROFILES[specClass as VehicleSpecClass];
   }
+  if (category === "nascar") return CLASS_PHYSICS_PROFILES.NASCAR;
+  if (category === "open_wheel") return CLASS_PHYSICS_PROFILES.F2;
+  if (category === "touring") return CLASS_PHYSICS_PROFILES.TCR;
   if (category === "endurance") return CLASS_PHYSICS_PROFILES.Endurance;
   if (category === "gt") return CLASS_PHYSICS_PROFILES.GT3;
   if (category === "rally") return CLASS_PHYSICS_PROFILES.Rally1;
@@ -270,6 +460,11 @@ export function getPhysicsProfile(specClass: string | undefined, category?: stri
 
 export function getSoundProfileForVehicleId(vehicleId: string, specClass?: string): EngineSoundProfile {
   const id = vehicleId.toLowerCase();
+  if (id.includes("formula_e")) return "formula_e_ev";
+  if (id.includes("nascar") || id.includes("supercar")) return "nascar_v8";
+  if (id.includes("f2_") || id.includes("f3_") || id.includes("indycar")) return "f2_v6_turbo";
+  if (id.includes("tcr")) return "rally_i4_turbo";
+  if (id.includes("lmp2")) return "endurance_proto";
   if (id.includes("porsche_911") || id.includes("cayman")) return "gt_flat6";
   if (id.includes("r8") || id.includes("huracan")) return "gt_v10";
   if (id.includes("mustang") || id.includes("camaro") || id.includes("corvette") || id.includes("amg") || id.includes("vantage") || id.includes("m8") || id.includes("m4") || id.includes("bentley") || id.includes("lexus")) return "gt_v8";

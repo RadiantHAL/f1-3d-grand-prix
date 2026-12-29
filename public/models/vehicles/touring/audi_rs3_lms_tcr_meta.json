@@ -1,0 +1,71 @@
+{
+  "id": "audi_rs3_lms_tcr",
+  "displayName": "Audi RS 3 LMS Gen II TCR",
+  "teamLabel": "Comtoyou Sport",
+  "number": "22",
+  "category": "touring",
+  "specClass": "TCR",
+  "year": 2025,
+  "coordinates": {
+    "forward": "+X",
+    "up": "+Y",
+    "left": "+Z",
+    "groundY": 0.0,
+    "units": "meters"
+  },
+  "dimensionsSpec": {
+    "length": 4.58,
+    "width": 1.95,
+    "height": 1.38,
+    "wheelbase": 2.66,
+    "frontTrack": 1.72,
+    "rearTrack": 1.7,
+    "wheelRadius": 0.33,
+    "frontTireWidth": 0.265,
+    "rearTireWidth": 0.265
+  },
+  "dimensionsMeasured": {
+    "length_m": 4.83,
+    "width_m": 1.993,
+    "height_m": 1.39,
+    "ground_min_y_gltf": 0.0
+  },
+  "aeroConfig": {
+    "specClass": "TCR",
+    "layout": "tcr_sedan",
+    "wingStyle": "standard",
+    "roofScoop": false,
+    "surfaceTire": "slick"
+  },
+  "performance": {
+    "topSpeedKmh": 260,
+    "downforceRating": 5.8,
+    "massKg": 1265
+  },
+  "assets": {
+    "lod0": "/models/vehicles/touring/audi_rs3_lms_tcr_lod0.glb",
+    "lod1": "/models/vehicles/touring/audi_rs3_lms_tcr_lod1.glb",
+    "lod2": "/models/vehicles/touring/audi_rs3_lms_tcr_lod2.glb",
+    "collision": "/models/vehicles/touring/audi_rs3_lms_tcr_collision.glb",
+    "meta": "/models/vehicles/touring/audi_rs3_lms_tcr_meta.json",
+    "validation": "/models/vehicles/touring/audi_rs3_lms_tcr_validation.json"
+  },
+  "stats": {
+    "lod0": {
+      "tris": 11708,
+      "sizeMb": 0.2942
+    },
+    "lod1": {
+      "tris": 11708,
+      "sizeMb": 0.2962
+    },
+    "lod2": {
+      "tris": 4722,
+      "sizeMb": 0.2597
+    },
+    "collision": {
+      "tris": 84,
+      "sizeMb": 0.0019
+    }
+  }
+}

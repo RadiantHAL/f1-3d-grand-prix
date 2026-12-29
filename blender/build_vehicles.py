@@ -34,6 +34,7 @@ from vehicle_config import (
     all_phase2_ids,
     all_phase3_ids,
     all_phase4_ids,
+    all_phase5_ids,
     all_vehicle_ids,
     get_spec_by_id,
 )
@@ -50,7 +51,10 @@ from vehicle_lighting import build_vehicle_lighting
 from vehicle_livery import generate_livery_texture
 from vehicle_lod import apply_lod_decimation, build_collision_mesh, duplicate_hierarchy
 from vehicle_materials import create_vehicle_materials
+from vehicle_nascar import build_nascar_vehicle
+from vehicle_openwheel import build_openwheel_vehicle
 from vehicle_rally import build_rally_vehicle
+from vehicle_touring import build_touring_vehicle
 from vehicle_rigging import (
     bake_mesh_scales,
     build_corner_rigs,
@@ -83,6 +87,12 @@ def build_single_vehicle(car_id: str, out_root: str = DEFAULT_OUT_ROOT, skip_lod
         build_gt_vehicle(spec, mats, chassis_root, col_lod0)
     elif spec.category == "rally":
         build_rally_vehicle(spec, mats, chassis_root, col_lod0)
+    elif spec.category == "nascar":
+        build_nascar_vehicle(spec, mats, chassis_root, col_lod0)
+    elif spec.category == "open_wheel":
+        build_openwheel_vehicle(spec, mats, chassis_root, col_lod0)
+    elif spec.category == "touring":
+        build_touring_vehicle(spec, mats, chassis_root, col_lod0)
     else:
         build_f1_body(spec, mats, chassis_root, col_lod0)
         build_front_wing(spec, mats, chassis_root, col_lod0)
@@ -210,8 +220,10 @@ def main() -> None:
         targets = all_phase3_ids()
     elif args.phase == 4:
         targets = all_phase4_ids()
+    elif args.phase == 5:
+        targets = all_phase5_ids()
     else:
-        parser.error("Provide --car <id>, --phase 1|2|3|4, --all-f1, or --all")
+        parser.error("Provide --car <id>, --phase 1|2|3|4|5, --all-f1, or --all")
 
     results = []
     for cid in targets:

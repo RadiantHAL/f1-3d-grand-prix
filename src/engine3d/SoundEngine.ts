@@ -79,6 +79,21 @@ export class SoundEngine {
       this.oscMain.type = "sawtooth";
       this.oscSub.type = "sawtooth";
       if (this.oscHarm) this.oscHarm.type = "square";
+    } else if (profile === "nascar_v8") {
+      // Deep, raw pushrod V8 stock car thunder
+      this.oscMain.type = "sawtooth";
+      this.oscSub.type = "square";
+      if (this.oscHarm) this.oscHarm.type = "sawtooth";
+    } else if (profile === "f2_v6_turbo") {
+      // Crisp, raspy high-revving V6 junior formula
+      this.oscMain.type = "sawtooth";
+      this.oscSub.type = "triangle";
+      if (this.oscHarm) this.oscHarm.type = "sawtooth";
+    } else if (profile === "formula_e_ev") {
+      // Pure electric dual-motor inverter whine
+      this.oscMain.type = "sine";
+      this.oscSub.type = "triangle";
+      if (this.oscHarm) this.oscHarm.type = "sine";
     } else if (profile === "gt_v8") {
       // Deep, muscular Motorsport V8
       this.oscMain.type = "sawtooth";
@@ -325,6 +340,24 @@ export class SoundEngine {
       filterBase = 760; filterSpan = 2400; whineBase = 0; whineSpan = 0;
       whineIdle = 0; whineBoost = 0;
       allowsHybridWhine = false;
+    } else if (this.engineProfile === "nascar_v8") {
+      // Deep pushrod V8 growl, loud low-end chop, zero hybrid whine
+      baseHz = 34; spanHz = 78; subRatio = 0.5; harmRatio = 1.5; harmLevel = 0.024;
+      filterBase = 190; filterSpan = 620; whineBase = 0; whineSpan = 0;
+      whineIdle = 0; whineBoost = 0;
+      allowsHybridWhine = false;
+    } else if (this.engineProfile === "f2_v6_turbo") {
+      // High-revving V6 + crisp turbo whistle
+      baseHz = 68; spanHz = 186; subRatio = 0.5; harmRatio = 2.0; harmLevel = 0.024;
+      filterBase = 480; filterSpan = 1480; whineBase = 720; whineSpan = 1320;
+      whineIdle = 0.006; whineBoost = 0.028;
+      allowsHybridWhine = true;
+    } else if (this.engineProfile === "formula_e_ev") {
+      // Futuristic electric inverter whine; mute combustion oscillators
+      baseHz = 0; spanHz = 0; subRatio = 1.0; harmRatio = 2.0; harmLevel = 0.0;
+      filterBase = 2400; filterSpan = 3600; whineBase = 420; whineSpan = 2200;
+      whineIdle = 0.026; whineBoost = 0.056;
+      allowsHybridWhine = true;
     } else if (this.engineProfile === "gt_v8") {
       // Deep, muscular Motorsport V8 (throaty rumble + aggressive mid-range roar)
       baseHz = 38; spanHz = 88; subRatio = 0.5; harmRatio = 1.5; harmLevel = 0.017;
@@ -360,12 +393,13 @@ export class SoundEngine {
           ? 44
           : 24
       : 0;
-    const baseFreq = baseHz + r * spanHz + boostPitch;
+    const isEv = this.engineProfile === "formula_e_ev";
+    const baseFreq = isEv ? 60 : baseHz + r * spanHz + boostPitch;
     this.oscMain.frequency.setTargetAtTime(baseFreq, t, 0.024);
     this.oscSub.frequency.setTargetAtTime(baseFreq * subRatio, t, 0.024);
     this.filter.frequency.setTargetAtTime(filterBase + r * filterSpan + (boosting ? 720 : 0), t, 0.032);
 
-    const baseVol = Math.min(0.03 + (absSpd / 90) * 0.056, 0.095);
+    const baseVol = isEv ? 0 : Math.min(0.03 + (absSpd / 90) * 0.056, 0.095);
     const vol = Math.min(baseVol * (boosting ? 1.3 : 1.0) * (braking ? 0.88 : 1.0), 0.125);
     this.engineGain.gain.setTargetAtTime(vol, t, 0.035);
 
@@ -389,16 +423,20 @@ export class SoundEngine {
       const hasWhine =
         allowsHybridWhine &&
         (ersEnabled ||
+          this.engineProfile === "formula_e_ev" ||
+          this.engineProfile === "f2_v6_turbo" ||
           this.engineProfile === "endurance_proto" ||
           this.engineProfile.startsWith("rally"));
       if (!hasWhine) {
         this.ersGain.gain.setTargetAtTime(0, t, 0.04);
       } else {
-        // Descending regen harvest whine under braking on F1 V6 Hybrid & Hypercar
+        // Descending regen harvest whine under braking on F1 V6 Hybrid, Hypercar & Formula E
         const regenActive =
           braking &&
           absSpd > 10 &&
-          (this.engineProfile === "f1_v6_hybrid" || this.engineProfile === "endurance_proto");
+          (this.engineProfile === "f1_v6_hybrid" ||
+            this.engineProfile === "endurance_proto" ||
+            this.engineProfile === "formula_e_ev");
         const ersFreq = regenActive
           ? Math.max(380, whineBase * 0.85 + r * whineSpan * 0.72)
           : whineBase + r * whineSpan + absSpd * 3.8;

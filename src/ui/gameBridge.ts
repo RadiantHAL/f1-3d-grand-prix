@@ -37,6 +37,7 @@ export interface GameUiActions {
 
   // Broadcast HUD & In-Session Overlays
   setGraphicsQuality: (q: GraphicsQuality) => void;
+  setVehicleQuality: (mode: "normal" | "blender") => void;
   setFrameCapMode: (mode: FrameCapMode) => void;
   setDamageMode: (mode: DamageMode) => void;
   resumeSession: () => void;

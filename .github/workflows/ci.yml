@@ -24,20 +24,19 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Setup Node.js
-        uses: actions/setup-node@v4
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@v2
         with:
-          node-version: 22
-          cache: npm
+          bun-version: "1.4.5"
 
       - name: Install dependencies
-        run: npm ci
+        run: bun install --frozen-lockfile
 
       - name: TypeScript check
-        run: npx tsc --noEmit
+        run: bunx tsc --noEmit
 
       - name: Production build
-        run: npm run build
+        run: bun run build
 
   racing-tests:
     name: Racing Systems Tests
@@ -49,56 +48,55 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Setup Node.js
-        uses: actions/setup-node@v4
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@v2
         with:
-          node-version: 22
-          cache: npm
+          bun-version: "1.4.5"
 
       - name: Install dependencies
-        run: npm ci
+        run: bun install --frozen-lockfile
 
       - name: Run Pitstop Tests
-        run: npm run test:pitstop
+        run: bun run test:pitstop
 
       - name: Run Voice Tests
-        run: npm run test:voice
+        run: bun run test:voice
 
       - name: Run Track Tests
-        run: npm run test:tracks
+        run: bun run test:tracks
 
       - name: Run Vehicle Tests
-        run: npm run test:vehicles
+        run: bun run test:vehicles
 
       - name: Run NASCAR Tests
-        run: npm run test:nascar
+        run: bun run test:nascar
 
       - name: Run Race Control Tests
-        run: npm run test:racecontrol
+        run: bun run test:racecontrol
 
       - name: Run Race Engineer Tests
-        run: npm run test:engineer
+        run: bun run test:engineer
 
       - name: Run Autonomous AI Tests
-        run: npm run test:autonomous
+        run: bun run test:autonomous
 
       - name: Run Policy Weight Tests
-        run: npm run test:policy
+        run: bun run test:policy
 
       - name: Run Track Surface Tests
-        run: npm run test:surface
+        run: bun run test:surface
 
       - name: Run AI Lap Tests
-        run: npm run test:ai-laps
+        run: bun run test:ai-laps
 
       - name: Run Qwen Ecosystem Tests
-        run: npm run test:qwen
+        run: bun run test:qwen
 
       - name: Run Tyre Strategy Tests
-        run: npm run test:tyres
+        run: bun run test:tyres
 
       - name: Run Weather Tests
-        run: npm run test:weather
+        run: bun run test:weather
 
       - name: Run Hybrid AI Tests
-        run: npm run test:hybrid
+        run: bun run test:hybrid

@@ -1,8 +1,11 @@
 import * as THREE from "three";
+import { disposeObject3D, getSafetyCarGlbScene, getVehicleQuality } from "./BlenderAssets";
 import { Track } from "./Track";
 
 export class SafetyCar {
   public readonly group = new THREE.Group();
+  private readonly bodyGroup = new THREE.Group();
+  private readonly lightbarGroup = new THREE.Group();
   public active = false;
   public inThisLap = false;
   public timer = 0;
@@ -14,7 +17,8 @@ export class SafetyCar {
   public z = 0;
   public yaw = 0;
 
-  private readonly wheels: THREE.Mesh[] = [];
+  private readonly wheels: THREE.Object3D[] = [];
+  private wheelSpinAxis: "x" | "z" = "x";
   private readonly amberLeft: THREE.MeshBasicMaterial;
   private readonly amberRight: THREE.MeshBasicMaterial;
   private readonly barCenter: THREE.MeshBasicMaterial;
@@ -23,6 +27,90 @@ export class SafetyCar {
   constructor() {
     this.group.visible = false;
     this.group.rotation.order = "YXZ"; // yaw first, then pitch with the gradient
+    this.group.add(this.bodyGroup);
+    this.group.add(this.lightbarGroup);
+
+    const darkMat = new THREE.MeshStandardMaterial({
+      color: 0x161922,
+      metalness: 0.35,
+      roughness: 0.6,
+    });
+
+    // Roof lightbar base + flashing amber/green beacons (shared across Blender & Non-Blender modes)
+    const barBase = new THREE.Mesh(new THREE.BoxGeometry(1.18, 0.09, 0.26), darkMat);
+    barBase.position.set(0, 1.4, -0.08);
+    this.lightbarGroup.add(barBase);
+
+    this.amberLeft = new THREE.MeshBasicMaterial({ color: 0xff9f1c });
+    this.amberRight = new THREE.MeshBasicMaterial({ color: 0x332200 });
+    this.barCenter = new THREE.MeshBasicMaterial({ color: 0xffffff });
+
+    const leftBeacon = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.11, 0.2), this.amberLeft);
+    leftBeacon.position.set(-0.34, 1.47, -0.08);
+    this.lightbarGroup.add(leftBeacon);
+
+    const centerBeacon = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.11, 0.2), this.barCenter);
+    centerBeacon.position.set(0, 1.47, -0.08);
+    this.lightbarGroup.add(centerBeacon);
+
+    const rightBeacon = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.11, 0.2), this.amberRight);
+    rightBeacon.position.set(0.34, 1.47, -0.08);
+    this.lightbarGroup.add(rightBeacon);
+
+    this.brakeLightMat = new THREE.MeshBasicMaterial({ color: 0xff1e2d });
+    this.rebuildVisual();
+  }
+
+  public rebuildVisual(): void {
+    for (let i = this.bodyGroup.children.length - 1; i >= 0; i--) {
+      const child = this.bodyGroup.children[i];
+      disposeObject3D(child, false);
+      this.bodyGroup.remove(child);
+    }
+    this.wheels.length = 0;
+
+    const glbSrc = getVehicleQuality() === "blender" ? getSafetyCarGlbScene() : null;
+    if (glbSrc) {
+      const clone = glbSrc.clone(true);
+      clone.rotation.y = -Math.PI / 2; // GLB is +X forward; SafetyCar is +Z forward
+      clone.traverse((obj) => {
+        if (!(obj instanceof THREE.Mesh)) return;
+        obj.castShadow = true;
+        obj.receiveShadow = true;
+        const apply = (m: THREE.Material): THREE.Material => {
+          if (!(m instanceof THREE.MeshStandardMaterial)) return m;
+          const lower = m.name.toLowerCase();
+          if (lower.includes("brakelight") || lower.includes("rainlight")) {
+            return this.brakeLightMat;
+          }
+          const cloned = m.clone();
+          if (lower.includes("livery") || lower.includes("primary")) {
+            cloned.map = null;
+            cloned.color.setHex(0xcbd2db);
+            cloned.metalness = 0.78;
+            cloned.roughness = 0.22;
+          } else if (lower.includes("gtsecondary") || lower.includes("gtaccent") || lower.includes("accent") || lower.includes("drsflap")) {
+            cloned.map = null;
+            cloned.color.setHex(0xd90429);
+            cloned.metalness = 0.52;
+            cloned.roughness = 0.28;
+          }
+          return cloned;
+        };
+        obj.material = Array.isArray(obj.material) ? obj.material.map(apply) : apply(obj.material);
+      });
+      this.bodyGroup.add(clone);
+      for (const n of ["Wheel_FL", "Wheel_FR", "Wheel_RL", "Wheel_RR"]) {
+        const w = clone.getObjectByName(n);
+        if (w) this.wheels.push(w);
+      }
+      this.wheelSpinAxis = "z";
+      this.lightbarGroup.position.set(0, -0.10, 0.05);
+      return;
+    }
+
+    this.wheelSpinAxis = "x";
+    this.lightbarGroup.position.set(0, 0, 0);
 
     const bodyMat = new THREE.MeshStandardMaterial({
       color: 0xcbd2db,
@@ -60,90 +148,68 @@ export class SafetyCar {
     chassis.position.set(0, 0.52, 0);
     chassis.castShadow = true;
     chassis.receiveShadow = true;
-    this.group.add(chassis);
+    this.bodyGroup.add(chassis);
 
     // Racing stripe accents along the sides and hood
     const hoodStripe = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.04, 1.9), accentMat);
     hoodStripe.position.set(0, 0.81, 1.15);
-    this.group.add(hoodStripe);
+    this.bodyGroup.add(hoodStripe);
 
     for (const side of [-1, 1]) {
       const skirt = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.14, 3.6), accentMat);
       skirt.position.set(side * 1.02, 0.32, 0);
-      this.group.add(skirt);
+      this.bodyGroup.add(skirt);
 
       const mirror = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.11, 0.14), bodyMat);
       mirror.position.set(side * 1.08, 0.96, 0.62);
-      this.group.add(mirror);
+      this.bodyGroup.add(mirror);
     }
 
     // Front splitter & grille
     const splitter = new THREE.Mesh(new THREE.BoxGeometry(2.12, 0.08, 0.48), darkMat);
     splitter.position.set(0, 0.22, 2.38);
-    this.group.add(splitter);
+    this.bodyGroup.add(splitter);
 
     const grille = new THREE.Mesh(new THREE.BoxGeometry(1.32, 0.24, 0.08), darkMat);
     grille.position.set(0, 0.42, 2.38);
-    this.group.add(grille);
+    this.bodyGroup.add(grille);
 
     // Cabin / greenhouse
     const cabin = new THREE.Mesh(new THREE.BoxGeometry(1.66, 0.52, 2.15), glassMat);
     cabin.position.set(0, 1.04, -0.18);
     cabin.castShadow = true;
-    this.group.add(cabin);
+    this.bodyGroup.add(cabin);
 
     const roof = new THREE.Mesh(new THREE.BoxGeometry(1.58, 0.08, 1.48), bodyMat);
     roof.position.set(0, 1.32, -0.22);
-    this.group.add(roof);
+    this.bodyGroup.add(roof);
 
     // Rear wing
     const wingBlade = new THREE.Mesh(new THREE.BoxGeometry(1.94, 0.07, 0.38), accentMat);
     wingBlade.position.set(0, 1.18, -2.18);
-    this.group.add(wingBlade);
+    this.bodyGroup.add(wingBlade);
 
     for (const side of [-0.62, 0.62]) {
       const pylon = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.36, 0.22), darkMat);
       pylon.position.set(side, 0.98, -2.14);
-      this.group.add(pylon);
+      this.bodyGroup.add(pylon);
     }
 
     // Rear diffuser
     const diffuser = new THREE.Mesh(new THREE.BoxGeometry(1.96, 0.18, 0.3), darkMat);
     diffuser.position.set(0, 0.28, -2.35);
-    this.group.add(diffuser);
-
-    // Roof lightbar base + flashing amber/green beacons
-    const barBase = new THREE.Mesh(new THREE.BoxGeometry(1.18, 0.09, 0.26), darkMat);
-    barBase.position.set(0, 1.4, -0.08);
-    this.group.add(barBase);
-
-    this.amberLeft = new THREE.MeshBasicMaterial({ color: 0xff9f1c });
-    this.amberRight = new THREE.MeshBasicMaterial({ color: 0x332200 });
-    this.barCenter = new THREE.MeshBasicMaterial({ color: 0xffffff });
-
-    const leftBeacon = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.11, 0.2), this.amberLeft);
-    leftBeacon.position.set(-0.34, 1.47, -0.08);
-    this.group.add(leftBeacon);
-
-    const centerBeacon = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.11, 0.2), this.barCenter);
-    centerBeacon.position.set(0, 1.47, -0.08);
-    this.group.add(centerBeacon);
-
-    const rightBeacon = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.11, 0.2), this.amberRight);
-    rightBeacon.position.set(0.34, 1.47, -0.08);
-    this.group.add(rightBeacon);
+    this.bodyGroup.add(diffuser);
 
     // Headlights & Taillights
     const headMat = new THREE.MeshBasicMaterial({ color: 0xf8fafc });
-    this.brakeLightMat = new THREE.MeshBasicMaterial({ color: 0xff1e2d });
     for (const side of [-0.68, 0.68]) {
       const hl = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.1, 0.06), headMat);
       hl.position.set(side, 0.62, 2.38);
-      this.group.add(hl);
+      this.bodyGroup.add(hl);
 
       const tl = new THREE.Mesh(new THREE.BoxGeometry(0.44, 0.12, 0.06), this.brakeLightMat);
       tl.position.set(side, 0.68, -2.38);
-      this.group.add(tl);
+      this.bodyGroup.add(tl);
     }
 
     // 4 spinning wheels
@@ -163,7 +229,7 @@ export class SafetyCar {
       w.position.set(wx, 0.36, wz);
       const r = new THREE.Mesh(rimGeo, rimMat);
       w.add(r);
-      this.group.add(w);
+      this.bodyGroup.add(w);
       this.wheels.push(w);
     }
   }
@@ -225,7 +291,7 @@ export class SafetyCar {
     // Spin wheels
     const wheelDelta = (this.speed / 0.36) * dt;
     for (const w of this.wheels) {
-      w.rotation.x += wheelDelta;
+      w.rotation[this.wheelSpinAxis] += wheelDelta;
     }
 
     // Flash roof beacons: alternating AMBER when active, GREEN when coming in this lap

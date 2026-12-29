@@ -5,6 +5,7 @@ import { CLIFF_WEAR_LEFT, pitDecision, switchThreshold } from "./TyreStrategy";
 import { brakingFactor, compoundGripAt, tyreAmbientC, weatherWearMult } from "./weather/grip";
 import * as THREE from "three";
 import { Entity3D, MaterialLibrary, Math3D } from "../engine3d";
+import { disposeObject3D } from "./BlenderAssets";
 import { type CarTeamSpec, type VehicleClass, VEHICLE_CLASS_SPECS } from "./CarCatalog";
 import { buildF1CarModel, type F1CarRig } from "./F1CarModel";
 import { getDamageMode, VehicleDamageState, type TyreCorner, type TyrePunctureState } from "./DamageSystem";
@@ -615,13 +616,15 @@ export class Car extends Entity3D {
     track: Track,
     mats: MaterialLibrary,
     startingTire: TireCompound = "soft",
-    vehicleClass: VehicleClass = "f1"
+    vehicleClass: VehicleClass = "f1",
+    seat: 1 | 2 = 1
   ) {
     super();
     this.name = name;
     this.isPlayer = isPlayer;
     this.team = team;
     this.vehicleClass = vehicleClass;
+    this.seat = seat;
     this.colorHex = team.primaryHex;
     this.aiPace = aiPaceForSlot(team.aiPace);
 
@@ -638,7 +641,7 @@ export class Car extends Entity3D {
     this.totalProgress = backProgress - 1.0;
     this.aiLaneOffset = lateral * 0.5;
 
-    this.rig = buildF1CarModel(this.root, team, isPlayer, mats, vehicleClass);
+    this.rig = buildF1CarModel(this.root, team, isPlayer, mats, vehicleClass, seat);
     this.shieldMat = new THREE.MeshBasicMaterial({
       color: 0x38bdf8,
       transparent: true,
@@ -722,10 +725,11 @@ export class Car extends Entity3D {
     for (let i = this.root.children.length - 1; i >= 0; i--) {
       const child = this.root.children[i];
       if (!keep.has(child)) {
+        disposeObject3D(child, false);
         this.root.remove(child);
       }
     }
-    this.rig = buildF1CarModel(this.root, this.team, this.isPlayer, mats, this.vehicleClass);
+    this.rig = buildF1CarModel(this.root, this.team, this.isPlayer, mats, this.vehicleClass, this.seat);
     this.setTireCompound(this.tireCompound);
     this.syncTransform();
   }

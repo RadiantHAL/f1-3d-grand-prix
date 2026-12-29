@@ -86,6 +86,7 @@ _EXTRA_ARCHETYPES = {
     "honda_nsx_gt3": ("acura_nsx_gt3", {}),
     # CUP
     "porsche_911_gt3_cup": ("porsche_911_gt3r", {}),
+    "ferrari_296_challenge": ("ferrari_296_gt3", {}),
     # GT4 (compact road-derived aero & slightly higher beltline)
     "toyota_gr_supra_gt4": ("aston_martin_vantage_gt3", dict(grille=("split", .88, .18), lamp=(.30, .10, 18, .69), tail="slim")),
     "bmw_m4_gt4": ("bmw_m4_gt3", {}),

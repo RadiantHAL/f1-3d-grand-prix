@@ -50,11 +50,11 @@ function resolveCoderabbit() {
   return null;
 }
 
-function runNpm(script) {
-  console.log(`\n==> npm run ${script}`);
-  const res = spawnSync("npm", ["run", script], { stdio: "inherit" });
+function runBun(script) {
+  console.log(`\n==> bun run ${script}`);
+  const res = spawnSync("bun", ["run", script], { stdio: "inherit" });
   if (res.status !== 0) {
-    console.error(`\n[FAIL] npm run ${script} exited with code ${res.status ?? 1}`);
+    console.error(`\n[FAIL] bun run ${script} exited with code ${res.status ?? 1}`);
     return false;
   }
   return true;
@@ -163,10 +163,10 @@ function runCodeRabbit() {
 
 let ok = true;
 if (!coderabbitOnly) {
-  ok = runNpm("build");
+  ok = runBun("build");
   if (ok) {
     for (const t of TESTS) {
-      if (!runNpm(t)) {
+      if (!runBun(t)) {
         ok = false;
         break;
       }

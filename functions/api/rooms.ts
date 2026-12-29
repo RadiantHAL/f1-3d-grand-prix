@@ -77,11 +77,17 @@ async function ensurePlayerStateTable(db: D1Database): Promise<void> {
         team_id TEXT NOT NULL DEFAULT 'rossa',
         vehicle_id TEXT NOT NULL DEFAULT 'auto',
         ready INTEGER NOT NULL DEFAULT 0,
+        meta_json TEXT,
         updated_at INTEGER NOT NULL,
         PRIMARY KEY (code, username)
       )`
     )
     .run();
+  try {
+    await db.prepare(`ALTER TABLE room_player_state ADD COLUMN meta_json TEXT`).run();
+  } catch {
+    // Column already exists on migrated D1 databases
+  }
 }
 
 interface PlayerChoiceState {
@@ -89,6 +95,9 @@ interface PlayerChoiceState {
   seat: 1 | 2;
   teamLocked?: boolean;
   vehicleId: string;
+  vehicleCategory?: string;
+  vehicleName?: string;
+  carClass?: string;
   ready: boolean;
 }
 
@@ -99,20 +108,36 @@ async function loadPlayerStates(
   await ensurePlayerStateTable(db);
   const { results } = await db
     .prepare(
-      `SELECT username, team_id, vehicle_id, ready
+      `SELECT username, team_id, vehicle_id, ready, meta_json
        FROM room_player_state
        WHERE code = ?`
     )
     .bind(code)
-    .all<{ username: string; team_id: string; vehicle_id: string; ready: number }>();
+    .all<{
+      username: string;
+      team_id: string;
+      vehicle_id: string;
+      ready: number;
+      meta_json?: string | null;
+    }>();
   const out: Record<string, PlayerChoiceState> = {};
   for (const row of results) {
     const vTag = String(row.vehicle_id || "");
+    const isLegacySeatTag =
+      vTag === "auto" || vTag === "" || vTag.startsWith("seat_1") || vTag.startsWith("seat_2");
+    const meta = parseSettingsJson(row.meta_json) ?? {};
+    const seat: 1 | 2 =
+      Number(meta.seat) === 2 || vTag.startsWith("seat_2") ? 2 : 1;
+    const teamLocked =
+      typeof meta.teamLocked === "boolean" ? meta.teamLocked : vTag.endsWith("_lock");
     out[String(row.username).toLowerCase()] = {
       teamId: String(row.team_id || "rossa"),
-      seat: vTag.startsWith("seat_2") ? 2 : 1,
-      teamLocked: vTag.endsWith("_lock"),
-      vehicleId: "f1",
+      seat,
+      teamLocked,
+      vehicleId: isLegacySeatTag ? "f1" : vTag,
+      vehicleCategory: typeof meta.vehicleCategory === "string" ? meta.vehicleCategory : undefined,
+      vehicleName: typeof meta.vehicleName === "string" ? meta.vehicleName : undefined,
+      carClass: typeof meta.carClass === "string" ? meta.carClass : undefined,
       ready: Boolean(row.ready),
     };
   }
@@ -422,7 +447,7 @@ export async function onRequestPatch(ctx: PagesContext): Promise<Response> {
     .first<{ id: string; host: string; track_id: string; max_drivers: number }>();
   if (!room) return json({ error: `Room "${code}" not found` }, 404);
 
-  // Any joined player may update their own exclusive 2026 F1 driver pick & OK/ready lock-in state
+  // Any joined player may update their own vehicle pick & ready lock-in state
   if (body.playerState && typeof body.playerState === "object") {
     const ps = body.playerState as Record<string, unknown>;
     const username = String(ps.username ?? "").trim().slice(0, 24);
@@ -430,32 +455,52 @@ export async function onRequestPatch(ctx: PagesContext): Promise<Response> {
     const teamId = String(ps.teamId ?? "rossa").slice(0, 32);
     const seat: 1 | 2 = Number(ps.seat) === 2 ? 2 : 1;
     const teamLocked = Boolean(ps.teamLocked);
-    const seatBase = `seat_${seat}`;
-    const seatTag = teamLocked ? `${seatBase}_lock` : seatBase;
-    const ready = ps.ready ? 1 : 0;
+    const rawVehicleId = String(ps.vehicleId ?? "").trim().slice(0, 64);
+    const vehicleCategory =
+      typeof ps.vehicleCategory === "string" ? ps.vehicleCategory.trim().slice(0, 24) : undefined;
+    const vehicleName =
+      typeof ps.vehicleName === "string" ? ps.vehicleName.trim().slice(0, 64) : undefined;
+    const carClass =
+      typeof ps.carClass === "string" ? ps.carClass.trim().slice(0, 24) : undefined;
+    const ready = Boolean(ps.ready ?? ps.isReady) ? 1 : 0;
 
-    // Enforce exclusive driver selection: no two players may pick the same team + seat (locked or unlocked)
-    const taken = await db
-      .prepare(
-        `SELECT username FROM room_player_state
-         WHERE code = ? AND team_id = ? AND (vehicle_id = ? OR vehicle_id = ?) AND LOWER(username) != LOWER(?)
-         LIMIT 1`
-      )
-      .bind(code, teamId, seatBase, `${seatBase}_lock`, username)
-      .first<{ username: string }>();
-    if (taken) {
-      return json(
-        { error: `Driver already taken by ${taken.username}`, takenBy: taken.username },
-        409
-      );
+    const metaRow = await db
+      .prepare(`SELECT settings_json FROM room_meta WHERE code = ? LIMIT 1`)
+      .bind(code)
+      .first<{ settings_json?: string | null }>();
+    const roomSettings = parseSettingsJson(metaRow?.settings_json);
+    const activeDisc = String(roomSettings?.discipline ?? "f1").toLowerCase();
+
+    // Enforce exclusive (teamId, seat) ONLY for F1 discipline
+    if (activeDisc === "f1") {
+      const existingStates = await loadPlayerStates(db, code);
+      for (const [otherUser, otherState] of Object.entries(existingStates)) {
+        if (otherUser.toLowerCase() === username.toLowerCase()) continue;
+        if (otherState.teamId === teamId && otherState.seat === seat) {
+          return json(
+            { error: `Driver already taken by ${otherUser}`, takenBy: otherUser },
+            409
+          );
+        }
+      }
     }
+
+    const storedVehicleId =
+      rawVehicleId && rawVehicleId !== "f1" ? rawVehicleId : `seat_${seat}${teamLocked ? "_lock" : ""}`;
+    const metaJson = JSON.stringify({
+      seat,
+      teamLocked,
+      vehicleCategory,
+      vehicleName,
+      carClass,
+    });
 
     await db
       .prepare(
-        `INSERT OR REPLACE INTO room_player_state (code, username, team_id, vehicle_id, ready, updated_at)
-         VALUES (?, ?, ?, ?, ?, ?)`
+        `INSERT OR REPLACE INTO room_player_state (code, username, team_id, vehicle_id, ready, meta_json, updated_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?)`
       )
-      .bind(code, username.toLowerCase(), teamId, seatTag, ready, Date.now())
+      .bind(code, username.toLowerCase(), teamId, storedVehicleId, ready, metaJson, Date.now())
       .run();
     const playerStates = await loadPlayerStates(db, code);
     return json({ ok: true, playerStates });
@@ -499,17 +544,28 @@ export async function onRequestPatch(ctx: PagesContext): Promise<Response> {
     .bind(nextStatus, nextSettings ? JSON.stringify(nextSettings) : null, Date.now(), code)
     .run();
 
-  if (typeof body.trackId === "string" || typeof body.maxDrivers === "number") {
+  if (
+    typeof body.trackId === "string" ||
+    typeof body.maxDrivers === "number" ||
+    typeof body.mode === "string"
+  ) {
     const nextTrack = typeof body.trackId === "string" && body.trackId.trim() ? body.trackId.trim() : room.track_id;
     const nextMax =
       typeof body.maxDrivers === "number"
         ? Math.max(2, Math.min(22, Math.round(body.maxDrivers)))
         : Number(room.max_drivers);
-    await db
-      .prepare(`UPDATE rooms SET track_id = ?, max_drivers = ? WHERE code = ?`)
-      .bind(nextTrack, nextMax, code)
-      .run();
+    if (typeof body.mode === "string" && body.mode.trim()) {
+      await db
+        .prepare(`UPDATE rooms SET track_id = ?, max_drivers = ?, mode = ? WHERE code = ?`)
+        .bind(nextTrack, nextMax, body.mode.trim().slice(0, 32), code)
+        .run();
+    } else {
+      await db
+        .prepare(`UPDATE rooms SET track_id = ?, max_drivers = ? WHERE code = ?`)
+        .bind(nextTrack, nextMax, code)
+        .run();
+    }
   }
 
-  return json({ ok: true, status: nextStatus, settings: nextSettings });
+  return json({ ok: true, status: nextStatus, settings: nextSettings, mode: body.mode });
 }

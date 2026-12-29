@@ -1,0 +1,71 @@
+{
+  "id": "hyundai_elantra_n_tcr",
+  "displayName": "Hyundai Elantra N TCR",
+  "teamLabel": "BRC Performance Blue",
+  "number": "196",
+  "category": "touring",
+  "specClass": "TCR",
+  "year": 2025,
+  "coordinates": {
+    "forward": "+X",
+    "up": "+Y",
+    "left": "+Z",
+    "groundY": 0.0,
+    "units": "meters"
+  },
+  "dimensionsSpec": {
+    "length": 4.71,
+    "width": 1.95,
+    "height": 1.39,
+    "wheelbase": 2.75,
+    "frontTrack": 1.72,
+    "rearTrack": 1.7,
+    "wheelRadius": 0.33,
+    "frontTireWidth": 0.265,
+    "rearTireWidth": 0.265
+  },
+  "dimensionsMeasured": {
+    "length_m": 4.96,
+    "width_m": 1.993,
+    "height_m": 1.39,
+    "ground_min_y_gltf": 0.0
+  },
+  "aeroConfig": {
+    "specClass": "TCR",
+    "layout": "tcr_sedan",
+    "wingStyle": "standard",
+    "roofScoop": false,
+    "surfaceTire": "slick"
+  },
+  "performance": {
+    "topSpeedKmh": 260,
+    "downforceRating": 5.8,
+    "massKg": 1265
+  },
+  "assets": {
+    "lod0": "/models/vehicles/touring/hyundai_elantra_n_tcr_lod0.glb",
+    "lod1": "/models/vehicles/touring/hyundai_elantra_n_tcr_lod1.glb",
+    "lod2": "/models/vehicles/touring/hyundai_elantra_n_tcr_lod2.glb",
+    "collision": "/models/vehicles/touring/hyundai_elantra_n_tcr_collision.glb",
+    "meta": "/models/vehicles/touring/hyundai_elantra_n_tcr_meta.json",
+    "validation": "/models/vehicles/touring/hyundai_elantra_n_tcr_validation.json"
+  },
+  "stats": {
+    "lod0": {
+      "tris": 11708,
+      "sizeMb": 0.1447
+    },
+    "lod1": {
+      "tris": 11708,
+      "sizeMb": 0.1467
+    },
+    "lod2": {
+      "tris": 4722,
+      "sizeMb": 0.1102
+    },
+    "collision": {
+      "tris": 84,
+      "sizeMb": 0.0019
+    }
+  }
+}

@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { Building2, Calendar, Cpu, Flag, Gauge, Settings, Shield, Trophy, Users, Wrench } from "lucide-react";
+import { Building2, Calendar, Cpu, Flag, Gauge, Settings, Shield, Trophy, Users, Wrench, Zap } from "lucide-react";
 import { useCareerStore, type CareerTab } from "../../store/useCareerStore";
 import { PARTS, puPenalty } from "../team";
 import { StatBarPanel } from "../components/StatBarPanel";
@@ -24,13 +24,13 @@ const RD_PARTS: Array<{
   delta: number;
 }> = [
   { key: "frontWing", label: "Front Wing", cost: 2.2, zone: "front", focus: "Corner turn-in & front bite", statKey: "aero", delta: 6 },
-  { key: "rearWing", label: "Rear Wing", cost: 2.2, zone: "rear", focus: "High-speed stability & DRS eff.", statKey: "aero", delta: 6 },
-  { key: "floor", label: "Underfloor", cost: 2.8, zone: "side", focus: "Ground-effect downforce", statKey: "aero", delta: 8 },
-  { key: "ice", label: "ICE Engine", cost: 3.0, zone: "power", focus: "Top-end power & acceleration", statKey: "power", delta: 8 },
-  { key: "ersBattery", label: "ERS Battery", cost: 2.5, zone: "power", focus: "Deployment & harvest efficiency", statKey: "power", delta: 7 },
+  { key: "rearWing", label: "Rear Wing", cost: 2.3, zone: "rear", focus: "High-speed stability & DRS eff.", statKey: "aero", delta: 6 },
+  { key: "floor", label: "Floor", cost: 2.8, zone: "side", focus: "Ground-effect downforce", statKey: "aero", delta: 8 },
+  { key: "ice", label: "Power Unit", cost: 2.8, zone: "power", focus: "Top-end power & acceleration", statKey: "power", delta: 8 },
+  { key: "ersBattery", label: "ERS Battery", cost: 2.4, zone: "power", focus: "Deployment & harvest efficiency", statKey: "power", delta: 7 },
   { key: "chassis", label: "Chassis", cost: 2.6, zone: "chassis", focus: "Lighter mass & kerb compliance", statKey: "chassis", delta: 8 },
-  { key: "cooling", label: "Cooling", cost: 1.8, zone: "side", focus: "Thermal margin & reliability", statKey: "reliability", delta: 8 },
-  { key: "pitCrew", label: "Pit Crew", cost: 1.6, zone: "rear", focus: "Faster stops & fewer faults", statKey: "pit", delta: 10 },
+  { key: "cooling", label: "Cooling", cost: 1.9, zone: "side", focus: "Thermal margin & reliability", statKey: "reliability", delta: 8 },
+  { key: "pitCrew", label: "Pit Crew", cost: 1.8, zone: "rear", focus: "Faster stops & fewer faults", statKey: "pit", delta: 10 },
 ];
 
 const SUPPLIERS = [
@@ -302,17 +302,18 @@ export const CareerHub: React.FC<CareerHubProps> = ({ actions }) => {
                         <div className="flex items-center justify-between">
                           <strong className="text-white">{u.label}</strong>
                           <span
-                            className={`rounded px-1.5 py-0.5 text-[9px] font-extrabold uppercase ${
-                              u.mode === "rush"
-                                ? "bg-amber-500/20 text-amber-300"
-                                : "bg-sky-500/20 text-sky-300"
+                            className={`inline-flex items-center gap-1 rounded border px-1.5 py-0.5 text-[9px] font-extrabold uppercase ${
+                              u.mode === "RUSH"
+                                ? "border-amber-400/50 bg-amber-500/15 text-amber-300"
+                                : "border-sky-400/40 bg-sky-500/15 text-sky-300"
                             }`}
                           >
+                            {u.mode === "RUSH" && <Zap className="h-2.5 w-2.5" />}
                             {u.mode}
                           </span>
                         </div>
                         <div className="mt-1 font-mono text-[11px] text-slate-400 tabular-nums">
-                          Arrives Round {u.readyRound}
+                          {u.racesLeft} {u.racesLeft === 1 ? "race" : "races"} left · Arrives Round {u.readyRound}
                         </div>
                       </div>
                     ))}
@@ -427,20 +428,62 @@ export const CareerHub: React.FC<CareerHubProps> = ({ actions }) => {
                 </div>
               </div>
 
+              {/* Color-Coded R&D Status Legend */}
+              <div className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-white/10 bg-[#11151e] px-3 py-2 text-[11px]">
+                <span className="font-extrabold uppercase tracking-widest text-slate-400">
+                  Development Packages
+                </span>
+                <div className="flex flex-wrap items-center gap-3 font-medium text-slate-300">
+                  <span className="inline-flex items-center gap-1.5">
+                    <span className="h-2.5 w-2.5 rounded-full bg-emerald-500" />
+                    Installed
+                  </span>
+                  <span className="inline-flex items-center gap-1.5">
+                    <span className="h-2.5 w-2.5 rounded-full bg-sky-400" />
+                    Standard
+                  </span>
+                  <span className="inline-flex items-center gap-1 text-amber-300">
+                    <Zap className="h-3 w-3 fill-amber-400/30 text-amber-400" />
+                    Rush
+                  </span>
+                  {s.failedUpgradeParts.length > 0 && (
+                    <span className="inline-flex items-center gap-1.5 text-red-300">
+                      <span className="h-2.5 w-2.5 rounded-full bg-red-500" />
+                      QA Failed (Retry)
+                    </span>
+                  )}
+                </div>
+              </div>
+
               {/* 4x2 R&D Grid */}
-              <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-4">
+              <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
                 {RD_PARTS.map((part) => {
                   const lvl = s.upgrades[part.key] ?? 0;
                   const maxed = lvl >= 4;
-                  const cost = +(part.cost * (1 + lvl * 0.45)).toFixed(1);
-                  const rushCost = +(cost * 1.45).toFixed(1);
+                  const activePending = s.pendingUpgrades.find((p) => p.partKey === part.key) ?? null;
+                  const isFailed = !activePending && s.failedUpgradeParts.includes(part.key);
+                  const cost = Number((part.cost * (1 + lvl * 0.18)).toFixed(1));
+                  const rushCost = Number((cost * 1.35).toFixed(1));
                   const highlight = hoverZone === part.zone || hoveredPart === part.key;
+                  const borderStyle = activePending
+                    ? activePending.mode === "RUSH"
+                      ? { borderColor: "rgba(245, 158, 11, 0.55)" }
+                      : { borderColor: "rgba(56, 189, 248, 0.5)" }
+                    : isFailed
+                      ? { borderColor: "rgba(239, 68, 68, 0.55)" }
+                      : highlight
+                        ? { borderColor: s.teamAccent }
+                        : undefined;
+                  const racesLabel = activePending
+                    ? `${activePending.racesLeft} ${activePending.racesLeft === 1 ? "RACE" : "RACES"} LEFT`
+                    : "";
+
                   return (
                     <div
                       key={part.key}
                       onMouseEnter={() => setHoveredPart(part.key)}
                       onMouseLeave={() => setHoveredPart(null)}
-                      style={highlight ? { borderColor: s.teamAccent } : undefined}
+                      style={borderStyle}
                       className="flex flex-col justify-between rounded-lg border border-white/12 bg-[#11151e] p-3 transition-colors"
                     >
                       <div>
@@ -448,44 +491,97 @@ export const CareerHub: React.FC<CareerHubProps> = ({ actions }) => {
                           <strong className="text-xs uppercase tracking-wider text-white">
                             {part.label}
                           </strong>
-                          <span className="font-mono text-[10px] font-bold text-slate-300 tabular-nums">
+                          <span
+                            className={`font-mono text-[10px] font-bold tabular-nums ${
+                              maxed
+                                ? "text-emerald-400"
+                                : activePending?.mode === "RUSH"
+                                  ? "text-amber-300"
+                                  : activePending?.mode === "STD"
+                                    ? "text-sky-300"
+                                    : isFailed
+                                      ? "text-red-400"
+                                      : "text-slate-300"
+                            }`}
+                          >
                             LV {lvl}/4
                           </span>
                         </div>
                         <p className="mt-1 text-[11px] text-slate-400">{part.focus}</p>
-                        <div className="mt-2 grid grid-cols-4 gap-1">
-                          {[0, 1, 2, 3].map((i) => (
-                            <div
-                              key={i}
-                              className="h-1.5 rounded-full"
-                              style={{ backgroundColor: i < lvl ? s.teamAccent : "rgba(255,255,255,0.1)" }}
-                            />
-                          ))}
+                        {/* 4-bar color-coded level track */}
+                        <div className="mt-2.5 grid grid-cols-4 gap-1.5" aria-label={`${part.label} level ${lvl} of 4`}>
+                          {[0, 1, 2, 3].map((i) => {
+                            let segClass = "h-2 rounded-full bg-slate-700/60";
+                            let segTitle = `Level ${i + 1}: Not started`;
+                            if (i < lvl) {
+                              segClass = "h-2 rounded-full bg-emerald-500";
+                              segTitle = `Level ${i + 1}: Installed`;
+                            } else if (i === lvl && activePending?.mode === "STD") {
+                              segClass = "h-2 rounded-full bg-sky-400 rd-seg-std";
+                              segTitle = `Level ${i + 1}: Standard in progress (${racesLabel})`;
+                            } else if (i === lvl && activePending?.mode === "RUSH") {
+                              segClass = "h-2 rounded-full bg-amber-500 rd-seg-rush";
+                              segTitle = `Level ${i + 1}: Rush in progress (${racesLabel})`;
+                            } else if (i === lvl && isFailed) {
+                              segClass = "h-2 rounded-full bg-red-500";
+                              segTitle = `Level ${i + 1}: QA failed — retry available`;
+                            }
+                            return <div key={i} className={segClass} title={segTitle} />;
+                          })}
                         </div>
                       </div>
-                      <div className="mt-3 flex gap-1.5">
-                        <button
-                          type="button"
-                          disabled={maxed || s.budget < cost}
-                          onClick={(e) => {
-                            e.currentTarget.blur();
-                            actions.buyUpgrade(part.key, false);
-                          }}
-                          className="flex-1 cursor-pointer rounded border border-white/15 bg-white/5 px-2 py-1 text-[10px] font-bold text-slate-100 hover:bg-white/12 disabled:cursor-not-allowed disabled:opacity-40"
-                        >
-                          {maxed ? "MAX" : `STD $${cost}M`}
-                        </button>
-                        <button
-                          type="button"
-                          disabled={maxed || s.budget < rushCost}
-                          onClick={(e) => {
-                            e.currentTarget.blur();
-                            actions.buyUpgrade(part.key, true);
-                          }}
-                          className="flex-1 cursor-pointer rounded border border-amber-400/40 bg-amber-500/15 px-2 py-1 text-[10px] font-bold text-amber-200 hover:bg-amber-500/25 disabled:cursor-not-allowed disabled:opacity-40"
-                        >
-                          {maxed ? "—" : `RUSH $${rushCost}M`}
-                        </button>
+
+                      <div className="mt-3">
+                        {maxed ? (
+                          <div className="flex min-h-[44px] w-full items-center justify-center rounded border border-emerald-500/40 bg-emerald-500/15 px-2 text-[11px] font-extrabold uppercase tracking-wider text-emerald-300">
+                            MAXED
+                          </div>
+                        ) : activePending ? (
+                          <div
+                            className={`flex min-h-[44px] w-full items-center justify-center gap-1.5 rounded border px-2 text-center font-mono text-[10px] font-extrabold uppercase tracking-wide tabular-nums ${
+                              activePending.mode === "RUSH"
+                                ? "border-amber-400/50 bg-amber-500/15 text-amber-300"
+                                : "border-sky-400/40 bg-sky-500/15 text-sky-300"
+                            }`}
+                          >
+                            {activePending.mode === "RUSH" && (
+                              <Zap className="h-3.5 w-3.5 shrink-0 fill-amber-400/30 text-amber-300" />
+                            )}
+                            <span>
+                              {activePending.mode} IN PROGRESS • {racesLabel}
+                            </span>
+                          </div>
+                        ) : (
+                          <div className="flex gap-1.5">
+                            <button
+                              type="button"
+                              disabled={s.budget < cost}
+                              onClick={(e) => {
+                                e.currentTarget.blur();
+                                actions.buyUpgrade(part.key, false);
+                              }}
+                              className="flex min-h-[44px] min-w-[44px] flex-1 cursor-pointer flex-col items-center justify-center rounded border border-sky-500/40 bg-sky-950/30 px-2 py-1.5 text-[10px] font-extrabold leading-tight text-sky-300 transition-colors hover:bg-sky-500/20 disabled:cursor-not-allowed disabled:opacity-40"
+                            >
+                              <span>{isFailed ? "RETRY STD" : "STD"}</span>
+                              <span className="font-mono tabular-nums">${cost}M</span>
+                            </button>
+                            <button
+                              type="button"
+                              disabled={s.budget < rushCost}
+                              onClick={(e) => {
+                                e.currentTarget.blur();
+                                actions.buyUpgrade(part.key, true);
+                              }}
+                              className="flex min-h-[44px] min-w-[44px] flex-1 cursor-pointer flex-col items-center justify-center rounded border border-amber-500/60 bg-amber-950/40 px-2 py-1.5 text-[10px] font-extrabold leading-tight text-amber-300 transition-colors hover:bg-amber-500/25 disabled:cursor-not-allowed disabled:opacity-40"
+                            >
+                              <span className="inline-flex items-center gap-0.5">
+                                <Zap className="h-3 w-3 fill-amber-400/30 text-amber-300" />
+                                RUSH
+                              </span>
+                              <span className="font-mono tabular-nums">${rushCost}M</span>
+                            </button>
+                          </div>
+                        )}
                       </div>
                     </div>
                   );

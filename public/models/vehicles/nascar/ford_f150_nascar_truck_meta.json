@@ -1,0 +1,71 @@
+{
+  "id": "ford_f150_nascar_truck",
+  "displayName": "Ford F-150 Craftsman Truck",
+  "teamLabel": "Front Row Thunder",
+  "number": "38",
+  "category": "nascar",
+  "specClass": "NASCAR",
+  "year": 2025,
+  "coordinates": {
+    "forward": "+X",
+    "up": "+Y",
+    "left": "+Z",
+    "groundY": 0.0,
+    "units": "meters"
+  },
+  "dimensionsSpec": {
+    "length": 5.24,
+    "width": 2.03,
+    "height": 1.52,
+    "wheelbase": 2.84,
+    "frontTrack": 1.74,
+    "rearTrack": 1.74,
+    "wheelRadius": 0.365,
+    "frontTireWidth": 0.31,
+    "rearTireWidth": 0.31
+  },
+  "dimensionsMeasured": {
+    "length_m": 5.36,
+    "width_m": 2.07,
+    "height_m": 1.5,
+    "ground_min_y_gltf": 0.0
+  },
+  "aeroConfig": {
+    "specClass": "NASCAR",
+    "layout": "truck",
+    "wingStyle": "standard",
+    "roofScoop": false,
+    "surfaceTire": "slick"
+  },
+  "performance": {
+    "topSpeedKmh": 298,
+    "downforceRating": 4.2,
+    "massKg": 1565
+  },
+  "assets": {
+    "lod0": "/models/vehicles/nascar/ford_f150_nascar_truck_lod0.glb",
+    "lod1": "/models/vehicles/nascar/ford_f150_nascar_truck_lod1.glb",
+    "lod2": "/models/vehicles/nascar/ford_f150_nascar_truck_lod2.glb",
+    "collision": "/models/vehicles/nascar/ford_f150_nascar_truck_collision.glb",
+    "meta": "/models/vehicles/nascar/ford_f150_nascar_truck_meta.json",
+    "validation": "/models/vehicles/nascar/ford_f150_nascar_truck_validation.json"
+  },
+  "stats": {
+    "lod0": {
+      "tris": 11756,
+      "sizeMb": 0.159
+    },
+    "lod1": {
+      "tris": 11756,
+      "sizeMb": 0.1611
+    },
+    "lod2": {
+      "tris": 4696,
+      "sizeMb": 0.1256
+    },
+    "collision": {
+      "tris": 84,
+      "sizeMb": 0.0019
+    }
+  }
+}

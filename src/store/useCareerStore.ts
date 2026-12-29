@@ -38,9 +38,12 @@ export interface CareerCalendarEntry {
 }
 
 export interface CareerPendingItem {
+  partKey: string;
   label: string;
-  mode: string;
+  mode: "STD" | "RUSH";
   readyRound: number;
+  racesLeft: number;
+  targetLevel: number;
   riskFail: boolean;
 }
 
@@ -90,6 +93,7 @@ export interface CareerState {
   upgrades: Record<string, number>;
   engineSupplier: string;
   pendingUpgrades: CareerPendingItem[];
+  failedUpgradeParts: string[];
   rdLog: string[];
 
   carStats: {
@@ -170,6 +174,7 @@ export const useCareerStore = create<CareerState>((set) => ({
   upgrades: {},
   engineSupplier: "honda",
   pendingUpgrades: [],
+  failedUpgradeParts: [],
   rdLog: [],
 
   carStats: { aero: 55, power: 55, chassis: 55, reliability: 60, pit: 50 },

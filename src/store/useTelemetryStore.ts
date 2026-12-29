@@ -130,6 +130,7 @@ export interface PauseOverlayState {
   isMultiplayer: boolean;
   roomCode: string;
   f1EngineSound: F1EngineSoundMode;
+  vehicleQuality: "normal" | "blender";
   showKeyHints: boolean;
 }
 
@@ -429,6 +430,7 @@ export const useTelemetryStore = create<TelemetryState>((set) => ({
     isMultiplayer: false,
     roomCode: "",
     f1EngineSound: "v6_hybrid",
+    vehicleQuality: "normal",
     showKeyHints: true,
   },
   finishState: {

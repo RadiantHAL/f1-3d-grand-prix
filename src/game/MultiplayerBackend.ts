@@ -1,13 +1,33 @@
-export type MpGameMode = "gp_race" | "team_career" | "driver_only" | "mario_kart";
+export type MpGameMode = "gp_race" | "race_weekend" | "team_career" | "driver_only" | "mario_kart";
+export type MpDiscipline =
+  | "f1"
+  | "f2"
+  | "f3"
+  | "indycar"
+  | "formula_e"
+  | "gt3"
+  | "gt4"
+  | "cup"
+  | "nascar"
+  | "tcr"
+  | "supercars"
+  | "lmp2"
+  | "rally"
+  | "endurance";
 export type MpVisibility = "public" | "private";
 export type MpTransportMode = "webrtc_p2p" | "supabase_realtime" | "local_db";
 
 export interface MpRoomSettings {
+  gameMode?: MpGameMode;
+  discipline?: MpDiscipline;
+  f1Era?: 2025 | 2026;
+  laps?: number;
+  aiGridFill?: boolean;
   practiceCount: 0 | 1 | 2 | 3;
   qualiCount: 0 | 1 | 2 | 3;
   aiDifficulty: string;
   aiDifficultyLevel?: number;
-  aiMode?: string;
+  aiMode?: "STD" | "AGGRO + TOW" | string;
   sprintEnabled: boolean;
   formationLapEnabled: boolean;
   weatherMode: string;
@@ -72,6 +92,9 @@ export interface MpPlayerChoiceState {
   seat?: 1 | 2;
   teamLocked?: boolean;
   vehicleId: string;
+  vehicleCategory?: string;
+  vehicleName?: string;
+  carClass?: string;
   ready: boolean;
 }
 
@@ -428,30 +451,40 @@ export class MultiplayerBackend {
       });
       if (res.ok) {
         const payload = (await res.json()) as { playerStates?: Record<string, MpPlayerChoiceState> };
+        this.notifyRoomUpdated(cleanCode);
         return { ok: true, playerStates: payload.playerStates };
       }
       if (res.status === 409 || res.status === 400 || res.status === 404) {
-        const err = (await res.json().catch(() => ({}))) as { error?: string };
-        return { ok: false, error: err.error || "Driver already taken" };
+        const ct = res.headers.get("content-type") ?? "";
+        if (ct.includes("application/json")) {
+          const err = (await res.json().catch(() => ({}))) as { error?: string };
+          if (err.error) {
+            return { ok: false, error: err.error };
+          }
+        }
+        // Non-JSON 404 (e.g. Vite dev server without Pages Functions) — fall through to local DB
       }
     } catch {
       // Offline / local fallback below
     }
 
-    // Local fallback DB (checks exclusivity locally too)
+    // Local fallback DB (checks exclusivity ONLY for F1 discipline)
     const all = safeReadJson<MpServerRoom[]>(DB_ROOMS_KEY, []);
     let conflict: string | null = null;
     let localStates: Record<string, MpPlayerChoiceState> = {};
     const targetSeat = state.seat === 2 ? 2 : 1;
     const next = all.map((r) => {
       if (r.code.toUpperCase() !== cleanCode) return r;
+      const activeDisc = (r.settings?.discipline ?? "f1").toLowerCase();
       const curStates = r.playerStates ?? {};
-      for (const [otherUser, otherState] of Object.entries(curStates)) {
-        if (otherUser.toLowerCase() === userKey) continue;
-        const otherSeat = otherState.seat === 2 ? 2 : 1;
-        if (otherState.teamId === state.teamId && otherSeat === targetSeat) {
-          conflict = otherUser;
-          return r;
+      if (activeDisc === "f1") {
+        for (const [otherUser, otherState] of Object.entries(curStates)) {
+          if (otherUser.toLowerCase() === userKey) continue;
+          const otherSeat = otherState.seat === 2 ? 2 : 1;
+          if (otherState.teamId === state.teamId && otherSeat === targetSeat) {
+            conflict = otherUser;
+            return r;
+          }
         }
       }
       localStates = {
@@ -464,7 +497,29 @@ export class MultiplayerBackend {
       return { ok: false, error: `Driver already taken by ${conflict}` };
     }
     safeWriteJson(DB_ROOMS_KEY, next);
+    this.notifyRoomUpdated(cleanCode);
     return { ok: true, playerStates: localStates };
+  }
+
+  public notifyRoomEvent(code: string, type: string): void {
+    const cleanCode = code.trim().toUpperCase();
+    if (!cleanCode || typeof BroadcastChannel === "undefined") return;
+    try {
+      const msg = { type, code: cleanCode, t: Date.now() };
+      if (this.bc && this.activeRoom?.code.toUpperCase() === cleanCode) {
+        this.bc.postMessage(msg);
+      } else {
+        const tmp = new BroadcastChannel(`f1_rtc_room_${cleanCode}`);
+        tmp.postMessage(msg);
+        tmp.close();
+      }
+    } catch {
+      // Ignore BroadcastChannel errors
+    }
+  }
+
+  public notifyRoomUpdated(code: string): void {
+    this.notifyRoomEvent(code, "room-updated");
   }
 
   public async updateRoomMeta(
@@ -472,6 +527,7 @@ export class MultiplayerBackend {
     host: string,
     patch: {
       status?: "waiting" | "started";
+      mode?: MpGameMode;
       settings?: MpRoomSettings;
       trackId?: string;
       maxDrivers?: number;
@@ -486,12 +542,14 @@ export class MultiplayerBackend {
       return {
         ...r,
         status: patch.status ?? r.status,
+        mode: patch.mode ?? r.mode,
         settings: patch.settings ?? r.settings,
         trackId: patch.trackId ?? r.trackId,
         maxDrivers: patch.maxDrivers ?? r.maxDrivers,
       };
     });
     safeWriteJson(DB_ROOMS_KEY, next);
+    this.notifyRoomUpdated(cleanCode);
     try {
       const hostToken = getHostToken(cleanCode);
       const headers: Record<string, string> = { "Content-Type": "application/json" };
@@ -591,8 +649,9 @@ export class MultiplayerBackend {
       }
       safeWriteJson(
         DB_ROOMS_KEY,
-        all.map((r) => (r.code === found!.code ? found! : r))
+        all.map((r) => (r.code === found!.code ? { ...found!, playerStates: r.playerStates ?? found!.playerStates } : r))
       );
+      this.notifyRoomUpdated(cleanCode);
     }
     return { ok: true, room: found, msg: `Joined ${found.name} (${found.code}).` };
   }

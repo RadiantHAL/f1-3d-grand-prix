@@ -225,6 +225,60 @@
       }
     },
     {
+      "id": "ligier_js_p217_lmp2",
+      "displayName": "Ligier JS P217 Gibson LMP2",
+      "teamLabel": "Panis Algarve Pro",
+      "number": "25",
+      "category": "endurance",
+      "specClass": "LMP2",
+      "year": 2025,
+      "primaryColor": "#0c0f16",
+      "lod0": "/models/vehicles/endurance/ligier_js_p217_lmp2_lod0.glb",
+      "lod1": "/models/vehicles/endurance/ligier_js_p217_lmp2_lod1.glb",
+      "lod2": "/models/vehicles/endurance/ligier_js_p217_lmp2_lod2.glb",
+      "collision": "/models/vehicles/endurance/ligier_js_p217_lmp2_collision.glb",
+      "meta": "/models/vehicles/endurance/ligier_js_p217_lmp2_meta.json",
+      "validation": "/models/vehicles/endurance/ligier_js_p217_lmp2_validation.json",
+      "tris": {
+        "lod0": 69700,
+        "lod1": 20872,
+        "lod2": 8743,
+        "collision": 24
+      },
+      "sizeMb": {
+        "lod0": 0.3132,
+        "lod1": 0.1945,
+        "lod2": 0.1394
+      }
+    },
+    {
+      "id": "oreca_07_lmp2",
+      "displayName": "ORECA 07 Gibson LMP2",
+      "teamLabel": "United Inter Europol",
+      "number": "22",
+      "category": "endurance",
+      "specClass": "LMP2",
+      "year": 2025,
+      "primaryColor": "#0f3db7",
+      "lod0": "/models/vehicles/endurance/oreca_07_lmp2_lod0.glb",
+      "lod1": "/models/vehicles/endurance/oreca_07_lmp2_lod1.glb",
+      "lod2": "/models/vehicles/endurance/oreca_07_lmp2_lod2.glb",
+      "collision": "/models/vehicles/endurance/oreca_07_lmp2_collision.glb",
+      "meta": "/models/vehicles/endurance/oreca_07_lmp2_meta.json",
+      "validation": "/models/vehicles/endurance/oreca_07_lmp2_validation.json",
+      "tris": {
+        "lod0": 65680,
+        "lod1": 19428,
+        "lod2": 6938,
+        "collision": 24
+      },
+      "sizeMb": {
+        "lod0": 0.3083,
+        "lod1": 0.1945,
+        "lod2": 0.1357
+      }
+    },
+    {
       "id": "peugeot_9x8",
       "displayName": "Peugeot 9X8 Evo",
       "teamLabel": "Peugeot TotalEnergies",
@@ -1305,6 +1359,33 @@
       }
     },
     {
+      "id": "ferrari_296_challenge",
+      "displayName": "Ferrari 296 Challenge",
+      "teamLabel": "Corse Clienti Modena",
+      "number": "29",
+      "category": "gt",
+      "specClass": "CUP",
+      "year": 2025,
+      "primaryColor": "#c60a0f",
+      "lod0": "/models/vehicles/gt/ferrari_296_challenge_lod0.glb",
+      "lod1": "/models/vehicles/gt/ferrari_296_challenge_lod1.glb",
+      "lod2": "/models/vehicles/gt/ferrari_296_challenge_lod2.glb",
+      "collision": "/models/vehicles/gt/ferrari_296_challenge_collision.glb",
+      "meta": "/models/vehicles/gt/ferrari_296_challenge_meta.json",
+      "validation": "/models/vehicles/gt/ferrari_296_challenge_validation.json",
+      "tris": {
+        "lod0": 69368,
+        "lod1": 15194,
+        "lod2": 6653,
+        "collision": 24
+      },
+      "sizeMb": {
+        "lod0": 0.3194,
+        "lod1": 0.1878,
+        "lod2": 0.1379
+      }
+    },
+    {
       "id": "ferrari_296_gt3",
       "displayName": "296 GT3",
       "teamLabel": "Maranello GT Corse",
@@ -1896,6 +1977,222 @@
         "lod0": 0.3499,
         "lod1": 0.2159,
         "lod2": 0.1632
+      }
+    },
+    {
+      "id": "chevy_camaro_zl1_nascar",
+      "displayName": "Chevrolet Camaro ZL1 Next Gen",
+      "teamLabel": "Hendrick Apex Racing",
+      "number": "9",
+      "category": "nascar",
+      "specClass": "NASCAR",
+      "year": 2025,
+      "primaryColor": "#0c38ad",
+      "lod0": "/models/vehicles/nascar/chevy_camaro_zl1_nascar_lod0.glb",
+      "lod1": "/models/vehicles/nascar/chevy_camaro_zl1_nascar_lod1.glb",
+      "lod2": "/models/vehicles/nascar/chevy_camaro_zl1_nascar_lod2.glb",
+      "collision": "/models/vehicles/nascar/chevy_camaro_zl1_nascar_collision.glb",
+      "meta": "/models/vehicles/nascar/chevy_camaro_zl1_nascar_meta.json",
+      "validation": "/models/vehicles/nascar/chevy_camaro_zl1_nascar_validation.json",
+      "tris": {
+        "lod0": 11756,
+        "lod1": 11756,
+        "lod2": 4696,
+        "collision": 84
+      },
+      "sizeMb": {
+        "lod0": 0.3017,
+        "lod1": 0.3037,
+        "lod2": 0.2682
+      }
+    },
+    {
+      "id": "ford_f150_nascar_truck",
+      "displayName": "Ford F-150 Craftsman Truck",
+      "teamLabel": "Front Row Thunder",
+      "number": "38",
+      "category": "nascar",
+      "specClass": "NASCAR",
+      "year": 2025,
+      "primaryColor": "#0a51b7",
+      "lod0": "/models/vehicles/nascar/ford_f150_nascar_truck_lod0.glb",
+      "lod1": "/models/vehicles/nascar/ford_f150_nascar_truck_lod1.glb",
+      "lod2": "/models/vehicles/nascar/ford_f150_nascar_truck_lod2.glb",
+      "collision": "/models/vehicles/nascar/ford_f150_nascar_truck_collision.glb",
+      "meta": "/models/vehicles/nascar/ford_f150_nascar_truck_meta.json",
+      "validation": "/models/vehicles/nascar/ford_f150_nascar_truck_validation.json",
+      "tris": {
+        "lod0": 11756,
+        "lod1": 11756,
+        "lod2": 4696,
+        "collision": 84
+      },
+      "sizeMb": {
+        "lod0": 0.159,
+        "lod1": 0.1611,
+        "lod2": 0.1256
+      }
+    },
+    {
+      "id": "ford_mustang_dark_horse_nascar",
+      "displayName": "Ford Mustang Dark Horse Next Gen",
+      "teamLabel": "Penske Velocity",
+      "number": "22",
+      "category": "nascar",
+      "specClass": "NASCAR",
+      "year": 2025,
+      "primaryColor": "#f4c60a",
+      "lod0": "/models/vehicles/nascar/ford_mustang_dark_horse_nascar_lod0.glb",
+      "lod1": "/models/vehicles/nascar/ford_mustang_dark_horse_nascar_lod1.glb",
+      "lod2": "/models/vehicles/nascar/ford_mustang_dark_horse_nascar_lod2.glb",
+      "collision": "/models/vehicles/nascar/ford_mustang_dark_horse_nascar_collision.glb",
+      "meta": "/models/vehicles/nascar/ford_mustang_dark_horse_nascar_meta.json",
+      "validation": "/models/vehicles/nascar/ford_mustang_dark_horse_nascar_validation.json",
+      "tris": {
+        "lod0": 11756,
+        "lod1": 11756,
+        "lod2": 4696,
+        "collision": 84
+      },
+      "sizeMb": {
+        "lod0": 0.147,
+        "lod1": 0.149,
+        "lod2": 0.1135
+      }
+    },
+    {
+      "id": "toyota_camry_xse_nascar",
+      "displayName": "Toyota Camry XSE Next Gen",
+      "teamLabel": "Gibbs Horizon Racing",
+      "number": "11",
+      "category": "nascar",
+      "specClass": "NASCAR",
+      "year": 2025,
+      "primaryColor": "#e01419",
+      "lod0": "/models/vehicles/nascar/toyota_camry_xse_nascar_lod0.glb",
+      "lod1": "/models/vehicles/nascar/toyota_camry_xse_nascar_lod1.glb",
+      "lod2": "/models/vehicles/nascar/toyota_camry_xse_nascar_lod2.glb",
+      "collision": "/models/vehicles/nascar/toyota_camry_xse_nascar_collision.glb",
+      "meta": "/models/vehicles/nascar/toyota_camry_xse_nascar_meta.json",
+      "validation": "/models/vehicles/nascar/toyota_camry_xse_nascar_validation.json",
+      "tris": {
+        "lod0": 11756,
+        "lod1": 11756,
+        "lod2": 4696,
+        "collision": 84
+      },
+      "sizeMb": {
+        "lod0": 0.2719,
+        "lod1": 0.2739,
+        "lod2": 0.2384
+      }
+    },
+    {
+      "id": "dallara_dw12_indycar",
+      "displayName": "Dallara DW12 IR18 IndyCar",
+      "teamLabel": "Ganassi Arrow Racing",
+      "number": "10",
+      "category": "open_wheel",
+      "specClass": "IndyCar",
+      "year": 2025,
+      "primaryColor": "#f2600a",
+      "lod0": "/models/vehicles/open_wheel/dallara_dw12_indycar_lod0.glb",
+      "lod1": "/models/vehicles/open_wheel/dallara_dw12_indycar_lod1.glb",
+      "lod2": "/models/vehicles/open_wheel/dallara_dw12_indycar_lod2.glb",
+      "collision": "/models/vehicles/open_wheel/dallara_dw12_indycar_collision.glb",
+      "meta": "/models/vehicles/open_wheel/dallara_dw12_indycar_meta.json",
+      "validation": "/models/vehicles/open_wheel/dallara_dw12_indycar_validation.json",
+      "tris": {
+        "lod0": 12136,
+        "lod1": 12136,
+        "lod2": 4712,
+        "collision": 84
+      },
+      "sizeMb": {
+        "lod0": 0.2739,
+        "lod1": 0.2759,
+        "lod2": 0.2385
+      }
+    },
+    {
+      "id": "dallara_f2_2024",
+      "displayName": "Dallara F2 2024",
+      "teamLabel": "Prema Trident Junior",
+      "number": "1",
+      "category": "open_wheel",
+      "specClass": "F2",
+      "year": 2024,
+      "primaryColor": "#d60f14",
+      "lod0": "/models/vehicles/open_wheel/dallara_f2_2024_lod0.glb",
+      "lod1": "/models/vehicles/open_wheel/dallara_f2_2024_lod1.glb",
+      "lod2": "/models/vehicles/open_wheel/dallara_f2_2024_lod2.glb",
+      "collision": "/models/vehicles/open_wheel/dallara_f2_2024_collision.glb",
+      "meta": "/models/vehicles/open_wheel/dallara_f2_2024_meta.json",
+      "validation": "/models/vehicles/open_wheel/dallara_f2_2024_validation.json",
+      "tris": {
+        "lod0": 11640,
+        "lod1": 11640,
+        "lod2": 4698,
+        "collision": 84
+      },
+      "sizeMb": {
+        "lod0": 0.1403,
+        "lod1": 0.1424,
+        "lod2": 0.1062
+      }
+    },
+    {
+      "id": "dallara_f3_2025",
+      "displayName": "Dallara F3 2025",
+      "teamLabel": "ART Hitech Academy",
+      "number": "2",
+      "category": "open_wheel",
+      "specClass": "F3",
+      "year": 2025,
+      "primaryColor": "#eff2f7",
+      "lod0": "/models/vehicles/open_wheel/dallara_f3_2025_lod0.glb",
+      "lod1": "/models/vehicles/open_wheel/dallara_f3_2025_lod1.glb",
+      "lod2": "/models/vehicles/open_wheel/dallara_f3_2025_lod2.glb",
+      "collision": "/models/vehicles/open_wheel/dallara_f3_2025_collision.glb",
+      "meta": "/models/vehicles/open_wheel/dallara_f3_2025_meta.json",
+      "validation": "/models/vehicles/open_wheel/dallara_f3_2025_validation.json",
+      "tris": {
+        "lod0": 11704,
+        "lod1": 11704,
+        "lod2": 4712,
+        "collision": 84
+      },
+      "sizeMb": {
+        "lod0": 0.3076,
+        "lod1": 0.3097,
+        "lod2": 0.2732
+      }
+    },
+    {
+      "id": "formula_e_gen3_evo",
+      "displayName": "Formula E Gen3 Evo",
+      "teamLabel": "Jaguar Porsche EV Works",
+      "number": "94",
+      "category": "open_wheel",
+      "specClass": "Formula E",
+      "year": 2025,
+      "primaryColor": "#05b7ad",
+      "lod0": "/models/vehicles/open_wheel/formula_e_gen3_evo_lod0.glb",
+      "lod1": "/models/vehicles/open_wheel/formula_e_gen3_evo_lod1.glb",
+      "lod2": "/models/vehicles/open_wheel/formula_e_gen3_evo_lod2.glb",
+      "collision": "/models/vehicles/open_wheel/formula_e_gen3_evo_collision.glb",
+      "meta": "/models/vehicles/open_wheel/formula_e_gen3_evo_meta.json",
+      "validation": "/models/vehicles/open_wheel/formula_e_gen3_evo_validation.json",
+      "tris": {
+        "lod0": 12024,
+        "lod1": 12024,
+        "lod2": 4716,
+        "collision": 84
+      },
+      "sizeMb": {
+        "lod0": 0.2836,
+        "lod1": 0.2857,
+        "lod2": 0.2484
       }
     },
     {
@@ -2922,6 +3219,141 @@
         "lod0": 0.2233,
         "lod1": 0.2044,
         "lod2": 0.1496
+      }
+    },
+    {
+      "id": "audi_rs3_lms_tcr",
+      "displayName": "Audi RS 3 LMS Gen II TCR",
+      "teamLabel": "Comtoyou Sport",
+      "number": "22",
+      "category": "touring",
+      "specClass": "TCR",
+      "year": 2025,
+      "primaryColor": "#383f4c",
+      "lod0": "/models/vehicles/touring/audi_rs3_lms_tcr_lod0.glb",
+      "lod1": "/models/vehicles/touring/audi_rs3_lms_tcr_lod1.glb",
+      "lod2": "/models/vehicles/touring/audi_rs3_lms_tcr_lod2.glb",
+      "collision": "/models/vehicles/touring/audi_rs3_lms_tcr_collision.glb",
+      "meta": "/models/vehicles/touring/audi_rs3_lms_tcr_meta.json",
+      "validation": "/models/vehicles/touring/audi_rs3_lms_tcr_validation.json",
+      "tris": {
+        "lod0": 11708,
+        "lod1": 11708,
+        "lod2": 4722,
+        "collision": 84
+      },
+      "sizeMb": {
+        "lod0": 0.2942,
+        "lod1": 0.2962,
+        "lod2": 0.2597
+      }
+    },
+    {
+      "id": "chevy_camaro_zl1_supercar",
+      "displayName": "Chevrolet Camaro ZL1 Gen3 Supercar",
+      "teamLabel": "Triple Eight Bull",
+      "number": "88",
+      "category": "touring",
+      "specClass": "Supercars",
+      "year": 2025,
+      "primaryColor": "#0c1947",
+      "lod0": "/models/vehicles/touring/chevy_camaro_zl1_supercar_lod0.glb",
+      "lod1": "/models/vehicles/touring/chevy_camaro_zl1_supercar_lod1.glb",
+      "lod2": "/models/vehicles/touring/chevy_camaro_zl1_supercar_lod2.glb",
+      "collision": "/models/vehicles/touring/chevy_camaro_zl1_supercar_collision.glb",
+      "meta": "/models/vehicles/touring/chevy_camaro_zl1_supercar_meta.json",
+      "validation": "/models/vehicles/touring/chevy_camaro_zl1_supercar_validation.json",
+      "tris": {
+        "lod0": 12580,
+        "lod1": 12580,
+        "lod2": 4748,
+        "collision": 84
+      },
+      "sizeMb": {
+        "lod0": 0.1439,
+        "lod1": 0.146,
+        "lod2": 0.1054
+      }
+    },
+    {
+      "id": "ford_mustang_gt_supercar",
+      "displayName": "Ford Mustang GT Gen3 Supercar",
+      "teamLabel": "DJR Shell V-Power",
+      "number": "17",
+      "category": "touring",
+      "specClass": "Supercars",
+      "year": 2025,
+      "primaryColor": "#f4c60a",
+      "lod0": "/models/vehicles/touring/ford_mustang_gt_supercar_lod0.glb",
+      "lod1": "/models/vehicles/touring/ford_mustang_gt_supercar_lod1.glb",
+      "lod2": "/models/vehicles/touring/ford_mustang_gt_supercar_lod2.glb",
+      "collision": "/models/vehicles/touring/ford_mustang_gt_supercar_collision.glb",
+      "meta": "/models/vehicles/touring/ford_mustang_gt_supercar_meta.json",
+      "validation": "/models/vehicles/touring/ford_mustang_gt_supercar_validation.json",
+      "tris": {
+        "lod0": 12580,
+        "lod1": 12580,
+        "lod2": 4746,
+        "collision": 84
+      },
+      "sizeMb": {
+        "lod0": 0.1534,
+        "lod1": 0.1555,
+        "lod2": 0.115
+      }
+    },
+    {
+      "id": "honda_civic_type_r_tcr",
+      "displayName": "Honda Civic Type R FL5 TCR",
+      "teamLabel": "JAS Motorsport Works",
+      "number": "99",
+      "category": "touring",
+      "specClass": "TCR",
+      "year": 2025,
+      "primaryColor": "#f4f4f7",
+      "lod0": "/models/vehicles/touring/honda_civic_type_r_tcr_lod0.glb",
+      "lod1": "/models/vehicles/touring/honda_civic_type_r_tcr_lod1.glb",
+      "lod2": "/models/vehicles/touring/honda_civic_type_r_tcr_lod2.glb",
+      "collision": "/models/vehicles/touring/honda_civic_type_r_tcr_collision.glb",
+      "meta": "/models/vehicles/touring/honda_civic_type_r_tcr_meta.json",
+      "validation": "/models/vehicles/touring/honda_civic_type_r_tcr_validation.json",
+      "tris": {
+        "lod0": 11708,
+        "lod1": 11708,
+        "lod2": 4722,
+        "collision": 84
+      },
+      "sizeMb": {
+        "lod0": 0.1557,
+        "lod1": 0.1578,
+        "lod2": 0.1212
+      }
+    },
+    {
+      "id": "hyundai_elantra_n_tcr",
+      "displayName": "Hyundai Elantra N TCR",
+      "teamLabel": "BRC Performance Blue",
+      "number": "196",
+      "category": "touring",
+      "specClass": "TCR",
+      "year": 2025,
+      "primaryColor": "#75b7ea",
+      "lod0": "/models/vehicles/touring/hyundai_elantra_n_tcr_lod0.glb",
+      "lod1": "/models/vehicles/touring/hyundai_elantra_n_tcr_lod1.glb",
+      "lod2": "/models/vehicles/touring/hyundai_elantra_n_tcr_lod2.glb",
+      "collision": "/models/vehicles/touring/hyundai_elantra_n_tcr_collision.glb",
+      "meta": "/models/vehicles/touring/hyundai_elantra_n_tcr_meta.json",
+      "validation": "/models/vehicles/touring/hyundai_elantra_n_tcr_validation.json",
+      "tris": {
+        "lod0": 11708,
+        "lod1": 11708,
+        "lod2": 4722,
+        "collision": 84
+      },
+      "sizeMb": {
+        "lod0": 0.1447,
+        "lod1": 0.1467,
+        "lod2": 0.1102
       }
     }
   ]
