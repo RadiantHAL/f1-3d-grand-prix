@@ -1,11 +1,11 @@
 {
   "id": "ford_f150_nascar_truck",
-  "displayName": "Ford F-150 Craftsman Truck",
-  "teamLabel": "Front Row Thunder",
+  "displayName": "2026 Ford F-150 Craftsman Truck",
+  "teamLabel": "Front Row Thunder #38",
   "number": "38",
   "category": "nascar",
   "specClass": "NASCAR",
-  "year": 2025,
+  "year": 2026,
   "coordinates": {
     "forward": "+X",
     "up": "+Y",
@@ -25,9 +25,9 @@
     "rearTireWidth": 0.31
   },
   "dimensionsMeasured": {
-    "length_m": 5.36,
-    "width_m": 2.07,
-    "height_m": 1.5,
+    "length_m": 5.33,
+    "width_m": 2.058,
+    "height_m": 1.518,
     "ground_min_y_gltf": 0.0
   },
   "aeroConfig": {
@@ -52,16 +52,16 @@
   },
   "stats": {
     "lod0": {
-      "tris": 11756,
-      "sizeMb": 0.159
+      "tris": 28350,
+      "sizeMb": 0.4158
     },
     "lod1": {
-      "tris": 11756,
-      "sizeMb": 0.1611
+      "tris": 14500,
+      "sizeMb": 0.3891
     },
     "lod2": {
-      "tris": 4696,
-      "sizeMb": 0.1256
+      "tris": 5431,
+      "sizeMb": 0.3423
     },
     "collision": {
       "tris": 84,

@@ -34,6 +34,8 @@ export interface MpRoomSettings {
   weatherSeed?: number;
   forecastAccuracy?: "perfect" | "approximate";
   resolvedWeather?: "dry" | "damp" | "wet";
+  safetyCarId?: string;
+  rulebookId?: "F1" | "GT" | "ENDURANCE" | "RALLY" | "NASCAR";
   startedAt?: number;
   trackId: string;
 }

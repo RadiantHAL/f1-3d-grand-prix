@@ -15,11 +15,14 @@ from vehicle_config import F1CarSpec
 
 
 def generate_livery_texture(spec: F1CarSpec, cache_dir: str) -> bpy.types.Image:
-    """Load the crisp 2048x2048 F1 PNG livery when available, else generate procedural fallback."""
-    if spec.category == "f1":
+    """Load the crisp 2048x2048 PNG livery when available, else generate procedural fallback."""
+    if spec.category in ("f1", "nascar"):
         livery_png = os.path.join(
-            os.path.dirname(os.path.abspath(__file__)), "liveries", "f1", f"{spec.id}.png"
+            os.path.dirname(os.path.abspath(__file__)), "liveries", spec.category, f"{spec.id}.png"
         )
+        if spec.category == "nascar" and not os.path.exists(livery_png):
+            from nascar_livery_gen import generate_nascar_livery_png
+            generate_nascar_livery_png(spec, livery_png)
         if os.path.exists(livery_png):
             img_name = f"Tex_{spec.id}_Livery"
             if img_name in bpy.data.images:

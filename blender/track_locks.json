@@ -1,0 +1,693 @@
+{
+  "version": 1,
+  "tracks": {
+    "acropolis": {
+      "trackId": "acropolis",
+      "path": "public/models/tracks/rally/greece/acropolis",
+      "locked": true,
+      "sha256": "9ce0f1b4d386e571274449f53e440ab288d2ce894b2b134c6dcc204951fd09f5",
+      "verifiedAt": "2026-12-30T17:32:23.109Z",
+      "qaStatus": "PRE_VERIFIED"
+    },
+    "aichi_japan": {
+      "trackId": "aichi_japan",
+      "path": "public/models/tracks/rally/japan/aichi_japan",
+      "locked": true,
+      "sha256": "befd31acc2516f210f0fcd847a49b646fa87a9af74c7c1ea05c3e3c0e8436389",
+      "verifiedAt": "2026-12-30T17:32:23.109Z",
+      "qaStatus": "PRE_VERIFIED"
+    },
+    "albert_park": {
+      "trackId": "albert_park",
+      "path": "public/models/tracks/f1/albert_park",
+      "locked": true,
+      "sha256": "a3eb9221fd8dd0ab412bf1fa9ba0bb049ae0a75da4bb2fc7f30268d0285aa83c",
+      "verifiedAt": "2026-12-30T17:32:23.109Z",
+      "qaStatus": "PRE_VERIFIED"
+    },
+    "atlanta_speedway": {
+      "trackId": "atlanta_speedway",
+      "path": "public/models/tracks/nascar/intermediate/atlanta_speedway",
+      "locked": true,
+      "sha256": "fa712d92647100384d9cb27fa87f85f9bd0f668d07c8c05be6914c27ce948408",
+      "verifiedAt": "2026-12-30T12:00:27.377Z",
+      "qaStatus": "PRE_VERIFIED"
+    },
+    "auto_club_speedway": {
+      "trackId": "auto_club_speedway",
+      "path": "public/models/tracks/nascar/intermediate/auto_club_speedway",
+      "locked": true,
+      "sha256": "b3023e40732f7e11f69b2d9ed11955e11a0302967600087d15ed7973759eb648",
+      "verifiedAt": "2026-12-30T12:00:27.377Z",
+      "qaStatus": "PRE_VERIFIED"
+    },
+    "bahrain": {
+      "trackId": "bahrain",
+      "path": "public/models/tracks/f1/bahrain",
+      "locked": true,
+      "sha256": "b06ccb08188653ac038065c67cd25d945f781f7da09f0bacf3a7618e72636e1b",
+      "verifiedAt": "2026-12-30T12:00:27.377Z",
+      "qaStatus": "PRE_VERIFIED"
+    },
+    "baku": {
+      "trackId": "baku",
+      "path": "public/models/tracks/f1/baku",
+      "locked": true,
+      "sha256": "f351992d81b2f1e2e6ac368cb3559ca5b1690713c388f22814d1d6fd09dd2c82",
+      "verifiedAt": "2026-12-30T17:32:23.109Z",
+      "qaStatus": "PRE_VERIFIED"
+    },
+    "barcelona": {
+      "trackId": "barcelona",
+      "path": "public/models/tracks/f1/barcelona",
+      "locked": true,
+      "sha256": "21bb232d5a49e72b41057719a9db0f6a5686c1aee3073d0cc97fc0d1818ad0e9",
+      "verifiedAt": "2026-12-30T17:32:23.109Z",
+      "qaStatus": "PRE_VERIFIED"
+    },
+    "bathurst": {
+      "trackId": "bathurst",
+      "path": "public/models/tracks/gt/bathurst",
+      "locked": true,
+      "sha256": "994c830b8615ddff588f77d30ae2954f69bc012500499864d8e6f058e3873412",
+      "verifiedAt": "2026-12-30T12:00:27.377Z",
+      "qaStatus": "PRE_VERIFIED"
+    },
+    "baumholder": {
+      "trackId": "baumholder",
+      "path": "public/models/tracks/rally/germany/baumholder",
+      "locked": true,
+      "sha256": "4c7caacd20e66d55fb79b6af5e4c49c9a130009d47af6daaf14e893c8c8139e7",
+      "verifiedAt": "2026-12-30T17:32:23.109Z",
+      "qaStatus": "PRE_VERIFIED"
+    },
+    "biobio_chile": {
+      "trackId": "biobio_chile",
+      "path": "public/models/tracks/rally/chile/biobio_chile",
+      "locked": true,
+      "sha256": "59d9a0cb7881c47453e3a5f317ea271d03e6efbe1c3ed81182bc4c432b5f4f9c",
+      "verifiedAt": "2026-12-30T17:32:23.109Z",
+      "qaStatus": "PRE_VERIFIED"
+    },
+    "brands_hatch": {
+      "trackId": "brands_hatch",
+      "path": "public/models/tracks/gt/brands_hatch",
+      "locked": true,
+      "sha256": "8c0cd6a08f5a2f67961fa385c36a5a60f36a964656e5d79c58957dabecc460a4",
+      "verifiedAt": "2026-12-30T17:32:23.109Z",
+      "qaStatus": "PRE_VERIFIED"
+    },
+    "bristol_dirt": {
+      "trackId": "bristol_dirt",
+      "path": "public/models/tracks/nascar/dirt_ovals/bristol_dirt",
+      "locked": true,
+      "sha256": "b8d0bd204a7de1ab7a483bf41dc242352ed1b9feaee61fed5436a7c922054745",
+      "verifiedAt": "2026-12-30T12:00:27.377Z",
+      "qaStatus": "PRE_VERIFIED"
+    },
+    "bristol_motor_speedway": {
+      "trackId": "bristol_motor_speedway",
+      "path": "public/models/tracks/nascar/short_tracks/bristol_motor_speedway",
+      "locked": true,
+      "sha256": "65e1c5ea7bf754289c2210d4897194c9c84ddbfe5270d710069b36989fad0503",
+      "verifiedAt": "2026-12-30T12:00:27.377Z",
+      "qaStatus": "PRE_VERIFIED"
+    },
+    "charlotte_oval": {
+      "trackId": "charlotte_oval",
+      "path": "public/models/tracks/nascar/intermediate/charlotte_oval",
+      "locked": true,
+      "sha256": "3c3c2ecd77eff2a9ba99603b78648b589e8ecadcd7376a08706fd942b3947344",
+      "verifiedAt": "2026-12-30T12:00:27.377Z",
+      "qaStatus": "PRE_VERIFIED"
+    },
+    "charlotte_roval": {
+      "trackId": "charlotte_roval",
+      "path": "public/models/tracks/nascar/road_courses/charlotte_roval",
+      "locked": true,
+      "sha256": "2275fd5ef3c2dca352ae3b2cf0cceaeb3b4772cb943a6c9aa2296dfb25b9ffd2",
+      "verifiedAt": "2026-12-30T12:00:27.377Z",
+      "qaStatus": "PRE_VERIFIED"
+    },
+    "chicago_street": {
+      "trackId": "chicago_street",
+      "path": "public/models/tracks/nascar/road_courses/chicago_street",
+      "locked": true,
+      "sha256": "19a822e8f764170ae6d15fa108c081d89c766af751d425ec018823e82e6f7176",
+      "verifiedAt": "2026-12-30T12:00:27.377Z",
+      "qaStatus": "PRE_VERIFIED"
+    },
+    "col_de_turini": {
+      "trackId": "col_de_turini",
+      "path": "public/models/tracks/rally/france/col_de_turini",
+      "locked": true,
+      "sha256": "343208bbf2c4b4306021846332b94a4f88c0c6e0a40fadbb621c08cff966ef61",
+      "verifiedAt": "2026-12-30T12:00:27.377Z",
+      "qaStatus": "PRE_VERIFIED"
+    },
+    "cota": {
+      "trackId": "cota",
+      "path": "public/models/tracks/f1/cota",
+      "locked": true,
+      "sha256": "1b95a33f0b8d16961fe14df2beabb1ae2e6161c13fb5e129757cc7b147a33133",
+      "verifiedAt": "2026-12-30T12:00:27.377Z",
+      "qaStatus": "PRE_VERIFIED"
+    },
+    "cota_nascar": {
+      "trackId": "cota_nascar",
+      "path": "public/models/tracks/nascar/road_courses/cota_nascar",
+      "locked": true,
+      "sha256": "c5ee65e573dbd86f1c9e2b2f0cb979883ca8f19644238d5e0bcd70918894639e",
+      "verifiedAt": "2026-12-30T12:00:27.377Z",
+      "qaStatus": "PRE_VERIFIED"
+    },
+    "darlington_raceway": {
+      "trackId": "darlington_raceway",
+      "path": "public/models/tracks/nascar/intermediate/darlington_raceway",
+      "locked": true,
+      "sha256": "780c0b0be6d672208f34761b1ca99b5f32bca41f3532489e81346a27e04e7146",
+      "verifiedAt": "2026-12-30T12:00:27.377Z",
+      "qaStatus": "PRE_VERIFIED"
+    },
+    "daytona_road_course": {
+      "trackId": "daytona_road_course",
+      "path": "public/models/tracks/nascar/road_courses/daytona_road_course",
+      "locked": true,
+      "sha256": "cd1c88d7e09540a7a08d5ae27ac755a8499fc64566d7b8409917d5bd4dda90be",
+      "verifiedAt": "2026-12-30T12:00:27.377Z",
+      "qaStatus": "PRE_VERIFIED"
+    },
+    "daytona_speedway": {
+      "trackId": "daytona_speedway",
+      "path": "public/models/tracks/nascar/superspeedways/daytona_speedway",
+      "locked": true,
+      "sha256": "f2043aaed3ee3f8dfc7342f4723bea085c9b35d8c8083e61d89ebcea387f060e",
+      "verifiedAt": "2026-12-30T12:00:27.377Z",
+      "qaStatus": "PRE_VERIFIED"
+    },
+    "donington_park": {
+      "trackId": "donington_park",
+      "path": "public/models/tracks/gt/donington_park",
+      "locked": true,
+      "sha256": "47a4289a782c3f72f4bdb506bb22f3553a01419918bbee8b48f49ef4f1e5e3d6",
+      "verifiedAt": "2026-12-30T17:32:23.109Z",
+      "qaStatus": "PRE_VERIFIED"
+    },
+    "el_condor": {
+      "trackId": "el_condor",
+      "path": "public/models/tracks/rally/argentina/el_condor",
+      "locked": true,
+      "sha256": "f6893e72c02fea098cee0f0753686af9b18dc8de31c8b276a3ae09ef7a745769",
+      "verifiedAt": "2026-12-30T17:32:23.109Z",
+      "qaStatus": "PRE_VERIFIED"
+    },
+    "eldora_speedway": {
+      "trackId": "eldora_speedway",
+      "path": "public/models/tracks/nascar/dirt_ovals/eldora_speedway",
+      "locked": true,
+      "sha256": "e70cd88d1fc52ec9a9e851ee2a34d2d04e63d9e3669fdaf6bea1e2127c1a0b2f",
+      "verifiedAt": "2026-12-30T12:00:27.377Z",
+      "qaStatus": "PRE_VERIFIED"
+    },
+    "fafe": {
+      "trackId": "fafe",
+      "path": "public/models/tracks/rally/portugal/fafe",
+      "locked": true,
+      "sha256": "bb48c3faf8d68fb06e6ed410fc52a5a0794509fda327d9e6eeb56d17f1bbfedb",
+      "verifiedAt": "2026-12-30T12:00:27.377Z",
+      "qaStatus": "PRE_VERIFIED"
+    },
+    "fuji": {
+      "trackId": "fuji",
+      "path": "public/models/tracks/endurance/fuji",
+      "locked": true,
+      "sha256": "8c51b63e92748ca7287d90f32f967825d05fbea5e78a4861ef8b47eb65fbaaab",
+      "verifiedAt": "2026-12-30T12:00:27.377Z",
+      "qaStatus": "PRE_VERIFIED"
+    },
+    "hockenheimring": {
+      "trackId": "hockenheimring",
+      "path": "public/models/tracks/gt/hockenheimring",
+      "locked": true,
+      "sha256": "085a3c204c90602c69d347321f7c3e0d931816ed7f8198f14fe486252ca4e380",
+      "verifiedAt": "2026-12-30T17:32:23.109Z",
+      "qaStatus": "PRE_VERIFIED"
+    },
+    "homestead_miami": {
+      "trackId": "homestead_miami",
+      "path": "public/models/tracks/nascar/intermediate/homestead_miami",
+      "locked": true,
+      "sha256": "e3062e48977ccfd4db50e8eb852934bd499047fb18b9f6da467e514ee53006e2",
+      "verifiedAt": "2026-12-30T12:00:27.377Z",
+      "qaStatus": "PRE_VERIFIED"
+    },
+    "hungaroring": {
+      "trackId": "hungaroring",
+      "path": "public/models/tracks/f1/hungaroring",
+      "locked": true,
+      "sha256": "804ab124774c959d7854fbf56b7a9dcfc057388f28510770bad4553b592c9948",
+      "verifiedAt": "2026-12-30T17:32:23.109Z",
+      "qaStatus": "PRE_VERIFIED"
+    },
+    "imola": {
+      "trackId": "imola",
+      "path": "public/models/tracks/f1/imola",
+      "locked": true,
+      "sha256": "c55d52a16ed372c58c2ae1680eee5549bc1c3558afd2618e16c2b5399d295bb8",
+      "verifiedAt": "2026-12-30T17:32:23.109Z",
+      "qaStatus": "PRE_VERIFIED"
+    },
+    "indianapolis_oval": {
+      "trackId": "indianapolis_oval",
+      "path": "public/models/tracks/nascar/superspeedways/indianapolis_oval",
+      "locked": true,
+      "sha256": "7ec7a42a89acf12bd2b0ccaa86a6dc14233f9f6df8a1567aae12e0ec55fc6379",
+      "verifiedAt": "2026-12-30T12:00:27.377Z",
+      "qaStatus": "PRE_VERIFIED"
+    },
+    "indy_road_course": {
+      "trackId": "indy_road_course",
+      "path": "public/models/tracks/nascar/road_courses/indy_road_course",
+      "locked": true,
+      "sha256": "800e2d734172be2726b968d9b14db4d6b600d4a9aafc305795f7de1b2b1ef908",
+      "verifiedAt": "2026-12-30T12:00:27.377Z",
+      "qaStatus": "PRE_VERIFIED"
+    },
+    "interlagos": {
+      "trackId": "interlagos",
+      "path": "public/models/tracks/f1/interlagos",
+      "locked": true,
+      "sha256": "4845d0e59a3ba7134aed9573d86419f3d16f96e379a66c64e458b3c110eb4960",
+      "verifiedAt": "2026-12-30T12:00:27.377Z",
+      "qaStatus": "PRE_VERIFIED"
+    },
+    "iowa_speedway": {
+      "trackId": "iowa_speedway",
+      "path": "public/models/tracks/nascar/short_tracks/iowa_speedway",
+      "locked": true,
+      "sha256": "aaeefef2e8a7714f8d17057a43a423c7442e7db1e62c9b554db0a4bf969746b8",
+      "verifiedAt": "2026-12-30T12:00:27.377Z",
+      "qaStatus": "PRE_VERIFIED"
+    },
+    "islas_canarias": {
+      "trackId": "islas_canarias",
+      "path": "public/models/tracks/rally/spain/islas_canarias",
+      "locked": true,
+      "sha256": "2c3c1d83f23548004a7d23a938fb32455eec37dd87bc904e113e1c55c0eee94d",
+      "verifiedAt": "2026-12-30T17:32:23.109Z",
+      "qaStatus": "PRE_VERIFIED"
+    },
+    "jeddah": {
+      "trackId": "jeddah",
+      "path": "public/models/tracks/f1/jeddah",
+      "locked": true,
+      "sha256": "9c52062fd23607f30dee6d10b9071e24d308ee84fc33eaab80bdbadd5921d20d",
+      "verifiedAt": "2026-12-30T17:32:23.109Z",
+      "qaStatus": "PRE_VERIFIED"
+    },
+    "kansas_speedway": {
+      "trackId": "kansas_speedway",
+      "path": "public/models/tracks/nascar/intermediate/kansas_speedway",
+      "locked": true,
+      "sha256": "9b507eba1160d4a1c6fca247514f6006d4c936b1aa15f213c560c6f40420b5bf",
+      "verifiedAt": "2026-12-30T12:00:27.377Z",
+      "qaStatus": "PRE_VERIFIED"
+    },
+    "knoxville_raceway": {
+      "trackId": "knoxville_raceway",
+      "path": "public/models/tracks/nascar/dirt_ovals/knoxville_raceway",
+      "locked": true,
+      "sha256": "c40c0f64f189ff65e89ab3cd22d01794ddad386ec0e7e2b1c64936e2d6800d61",
+      "verifiedAt": "2026-12-30T12:00:27.377Z",
+      "qaStatus": "PRE_VERIFIED"
+    },
+    "kyalami": {
+      "trackId": "kyalami",
+      "path": "public/models/tracks/gt/kyalami",
+      "locked": true,
+      "sha256": "df28f8187049f38a57b2210a1e5fa5dfd1249193f2e782976eddf1bc983491e5",
+      "verifiedAt": "2026-12-30T17:32:23.109Z",
+      "qaStatus": "PRE_VERIFIED"
+    },
+    "laguna_seca": {
+      "trackId": "laguna_seca",
+      "path": "public/models/tracks/gt/laguna_seca",
+      "locked": true,
+      "sha256": "9e293f04fabd4dec6af5d2d7cbb80c3493f93f4362bb5a649d46ab9dd74ff262",
+      "verifiedAt": "2026-12-30T12:00:27.377Z",
+      "qaStatus": "PRE_VERIFIED"
+    },
+    "las_vegas": {
+      "trackId": "las_vegas",
+      "path": "public/models/tracks/f1/las_vegas",
+      "locked": true,
+      "sha256": "ac69fc694864072b7f7bf519013ae87d5523d0f1df7614cb87e6265c7a87264a",
+      "verifiedAt": "2026-12-30T17:32:23.109Z",
+      "qaStatus": "PRE_VERIFIED"
+    },
+    "las_vegas_oval": {
+      "trackId": "las_vegas_oval",
+      "path": "public/models/tracks/nascar/intermediate/las_vegas_oval",
+      "locked": true,
+      "sha256": "d33c72f258ea57e297105954a00b180630de694b7a9163290e50c063f1eef1b2",
+      "verifiedAt": "2026-12-30T12:00:27.377Z",
+      "qaStatus": "PRE_VERIFIED"
+    },
+    "le_mans": {
+      "trackId": "le_mans",
+      "path": "public/models/tracks/endurance/le_mans",
+      "locked": true,
+      "sha256": "f6901cd902f4b626d77e2c95894fb6306ba3509f7375706aa4641e7c25ed6807",
+      "verifiedAt": "2026-12-30T12:00:27.377Z",
+      "qaStatus": "PRE_VERIFIED"
+    },
+    "lucas_oil_speedway": {
+      "trackId": "lucas_oil_speedway",
+      "path": "public/models/tracks/nascar/dirt_ovals/lucas_oil_speedway",
+      "locked": true,
+      "sha256": "f69483b7518faf85d96fc955f167f6eefedf148f008f275fac5e79ca904c71c1",
+      "verifiedAt": "2026-12-30T12:00:27.377Z",
+      "qaStatus": "PRE_VERIFIED"
+    },
+    "lusail": {
+      "trackId": "lusail",
+      "path": "public/models/tracks/f1/lusail",
+      "locked": true,
+      "sha256": "79fe207fa561f7ba3dbf6e38c247599900d8ff4a2b4eeb077c757343e7bf6e41",
+      "verifiedAt": "2026-12-30T17:32:23.109Z",
+      "qaStatus": "PRE_VERIFIED"
+    },
+    "madring": {
+      "trackId": "madring",
+      "path": "public/models/tracks/f1/madring",
+      "locked": true,
+      "sha256": "97d649524712e94ef6ce682eca7fa2ec02d30336d87d2748b2078249ef79b97a",
+      "verifiedAt": "2026-12-30T12:00:27.377Z",
+      "qaStatus": "PRE_VERIFIED"
+    },
+    "marina_bay": {
+      "trackId": "marina_bay",
+      "path": "public/models/tracks/f1/marina_bay",
+      "locked": true,
+      "sha256": "8c12eccf135d8d72769f825ed6770df7be1339de461fb70a4c82942d53912313",
+      "verifiedAt": "2026-12-30T12:00:27.377Z",
+      "qaStatus": "PRE_VERIFIED"
+    },
+    "martinsville_speedway": {
+      "trackId": "martinsville_speedway",
+      "path": "public/models/tracks/nascar/short_tracks/martinsville_speedway",
+      "locked": true,
+      "sha256": "377517473fda466e2fc961355b6f5199ce7afb548605af5a568fbb367f0eb7af",
+      "verifiedAt": "2026-12-30T12:00:27.377Z",
+      "qaStatus": "PRE_VERIFIED"
+    },
+    "mexico_city": {
+      "trackId": "mexico_city",
+      "path": "public/models/tracks/f1/mexico_city",
+      "locked": true,
+      "sha256": "dc6751459a2efda0b866c7e0d1b38a381328d53ad81bf0909be39de9e5cec6b3",
+      "verifiedAt": "2026-12-30T17:32:23.109Z",
+      "qaStatus": "PRE_VERIFIED"
+    },
+    "miami": {
+      "trackId": "miami",
+      "path": "public/models/tracks/f1/miami",
+      "locked": true,
+      "sha256": "0d9b3f2daededc4751562e78854f0ba4d27aa79d04279053f1023fdf1219c8c2",
+      "verifiedAt": "2026-12-30T17:32:23.109Z",
+      "qaStatus": "PRE_VERIFIED"
+    },
+    "michigan_speedway": {
+      "trackId": "michigan_speedway",
+      "path": "public/models/tracks/nascar/intermediate/michigan_speedway",
+      "locked": true,
+      "sha256": "a12f4cb55fe2b23149cf7c534807ba143c71528c0056dd04361be6f89625b704",
+      "verifiedAt": "2026-12-30T12:00:27.377Z",
+      "qaStatus": "PRE_VERIFIED"
+    },
+    "misano": {
+      "trackId": "misano",
+      "path": "public/models/tracks/gt/misano",
+      "locked": true,
+      "sha256": "161b0ce3fe844f6f0840920a818be862c0a8a80f1f1e4e7e3cde483d2341e0fa",
+      "verifiedAt": "2026-12-30T17:32:23.109Z",
+      "qaStatus": "PRE_VERIFIED"
+    },
+    "monaco": {
+      "trackId": "monaco",
+      "path": "public/models/tracks/f1/monaco",
+      "locked": true,
+      "sha256": "dde2ecb82713c175e3d1ef771b3ca7ed6e9f0754cd9daaa3cbbb8378905d9043",
+      "verifiedAt": "2026-12-30T12:00:27.377Z",
+      "qaStatus": "PRE_VERIFIED"
+    },
+    "montreal": {
+      "trackId": "montreal",
+      "path": "public/models/tracks/f1/montreal",
+      "locked": true,
+      "sha256": "6637a570226f0d79653d5f9f77786ec7ec274b9baac5026a43670bab28ca4ffa",
+      "verifiedAt": "2026-12-30T17:32:23.109Z",
+      "qaStatus": "PRE_VERIFIED"
+    },
+    "monza": {
+      "trackId": "monza",
+      "path": "public/models/tracks/f1/monza",
+      "locked": true,
+      "sha256": "e014b2cff61d4b9584851c1c181a16019e6d9266a19156c938998efa15fe9806",
+      "verifiedAt": "2026-12-30T12:00:27.377Z",
+      "qaStatus": "PRE_VERIFIED"
+    },
+    "mosport_ctmp": {
+      "trackId": "mosport_ctmp",
+      "path": "public/models/tracks/nascar/road_courses/mosport_ctmp",
+      "locked": true,
+      "sha256": "7fbc441085ede8b50e5d158c9d57ec21754c12da941074e89b27a0de48d82d39",
+      "verifiedAt": "2026-12-30T12:00:27.377Z",
+      "qaStatus": "PRE_VERIFIED"
+    },
+    "nashville_superspeedway": {
+      "trackId": "nashville_superspeedway",
+      "path": "public/models/tracks/nascar/intermediate/nashville_superspeedway",
+      "locked": true,
+      "sha256": "cbaef8fdcc01d7edbd8b13953cfe0ad3f4e1adb8228198187960600d1bbe7d18",
+      "verifiedAt": "2026-12-30T12:00:27.377Z",
+      "qaStatus": "PRE_VERIFIED"
+    },
+    "new_hampshire_oval": {
+      "trackId": "new_hampshire_oval",
+      "path": "public/models/tracks/nascar/short_tracks/new_hampshire_oval",
+      "locked": true,
+      "sha256": "63bc50030a8a640941a0b89e87ee0b75897440c83563b3b53de6892b4ba8a0d4",
+      "verifiedAt": "2026-12-30T12:00:27.377Z",
+      "qaStatus": "PRE_VERIFIED"
+    },
+    "north_wilkesboro": {
+      "trackId": "north_wilkesboro",
+      "path": "public/models/tracks/nascar/short_tracks/north_wilkesboro",
+      "locked": true,
+      "sha256": "a8dd2f47484f41c65785d21cf7afbbb8ab8fefeaac98d4f904cb5d005023fda7",
+      "verifiedAt": "2026-12-30T12:00:27.377Z",
+      "qaStatus": "PRE_VERIFIED"
+    },
+    "nurburgring_gp": {
+      "trackId": "nurburgring_gp",
+      "path": "public/models/tracks/gt/nurburgring_gp",
+      "locked": true,
+      "sha256": "ac9bebc1d5282d937397014fef23ddf037470e6c7ebde63f7ee95c2229823f3b",
+      "verifiedAt": "2026-12-30T17:32:23.109Z",
+      "qaStatus": "PRE_VERIFIED"
+    },
+    "phoenix_raceway": {
+      "trackId": "phoenix_raceway",
+      "path": "public/models/tracks/nascar/short_tracks/phoenix_raceway",
+      "locked": true,
+      "sha256": "c65fbeb556d1f6ccdcbee352f72cdaa132b761029b1ee25dcc982d0ac642538d",
+      "verifiedAt": "2026-12-30T12:00:27.377Z",
+      "qaStatus": "PRE_VERIFIED"
+    },
+    "pocono_raceway": {
+      "trackId": "pocono_raceway",
+      "path": "public/models/tracks/nascar/superspeedways/pocono_raceway",
+      "locked": true,
+      "sha256": "601a9c4ff2854146974fcf77e73df8fb678ce0757fcc481bfa749f99a93d596b",
+      "verifiedAt": "2026-12-30T12:00:27.377Z",
+      "qaStatus": "PRE_VERIFIED"
+    },
+    "portland_raceway": {
+      "trackId": "portland_raceway",
+      "path": "public/models/tracks/nascar/road_courses/portland_raceway",
+      "locked": true,
+      "sha256": "1b42a93c8ea67403d9d220a3f830eec93e7d6e3ce94648fe1bd3686a6e1f05a7",
+      "verifiedAt": "2026-12-30T12:00:27.377Z",
+      "qaStatus": "PRE_VERIFIED"
+    },
+    "red_bull_ring": {
+      "trackId": "red_bull_ring",
+      "path": "public/models/tracks/f1/red_bull_ring",
+      "locked": true,
+      "sha256": "81122360e45130bd0c6582a72929bb0f26e07f822f502019283a495dd68d2004",
+      "verifiedAt": "2026-12-30T12:00:27.377Z",
+      "qaStatus": "PRE_VERIFIED"
+    },
+    "richmond_raceway": {
+      "trackId": "richmond_raceway",
+      "path": "public/models/tracks/nascar/short_tracks/richmond_raceway",
+      "locked": true,
+      "sha256": "47bda4215a835f326b2b50baf0b9768f22a00a789215fd0f50398034c7c650d1",
+      "verifiedAt": "2026-12-30T12:00:27.377Z",
+      "qaStatus": "PRE_VERIFIED"
+    },
+    "road_america": {
+      "trackId": "road_america",
+      "path": "public/models/tracks/nascar/road_courses/road_america",
+      "locked": true,
+      "sha256": "25932881e8138aff687913c610a289b44f8a2fc9547bd5d7373595daa65d2cf2",
+      "verifiedAt": "2026-12-30T12:00:27.377Z",
+      "qaStatus": "PRE_VERIFIED"
+    },
+    "road_atlanta": {
+      "trackId": "road_atlanta",
+      "path": "public/models/tracks/endurance/road_atlanta",
+      "locked": true,
+      "sha256": "cb1d859c342ebd98f1f9931fa1cabc65f9d75943d3b1c61dde4f83cb35bd3f47",
+      "verifiedAt": "2026-12-30T17:32:23.109Z",
+      "qaStatus": "PRE_VERIFIED"
+    },
+    "safari_kenya": {
+      "trackId": "safari_kenya",
+      "path": "public/models/tracks/rally/kenya/safari_kenya",
+      "locked": true,
+      "sha256": "7241d63e333b1791229c07421551a99edbb45d35a3706f0dc6227b1db7254a0a",
+      "verifiedAt": "2026-12-30T17:32:23.109Z",
+      "qaStatus": "PRE_VERIFIED"
+    },
+    "sardinia": {
+      "trackId": "sardinia",
+      "path": "public/models/tracks/rally/italy/sardinia",
+      "locked": true,
+      "sha256": "fc882677c22d4064a41ea92d1b89faca079c7341e80764220bb5d5d0b199f2c9",
+      "verifiedAt": "2026-12-30T17:32:23.109Z",
+      "qaStatus": "PRE_VERIFIED"
+    },
+    "saudi_desert": {
+      "trackId": "saudi_desert",
+      "path": "public/models/tracks/rally/saudi/saudi_desert",
+      "locked": true,
+      "sha256": "8360e58f8137e5fa6e9597dcfdc7b58a21b4c4d9ba38fd26fdcb8d2fa7108cc8",
+      "verifiedAt": "2026-12-30T17:32:23.109Z",
+      "qaStatus": "PRE_VERIFIED"
+    },
+    "sebring": {
+      "trackId": "sebring",
+      "path": "public/models/tracks/endurance/sebring",
+      "locked": true,
+      "sha256": "2805271b2add8978ba5cf82f5edbe0d8e87a02beefa8256fcf0f4126271980ff",
+      "verifiedAt": "2026-12-30T17:32:23.109Z",
+      "qaStatus": "PRE_VERIFIED"
+    },
+    "shanghai": {
+      "trackId": "shanghai",
+      "path": "public/models/tracks/f1/shanghai",
+      "locked": true,
+      "sha256": "422c5d94e73856d3dfe85af10ef8bb2e4fa0af5f0e87eea2991fd1572d0a1e2a",
+      "verifiedAt": "2026-12-30T17:32:23.109Z",
+      "qaStatus": "PRE_VERIFIED"
+    },
+    "silverstone": {
+      "trackId": "silverstone",
+      "path": "public/models/tracks/f1/silverstone",
+      "locked": true,
+      "sha256": "43d147ddac17e49c6a65f36676cf63653506c66350c2e895e49831b99164f5c0",
+      "verifiedAt": "2026-12-30T12:00:27.377Z",
+      "qaStatus": "PRE_VERIFIED"
+    },
+    "sonoma_raceway": {
+      "trackId": "sonoma_raceway",
+      "path": "public/models/tracks/nascar/road_courses/sonoma_raceway",
+      "locked": true,
+      "sha256": "b0cea367616ea8b31b134cb1f934d85bb3b6473c0b504ec57dfa86e38c7069a1",
+      "verifiedAt": "2026-12-30T12:00:27.377Z",
+      "qaStatus": "PRE_VERIFIED"
+    },
+    "spa_francorchamps": {
+      "trackId": "spa_francorchamps",
+      "path": "public/models/tracks/f1/spa_francorchamps",
+      "locked": true,
+      "sha256": "26acd3f37b53fd892a1bc62c6336be8a9e587ed17d6a1689e8d70c8e019c1b86",
+      "verifiedAt": "2026-12-30T12:00:27.377Z",
+      "qaStatus": "PRE_VERIFIED"
+    },
+    "suzuka": {
+      "trackId": "suzuka",
+      "path": "public/models/tracks/f1/suzuka",
+      "locked": true,
+      "sha256": "86b50dff62e7603fffb6e15a4da845a157186006d2b94e2d0ecfe11c91292683",
+      "verifiedAt": "2026-12-30T12:00:27.377Z",
+      "qaStatus": "PRE_VERIFIED"
+    },
+    "talladega_superspeedway": {
+      "trackId": "talladega_superspeedway",
+      "path": "public/models/tracks/nascar/superspeedways/talladega_superspeedway",
+      "locked": true,
+      "sha256": "3421d26c4665a48cc339630b517ed076dee55902cb8c47bec8f0bbea04db15b5",
+      "verifiedAt": "2026-12-30T12:00:27.377Z",
+      "qaStatus": "PRE_VERIFIED"
+    },
+    "texas_motor_speedway": {
+      "trackId": "texas_motor_speedway",
+      "path": "public/models/tracks/nascar/intermediate/texas_motor_speedway",
+      "locked": true,
+      "sha256": "a2fab35db9688164ed4ed26ef27e3ffbcb10ff83595f4c8704d8991224e59d12",
+      "verifiedAt": "2026-12-30T12:00:27.377Z",
+      "qaStatus": "PRE_VERIFIED"
+    },
+    "varmland": {
+      "trackId": "varmland",
+      "path": "public/models/tracks/rally/sweden/varmland",
+      "locked": true,
+      "sha256": "078ed97303ea0f9a71ead59af4d925bc18baf6f06e3cceb34c02b0e1805490f4",
+      "verifiedAt": "2026-12-30T12:00:27.377Z",
+      "qaStatus": "PRE_VERIFIED"
+    },
+    "varmland_umea": {
+      "trackId": "varmland_umea",
+      "path": "public/models/tracks/rally/sweden/varmland_umea",
+      "locked": true,
+      "sha256": "63dde2bec412d6a46501889486d3b62bc8740e0ffbe503c9375d8a53ac949946",
+      "verifiedAt": "2026-12-30T17:32:23.109Z",
+      "qaStatus": "PRE_VERIFIED"
+    },
+    "watkins_glen_nascar": {
+      "trackId": "watkins_glen_nascar",
+      "path": "public/models/tracks/nascar/road_courses/watkins_glen_nascar",
+      "locked": true,
+      "sha256": "54add73460e3cac265b59b826ce28540b30a39e8b8952d3975d850d34a6bad1a",
+      "verifiedAt": "2026-12-30T12:00:27.377Z",
+      "qaStatus": "PRE_VERIFIED"
+    },
+    "wwt_raceway_gateway": {
+      "trackId": "wwt_raceway_gateway",
+      "path": "public/models/tracks/nascar/short_tracks/wwt_raceway_gateway",
+      "locked": true,
+      "sha256": "7a7f854a13af9570b45cd6940365b25901a05c29ad2c56644d929f3c31bf4d64",
+      "verifiedAt": "2026-12-30T12:00:27.377Z",
+      "qaStatus": "PRE_VERIFIED"
+    },
+    "yas_marina": {
+      "trackId": "yas_marina",
+      "path": "public/models/tracks/f1/yas_marina",
+      "locked": true,
+      "sha256": "01167558d4b0c016b587ca7e94dd0d34124d772efc0c358c7a6dc4364b3c6b45",
+      "verifiedAt": "2026-12-30T12:00:27.377Z",
+      "qaStatus": "PRE_VERIFIED"
+    },
+    "zandvoort": {
+      "trackId": "zandvoort",
+      "path": "public/models/tracks/f1/zandvoort",
+      "locked": true,
+      "sha256": "eca2b9bf5dce12d8a3c67bd0509c1bb115d24ee6d667f159eb0c0b3063b0d2c9",
+      "verifiedAt": "2026-12-30T12:00:27.377Z",
+      "qaStatus": "PRE_VERIFIED"
+    }
+  }
+}

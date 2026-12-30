@@ -48,7 +48,7 @@ NASCAR_CIRCUITS: List[NascarCircuitSpec] = [
 
     # ==================== INTERMEDIATE OVALS (10) ====================
     NascarCircuitSpec("charlotte_oval", "Charlotte Motor Speedway", "Concord, NC", "intermediate", "quad_oval", 1.500, 4, 17.5, 24.0, 5.0, "24° turns / 5° quad-oval", "asphalt", 2.0, 400, True),
-    NascarCircuitSpec("las_vegas_oval", "Las Vegas Motor Speedway", "Las Vegas, NV", "intermediate", "tri_oval", 1.500, 4, 18.5, 20.0, 9.0, "20° progressive turns / 9° front", "asphalt", 1.8, 267, True, "desert_night"),
+    NascarCircuitSpec("las_vegas_oval", "Las Vegas Motor Speedway", "Las Vegas, NV", "intermediate", "tri_oval", 1.500, 4, 18.5, 20.0, 9.0, "20° progressive turns / 9° front", "asphalt", 3.8, 267, True, "desert_night"),
     NascarCircuitSpec("kansas_speedway", "Kansas Speedway", "Kansas City, KS", "intermediate", "tri_oval", 1.500, 4, 18.5, 20.0, 10.4, "17–20° progressive turns", "asphalt", 2.0, 267, True, "midwest_park"),
     NascarCircuitSpec("texas_motor_speedway", "Texas Motor Speedway", "Fort Worth, TX", "intermediate", "quad_oval", 1.500, 4, 18.0, 24.0, 5.0, "20° T1-2 / 24° T3-4", "asphalt", 1.8, 267, True),
     NascarCircuitSpec("michigan_speedway", "Michigan International Speedway", "Brooklyn, MI", "intermediate", "d_oval", 2.000, 4, 22.0, 18.0, 12.0, "18° turns / 12° front", "asphalt", 2.5, 200, False, "midwest_park"),
@@ -91,8 +91,8 @@ NASCAR_CIRCUITS: List[NascarCircuitSpec] = [
         ((-145, 75), (-10, 80), (115, 75), (155, 15), (105, -55), (15, -85), (-70, -70), (-145, -90), (-175, -25), (-165, 35))),
 
     # ==================== DIRT OVALS (4) ====================
-    NascarCircuitSpec("eldora_speedway", "Eldora Speedway", "New Weston, OH", "dirt_ovals", "dirt_oval", 0.500, 4, 15.0, 24.0, 8.0, "24° high-banked clay dirt", "dirt", 1.5, 150, True, "midwest_park"),
-    NascarCircuitSpec("bristol_dirt", "Bristol Dirt (Historic)", "Bristol, TN", "dirt_ovals", "dirt_oval", 0.533, 4, 13.5, 19.0, 5.0, "19° clay dirt bowl", "dirt", 1.2, 250, True, "southern_hills"),
+    NascarCircuitSpec("eldora_speedway", "Eldora Speedway", "New Weston, OH", "dirt_ovals", "dirt_oval", 0.500, 4, 15.0, 24.0, 8.0, "24° high-banked clay dirt", "dirt", 3.2, 150, True, "midwest_park"),
+    NascarCircuitSpec("bristol_dirt", "Bristol Dirt (Historic)", "Bristol, TN", "dirt_ovals", "dirt_oval", 0.533, 4, 13.5, 17.5, 5.0, "17.5° clay dirt bowl", "dirt", 1.2, 250, True, "southern_hills"),
     NascarCircuitSpec("knoxville_raceway", "Knoxville Raceway", "Knoxville, IA", "dirt_ovals", "dirt_oval", 0.500, 4, 18.0, 12.0, 4.0, "12° wide dirt half-mile", "dirt", 1.0, 150, True, "midwest_park"),
     NascarCircuitSpec("lucas_oil_speedway", "Lucas Oil Speedway", "Wheatland, MO", "dirt_ovals", "dirt_oval", 0.375, 4, 16.5, 15.0, 4.0, "15° red-clay dirt oval", "dirt", 1.0, 150, True, "southern_hills"),
 ]
@@ -113,6 +113,42 @@ def _catmull_rom(p0, p1, p2, p3, t: float):
     return (x, y)
 
 
+# Per-circuit real-world oval geometry parameters so no two NASCAR ovals share a template:
+#   (x_scale, y_scale, sq_exp, asym_t12, bulge_amp, bulge_ang_pi, bulge_w, quad_amp)
+OVAL_PROFILES: dict[str, tuple[float, float, float, float, float, float, float, float]] = {
+    # Superspeedways
+    "daytona_speedway":        (1.72, 0.72, 0.88, 1.00, 0.28, 1.50, 0.40, 0.00),
+    "talladega_superspeedway": (1.52, 0.86, 0.74, 0.95, 0.36, 1.48, 0.32, 0.00),
+    "indianapolis_oval":       (1.62, 0.62, 0.36, 1.00, 0.00, 1.50, 0.30, 0.00),
+    "pocono_raceway":          (1.40, 1.08, 0.90, 1.00, 0.00, 1.50, 0.30, 0.00),
+    # Intermediates (distinct real-world frontstretch/dogleg/egg/aspect geometry)
+    "charlotte_oval":          (1.48, 0.74, 0.70, 0.97, 0.00, 1.50, 0.24, 0.24),
+    "texas_motor_speedway":    (1.30, 0.92, 0.56, 0.76, 0.00, 1.50, 0.18, 0.36),
+    "atlanta_speedway":        (1.72, 0.64, 0.84, 1.08, 0.00, 1.50, 0.28, 0.16),
+    "las_vegas_oval":          (1.50, 0.78, 0.72, 0.88, 0.52, 1.55, 0.22, 0.00),
+    "kansas_speedway":         (1.78, 0.62, 0.48, 1.08, 0.34, 1.44, 0.20, 0.00),
+    "michigan_speedway":       (1.54, 0.78, 0.84, 0.98, 0.26, 1.50, 0.42, 0.00),
+    "auto_club_speedway":      (1.94, 0.54, 0.52, 0.88, 0.14, 1.50, 0.56, 0.00),
+    "homestead_miami":         (1.22, 0.96, 1.00, 1.00, 0.00, 1.50, 0.30, 0.00),
+    "nashville_superspeedway": (1.80, 0.62, 0.46, 0.92, 0.36, 1.44, 0.20, 0.00),
+    "darlington_raceway":      (1.56, 0.78, 0.84, 0.66, 0.00, 1.50, 0.30, 0.00),
+    # Short Tracks
+    "bristol_motor_speedway":  (1.16, 0.88, 0.98, 1.00, 0.00, 1.50, 0.30, 0.00),
+    "martinsville_speedway":   (2.12, 0.46, 0.42, 1.00, 0.00, 1.50, 0.30, 0.00),
+    "richmond_raceway":        (1.42, 0.82, 0.88, 0.94, 0.32, 1.50, 0.36, 0.00),
+    "iowa_speedway":           (1.66, 0.68, 0.62, 0.90, 0.22, 1.47, 0.26, 0.00),
+    "north_wilkesboro":        (1.50, 0.76, 0.76, 0.86, 0.10, 1.50, 0.45, 0.00),
+    "phoenix_raceway":         (1.46, 0.76, 0.72, 0.92, 0.34, 0.62, 0.20, 0.00),
+    "new_hampshire_oval":      (1.88, 0.54, 0.52, 1.00, 0.00, 1.50, 0.30, 0.00),
+    "wwt_raceway_gateway":     (1.86, 0.60, 0.52, 0.74, 0.14, 1.40, 0.20, 0.00),
+    # Dirt Ovals
+    "eldora_speedway":         (1.38, 0.80, 0.78, 1.00, 0.00, 1.50, 0.30, 0.00),
+    "bristol_dirt":            (1.08, 0.96, 0.92, 1.00, 0.00, 1.50, 0.30, 0.00),
+    "knoxville_raceway":       (1.76, 0.58, 0.56, 1.00, 0.00, 1.50, 0.30, 0.00),
+    "lucas_oil_speedway":      (1.48, 0.74, 0.68, 0.90, 0.14, 1.50, 0.32, 0.00),
+}
+
+
 def generate_nascar_samples(spec: NascarCircuitSpec, n_samples: int = 240) -> list[dict]:
     """Generate accurately scaled, smoothly banked centerline frames in Blender Z-up coordinates."""
     target_len_m = spec.length_miles * 1609.344
@@ -131,67 +167,61 @@ def generate_nascar_samples(spec: NascarCircuitSpec, n_samples: int = 240) -> li
         n = len(raw_xy)
         curv_hint = [0.0] * n
     else:
-        for i in range(n_samples):
-            ang = (2.0 * math.pi * i) / n_samples
+        prof = OVAL_PROFILES.get(spec.id)
+        dense_n = max(800, n_samples * 4)
+        dense_xy: List[Tuple[float, float]] = []
+        dense_bend: List[float] = []
+        for i in range(dense_n):
+            ang = (2.0 * math.pi * i) / dense_n
             ca, sa = math.cos(ang), math.sin(ang)
 
             if spec.shape == "triangle":
-                # Pocono Tricky Triangle (3 distinct straights & corners)
-                r = 1.0 + 0.24 * math.cos(3.0 * ang)
-                x, y = 1.35 * r * ca, 1.05 * r * sa
+                # Pocono Tricky Triangle (3 unequal straights & distinct T1/T2/T3 radii)
+                r = 1.0 + 0.28 * math.cos(3.0 * ang) + 0.06 * math.sin(2.0 * ang)
+                x, y = 1.40 * r * ca, 1.08 * r * sa
                 bend = abs(math.cos(3.0 * ang))
-            elif spec.shape == "rect_oval":
-                # Indianapolis rectangular 4-corner stadium oval
-                px = math.copysign(abs(ca) ** 0.42, ca) * 1.48
-                py = math.copysign(abs(sa) ** 0.42, sa) * 0.72
-                x, y = px, py
-                bend = 1.0 if (abs(ca) > 0.35 and abs(sa) > 0.35) else 0.0
-            elif spec.shape == "tri_oval":
-                # Daytona / Talladega / Vegas / Kansas curved frontstretch tri-oval
-                x = 1.56 * ca
-                bulge = 0.22 * math.exp(-((ang - 1.5 * math.pi) / 0.45) ** 2)
-                y = (0.76 + bulge) * sa
-                bend = _smoothstep(0.45, 0.90, abs(ca))
-            elif spec.shape == "quad_oval":
-                # Charlotte / Texas / Atlanta double-dogleg frontstretch
-                x = 1.44 * ca
-                dog = 0.14 * (math.exp(-((ang - 1.32 * math.pi) / 0.25) ** 2) + math.exp(-((ang - 1.68 * math.pi) / 0.25) ** 2))
-                y = (0.78 + dog) * sa
-                bend = _smoothstep(0.42, 0.88, abs(ca))
-            elif spec.shape == "d_oval":
-                x = 1.48 * ca
-                bulge = 0.15 * max(0.0, -sa)
-                y = (0.78 + bulge) * sa
-                bend = _smoothstep(0.45, 0.90, abs(ca))
-            elif spec.shape == "egg_oval":
-                # Darlington / Gateway asymmetric turn radii (tighter T1-2, wider T3-4)
-                asym = 0.86 if ca > 0 else 1.12
-                x = 1.52 * ca
-                y = 0.76 * asym * sa
-                bend = _smoothstep(0.42, 0.90, abs(ca))
-            elif spec.shape == "paperclip":
-                # Martinsville long flat straights + tight semi-circle hairpins
-                x = 1.85 * math.copysign(abs(ca) ** 0.58, ca)
-                y = 0.56 * sa
-                bend = _smoothstep(0.55, 0.92, abs(ca))
-            elif spec.shape == "bowl":
-                # Bristol compact high-banked round stadium bowl
-                x = 1.16 * ca
-                y = 0.84 * sa
-                bend = _smoothstep(0.32, 0.82, abs(ca))
-            elif spec.shape == "dogleg":
-                # Phoenix asymmetric backstretch dogleg
-                x = 1.46 * ca
-                dleg = 0.16 * math.exp(-((ang - 0.62 * math.pi) / 0.22) ** 2)
-                y = (0.76 + dleg) * sa
-                bend = _smoothstep(0.44, 0.88, abs(ca))
-            else:  # flat_mile | dirt_oval
+            elif prof is not None:
+                xs, ys, sq, asym, b_amp, b_ang_pi, b_w, q_amp = prof
+                # C-infinity smooth T1-2 vs T3-4 radius asymmetry (zero step at ca=0)
+                side_asym = 1.0 + (asym - 1.0) * ca
+                x = xs * math.copysign(abs(ca) ** sq, ca)
+                base_y = ys * side_asym * math.copysign(abs(sa) ** max(0.45, sq * 0.92), sa)
+                bulge = b_amp * math.exp(-((ang - b_ang_pi * math.pi) / b_w) ** 2) * (1.0 if b_ang_pi < 1.0 else -1.0)
+                if q_amp > 0.0:
+                    bulge -= q_amp * (
+                        math.exp(-((ang - 1.32 * math.pi) / b_w) ** 2)
+                        + math.exp(-((ang - 1.68 * math.pi) / b_w) ** 2)
+                    )
+                y = base_y + bulge
+                bend = _smoothstep(0.40, 0.90, abs(ca))
+            else:
                 x = 1.38 * ca
                 y = 0.78 * sa
                 bend = _smoothstep(0.45, 0.90, abs(ca))
 
-            raw_xy.append((x, y))
-            curv_hint.append(bend)
+            dense_xy.append((x, y))
+            dense_bend.append(bend)
+
+        # Uniform arc-length resampling (eliminates superellipse quad stretching at straightaways)
+        cum = [0.0]
+        for i in range(1, dense_n + 1):
+            p0 = dense_xy[i - 1]
+            p1 = dense_xy[i % dense_n]
+            cum.append(cum[-1] + math.hypot(p1[0] - p0[0], p1[1] - p0[1]))
+        total_d = max(cum[-1], 1e-6)
+        j = 0
+        for i in range(n_samples):
+            target = (i / n_samples) * total_d
+            while j + 1 < dense_n and cum[j + 1] < target:
+                j += 1
+            seg = max(cum[j + 1] - cum[j], 1e-9)
+            t = (target - cum[j]) / seg
+            p0 = dense_xy[j]
+            p1 = dense_xy[(j + 1) % dense_n]
+            b0 = dense_bend[j]
+            b1 = dense_bend[(j + 1) % dense_n]
+            raw_xy.append((p0[0] + (p1[0] - p0[0]) * t, p0[1] + (p1[1] - p0[1]) * t))
+            curv_hint.append(b0 + (b1 - b0) * t)
 
     # Measure raw perimeter and scale EXACTLY to real-world target_len_m
     n = len(raw_xy)

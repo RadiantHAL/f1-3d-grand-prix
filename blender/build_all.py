@@ -30,6 +30,9 @@ import time
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
+if str(HERE) not in sys.path:
+    sys.path.insert(0, str(HERE))
+from track_lock_guard import check_can_build, parse_force_tracks  # noqa: E402
 ROOT = HERE.parent
 OUTPUT = HERE / "output_models"
 MODELS = ROOT / "public" / "models"
@@ -146,14 +149,24 @@ def main(argv):
             install(target)
     elif target in ("tracks", "nascar"):
         since = time.time() - 1
+        force_tracks = parse_force_tracks(args)
         if target == "nascar":
             run("build_nascar_tracks.py", *(args or ["--all"]))
-        elif args:
-            sys.exit(__doc__)
         else:
+            # Allow only --force [<id>|all] or --force=<id> for tracks target
+            idx = 0
+            while idx < len(args):
+                if args[idx] == "--force":
+                    idx += 2 if (idx + 1 < len(args) and not args[idx + 1].startswith("-")) else 1
+                elif args[idx].startswith("--force="):
+                    idx += 1
+                else:
+                    sys.exit(__doc__)
             for data in sorted((ROOT / "track_data").glob("*.json")):
                 # NASCAR tracks share track_data/ but have their own target.
                 if "NASCAR" not in json.loads(data.read_text(encoding="utf-8")).get("categories", []):
+                    if not check_can_build(data.stem, force_tracks):
+                        continue
                     run("track_builder.py", "--track", data.stem)
         compress_new_tracks(since)
     elif target == "vehicles":

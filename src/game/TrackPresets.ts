@@ -2,6 +2,20 @@ import { type EnvironmentPreset } from "../engine3d";
 import { COTA, ZANDVOORT, INTERLAGOS, MARINA, MONACO, MONZA, REDBULL, SILVERSTONE, SPA, SUZUKA } from "./circuitData";
 import { type CreatorProject, type TimeOfDay, type WeatherPreset } from "./CreatorTypes";
 
+import { type VehicleClass } from "./CarCatalog";
+import { getNascarTrackById } from "./NascarTrackCatalog";
+
+export type DisciplineGroup =
+  | "F1"
+  | "GT"
+  | "RALLY"
+  | "ENDURANCE"
+  | "NASCAR"
+  | "OPEN_WHEEL"
+  | "TOURING";
+
+export type TrackSurfaceType = "asphalt" | "gravel" | "tarmac" | "snow" | "dirt";
+
 export type TrackId =
   | "monza_park"
   | "yas_twilight"
@@ -14,6 +28,54 @@ export type TrackId =
   | "cota_austin"
   | "zandvoort_dunes"
   | "marina_bay"
+  | "imola_enzo"
+  | "ouninpohja_finland"
+  | "col_de_turini"
+  | "varmland_snow"
+  | "le_mans_sarthe"
+  | "daytona_road"
+  | "bathurst_panorama"
+  | "daytona_oval"
+  | "bristol_short"
+  | "charlotte_oval"
+  | "eldora_dirt"
+  // 2026 F1 full calendar additions
+  | "bahrain_sakhir"
+  | "jeddah_corniche"
+  | "lusail_qatar"
+  | "shanghai_intl"
+  | "baku_city"
+  | "barcelona_catalunya"
+  | "madring_madrid"
+  | "hungaroring"
+  | "albert_park"
+  | "montreal_gilles"
+  | "miami_autodrome"
+  | "mexico_rodriguez"
+  | "las_vegas_strip"
+  // 2026 GT iconic additions
+  | "nurburgring_gp"
+  | "laguna_seca"
+  | "brands_hatch"
+  | "donington_park"
+  | "misano_adriatico"
+  | "kyalami_gp"
+  | "hockenheimring"
+  // 2026 Endurance (WEC / IMSA) additions
+  | "fuji_speedway"
+  | "sebring_intl"
+  | "road_atlanta"
+  // 2026 Rally WRC additions (Tarmac + Gravel)
+  | "baumholder_germany"
+  | "islas_canarias"
+  | "aichi_japan"
+  | "fafe_portugal"
+  | "safari_kenya"
+  | "acropolis_greece"
+  | "sardinia_italy"
+  | "el_condor_argentina"
+  | "biobio_chile"
+  | "saudi_desert"
   | "custom_creator";
 
 export type SceneryTheme =
@@ -51,6 +113,12 @@ export interface TrackSpec {
   pitExitM?: number;
   /** Surrounding terrain hill/mountain amplitude in metres. */
   terrainAmplitude?: number;
+  /** Discipline compatibility tags used for automatic Vehicle -> Track filtering. */
+  disciplines: DisciplineGroup[];
+  /** Calendar era: active 2026 real-life schedule vs. LEGACY / BONUS archive. */
+  calendarEra?: "2026" | "LEGACY";
+  /** Primary surface type for grip metadata and high-contrast card thumbnails. */
+  surfaceType?: TrackSurfaceType;
   groundColor: number;
   asphaltColor: number;
   drsAsphaltColor: number;
@@ -79,6 +147,8 @@ export const TRACK_PRESETS: readonly TrackSpec[] = [
     drsZones: MONZA.drsZones,
     elevationProfile: MONZA.elevationProfile,
     terrainAmplitude: 8,
+    disciplines: ["F1", "GT", "ENDURANCE", "OPEN_WHEEL", "TOURING"],
+    surfaceType: "asphalt",
     groundColor: 0x26632e,
     asphaltColor: 0x2d3139,
     drsAsphaltColor: 0x353d49,
@@ -101,9 +171,9 @@ export const TRACK_PRESETS: readonly TrackSpec[] = [
   },
   {
     id: "yas_twilight",
-    name: "Yas Dunes Circuit",
-    country: "Abu Dhabi",
-    tagline: "Sunset floodlights, twin straights & hotel arch",
+    name: "Yas Marina Circuit",
+    country: "Abu Dhabi, UAE",
+    tagline: "Turn 5 hairpin, twin straights, banked Turn 9 & illuminated hotel arch",
     laps: 3,
     halfWidth: 15.5,
     kerbWidth: 2.6,
@@ -136,6 +206,8 @@ export const TRACK_PRESETS: readonly TrackSpec[] = [
       [0.0, 0], [0.08, 0], [0.22, 4], [0.38, 2], [0.55, 6], [0.72, 3], [0.90, 0], [1.0, 0],
     ],
     terrainAmplitude: 12,
+    disciplines: ["F1", "OPEN_WHEEL", "GT"],
+    surfaceType: "asphalt",
     groundColor: 0xb88b52,
     asphaltColor: 0x282c34,
     drsAsphaltColor: 0x313845,
@@ -170,6 +242,8 @@ export const TRACK_PRESETS: readonly TrackSpec[] = [
     elevationProfile: MONACO.elevationProfile,
     streetCircuit: true,
     terrainAmplitude: 24,
+    disciplines: ["F1", "OPEN_WHEEL"],
+    surfaceType: "asphalt",
     groundColor: 0x3b4450,
     asphaltColor: 0x262930,
     drsAsphaltColor: 0x2e3540,
@@ -204,6 +278,8 @@ export const TRACK_PRESETS: readonly TrackSpec[] = [
     elevationProfile: SUZUKA.elevationProfile,
     hasOverpass: true,
     terrainAmplitude: 22,
+    disciplines: ["F1", "GT", "OPEN_WHEEL", "TOURING"],
+    surfaceType: "asphalt",
     groundColor: 0x255234,
     asphaltColor: 0x2a2e36,
     drsAsphaltColor: 0x323945,
@@ -237,6 +313,8 @@ export const TRACK_PRESETS: readonly TrackSpec[] = [
     drsZones: SILVERSTONE.drsZones,
     elevationProfile: SILVERSTONE.elevationProfile,
     terrainAmplitude: 8,
+    disciplines: ["F1", "GT", "ENDURANCE", "OPEN_WHEEL", "TOURING"],
+    surfaceType: "asphalt",
     groundColor: 0x2a5c34,
     asphaltColor: 0x2b3038,
     drsAsphaltColor: 0x333a46,
@@ -270,6 +348,8 @@ export const TRACK_PRESETS: readonly TrackSpec[] = [
     drsZones: INTERLAGOS.drsZones,
     elevationProfile: INTERLAGOS.elevationProfile,
     terrainAmplitude: 22,
+    disciplines: ["F1", "GT", "ENDURANCE", "OPEN_WHEEL"],
+    surfaceType: "asphalt",
     groundColor: 0x2f6832,
     asphaltColor: 0x2c3037,
     drsAsphaltColor: 0x353b47,
@@ -303,6 +383,8 @@ export const TRACK_PRESETS: readonly TrackSpec[] = [
     drsZones: SPA.drsZones,
     elevationProfile: SPA.elevationProfile,
     terrainAmplitude: 34,
+    disciplines: ["F1", "GT", "ENDURANCE", "OPEN_WHEEL", "TOURING"],
+    surfaceType: "asphalt",
     groundColor: 0x1f5129,
     asphaltColor: 0x2b3038,
     drsAsphaltColor: 0x333b46,
@@ -336,6 +418,8 @@ export const TRACK_PRESETS: readonly TrackSpec[] = [
     drsZones: REDBULL.drsZones,
     elevationProfile: REDBULL.elevationProfile,
     terrainAmplitude: 42,
+    disciplines: ["F1", "GT", "OPEN_WHEEL", "TOURING"],
+    surfaceType: "asphalt",
     groundColor: 0x2b6b33,
     asphaltColor: 0x2c3038,
     drsAsphaltColor: 0x353c48,
@@ -369,6 +453,8 @@ export const TRACK_PRESETS: readonly TrackSpec[] = [
     drsZones: COTA.drsZones,
     elevationProfile: COTA.elevationProfile,
     terrainAmplitude: 24,
+    disciplines: ["F1", "GT", "ENDURANCE", "OPEN_WHEEL", "NASCAR", "TOURING"],
+    surfaceType: "asphalt",
     groundColor: 0x4f6d34,
     asphaltColor: 0x2c3037,
     drsAsphaltColor: 0x343b46,
@@ -409,6 +495,8 @@ export const TRACK_PRESETS: readonly TrackSpec[] = [
     // the pit exit runs round the outside of Tarzan and rejoins after the corner
     pitExitM: 575,
     terrainAmplitude: 22,
+    disciplines: ["F1", "GT", "OPEN_WHEEL", "TOURING"],
+    surfaceType: "asphalt",
     groundColor: 0xb8a672,
     asphaltColor: 0x2a2f37,
     drsAsphaltColor: 0x333a46,
@@ -447,6 +535,8 @@ export const TRACK_PRESETS: readonly TrackSpec[] = [
     elevationProfile: MARINA.elevationProfile,
     streetCircuit: true,
     terrainAmplitude: 2,
+    disciplines: ["F1", "OPEN_WHEEL"],
+    surfaceType: "asphalt",
     groundColor: 0x1f2a37,
     asphaltColor: 0x2a2e37,
     drsAsphaltColor: 0x333947,
@@ -467,10 +557,845 @@ export const TRACK_PRESETS: readonly TrackSpec[] = [
       exposure: 1.18,
     },
   },
+  // --- Multi-Discipline GT, Rally, Endurance & NASCAR Tracks ---
+  {
+    id: "imola_enzo",
+    name: "Autodromo Enzo e Dino Ferrari (Imola)",
+    country: "Italy",
+    tagline: "Tamburello, Acque Minerali, Variante Alta & Rivazza",
+    laps: 3,
+    halfWidth: 14.5,
+    kerbWidth: 2.4,
+    barrierDist: 23.5,
+    controlPoints: [
+      [0, -140], [0, 120], [55, 195], [160, 185], [240, 105], [285, 15],
+      [250, -90], [165, -135], [105, -195], [20, -210],
+    ],
+    drsZones: [[0.90, 0.10]],
+    elevationProfile: [[0, 0], [0.15, 2], [0.35, 12], [0.55, 18], [0.75, 6], [0.90, 0], [1, 0]],
+    terrainAmplitude: 18,
+    disciplines: ["F1", "GT", "ENDURANCE", "OPEN_WHEEL", "TOURING"],
+    calendarEra: "LEGACY",
+    surfaceType: "asphalt",
+    groundColor: 0x2c6334,
+    asphaltColor: 0x2b3038,
+    drsAsphaltColor: 0x343c48,
+    kerbColorA: 0xdc2626,
+    kerbColorB: 0x16a34a,
+    gantryBannerColor: 0x16a34a,
+    scenery: "parkland",
+    environment: {
+      skyColor: 0x7fb4eb, fogNear: 280, fogFar: 1180, hemiSkyColor: 0xdbeafe,
+      hemiGroundColor: 0x2d5a27, hemiIntensity: 0.88, sunColor: 0xfffbeb,
+      sunIntensity: 1.85, sunPos: [120, 165, 90], exposure: 1.05,
+    },
+  },
+  {
+    id: "bathurst_panorama",
+    name: "Mount Panorama Circuit (Bathurst)",
+    country: "Australia",
+    tagline: "Mountain Straight, The Cutting, Dipper & Conrod Straight",
+    laps: 3,
+    halfWidth: 14.0,
+    kerbWidth: 2.2,
+    barrierDist: 22.0,
+    controlPoints: [
+      [0, -150], [0, 140], [70, 210], [210, 210], [320, 130], [340, -10],
+      [270, -130], [180, -210], [60, -225],
+    ],
+    drsZones: [[0.58, 0.78]],
+    elevationProfile: [[0, 0], [0.12, 4], [0.28, 34], [0.46, 48], [0.62, 18], [0.85, 0], [1, 0]],
+    terrainAmplitude: 38,
+    disciplines: ["GT", "TOURING"],
+    surfaceType: "asphalt",
+    groundColor: 0x5c6838,
+    asphaltColor: 0x2b2f36,
+    drsAsphaltColor: 0x353b44,
+    kerbColorA: 0xdc2626,
+    kerbColorB: 0xf8fafc,
+    gantryBannerColor: 0x0f172a,
+    scenery: "parkland",
+    environment: {
+      skyColor: 0x7cb7f2, fogNear: 280, fogFar: 1200, hemiSkyColor: 0xe0f2fe,
+      hemiGroundColor: 0x4d542d, hemiIntensity: 0.9, sunColor: 0xfff7ed,
+      sunIntensity: 1.9, sunPos: [140, 160, 80], exposure: 1.06,
+    },
+  },
+  {
+    id: "le_mans_sarthe",
+    name: "Circuit de la Sarthe (Le Mans)",
+    country: "France",
+    tagline: "Mulsanne Straight, Porsche Curves & night endurance racing",
+    laps: 3,
+    halfWidth: 15.5,
+    kerbWidth: 2.5,
+    barrierDist: 25.5,
+    controlPoints: [
+      [0, -180], [0, 170], [85, 250], [260, 260], [420, 210], [480, 75],
+      [420, -110], [285, -205], [140, -245], [40, -240],
+    ],
+    drsZones: [[0.22, 0.44], [0.90, 0.08]],
+    elevationProfile: [[0, 0], [0.15, 3], [0.38, 10], [0.65, 6], [0.88, 0], [1, 0]],
+    terrainAmplitude: 12,
+    disciplines: ["ENDURANCE", "GT"],
+    surfaceType: "asphalt",
+    groundColor: 0x224a2b,
+    asphaltColor: 0x262b33,
+    drsAsphaltColor: 0x303744,
+    kerbColorA: 0x1d4ed8,
+    kerbColorB: 0xfacc15,
+    gantryBannerColor: 0x1d4ed8,
+    scenery: "night_city",
+    environment: {
+      skyColor: 0x162238, fogNear: 290, fogFar: 1280, hemiSkyColor: 0x94a3b8,
+      hemiGroundColor: 0x1e293b, hemiIntensity: 0.98, sunColor: 0xfde68a,
+      sunIntensity: 1.55, sunPos: [90, 145, 70], exposure: 1.15,
+    },
+  },
+  {
+    id: "daytona_road",
+    name: "Daytona International Road Course",
+    country: "USA",
+    tagline: "Banked tri-oval walls linked with a technical infield road course",
+    laps: 3,
+    halfWidth: 15.5,
+    kerbWidth: 2.5,
+    barrierDist: 25.5,
+    controlPoints: [
+      [0, -160], [0, 160], [70, 235], [185, 220], [245, 130], [210, 45],
+      [145, 15], [180, -85], [225, -165], [140, -235], [40, -225],
+    ],
+    drsZones: [[0.84, 0.08]],
+    banking: [[0.78, 0.95, 11]],
+    terrainAmplitude: 6,
+    disciplines: ["ENDURANCE", "GT", "NASCAR"],
+    surfaceType: "asphalt",
+    groundColor: 0x2d5e31,
+    asphaltColor: 0x2a2e36,
+    drsAsphaltColor: 0x333945,
+    kerbColorA: 0xf97316,
+    kerbColorB: 0xf8fafc,
+    gantryBannerColor: 0xf97316,
+    scenery: "parkland",
+    environment: {
+      skyColor: 0x6ba7e8, fogNear: 280, fogFar: 1200, hemiSkyColor: 0xe0f2fe,
+      hemiGroundColor: 0x2e5c31, hemiIntensity: 0.92, sunColor: 0xfff8dc,
+      sunIntensity: 1.9, sunPos: [140, 175, 90], exposure: 1.06,
+    },
+  },
+  {
+    id: "ouninpohja_finland",
+    name: "Ouninpohja Gravel Stage",
+    country: "Finland",
+    tagline: "Fast forest gravel crests, sweeping jumps & loose traction",
+    laps: 3,
+    halfWidth: 12.5,
+    kerbWidth: 1.8,
+    barrierDist: 21.0,
+    controlPoints: [
+      [0, -120], [0, 110], [85, 185], [200, 165], [265, 65], [245, -55],
+      [175, -145], [85, -185],
+    ],
+    drsZones: [],
+    elevationProfile: [[0, 0], [0.16, 14], [0.32, 4], [0.50, 22], [0.68, 6], [0.85, 0], [1, 0]],
+    terrainAmplitude: 28,
+    disciplines: ["RALLY"],
+    surfaceType: "gravel",
+    groundColor: 0x3b4d2b,
+    asphaltColor: 0x8b6b43,
+    drsAsphaltColor: 0x9c784c,
+    kerbColorA: 0xd97706,
+    kerbColorB: 0xfef3c7,
+    gantryBannerColor: 0x0284c7,
+    scenery: "parkland",
+    environment: {
+      skyColor: 0x8ab8e6, fogNear: 260, fogFar: 1120, hemiSkyColor: 0xe0f2fe,
+      hemiGroundColor: 0x4b3f2a, hemiIntensity: 0.88, sunColor: 0xfffbeb,
+      sunIntensity: 1.8, sunPos: [110, 150, 90], exposure: 1.05,
+    },
+  },
+  {
+    id: "col_de_turini",
+    name: "Col de Turini Tarmac Stage",
+    country: "France",
+    tagline: "Tight alpine tarmac hairpins & high mountain passes",
+    laps: 3,
+    halfWidth: 12.0,
+    kerbWidth: 1.8,
+    barrierDist: 20.5,
+    controlPoints: [
+      [0, -110], [0, 105], [75, 175], [190, 170], [250, 80], [200, -10],
+      [240, -110], [140, -195], [40, -180],
+    ],
+    drsZones: [],
+    elevationProfile: [[0, 0], [0.22, 20], [0.46, 36], [0.72, 14], [0.88, 0], [1, 0]],
+    terrainAmplitude: 42,
+    disciplines: ["RALLY"],
+    surfaceType: "tarmac",
+    groundColor: 0x3a4752,
+    asphaltColor: 0x262a31,
+    drsAsphaltColor: 0x313640,
+    kerbColorA: 0xdc2626,
+    kerbColorB: 0xf8fafc,
+    gantryBannerColor: 0xdc2626,
+    scenery: "sakura_highlands",
+    environment: {
+      skyColor: 0x7ea5cf, fogNear: 240, fogFar: 1080, hemiSkyColor: 0xdbeafe,
+      hemiGroundColor: 0x334155, hemiIntensity: 0.86, sunColor: 0xfff7ed,
+      sunIntensity: 1.75, sunPos: [120, 165, -70], exposure: 1.05,
+    },
+  },
+  {
+    id: "varmland_snow",
+    name: "Värmland / Umeå Snow Stage",
+    country: "Sweden",
+    tagline: "Packed snow & ice banks through Nordic winter pines",
+    laps: 3,
+    halfWidth: 12.5,
+    kerbWidth: 1.8,
+    barrierDist: 21.0,
+    controlPoints: [
+      [0, -115], [0, 115], [90, 195], [220, 175], [275, 50], [225, -90],
+      [130, -180], [45, -175],
+    ],
+    drsZones: [],
+    elevationProfile: [[0, 0], [0.18, 9], [0.42, 16], [0.68, 7], [0.88, 0], [1, 0]],
+    terrainAmplitude: 24,
+    disciplines: ["RALLY"],
+    surfaceType: "snow",
+    groundColor: 0xdbeafe,
+    asphaltColor: 0x64748b,
+    drsAsphaltColor: 0x475569,
+    kerbColorA: 0x0284c7,
+    kerbColorB: 0xf8fafc,
+    gantryBannerColor: 0x0284c7,
+    scenery: "parkland",
+    environment: {
+      skyColor: 0xcbd5e1, fogNear: 230, fogFar: 1050, hemiSkyColor: 0xf8fafc,
+      hemiGroundColor: 0x94a3b8, hemiIntensity: 0.95, sunColor: 0xe0f2fe,
+      sunIntensity: 1.65, sunPos: [100, 120, 90], exposure: 1.02,
+    },
+  },
+  {
+    id: "daytona_oval",
+    name: "Daytona Superspeedway",
+    country: "USA",
+    tagline: "2.5-mile high-banked tri-oval built for pack drafting",
+    laps: 3,
+    halfWidth: 18.0,
+    kerbWidth: 2.0,
+    barrierDist: 27.5,
+    controlPoints: [
+      [0, -150], [0, 150], [60, 235], [170, 235], [230, 150], [230, -150],
+      [170, -235], [60, -235],
+    ],
+    drsZones: [[0.85, 0.15], [0.35, 0.65]],
+    banking: [[0.14, 0.36, 14], [0.64, 0.86, 14]],
+    terrainAmplitude: 2,
+    disciplines: ["NASCAR", "OPEN_WHEEL"],
+    surfaceType: "asphalt",
+    groundColor: 0x2d6132,
+    asphaltColor: 0x282c34,
+    drsAsphaltColor: 0x333944,
+    kerbColorA: 0xfacc15,
+    kerbColorB: 0xf8fafc,
+    gantryBannerColor: 0xe11d48,
+    scenery: "parkland",
+    environment: {
+      skyColor: 0x70adf0, fogNear: 300, fogFar: 1300, hemiSkyColor: 0xe0f2fe,
+      hemiGroundColor: 0x2e5c31, hemiIntensity: 0.92, sunColor: 0xfff8dc,
+      sunIntensity: 1.9, sunPos: [140, 175, 90], exposure: 1.06,
+    },
+  },
+  {
+    id: "bristol_short",
+    name: "Bristol Motor Speedway",
+    country: "USA",
+    tagline: "High-banked half-mile concrete bullring coliseum",
+    laps: 3,
+    halfWidth: 16.0,
+    kerbWidth: 1.8,
+    barrierDist: 24.5,
+    controlPoints: [
+      [0, -90], [0, 90], [45, 145], [125, 145], [170, 90], [170, -90],
+      [125, -145], [45, -145],
+    ],
+    drsZones: [],
+    banking: [[0.14, 0.36, 13], [0.64, 0.86, 13]],
+    terrainAmplitude: 8,
+    disciplines: ["NASCAR"],
+    surfaceType: "asphalt",
+    groundColor: 0x2c5632,
+    asphaltColor: 0x4b5563,
+    drsAsphaltColor: 0x566070,
+    kerbColorA: 0xef4444,
+    kerbColorB: 0xf8fafc,
+    gantryBannerColor: 0xdc2626,
+    scenery: "night_city",
+    environment: {
+      skyColor: 0x162138, fogNear: 260, fogFar: 1120, hemiSkyColor: 0x94a3b8,
+      hemiGroundColor: 0x334155, hemiIntensity: 1.02, sunColor: 0xf8fafc,
+      sunIntensity: 1.6, sunPos: [70, 160, 50], exposure: 1.15,
+    },
+  },
+  {
+    id: "charlotte_oval",
+    name: "Charlotte Motor Speedway",
+    country: "USA",
+    tagline: "Classic 1.5-mile quad-oval under the lights",
+    laps: 3,
+    halfWidth: 17.5,
+    kerbWidth: 2.0,
+    barrierDist: 26.5,
+    controlPoints: [
+      [0, -125], [12, 0], [0, 125], [55, 200], [155, 200], [210, 125],
+      [210, -125], [155, -200], [55, -200],
+    ],
+    drsZones: [[0.86, 0.14]],
+    banking: [[0.16, 0.36, 12], [0.64, 0.84, 12]],
+    terrainAmplitude: 4,
+    disciplines: ["NASCAR", "OPEN_WHEEL"],
+    surfaceType: "asphalt",
+    groundColor: 0x2c5e34,
+    asphaltColor: 0x292d35,
+    drsAsphaltColor: 0x353b46,
+    kerbColorA: 0x0284c7,
+    kerbColorB: 0xf8fafc,
+    gantryBannerColor: 0x0284c7,
+    scenery: "night_city",
+    environment: {
+      skyColor: 0x121c33, fogNear: 280, fogFar: 1200, hemiSkyColor: 0x94a3b8,
+      hemiGroundColor: 0x1e293b, hemiIntensity: 1.0, sunColor: 0xfef3c7,
+      sunIntensity: 1.6, sunPos: [80, 165, 55], exposure: 1.15,
+    },
+  },
+  {
+    id: "eldora_dirt",
+    name: "Eldora Dirt Speedway",
+    country: "USA",
+    tagline: "Half-mile clay oval built for sideways dirt racing",
+    laps: 3,
+    halfWidth: 16.5,
+    kerbWidth: 1.8,
+    barrierDist: 25.0,
+    controlPoints: [
+      [0, -95], [0, 95], [48, 152], [130, 152], [178, 95], [178, -95],
+      [130, -152], [48, -152],
+    ],
+    drsZones: [],
+    banking: [[0.14, 0.36, 20], [0.64, 0.86, 20]],
+    terrainAmplitude: 6,
+    disciplines: ["NASCAR", "RALLY"],
+    surfaceType: "dirt",
+    groundColor: 0x4b3b28,
+    asphaltColor: 0x8b5a2b,
+    drsAsphaltColor: 0x9b6633,
+    kerbColorA: 0xf59e0b,
+    kerbColorB: 0x451a03,
+    gantryBannerColor: 0xf59e0b,
+    scenery: "parkland",
+    environment: {
+      skyColor: 0x3b2a47, fogNear: 250, fogFar: 1080, hemiSkyColor: 0xfdba74,
+      hemiGroundColor: 0x451a03, hemiIntensity: 0.84, sunColor: 0xfed7aa,
+      sunIntensity: 1.85, sunPos: [-130, 80, -90], exposure: 1.12,
+    },
+  },
+  // --- Full 2026 F1 Real-Life Calendar Additions (13 new -> 24 total F1 tracks) ---
+  {
+    id: "bahrain_sakhir",
+    name: "Bahrain International Circuit",
+    country: "Sakhir, Bahrain",
+    tagline: "Floodlit desert Grand Prix • Heavy braking hairpins & twin DRS straights",
+    laps: 3, halfWidth: 15.5, kerbWidth: 2.5, barrierDist: 26.0,
+    controlPoints: [[0, -160], [0, 180], [110, 220], [240, 145], [295, 5], [200, -120], [120, -70], [110, -195], [-55, -240], [-195, -120], [-160, 75], [-95, 170]],
+    drsZones: [[0.92, 0.08], [0.22, 0.34], [0.64, 0.76]],
+    elevationProfile: [[0, 0], [0.20, 4], [0.45, 9], [0.72, 3], [0.90, 0], [1, 0]],
+    terrainAmplitude: 8, disciplines: ["F1", "ENDURANCE", "GT", "OPEN_WHEEL"], calendarEra: "2026", surfaceType: "asphalt",
+    groundColor: 0xc2a26f, asphaltColor: 0x262930, drsAsphaltColor: 0x2f3540, kerbColorA: 0xdc2626, kerbColorB: 0xf8fafc,
+    gantryBannerColor: 0xdc2626, scenery: "desert_twilight",
+    environment: { skyColor: 0x0f172a, fogNear: 230, fogFar: 1050, hemiSkyColor: 0x94a3b8, hemiGroundColor: 0x5c4728, hemiIntensity: 0.78, sunColor: 0xfff3d4, sunIntensity: 1.55, sunPos: [110, 160, 90], exposure: 1.04 },
+  },
+  {
+    id: "jeddah_corniche",
+    name: "Jeddah Corniche Circuit",
+    country: "Saudi Arabia",
+    tagline: "Fastest street circuit • Floodlit Red Sea sweepers & concrete walls",
+    laps: 3, halfWidth: 13.5, kerbWidth: 2.2, barrierDist: 20.5, streetCircuit: true,
+    controlPoints: [[0, -210], [0, 220], [65, 290], [140, 250], [115, 145], [165, 50], [115, -55], [150, -155], [90, -275], [-35, -305], [-105, -210], [-75, -85], [-105, 65], [-65, 185]],
+    drsZones: [[0.92, 0.08], [0.46, 0.58], [0.72, 0.84]],
+    terrainAmplitude: 4, disciplines: ["F1", "OPEN_WHEEL"], calendarEra: "2026", surfaceType: "asphalt",
+    groundColor: 0x1e293b, asphaltColor: 0x232730, drsAsphaltColor: 0x2c3340, kerbColorA: 0x10b981, kerbColorB: 0xf8fafc,
+    gantryBannerColor: 0x10b981, scenery: "night_city",
+    environment: { skyColor: 0x091326, fogNear: 210, fogFar: 980, hemiSkyColor: 0x64748b, hemiGroundColor: 0x1e293b, hemiIntensity: 0.76, sunColor: 0xe0f2fe, sunIntensity: 1.45, sunPos: [80, 165, 100], exposure: 1.06 },
+  },
+  {
+    id: "lusail_qatar",
+    name: "Lusail International Circuit",
+    country: "Qatar",
+    tagline: "High-speed flowing desert floodlight track • Triple-apex right-hander",
+    laps: 3, halfWidth: 15.0, kerbWidth: 2.4, barrierDist: 25.0,
+    controlPoints: [[0, -180], [0, 210], [95, 260], [220, 195], [265, 55], [205, -90], [245, -185], [125, -255], [-40, -230], [-165, -130], [-195, 30], [-115, 160]],
+    drsZones: [[0.90, 0.12]],
+    terrainAmplitude: 5, disciplines: ["F1", "ENDURANCE", "GT"], calendarEra: "2026", surfaceType: "asphalt",
+    groundColor: 0xa68960, asphaltColor: 0x242830, drsAsphaltColor: 0x2e3440, kerbColorA: 0x9f1239, kerbColorB: 0xf8fafc,
+    gantryBannerColor: 0x9f1239, scenery: "desert_twilight",
+    environment: { skyColor: 0x0f172a, fogNear: 230, fogFar: 1050, hemiSkyColor: 0x94a3b8, hemiGroundColor: 0x4b3b28, hemiIntensity: 0.76, sunColor: 0xfef3c7, sunIntensity: 1.5, sunPos: [95, 170, 95], exposure: 1.05 },
+  },
+  {
+    id: "shanghai_intl",
+    name: "Shanghai International Circuit",
+    country: "China",
+    tagline: "Snail-shell Turn 1 & massive 1.2 km back straight",
+    laps: 3, halfWidth: 16.0, kerbWidth: 2.5, barrierDist: 26.0,
+    controlPoints: [[0, -170], [0, 190], [115, 245], [190, 175], [130, 110], [220, 40], [265, -95], [180, -230], [25, -245], [-165, -210], [-200, -45], [-105, 95]],
+    drsZones: [[0.92, 0.08], [0.58, 0.76]],
+    elevationProfile: [[0, 0], [0.22, 6], [0.52, 10], [0.78, 3], [0.90, 0], [1, 0]],
+    terrainAmplitude: 10, disciplines: ["F1", "GT"], calendarEra: "2026", surfaceType: "asphalt",
+    groundColor: 0x3b6640, asphaltColor: 0x2a2f38, drsAsphaltColor: 0x333a45, kerbColorA: 0xe11d48, kerbColorB: 0xf8fafc,
+    gantryBannerColor: 0xe11d48, scenery: "parkland",
+    environment: { skyColor: 0x8ea4b8, fogNear: 260, fogFar: 1120, hemiSkyColor: 0xdbeafe, hemiGroundColor: 0x2e4c32, hemiIntensity: 0.88, sunColor: 0xf8fafc, sunIntensity: 1.55, sunPos: [130, 155, 80], exposure: 1.02 },
+  },
+  {
+    id: "baku_city",
+    name: "Baku City Circuit",
+    country: "Azerbaijan",
+    tagline: "Old Town castle narrow squeeze & 2.2 km Caspian flat-out straight",
+    laps: 3, halfWidth: 13.0, kerbWidth: 2.0, barrierDist: 20.0, streetCircuit: true,
+    controlPoints: [[0, -230], [0, 220], [115, 240], [230, 185], [255, 65], [195, -55], [195, -185], [85, -260], [-85, -245], [-165, -140], [-145, 25], [-95, 165]],
+    drsZones: [[0.88, 0.12], [0.24, 0.36]],
+    elevationProfile: [[0, 0], [0.35, 12], [0.55, 16], [0.75, 4], [0.90, 0], [1, 0]],
+    terrainAmplitude: 12, disciplines: ["F1", "OPEN_WHEEL"], calendarEra: "2026", surfaceType: "asphalt",
+    groundColor: 0x5f6b7a, asphaltColor: 0x252932, drsAsphaltColor: 0x2e3440, kerbColorA: 0x0ea5e9, kerbColorB: 0xf8fafc,
+    gantryBannerColor: 0x0ea5e9, scenery: "coastal_harbor",
+    environment: { skyColor: 0x7cb0e0, fogNear: 260, fogFar: 1120, hemiSkyColor: 0xe0f2fe, hemiGroundColor: 0x334155, hemiIntensity: 0.86, sunColor: 0xfffbeb, sunIntensity: 1.8, sunPos: [145, 150, 95], exposure: 1.05 },
+  },
+  {
+    id: "barcelona_catalunya",
+    name: "Circuit de Barcelona-Catalunya",
+    country: "Spain",
+    tagline: "Aero benchmark sweepers, Campsa crest & sweeping final corner",
+    laps: 3, halfWidth: 15.0, kerbWidth: 2.4, barrierDist: 25.0,
+    controlPoints: [[0, -170], [0, 190], [95, 225], [205, 155], [240, 20], [190, -110], [125, -185], [-15, -210], [-155, -145], [-195, -5], [-125, 125]],
+    drsZones: [[0.90, 0.12], [0.48, 0.62]],
+    elevationProfile: [[0, 0], [0.22, 8], [0.52, 16], [0.76, 6], [0.90, 0], [1, 0]],
+    terrainAmplitude: 16, disciplines: ["F1", "GT", "OPEN_WHEEL", "TOURING"], calendarEra: "2026", surfaceType: "asphalt",
+    groundColor: 0x4b703d, asphaltColor: 0x2c3038, drsAsphaltColor: 0x363d48, kerbColorA: 0xdc2626, kerbColorB: 0xfacc15,
+    gantryBannerColor: 0xdc2626, scenery: "parkland",
+    environment: { skyColor: 0x7cb8ee, fogNear: 280, fogFar: 1180, hemiSkyColor: 0xdbeafe, hemiGroundColor: 0x3f5e32, hemiIntensity: 0.86, sunColor: 0xfff8dc, sunIntensity: 1.9, sunPos: [140, 175, 100], exposure: 1.06 },
+  },
+  {
+    id: "madring_madrid",
+    name: "MADRING Madrid Street Circuit",
+    country: "Madrid, Spain",
+    tagline: "2026 new Grand Prix • IFEMA boulevards & banked La Monumental",
+    laps: 3, halfWidth: 14.0, kerbWidth: 2.3, barrierDist: 21.5, streetCircuit: true,
+    controlPoints: [[0, -165], [0, 195], [105, 240], [235, 170], [275, 25], [220, -115], [135, -210], [-20, -215], [-155, -135], [-195, 15], [-115, 150]],
+    drsZones: [[0.91, 0.09], [0.55, 0.67]],
+    banking: [[0.42, 0.52, 12]],
+    elevationProfile: [[0, 0], [0.25, 6], [0.58, 10], [0.80, 4], [0.90, 0], [1, 0]],
+    terrainAmplitude: 8, disciplines: ["F1"], calendarEra: "2026", surfaceType: "asphalt",
+    groundColor: 0x6b7280, asphaltColor: 0x262a32, drsAsphaltColor: 0x303642, kerbColorA: 0xe11d48, kerbColorB: 0xfacc15,
+    gantryBannerColor: 0xe11d48, scenery: "night_city",
+    environment: { skyColor: 0x84b6e8, fogNear: 260, fogFar: 1120, hemiSkyColor: 0xe0f2fe, hemiGroundColor: 0x4b5563, hemiIntensity: 0.88, sunColor: 0xfff8dc, sunIntensity: 1.9, sunPos: [130, 165, 95], exposure: 1.06 },
+  },
+  {
+    id: "hungaroring",
+    name: "Hungaroring",
+    country: "Budapest, Hungary",
+    tagline: "Twisty amphitheatre circuit • High downforce & relentless corners",
+    laps: 3, halfWidth: 14.0, kerbWidth: 2.3, barrierDist: 23.0,
+    controlPoints: [[0, -155], [0, 165], [90, 205], [185, 145], [225, 25], [155, -75], [205, -160], [105, -225], [-40, -195], [-150, -110], [-145, 45], [-95, 150]],
+    drsZones: [[0.90, 0.12]],
+    elevationProfile: [[0, 0], [0.20, 8], [0.46, 15], [0.70, 8], [0.90, 0], [1, 0]],
+    terrainAmplitude: 18, disciplines: ["F1", "GT", "OPEN_WHEEL"], calendarEra: "2026", surfaceType: "asphalt",
+    groundColor: 0x3d6e35, asphaltColor: 0x2b3038, drsAsphaltColor: 0x353c48, kerbColorA: 0xdc2626, kerbColorB: 0x16a34a,
+    gantryBannerColor: 0xdc2626, scenery: "parkland",
+    environment: { skyColor: 0x89bde8, fogNear: 280, fogFar: 1150, hemiSkyColor: 0xdbeafe, hemiGroundColor: 0x2e5828, hemiIntensity: 0.88, sunColor: 0xfff8dc, sunIntensity: 1.85, sunPos: [130, 175, 85], exposure: 1.06 },
+  },
+  {
+    id: "albert_park",
+    name: "Albert Park Circuit",
+    country: "Melbourne, Australia",
+    tagline: "Lakeside parkland blast • Fast Lakeside Drive chicane",
+    laps: 3, halfWidth: 14.5, kerbWidth: 2.3, barrierDist: 23.5, streetCircuit: true,
+    controlPoints: [[0, -175], [0, 195], [85, 235], [195, 180], [235, 35], [190, -115], [95, -210], [-45, -215], [-160, -135], [-170, 25], [-105, 150]],
+    drsZones: [[0.91, 0.09], [0.45, 0.62]],
+    terrainAmplitude: 6, disciplines: ["F1", "TOURING"], calendarEra: "2026", surfaceType: "asphalt",
+    groundColor: 0x2d663a, asphaltColor: 0x292d35, drsAsphaltColor: 0x333944, kerbColorA: 0xf59e0b, kerbColorB: 0x16a34a,
+    gantryBannerColor: 0x16a34a, scenery: "coastal_harbor",
+    environment: { skyColor: 0x7ab8eb, fogNear: 280, fogFar: 1180, hemiSkyColor: 0xe0f2fe, hemiGroundColor: 0x2a5430, hemiIntensity: 0.88, sunColor: 0xfffbeb, sunIntensity: 1.85, sunPos: [120, 165, 95], exposure: 1.06 },
+  },
+  {
+    id: "montreal_gilles",
+    name: "Circuit Gilles Villeneuve",
+    country: "Montreal, Canada",
+    tagline: "Stop-go island circuit, Casino hairpin & Wall of Champions",
+    laps: 3, halfWidth: 14.0, kerbWidth: 2.2, barrierDist: 21.5, streetCircuit: true,
+    controlPoints: [[0, -210], [0, 215], [75, 255], [160, 195], [140, 60], [185, -80], [115, -225], [20, -265], [-95, -205], [-130, -55], [-95, 105]],
+    drsZones: [[0.90, 0.08], [0.60, 0.78]],
+    terrainAmplitude: 5, disciplines: ["F1"], calendarEra: "2026", surfaceType: "asphalt",
+    groundColor: 0x2f633b, asphaltColor: 0x282c34, drsAsphaltColor: 0x323945, kerbColorA: 0xdc2626, kerbColorB: 0xf8fafc,
+    gantryBannerColor: 0xdc2626, scenery: "coastal_harbor",
+    environment: { skyColor: 0x86b6e6, fogNear: 270, fogFar: 1150, hemiSkyColor: 0xdbeafe, hemiGroundColor: 0x2c5234, hemiIntensity: 0.86, sunColor: 0xfff8dc, sunIntensity: 1.8, sunPos: [115, 165, 85], exposure: 1.06 },
+  },
+  {
+    id: "miami_autodrome",
+    name: "Miami International Autodrome",
+    country: "Miami, USA",
+    tagline: "Stadium loop, fake marina chicane & blistering back straight",
+    laps: 3, halfWidth: 15.0, kerbWidth: 2.4, barrierDist: 23.0, streetCircuit: true,
+    controlPoints: [[0, -185], [0, 200], [105, 240], [220, 165], [255, 20], [195, -135], [105, -225], [-35, -220], [-160, -145], [-195, 15], [-115, 145]],
+    drsZones: [[0.91, 0.09], [0.52, 0.68]],
+    terrainAmplitude: 4, disciplines: ["F1"], calendarEra: "2026", surfaceType: "asphalt",
+    groundColor: 0x38bdf8, asphaltColor: 0x292d35, drsAsphaltColor: 0x343a46, kerbColorA: 0x06b6d4, kerbColorB: 0xf472b6,
+    gantryBannerColor: 0x06b6d4, scenery: "coastal_harbor",
+    environment: { skyColor: 0x6cb8f0, fogNear: 280, fogFar: 1180, hemiSkyColor: 0xe0f2fe, hemiGroundColor: 0x334155, hemiIntensity: 0.9, sunColor: 0xfffbeb, sunIntensity: 1.95, sunPos: [140, 175, 90], exposure: 1.08 },
+  },
+  {
+    id: "mexico_rodriguez",
+    name: "Autódromo Hermanos Rodríguez",
+    country: "Mexico City, Mexico",
+    tagline: "High-altitude 2,240m thin air • Massive straight & Foro Sol stadium",
+    laps: 3, halfWidth: 15.0, kerbWidth: 2.4, barrierDist: 24.0,
+    controlPoints: [[0, -210], [0, 220], [115, 245], [225, 160], [235, 15], [180, -110], [125, -205], [-30, -220], [-155, -150], [-185, -5], [-115, 130]],
+    drsZones: [[0.90, 0.14], [0.22, 0.34]],
+    terrainAmplitude: 10, disciplines: ["F1", "NASCAR", "OPEN_WHEEL"], calendarEra: "2026", surfaceType: "asphalt",
+    groundColor: 0x3c6638, asphaltColor: 0x2a2e36, drsAsphaltColor: 0x333944, kerbColorA: 0x16a34a, kerbColorB: 0xdc2626,
+    gantryBannerColor: 0x16a34a, scenery: "parkland",
+    environment: { skyColor: 0x80b4e8, fogNear: 280, fogFar: 1180, hemiSkyColor: 0xdbeafe, hemiGroundColor: 0x304d2d, hemiIntensity: 0.88, sunColor: 0xfff8dc, sunIntensity: 1.9, sunPos: [120, 175, 95], exposure: 1.07 },
+  },
+  {
+    id: "las_vegas_strip",
+    name: "Las Vegas Strip Circuit",
+    country: "Las Vegas, USA",
+    tagline: "Midnight neon Strip blast • 1.9 km flat-out slipstream battle",
+    laps: 3, halfWidth: 14.5, kerbWidth: 2.2, barrierDist: 21.5, streetCircuit: true,
+    controlPoints: [[0, -230], [0, 235], [105, 255], [200, 185], [205, 20], [190, -145], [115, -250], [-15, -255], [-130, -165], [-145, 5], [-105, 165]],
+    drsZones: [[0.90, 0.10], [0.46, 0.68]],
+    terrainAmplitude: 4, disciplines: ["F1"], calendarEra: "2026", surfaceType: "asphalt",
+    groundColor: 0x1e1b2e, asphaltColor: 0x1f242e, drsAsphaltColor: 0x2a3140, kerbColorA: 0xec4899, kerbColorB: 0x38bdf8,
+    gantryBannerColor: 0xec4899, scenery: "night_city",
+    environment: { skyColor: 0x090d1f, fogNear: 200, fogFar: 960, hemiSkyColor: 0x64748b, hemiGroundColor: 0x1e1b2e, hemiIntensity: 0.74, sunColor: 0xf5d0fe, sunIntensity: 1.45, sunPos: [95, 160, 85], exposure: 1.08 },
+  },
+  // --- Iconic 1:1 GT Series Additions (7 new -> 20+ GT tracks) ---
+  {
+    id: "nurburgring_gp",
+    name: "Nürburgring GP-Strecke",
+    country: "Germany",
+    tagline: "Eifel hills Grand Prix loop • Technical arena & Schumacher-S",
+    laps: 3, halfWidth: 15.0, kerbWidth: 2.4, barrierDist: 24.5,
+    controlPoints: [[0, -170], [0, 190], [105, 225], [220, 140], [235, -15], [160, -140], [105, -205], [-30, -210], [-160, -125], [-185, 25], [-115, 140]],
+    drsZones: [[0.90, 0.10]],
+    elevationProfile: [[0, 0], [0.22, 10], [0.48, 22], [0.74, 10], [0.90, 0], [1, 0]],
+    terrainAmplitude: 24, disciplines: ["GT", "ENDURANCE", "OPEN_WHEEL"], calendarEra: "2026", surfaceType: "asphalt",
+    groundColor: 0x2c5630, asphaltColor: 0x282c34, drsAsphaltColor: 0x323944, kerbColorA: 0xdc2626, kerbColorB: 0xf8fafc,
+    gantryBannerColor: 0xdc2626, scenery: "parkland",
+    environment: { skyColor: 0x8ea4b8, fogNear: 250, fogFar: 1080, hemiSkyColor: 0xcbd5e1, hemiGroundColor: 0x244226, hemiIntensity: 0.85, sunColor: 0xe2e8f0, sunIntensity: 1.45, sunPos: [100, 155, 80], exposure: 1.0 },
+  },
+  {
+    id: "laguna_seca",
+    name: "WeatherTech Raceway Laguna Seca",
+    country: "California, USA",
+    tagline: "Iconic blind-crest Corkscrew plunge & Rahal Straight",
+    laps: 3, halfWidth: 13.5, kerbWidth: 2.2, barrierDist: 22.0,
+    controlPoints: [[0, -140], [0, 155], [105, 200], [225, 130], [260, -20], [185, -160], [50, -210], [-110, -145], [-150, -5], [-105, 105]],
+    drsZones: [[0.88, 0.08]],
+    elevationProfile: [[0, 0], [0.22, 10], [0.46, 26], [0.62, 6], [0.80, 2], [0.90, 0], [1, 0]],
+    terrainAmplitude: 28, disciplines: ["GT", "OPEN_WHEEL"], calendarEra: "2026", surfaceType: "asphalt",
+    groundColor: 0x9c865c, asphaltColor: 0x292d34, drsAsphaltColor: 0x323842, kerbColorA: 0xdc2626, kerbColorB: 0xf8fafc,
+    gantryBannerColor: 0x2563eb, scenery: "desert_twilight",
+    environment: { skyColor: 0x80b8ec, fogNear: 280, fogFar: 1180, hemiSkyColor: 0xe0f2fe, hemiGroundColor: 0x6b5c3e, hemiIntensity: 0.88, sunColor: 0xfff8dc, sunIntensity: 1.9, sunPos: [145, 165, 95], exposure: 1.06 },
+  },
+  {
+    id: "brands_hatch",
+    name: "Brands Hatch GP",
+    country: "Kent, UK",
+    tagline: "Paddock Hill Bend drop, Druids hairpin & woodland GP loop",
+    laps: 3, halfWidth: 13.5, kerbWidth: 2.2, barrierDist: 21.5,
+    controlPoints: [[0, -150], [0, 160], [95, 190], [200, 120], [240, -15], [165, -145], [50, -195], [-105, -140], [-145, 5], [-95, 120]],
+    drsZones: [],
+    elevationProfile: [[0, 0], [0.18, -10], [0.40, 12], [0.68, 18], [0.88, 0], [1, 0]],
+    terrainAmplitude: 22, disciplines: ["GT", "TOURING"], calendarEra: "2026", surfaceType: "asphalt",
+    groundColor: 0x2f6330, asphaltColor: 0x292d35, drsAsphaltColor: 0x333944, kerbColorA: 0xdc2626, kerbColorB: 0xf8fafc,
+    gantryBannerColor: 0xdc2626, scenery: "parkland",
+    environment: { skyColor: 0x8cb4db, fogNear: 270, fogFar: 1150, hemiSkyColor: 0xdbeafe, hemiGroundColor: 0x264a28, hemiIntensity: 0.86, sunColor: 0xfffbeb, sunIntensity: 1.65, sunPos: [115, 155, 90], exposure: 1.04 },
+  },
+  {
+    id: "donington_park",
+    name: "Donington Park GP",
+    country: "Derbyshire, UK",
+    tagline: "Craner Curves plunge, Starkey's Bridge & Melbourne Hairpin",
+    laps: 3, halfWidth: 14.0, kerbWidth: 2.3, barrierDist: 23.0,
+    controlPoints: [[0, -155], [0, 165], [105, 195], [220, 120], [215, -35], [130, -155], [15, -205], [-115, -140], [-155, 10], [-100, 125]],
+    drsZones: [],
+    elevationProfile: [[0, 0], [0.22, -12], [0.45, 8], [0.72, 12], [0.90, 0], [1, 0]],
+    terrainAmplitude: 18, disciplines: ["GT", "TOURING"], calendarEra: "2026", surfaceType: "asphalt",
+    groundColor: 0x326634, asphaltColor: 0x2b2f38, drsAsphaltColor: 0x353b46, kerbColorA: 0xdc2626, kerbColorB: 0xf8fafc,
+    gantryBannerColor: 0xdc2626, scenery: "parkland",
+    environment: { skyColor: 0x8cb4db, fogNear: 270, fogFar: 1150, hemiSkyColor: 0xdbeafe, hemiGroundColor: 0x284d28, hemiIntensity: 0.86, sunColor: 0xfffbeb, sunIntensity: 1.65, sunPos: [120, 160, 85], exposure: 1.04 },
+  },
+  {
+    id: "misano_adriatico",
+    name: "Misano World Circuit",
+    country: "Italy",
+    tagline: "Adriatic coastal GT sprint • Curvone flat-out right-hander",
+    laps: 3, halfWidth: 14.5, kerbWidth: 2.3, barrierDist: 23.5,
+    controlPoints: [[0, -160], [0, 175], [95, 215], [210, 145], [235, 10], [175, -120], [75, -195], [-60, -185], [-155, -95], [-145, 55], [-95, 145]],
+    drsZones: [],
+    terrainAmplitude: 8, disciplines: ["GT"], calendarEra: "2026", surfaceType: "asphalt",
+    groundColor: 0x45733b, asphaltColor: 0x2a2f38, drsAsphaltColor: 0x333944, kerbColorA: 0xfacc15, kerbColorB: 0x2563eb,
+    gantryBannerColor: 0x2563eb, scenery: "coastal_harbor",
+    environment: { skyColor: 0x7cb8ee, fogNear: 280, fogFar: 1180, hemiSkyColor: 0xe0f2fe, hemiGroundColor: 0x355c2e, hemiIntensity: 0.88, sunColor: 0xfff8dc, sunIntensity: 1.88, sunPos: [130, 170, 95], exposure: 1.06 },
+  },
+  {
+    id: "kyalami_gp",
+    name: "Kyalami Grand Prix Circuit",
+    country: "South Africa",
+    tagline: "Highveld roller-coaster • Leeukop crest & Mine Shaft kink",
+    laps: 3, halfWidth: 14.5, kerbWidth: 2.3, barrierDist: 24.0,
+    controlPoints: [[0, -170], [0, 185], [105, 215], [220, 130], [235, -20], [160, -155], [40, -210], [-105, -155], [-160, -5], [-105, 130]],
+    drsZones: [],
+    elevationProfile: [[0, 0], [0.22, -8], [0.46, 12], [0.72, 16], [0.90, 0], [1, 0]],
+    terrainAmplitude: 20, disciplines: ["GT", "ENDURANCE"], calendarEra: "2026", surfaceType: "asphalt",
+    groundColor: 0x7a6e42, asphaltColor: 0x292d34, drsAsphaltColor: 0x333842, kerbColorA: 0xdc2626, kerbColorB: 0xf8fafc,
+    gantryBannerColor: 0x16a34a, scenery: "parkland",
+    environment: { skyColor: 0x7fb4e8, fogNear: 280, fogFar: 1180, hemiSkyColor: 0xe0f2fe, hemiGroundColor: 0x52492a, hemiIntensity: 0.88, sunColor: 0xfff8dc, sunIntensity: 1.9, sunPos: [135, 170, 100], exposure: 1.06 },
+  },
+  {
+    id: "hockenheimring",
+    name: "Hockenheimring",
+    country: "Germany",
+    tagline: "Parabolika slipstream blast & iconic Sachskurve Stadium",
+    laps: 3, halfWidth: 15.0, kerbWidth: 2.4, barrierDist: 24.5,
+    controlPoints: [[0, -175], [0, 195], [115, 225], [240, 155], [260, 0], [190, -140], [85, -215], [-50, -210], [-160, -125], [-165, 30], [-105, 150]],
+    drsZones: [[0.90, 0.10], [0.30, 0.44]],
+    terrainAmplitude: 10, disciplines: ["GT", "TOURING"], calendarEra: "2026", surfaceType: "asphalt",
+    groundColor: 0x2f5e34, asphaltColor: 0x282c34, drsAsphaltColor: 0x333944, kerbColorA: 0xdc2626, kerbColorB: 0xf8fafc,
+    gantryBannerColor: 0xdc2626, scenery: "parkland",
+    environment: { skyColor: 0x8cb4db, fogNear: 270, fogFar: 1150, hemiSkyColor: 0xdbeafe, hemiGroundColor: 0x264b2a, hemiIntensity: 0.86, sunColor: 0xfffbeb, sunIntensity: 1.75, sunPos: [120, 165, 90], exposure: 1.05 },
+  },
+  // --- Core 2026 Endurance (WEC / IMSA) Additions (3 new -> 12 Endurance tracks) ---
+  {
+    id: "fuji_speedway",
+    name: "Fuji Speedway",
+    country: "Japan",
+    tagline: "1.475 km main straight beneath Mount Fuji & technical Sector 3",
+    laps: 3, halfWidth: 16.0, kerbWidth: 2.5, barrierDist: 26.0,
+    controlPoints: [[0, -240], [0, 260], [135, 285], [250, 170], [220, 20], [275, -130], [175, -245], [50, -200], [-65, -250], [-145, -110], [-115, 85]],
+    drsZones: [[0.88, 0.14]],
+    elevationProfile: [[0, 0], [0.22, 8], [0.55, 16], [0.80, 6], [0.90, 0], [1, 0]],
+    terrainAmplitude: 24, disciplines: ["ENDURANCE", "GT"], calendarEra: "2026", surfaceType: "asphalt",
+    groundColor: 0x2d5e36, asphaltColor: 0x272b33, drsAsphaltColor: 0x313742, kerbColorA: 0xdc2626, kerbColorB: 0xf8fafc,
+    gantryBannerColor: 0xdc2626, scenery: "sakura_highlands",
+    environment: { skyColor: 0x8bb6e6, fogNear: 280, fogFar: 1180, hemiSkyColor: 0xdbeafe, hemiGroundColor: 0x294d2e, hemiIntensity: 0.86, sunColor: 0xfff8dc, sunIntensity: 1.85, sunPos: [130, 165, 95], exposure: 1.06 },
+  },
+  {
+    id: "sebring_intl",
+    name: "Sebring International Raceway",
+    country: "Florida, USA",
+    tagline: "12 Hours concrete airfield classic • Sunset Bend & Ullman Straight",
+    laps: 3, halfWidth: 16.5, kerbWidth: 2.4, barrierDist: 26.0,
+    controlPoints: [[0, -200], [0, 220], [130, 260], [260, 160], [285, -10], [205, -155], [75, -235], [-75, -220], [-185, -115], [-190, 50], [-115, 165]],
+    drsZones: [],
+    terrainAmplitude: 4, disciplines: ["ENDURANCE", "GT"], calendarEra: "2026", surfaceType: "asphalt",
+    groundColor: 0x5c7542, asphaltColor: 0x4b515b, drsAsphaltColor: 0x525864, kerbColorA: 0xfacc15, kerbColorB: 0x0f172a,
+    gantryBannerColor: 0x2563eb, scenery: "parkland",
+    environment: { skyColor: 0xd98a6c, fogNear: 260, fogFar: 1120, hemiSkyColor: 0xfcd5b5, hemiGroundColor: 0x3f4f2d, hemiIntensity: 0.86, sunColor: 0xffb36b, sunIntensity: 1.75, sunPos: [200, 75, 95], exposure: 1.05 },
+  },
+  {
+    id: "road_atlanta",
+    name: "Michelin Raceway Road Atlanta",
+    country: "Georgia, USA",
+    tagline: "Petit Le Mans crests, sweeping Esses & plunging Turn 12",
+    laps: 3, halfWidth: 14.5, kerbWidth: 2.3, barrierDist: 23.5,
+    controlPoints: [[0, -170], [0, 185], [105, 225], [220, 150], [245, -10], [175, -150], [50, -210], [-95, -165], [-155, -20], [-100, 125]],
+    drsZones: [],
+    elevationProfile: [[0, 0], [0.22, 16], [0.46, 22], [0.72, 6], [0.88, 0], [1, 0]],
+    terrainAmplitude: 24, disciplines: ["ENDURANCE", "GT"], calendarEra: "2026", surfaceType: "asphalt",
+    groundColor: 0x2d6133, asphaltColor: 0x282c34, drsAsphaltColor: 0x333944, kerbColorA: 0xdc2626, kerbColorB: 0x2563eb,
+    gantryBannerColor: 0xdc2626, scenery: "parkland",
+    environment: { skyColor: 0x80b6e8, fogNear: 280, fogFar: 1180, hemiSkyColor: 0xe0f2fe, hemiGroundColor: 0x244c28, hemiIntensity: 0.88, sunColor: 0xfff8dc, sunIntensity: 1.85, sunPos: [130, 170, 95], exposure: 1.06 },
+  },
+  // --- Full 2026 WRC Rally Additions (10 new -> 13 Rally stages) ---
+  {
+    id: "baumholder_germany",
+    name: "Baumholder Panzerplatte (Central Europe)",
+    country: "Germany",
+    tagline: "Fast broken-concrete tarmac junctions & hinkelstein curbs",
+    laps: 3, halfWidth: 11.5, kerbWidth: 1.8, barrierDist: 20.0,
+    controlPoints: [[0, -130], [0, 125], [85, 195], [205, 165], [250, 40], [185, -80], [115, -165], [-30, -175], [-125, -85], [-105, 65]],
+    drsZones: [], elevationProfile: [[0, 0], [0.25, 12], [0.55, 18], [0.80, 6], [0.92, 0], [1, 0]],
+    terrainAmplitude: 18, disciplines: ["RALLY"], calendarEra: "2026", surfaceType: "tarmac",
+    groundColor: 0x3c5935, asphaltColor: 0x363b42, drsAsphaltColor: 0x414750, kerbColorA: 0x94a3b8, kerbColorB: 0x334155,
+    gantryBannerColor: 0xf59e0b, scenery: "parkland",
+    environment: { skyColor: 0x8da4b8, fogNear: 250, fogFar: 1080, hemiSkyColor: 0xcbd5e1, hemiGroundColor: 0x2d4228, hemiIntensity: 0.86, sunColor: 0xe2e8f0, sunIntensity: 1.5, sunPos: [110, 155, 85], exposure: 1.02 },
+  },
+  {
+    id: "islas_canarias",
+    name: "Rally Islas Canarias Tarmac",
+    country: "Spain",
+    tagline: "Volcanic cliffside tarmac switchbacks & grippy island asphalt",
+    laps: 3, halfWidth: 11.5, kerbWidth: 1.8, barrierDist: 20.0,
+    controlPoints: [[0, -125], [0, 130], [95, 190], [215, 150], [240, 15], [160, -105], [40, -175], [-95, -135], [-140, 10], [-85, 115]],
+    drsZones: [], elevationProfile: [[0, 0], [0.22, 14], [0.50, 24], [0.76, 10], [0.90, 0], [1, 0]],
+    terrainAmplitude: 28, disciplines: ["RALLY"], calendarEra: "2026", surfaceType: "tarmac",
+    groundColor: 0x6b5b4b, asphaltColor: 0x2b3038, drsAsphaltColor: 0x353b44, kerbColorA: 0xfacc15, kerbColorB: 0x0ea5e9,
+    gantryBannerColor: 0x0ea5e9, scenery: "coastal_harbor",
+    environment: { skyColor: 0x7ab8ee, fogNear: 270, fogFar: 1150, hemiSkyColor: 0xe0f2fe, hemiGroundColor: 0x4d4135, hemiIntensity: 0.88, sunColor: 0xfff8dc, sunIntensity: 1.9, sunPos: [130, 175, 95], exposure: 1.06 },
+  },
+  {
+    id: "aichi_japan",
+    name: "Rally Japan — Aichi Forest Tarmac",
+    country: "Japan",
+    tagline: "Narrow autumn mountain cedar tarmac & leaf-strewn hairpins",
+    laps: 3, halfWidth: 11.5, kerbWidth: 1.8, barrierDist: 20.0,
+    controlPoints: [[0, -125], [0, 125], [90, 185], [200, 150], [230, 20], [170, -105], [60, -175], [-85, -145], [-135, -10], [-85, 110]],
+    drsZones: [], elevationProfile: [[0, 0], [0.24, 12], [0.52, 22], [0.78, 8], [0.90, 0], [1, 0]],
+    terrainAmplitude: 26, disciplines: ["RALLY"], calendarEra: "2026", surfaceType: "tarmac",
+    groundColor: 0x4d5932, asphaltColor: 0x2c3038, drsAsphaltColor: 0x363c46, kerbColorA: 0xef4444, kerbColorB: 0xf8fafc,
+    gantryBannerColor: 0xef4444, scenery: "sakura_highlands",
+    environment: { skyColor: 0x8bb6e6, fogNear: 260, fogFar: 1120, hemiSkyColor: 0xdbeafe, hemiGroundColor: 0x3a4224, hemiIntensity: 0.86, sunColor: 0xfff8dc, sunIntensity: 1.75, sunPos: [120, 155, 85], exposure: 1.04 },
+  },
+  {
+    id: "fafe_portugal",
+    name: "Fafe Gravel Stage",
+    country: "Portugal",
+    tagline: "Iconic granite-sand jump, sweeping crests & packed hillside crowds",
+    laps: 3, halfWidth: 12.0, kerbWidth: 1.8, barrierDist: 21.0,
+    controlPoints: [[0, -120], [0, 130], [95, 195], [220, 160], [260, 25], [190, -105], [60, -180], [-90, -140], [-145, 5], [-95, 115]],
+    drsZones: [], elevationProfile: [[0, 0], [0.20, 10], [0.46, 20], [0.70, 8], [0.90, 0], [1, 0]],
+    terrainAmplitude: 24, disciplines: ["RALLY"], calendarEra: "2026", surfaceType: "gravel",
+    groundColor: 0x7d6548, asphaltColor: 0x9c7b52, drsAsphaltColor: 0xa8865c, kerbColorA: 0xf59e0b, kerbColorB: 0x16a34a,
+    gantryBannerColor: 0x16a34a, scenery: "parkland",
+    environment: { skyColor: 0x7fb4e8, fogNear: 270, fogFar: 1150, hemiSkyColor: 0xe0f2fe, hemiGroundColor: 0x5c4830, hemiIntensity: 0.88, sunColor: 0xfff8dc, sunIntensity: 1.88, sunPos: [130, 170, 90], exposure: 1.06 },
+  },
+  {
+    id: "safari_kenya",
+    name: "Safari Rally Kenya — Naivasha",
+    country: "Kenya",
+    tagline: "Rough savannah fesh-fesh sand, acacia plains & high-speed ruts",
+    laps: 3, halfWidth: 13.0, kerbWidth: 1.8, barrierDist: 22.0,
+    controlPoints: [[0, -140], [0, 155], [105, 215], [235, 165], [265, 25], [195, -120], [65, -195], [-90, -165], [-160, -15], [-105, 125]],
+    drsZones: [], elevationProfile: [[0, 0], [0.25, 6], [0.55, 14], [0.80, 5], [0.90, 0], [1, 0]],
+    terrainAmplitude: 14, disciplines: ["RALLY"], calendarEra: "2026", surfaceType: "gravel",
+    groundColor: 0x9c7e4c, asphaltColor: 0xb08956, drsAsphaltColor: 0xbe9560, kerbColorA: 0x16a34a, kerbColorB: 0xdc2626,
+    gantryBannerColor: 0xdc2626, scenery: "desert_twilight",
+    environment: { skyColor: 0x82b4e6, fogNear: 260, fogFar: 1100, hemiSkyColor: 0xfef3c7, hemiGroundColor: 0x6b5230, hemiIntensity: 0.88, sunColor: 0xfff3c4, sunIntensity: 1.95, sunPos: [140, 165, 95], exposure: 1.07 },
+  },
+  {
+    id: "acropolis_greece",
+    name: "Acropolis Rally Greece",
+    country: "Greece",
+    tagline: "Rocky limestone mountain climbs & scorching gravel switchbacks",
+    laps: 3, halfWidth: 11.8, kerbWidth: 1.8, barrierDist: 20.5,
+    controlPoints: [[0, -130], [0, 140], [95, 200], [210, 150], [240, 20], [175, -110], [50, -185], [-95, -145], [-145, 10], [-95, 120]],
+    drsZones: [], elevationProfile: [[0, 0], [0.22, 12], [0.48, 22], [0.74, 9], [0.90, 0], [1, 0]],
+    terrainAmplitude: 28, disciplines: ["RALLY"], calendarEra: "2026", surfaceType: "gravel",
+    groundColor: 0x8f826a, asphaltColor: 0xa69474, drsAsphaltColor: 0xb3a07e, kerbColorA: 0x0ea5e9, kerbColorB: 0xf8fafc,
+    gantryBannerColor: 0x0ea5e9, scenery: "desert_twilight",
+    environment: { skyColor: 0x7cb4ee, fogNear: 270, fogFar: 1150, hemiSkyColor: 0xe0f2fe, hemiGroundColor: 0x615746, hemiIntensity: 0.88, sunColor: 0xfff8dc, sunIntensity: 1.92, sunPos: [145, 175, 95], exposure: 1.06 },
+  },
+  {
+    id: "sardinia_italy",
+    name: "Rally Italia Sardegna",
+    country: "Italy",
+    tagline: "Narrow rocky island tracks lined with scrub & sandy hairpins",
+    laps: 3, halfWidth: 11.5, kerbWidth: 1.8, barrierDist: 20.5,
+    controlPoints: [[0, -125], [0, 130], [90, 185], [205, 150], [235, 25], [165, -105], [45, -175], [-90, -135], [-135, 10], [-85, 115]],
+    drsZones: [], elevationProfile: [[0, 0], [0.22, 10], [0.50, 18], [0.76, 8], [0.90, 0], [1, 0]],
+    terrainAmplitude: 22, disciplines: ["RALLY"], calendarEra: "2026", surfaceType: "gravel",
+    groundColor: 0x7a7048, asphaltColor: 0xa3895d, drsAsphaltColor: 0xaf9468, kerbColorA: 0x16a34a, kerbColorB: 0xdc2626,
+    gantryBannerColor: 0x16a34a, scenery: "coastal_harbor",
+    environment: { skyColor: 0x7eb8ee, fogNear: 270, fogFar: 1150, hemiSkyColor: 0xe0f2fe, hemiGroundColor: 0x544b30, hemiIntensity: 0.88, sunColor: 0xfff8dc, sunIntensity: 1.9, sunPos: [130, 175, 90], exposure: 1.06 },
+  },
+  {
+    id: "el_condor_argentina",
+    name: "El Cóndor — Copina Stage",
+    country: "Argentina",
+    tagline: "High-altitude boulder-strewn moonscape & sweeping valley drops",
+    laps: 3, halfWidth: 12.0, kerbWidth: 1.8, barrierDist: 21.0,
+    controlPoints: [[0, -130], [0, 140], [100, 195], [220, 145], [245, 15], [175, -115], [55, -190], [-95, -150], [-145, 10], [-95, 120]],
+    drsZones: [], elevationProfile: [[0, 0], [0.25, 12], [0.52, 24], [0.76, 10], [0.90, 0], [1, 0]],
+    terrainAmplitude: 30, disciplines: ["RALLY"], calendarEra: "2026", surfaceType: "gravel",
+    groundColor: 0x786c58, asphaltColor: 0x948063, drsAsphaltColor: 0xa08b6e, kerbColorA: 0x38bdf8, kerbColorB: 0xf8fafc,
+    gantryBannerColor: 0x38bdf8, scenery: "parkland",
+    environment: { skyColor: 0x80b4e6, fogNear: 270, fogFar: 1150, hemiSkyColor: 0xdbeafe, hemiGroundColor: 0x524838, hemiIntensity: 0.86, sunColor: 0xfffbeb, sunIntensity: 1.85, sunPos: [130, 170, 95], exposure: 1.05 },
+  },
+  {
+    id: "biobio_chile",
+    name: "Rally Chile Biobío",
+    country: "Chile",
+    tagline: "Smooth flowing pine-forest gravel camber & blind crests",
+    laps: 3, halfWidth: 12.2, kerbWidth: 1.8, barrierDist: 21.0,
+    controlPoints: [[0, -125], [0, 135], [95, 195], [215, 155], [245, 20], [175, -105], [55, -180], [-90, -140], [-140, 10], [-90, 115]],
+    drsZones: [], elevationProfile: [[0, 0], [0.22, 10], [0.50, 19], [0.75, 8], [0.90, 0], [1, 0]],
+    terrainAmplitude: 24, disciplines: ["RALLY"], calendarEra: "2026", surfaceType: "gravel",
+    groundColor: 0x3b5e36, asphaltColor: 0x8f7454, drsAsphaltColor: 0x9c805e, kerbColorA: 0xdc2626, kerbColorB: 0x2563eb,
+    gantryBannerColor: 0x2563eb, scenery: "parkland",
+    environment: { skyColor: 0x8cb4db, fogNear: 260, fogFar: 1120, hemiSkyColor: 0xdbeafe, hemiGroundColor: 0x2b4527, hemiIntensity: 0.86, sunColor: 0xfffbeb, sunIntensity: 1.7, sunPos: [120, 160, 85], exposure: 1.04 },
+  },
+  {
+    id: "saudi_desert",
+    name: "Rally Saudi Arabia Desert Stage",
+    country: "Saudi Arabia",
+    tagline: "Fast golden-sand wadi tracks & rocky desert plateaus",
+    laps: 3, halfWidth: 13.0, kerbWidth: 1.8, barrierDist: 22.0,
+    controlPoints: [[0, -140], [0, 155], [105, 215], [235, 165], [265, 25], [195, -120], [65, -195], [-90, -165], [-160, -15], [-105, 125]],
+    drsZones: [], elevationProfile: [[0, 0], [0.24, 8], [0.52, 15], [0.78, 5], [0.90, 0], [1, 0]],
+    terrainAmplitude: 16, disciplines: ["RALLY"], calendarEra: "2026", surfaceType: "gravel",
+    groundColor: 0xc29e68, asphaltColor: 0xb58d58, drsAsphaltColor: 0xc29a64, kerbColorA: 0x16a34a, kerbColorB: 0xf8fafc,
+    gantryBannerColor: 0x16a34a, scenery: "desert_twilight",
+    environment: { skyColor: 0xd4a46a, fogNear: 260, fogFar: 1100, hemiSkyColor: 0xfef3c7, hemiGroundColor: 0x806238, hemiIntensity: 0.88, sunColor: 0xffedd5, sunIntensity: 1.95, sunPos: [165, 145, 95], exposure: 1.06 },
+  },
 ];
 
+export function disciplineGroupForVehicle(
+  vehicleClass: VehicleClass,
+  specClass?: string
+): DisciplineGroup {
+  const sc = (specClass ?? "").toUpperCase();
+  if (sc === "F1") return "F1";
+  if (sc === "F2" || sc === "F3" || sc === "INDYCAR" || sc === "FORMULA E") return "OPEN_WHEEL";
+  if (sc === "NASCAR" || vehicleClass === "nascar") return "NASCAR";
+  if (sc === "TCR" || sc === "SUPERCARS") return "TOURING";
+  if (sc === "ENDURANCE" || sc === "LMP2" || vehicleClass === "endurance") return "ENDURANCE";
+  if (sc.startsWith("RALLY") || sc === "HISTORIC" || vehicleClass === "rally") return "RALLY";
+  if (sc === "GT3" || sc === "GT4" || sc === "GT2" || sc === "GTE" || sc === "CUP" || vehicleClass === "gt") return "GT";
+  return "F1";
+}
+
+export function getTracksForDiscipline(
+  group: DisciplineGroup,
+  eraFilter: "2026" | "legacy" | "all" = "all"
+): TrackSpec[] {
+  const matched = TRACK_PRESETS.filter((t) => {
+    if (!t.disciplines.includes(group)) return false;
+    const era = t.calendarEra ?? "2026";
+    if (eraFilter === "2026") return era === "2026";
+    if (eraFilter === "legacy") return era === "LEGACY";
+    return true;
+  });
+  return matched.length > 0 ? matched : TRACK_PRESETS.filter((t) => t.disciplines.includes(group));
+}
+
+export function disciplineTrackHeader(group: DisciplineGroup, count: number): string {
+  switch (group) {
+    case "RALLY": return `RALLY STAGES (${count})`;
+    case "ENDURANCE": return `ENDURANCE (${count})`;
+    case "GT": return `GT CIRCUITS (${count})`;
+    case "NASCAR": return `NASCAR (${count})`;
+    case "OPEN_WHEEL": return `OPEN-WHEEL (${count})`;
+    case "TOURING": return `TOURING (${count})`;
+    default: return `CIRCUITS (${count})`;
+  }
+}
+
 export function getTrackPreset(id: TrackId): TrackSpec {
-  return TRACK_PRESETS.find((t) => t.id === id) ?? TRACK_PRESETS[0];
+  const found = TRACK_PRESETS.find((t) => t.id === id);
+  if (found) return found;
+  const ns = getNascarTrackById(id);
+  if (ns) return ns.spec;
+  return TRACK_PRESETS[0];
 }
 
 export function environmentForCreator(

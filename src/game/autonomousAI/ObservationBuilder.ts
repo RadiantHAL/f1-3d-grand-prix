@@ -1,5 +1,6 @@
 import { forwardFromYaw, rightFromYaw, wrapAngle } from "../../engine3d/Math3D";
 import type { Car } from "../Car";
+import { getNascarTrackById } from "../NascarTrackCatalog";
 import type { Track } from "../Track";
 import { distancesAhead, getRacingLine, lineAhead } from "./RacingLine";
 import type { DriverState, TrafficNear } from "./decodeAction";
@@ -153,7 +154,9 @@ export function buildObservationVector(
 
   const cat: AutonomousCategory =
     ctx.category ??
-    (track.spec.id.startsWith("nascar_")
+    (car.vehicleClass === "nascar" ||
+    track.spec.id.startsWith("nascar_") ||
+    Boolean(getNascarTrackById(track.spec.id))
       ? "nascar"
       : car.vehicleClass === "rally"
         ? "rally"

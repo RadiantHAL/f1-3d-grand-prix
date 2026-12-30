@@ -60,17 +60,18 @@ def build_wheel_and_brakes(
 
     gt3 = spec.category in ("gt", "endurance")
     is_rally = spec.category == "rally"
+    is_nascar = spec.category == "nascar"
     # Spokes (team-specific count)
     spoke_y = outer_sign * (hw * 0.30)
     for s in range(spec.rim_spokes):
         ang = (2.0 * math.pi * s) / spec.rim_spokes
         p_in = (0.068 * math.cos(ang), spoke_y, 0.068 * math.sin(ang))
         p_out = ((r_in - 0.004) * math.cos(ang), spoke_y * 1.15, (r_in - 0.004) * math.sin(ang))
-        if gt3:  # concave twin spokes: deep at the hub, flush at the lip
+        if gt3 or is_nascar:  # concave twin Y-spokes: BBS forged aluminum center-lock style
             for d in (-.09, .09):
-                ensure_cylinder_between(bm_rim, (p_in[0], outer_sign * hw * .12, p_in[2]),
-                                        ((r_in - .004) * math.cos(ang + d), outer_sign * hw * .8, (r_in - .004) * math.sin(ang + d)),
-                                        0.016, 0.009, segments=6)
+                ensure_cylinder_between(bm_rim, (p_in[0], outer_sign * hw * .16, p_in[2]),
+                                        ((r_in - .004) * math.cos(ang + d), outer_sign * hw * .82, (r_in - .004) * math.sin(ang + d)),
+                                        0.017 if is_nascar else 0.016, 0.010 if is_nascar else 0.009, segments=6)
         elif is_rally:  # rugged open multi-spoke / turbine rally rim
             ensure_cylinder_between(
                 bm_rim,
@@ -109,21 +110,25 @@ def build_wheel_and_brakes(
         add_sidewall_lettering(spec, suffix, outer_sign * (hw + .004), (rim_r + radius) / 2, wheel_pivot, col)
     create_mesh_object(f"Rim_Mesh_{suffix}", bm_rim, mats["rim_metal"], parent=wheel_pivot, col=col)
 
-    # 2. Central anodized wheel nut & hub carrier
+    # 2. Central anodized wheel nut & hub carrier (prominent single center-lock on NASCAR!)
     bm_hub = bmesh.new()
+    nut_r_out = 0.048 if spec.category == "nascar" else 0.036
     ensure_cylinder_between(
         bm_hub,
         (0.0, -outer_sign * 0.08, 0.0),
-        (0.0, outer_sign * (hw * 0.78), 0.0),
-        0.048,
-        0.036,
+        (0.0, outer_sign * (hw * (0.86 if spec.category == "nascar" else 0.78)), 0.0),
+        0.056 if spec.category == "nascar" else 0.048,
+        nut_r_out,
         segments=12,
     )
     create_mesh_object(f"Wheel_Hub_{suffix}", bm_hub, mats["wheel_nut"], parent=wheel_pivot, col=col)
 
-    # 3. Ventilated carbon brake disc (rotates with wheel)
+    # 3. Ventilated carbon/steel brake disc (15" front / 14" rear on NASCAR Next Gen)
     bm_disc = bmesh.new()
-    disc_r = radius * 0.44
+    if spec.category == "nascar":
+        disc_r = 0.190 if suffix.startswith("F") else 0.178
+    else:
+        disc_r = radius * 0.44
     disc_y = -outer_sign * (hw * 0.25)
     ensure_cylinder_between(
         bm_disc,
@@ -171,6 +176,9 @@ def add_sidewall_lettering(spec, suffix, y, r, parent, col):
     elif spec.category == "rally":
         label = "HANKOOK WRC" if getattr(spec, "spec_class", "") == "Rally1" else "GRAVEL RALLY"
         color = (.94, .94, .96, 1)
+    elif spec.category == "nascar":
+        label = "GOODYEAR EAGLE"
+        color = (.98, .82, .06, 1)
     else:
         label = f"SLICK {getattr(spec, 'spec_class', 'GT3')}"
         color = (.75, .55, .03, 1)

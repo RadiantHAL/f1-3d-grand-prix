@@ -25,6 +25,7 @@ import { AIResponseManager } from "./AIResponseManager";
 import { TrackMarshalManager, MarshalLightPanelState } from "./TrackMarshalManager";
 import { MultiplayerRaceControlSync } from "./MultiplayerRaceControlSync";
 import { PenaltyManager } from "./PenaltyManager";
+import { rulebookForVehicleClass } from "../RulebookConfig";
 
 export class RaceControlManager {
   public readonly incidents = new IncidentDetection();
@@ -101,6 +102,7 @@ export class RaceControlManager {
   }
 
   public isDrsAllowed(carProgress: number, carCompletedLaps: number): boolean {
+    if (!rulebookForVehicleClass(this.category).tech.allowDrs) return false;
     if (this.redFlag.active || this.vsc.active || this.safetyCar.active) return false;
     if (this.safetyCar.isDrsLockedForLap(carCompletedLaps)) return false;
     const sector = progressToSector(carProgress);
@@ -407,7 +409,18 @@ export class RaceControlManager {
     const sector = progressToSector(car.totalProgress);
     const sectorFlag = this.yellows.getSectorFlag(sector);
     const isBlue = this.blueFlags.activeCarIndices.has(car.index);
-    return this.ai.getDirective(this.phase, sectorFlag, isBlue, this.getRules());
+    const dir = this.ai.getDirective(this.phase, sectorFlag, isBlue, this.getRules());
+    const rb = rulebookForVehicleClass(this.category);
+    // Endurance localized Slow Zones: 80 km/h (22.2 m/s) cap inside yellow-flagged sectors
+    if (rb.caution.allowSlowZones && sectorFlag !== "GREEN") {
+      const capMs = rb.caution.slowZoneSpeedLimitKmh / 3.6;
+      return {
+        ...dir,
+        maxSpeedMs: dir.maxSpeedMs !== null ? Math.min(dir.maxSpeedMs, capMs) : capMs,
+        allowOvertake: false,
+      };
+    }
+    return dir;
   }
 
   public getNotification(): RaceControlNotification {
@@ -524,14 +537,26 @@ export class RaceControlManager {
       };
     }
     if (this.phase === "SC_ACTIVE" || this.phase === "SC_DEPLOYED") {
+      const rb = rulebookForVehicleClass(this.category);
+      const isNascar = rb.id === "NASCAR";
       const statusDetail = this.safetyCar.playerInQueue
-        ? "In SC queue — no overtaking, hold gap."
+        ? isNascar
+          ? "In Pace Car line — hold position, Lucky Dog active."
+          : "In SC queue — no overtaking, hold gap."
         : this.safetyCar.graceRemaining > 0
           ? `Slow down safely (${this.safetyCar.graceRemaining.toFixed(1)}s grace).`
-          : "Catch the Safety Car queue — no overtaking.";
+          : isNascar
+            ? "Catch the Pace Car — stay in double-file order."
+            : "Catch the Safety Car queue — no overtaking.";
       return {
-        badge: "SC",
-        title: this.phase === "SC_DEPLOYED" ? "SAFETY CAR DEPLOYED" : "SAFETY CAR",
+        badge: isNascar ? "CAUTION" : "SC",
+        title: isNascar
+          ? this.phase === "SC_DEPLOYED"
+            ? "CAUTION — PACE CAR"
+            : "FULL-COURSE CAUTION"
+          : this.phase === "SC_DEPLOYED"
+            ? "SAFETY CAR DEPLOYED"
+            : "SAFETY CAR",
         detail: statusDetail,
         sectorLabel: "ALL SECTORS",
         deltaText: null,
@@ -545,33 +570,44 @@ export class RaceControlManager {
       this.phase === "VSC_DEPLOYED" ||
       this.phase === "VSC_ENDING"
     ) {
+      const rb = rulebookForVehicleClass(this.category);
+      const isFcy = rb.caution.allowFcy;
       const d = this.vsc.playerDeltaSecs;
       const sign = d >= 0 ? "+" : "";
-      const deltaText = `${sign}${d.toFixed(2)}s`;
+      const deltaText = isFcy ? `${rb.caution.fcySpeedLimitKmh} km/h` : `${sign}${d.toFixed(2)}s`;
       const isGrace = this.phase === "VSC_DEPLOYING";
       const recLeft = this.vsc.playerSpeeding
         ? Math.max(0, VSC_NEGATIVE_RECOVERY_SECS - this.vsc.negativeDeltaTimer)
         : null;
-      const title =
-        this.phase === "VSC_ENDING"
+      const title = isFcy
+        ? this.phase === "VSC_ENDING"
+          ? "FCY ENDING"
+          : `FCY — ${rb.caution.fcySpeedLimitKmh} KM/H LIMITER`
+        : this.phase === "VSC_ENDING"
           ? "VSC ENDING"
           : isGrace
             ? "VSC DEPLOYED"
             : "VIRTUAL SAFETY CAR";
-      const detail = isGrace
-        ? `Slow down to positive delta (${this.vsc.graceRemaining.toFixed(1)}s grace).`
-        : this.vsc.playerSpeeding && recLeft !== null
-          ? `NEGATIVE DELTA — SLOW DOWN (${recLeft.toFixed(1)}s)`
-          : this.phase === "VSC_ENDING"
-            ? "Maintain positive delta until green light."
-            : "Maintain positive delta — no overtaking.";
+      const detail = isFcy
+        ? isGrace
+          ? `Engage FCY limiter (${this.vsc.graceRemaining.toFixed(1)}s grace).`
+          : `Hold ${rb.caution.fcySpeedLimitKmh} km/h — no overtaking.`
+        : isGrace
+          ? `Slow down to positive delta (${this.vsc.graceRemaining.toFixed(1)}s grace).`
+          : this.vsc.playerSpeeding && recLeft !== null
+            ? `NEGATIVE DELTA — SLOW DOWN (${recLeft.toFixed(1)}s)`
+            : this.phase === "VSC_ENDING"
+              ? "Maintain positive delta until green light."
+              : "Maintain positive delta — no overtaking.";
       return {
-        badge: "VSC",
+        badge: isFcy ? "FCY" : "VSC",
         title,
         detail,
         sectorLabel: "ALL SECTORS",
         deltaText,
-        speedLimitText: `${Math.round(rules.vscSpeedCapMs * 3.6)} km/h`,
+        speedLimitText: isFcy
+          ? `${rb.caution.fcySpeedLimitKmh} km/h`
+          : `${Math.round(rules.vscSpeedCapMs * 3.6)} km/h`,
         cssTone: "vsc",
         vscDeltaSecs: d,
         vscRecoveryTimer: recLeft,

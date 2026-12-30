@@ -7,6 +7,7 @@ import {
   type GridRankCategory,
   type GridRankEntry,
 } from "../game/CareerDynamics";
+import type { WeekendResumeState } from "../game/WeekendResumeManager";
 
 export type CareerTab = "overview" | "car" | "drivers" | "teams" | "season";
 
@@ -56,6 +57,7 @@ export interface CareerState {
   round: number;
   totalRounds: number;
   resumeSessionLabel: string | null;
+  weekendResume: WeekendResumeState | null;
   budget: number;
   costCapLimit: number;
   costCapSpent: number;
@@ -144,6 +146,7 @@ export const useCareerStore = create<CareerState>((set) => ({
   round: 1,
   totalRounds: 11,
   resumeSessionLabel: null,
+  weekendResume: null,
   budget: 10,
   costCapLimit: 135,
   costCapSpent: 0,

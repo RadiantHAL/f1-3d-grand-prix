@@ -25,6 +25,7 @@ from elevation_engine import analyze_elevation, apply_c2_elevation  # noqa: E402
 from banking_engine import apply_banking_and_camber  # noqa: E402
 from geometry_engine import apply_variable_widths  # noqa: E402
 from spline_engine import adaptive_resample_and_scale, compute_frames  # noqa: E402
+from track_lock_guard import check_can_build, parse_force_tracks, parse_track_filter  # noqa: E402
 
 GEOJSON_PATH = ROOT_DIR / "scripts" / "data" / "f1-circuits.geojson"
 R_EARTH = 6371008.8
@@ -316,12 +317,18 @@ def _detect_corners(frames: list[dict]) -> list[dict]:
 
 
 def main() -> None:
+    force_tracks = parse_force_tracks()
+    track_filter = parse_track_filter()
     TRACK_DATA_DIR.mkdir(parents=True, exist_ok=True)
     geo = _load_geo_features()
     built_ids = []
 
     for spec in F1_SPECS:
         cid = spec["id"]
+        if track_filter is not None and cid not in track_filter:
+            continue
+        if not check_can_build(cid, force_tracks):
+            continue
         ll = geo.get(spec["geoId"])
         if not ll:
             raise RuntimeError(f"Missing GeoJSON centerline {spec['geoId']} for {cid}")

@@ -6,7 +6,7 @@ and seam-bouncing across steep hills like Eau Rouge/Raidillon and Beau Rivage.
 import math
 
 from banking_engine import lateral_z_offset
-from barrier_engine import build_extruded_wall
+from barrier_engine import _contiguous_spans, build_extruded_wall, safe_barrier_offset
 from geometry_engine import build_ribbon
 
 TOLERANCE_M = 0.03
@@ -70,18 +70,29 @@ def simplify_frames(frames: list[dict], runoff: float, closed: bool, tolerance: 
 
 
 def build_circuit_collision(
-    frames: list[dict], runoff: float, closed: bool, mats: dict, tolerance: float = TOLERANCE_M
+    frames: list[dict],
+    runoff: float,
+    closed: bool,
+    mats: dict,
+    tolerance: float = TOLERANCE_M,
+    pit_spec: dict | None = None,
 ) -> list:
     if tolerance > 0:
         frames = simplify_frames(frames, runoff, closed, tolerance)
     material = mats["Track_Collision"]
-
-    def wall(offset, name):
-        return build_extruded_wall(frames, offset, WALL_HEIGHT_M, WALL_THICKNESS_M, closed, material, name)
+    pit_side = (pit_spec or {}).get("side", "right")
 
     objs = [
         build_ribbon(frames, lambda f: f["wl"] + runoff, lambda f: -(f["wr"] + runoff), 0.0, 0.0, closed, material, "Track_Collision", 0.1),
-        wall(lambda f: f["wl"] + runoff, "Barrier_Collision_L"),
-        wall(lambda f: -(f["wr"] + runoff), "Barrier_Collision_R"),
     ]
+    for on_pit, offset_fn, name in (
+        (pit_side == "left", lambda f: safe_barrier_offset(f, f["wl"] + runoff), "Barrier_Collision_L"),
+        (pit_side == "right", lambda f: safe_barrier_offset(f, -(f["wr"] + runoff)), "Barrier_Collision_R"),
+    ):
+        spans = _contiguous_spans(frames, pit_spec, on_pit, closed)
+        for s_idx, (i0, i1) in enumerate(spans):
+            suffix = "" if len(spans) == 1 else f"_{s_idx + 1}"
+            objs.append(
+                build_extruded_wall(frames, offset_fn, WALL_HEIGHT_M, WALL_THICKNESS_M, closed, material, f"{name}{suffix}", i0, i1, flare_ends=on_pit)
+            )
     return [o for o in objs if o is not None]

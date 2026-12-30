@@ -11,6 +11,7 @@ export type CareerModeKey = "team_career" | "driver_only" | "mario_kart";
 export interface GameUiActions {
   setF1Difficulty: (id: F1AiDifficultyId) => void;
   startCareerRound: () => void;
+  discardWeekendResume: () => void;
   returnToMainMenu: () => void;
   setCareerWeather: (w: "random" | "chaos" | TrackWeather) => void;
   setCareerLaps: (n: number) => void;

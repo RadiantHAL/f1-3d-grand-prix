@@ -9,6 +9,7 @@ import {
   Zap,
 } from "lucide-react";
 import { useTelemetryStore, type MfdTab } from "../../store/useTelemetryStore";
+import { RULEBOOKS } from "../../game/RulebookConfig";
 import { readableTeamColor } from "../../game/CareerDynamics";
 import { TrackRadar } from "./TrackRadar";
 import type { GameUiActions } from "../gameBridge";
@@ -279,8 +280,8 @@ export const RacingHud: React.FC<RacingHudProps> = ({ actions }) => {
               {s.pttActive
                 ? "TRANSMITTING:"
                 : s.radioStatus === "thinking"
-                  ? "ENGINEER:"
-                  : `${s.radioTicker?.speaker}:`}
+                  ? `${s.engineerRole}:`
+                  : `${s.radioTicker?.speaker || s.engineerRole}:`}
             </span>
             <span className="truncate font-medium">
               {s.pttActive
@@ -640,90 +641,192 @@ export const RacingHud: React.FC<RacingHudProps> = ({ actions }) => {
               </div>
             </div>
 
-            {/* DRS + Compound Badge */}
-            <div className="flex flex-col items-center gap-1 border-l border-white/10 pl-3">
-              <span
-                className={`rounded border px-2 py-0.5 text-[9px] font-extrabold tracking-[0.12em] ${
-                  s.drsActive
-                    ? "border-emerald-300 bg-emerald-500/30 text-emerald-200"
-                    : s.drsAvailable
-                      ? "border-amber-400/80 bg-amber-500/20 text-amber-200"
-                      : "border-white/15 bg-white/5 text-slate-500"
-                }`}
+            {/* Rulebook-specific telemetry pod (DRS & ERS strictly F1 only) */}
+            {s.overtimeLabel && (
+              <div
+                data-hud-overtime="1"
+                className="flex flex-col items-center justify-center rounded border border-amber-400/90 bg-amber-500/25 px-2 py-0.5 font-mono text-[9px] font-black uppercase tracking-wider text-amber-100"
               >
-                DRS
-              </span>
-              <span
-                className="rounded-full border px-2 py-0.5 font-mono text-[9.5px] font-extrabold"
-                style={{ borderColor: compColor, color: compColor }}
-              >
-                {compLetter} {Math.round(s.tyreWear)}%
-              </span>
-            </div>
-
-            {/* 3-Mode Fuel & ERS */}
-            <div className="flex flex-col gap-1 border-l border-white/10 pl-3">
-              <div className="flex items-center gap-1">
-                <span className="w-9 text-[8px] font-extrabold uppercase tracking-wider text-slate-400">
-                  F {Math.round(s.fuelPct)}%
-                </span>
-                {(
-                  [
-                    ["lean", "0"],
-                    ["standard", "1"],
-                    ["rich", "2"],
-                  ] as const
-                ).map(([m, code]) => (
-                  <button
-                    key={m}
-                    type="button"
-                    title={`Fuel ${m.toUpperCase()}`}
-                    onClick={(e) => {
-                      e.currentTarget.blur();
-                      actions.setFuelMix(m);
-                    }}
-                    className={`cursor-pointer rounded px-1.5 py-0.5 font-mono text-[9px] font-extrabold ${
-                      s.fuelMix === m
-                        ? "bg-amber-400 text-black"
-                        : "bg-white/10 text-slate-300 hover:bg-white/20"
+                {s.overtimeLabel}
+              </div>
+            )}
+            {s.rulebookId === "NASCAR" ? (
+              <>
+                <div className="flex flex-col items-center gap-1 border-l border-white/10 pl-3">
+                  <span
+                    className={`rounded border px-2 py-0.5 text-[9px] font-extrabold tracking-[0.12em] ${
+                      s.inSlipstream
+                        ? "border-cyan-300 bg-cyan-500/30 text-cyan-100"
+                        : "border-white/15 bg-white/5 text-slate-400"
                     }`}
                   >
-                    {code}
-                  </button>
-                ))}
-              </div>
-              <div className="flex items-center gap-1">
-                <div className="w-9">
-                  <div className="text-[7.5px] font-extrabold uppercase tracking-wider text-sky-300">
-                    {s.boostLabel}
-                  </div>
-                  <div className="h-1 w-full overflow-hidden rounded-full bg-white/10">
-                    <div
-                      className="h-full origin-left bg-sky-400"
-                      style={{ transform: `scaleX(${Math.max(0, Math.min(1, s.ersPct / 100))})` }}
-                    />
+                    {s.inSlipstream ? "TOW ACTIVE" : "DRAFT / TOW"}
+                  </span>
+                  <span
+                    className="rounded-full border px-2 py-0.5 font-mono text-[9.5px] font-extrabold"
+                    style={{ borderColor: compColor, color: compColor }}
+                  >
+                    {s.spotterCall || `TYRES ${Math.round(s.tyreWear)}%`}
+                  </span>
+                </div>
+                <div className="flex flex-col gap-1 border-l border-white/10 pl-3">
+                  <span className="rounded bg-amber-400/15 px-1.5 py-0.5 font-mono text-[8.5px] font-extrabold tracking-wider text-amber-300">
+                    {s.nascarPkgLabel || "5-SPD V8"}
+                  </span>
+                  <div className="flex items-center gap-1.5 font-mono text-[9px] font-extrabold text-slate-200">
+                    <span>FUEL {Math.round(s.fuelPct)}%</span>
+                    <span className="text-slate-500">•</span>
+                    <span className="text-amber-300">5-SPD</span>
                   </div>
                 </div>
-                {([1, 2, 3] as const).map((lvl) => (
-                  <button
-                    key={lvl}
-                    type="button"
-                    title={lvl === 1 ? "Harvest" : lvl === 2 ? "Medium" : "Overtake"}
-                    onClick={(e) => {
-                      e.currentTarget.blur();
-                      actions.setErsLevel(lvl);
-                    }}
-                    className={`cursor-pointer rounded px-1.5 py-0.5 font-mono text-[9px] font-extrabold ${
-                      s.ersLevel === lvl
-                        ? "bg-sky-400 text-black"
-                        : "bg-white/10 text-slate-300 hover:bg-white/20"
+              </>
+            ) : !RULEBOOKS[s.rulebookId].hud.showDrs ? (
+              <>
+                <div className="flex flex-col items-center gap-1 border-l border-white/10 pl-3">
+                  {s.rulebookId === "RALLY" ? (
+                    <span
+                      data-hud-pace-notes="1"
+                      className="max-w-[165px] truncate rounded border border-sky-400/70 bg-sky-500/20 px-2 py-0.5 text-[9px] font-extrabold uppercase tracking-[0.08em] text-sky-100"
+                    >
+                      {s.paceNoteText || "CO-DRIVER READY"}
+                    </span>
+                  ) : (
+                    <span
+                      data-hud-fcy="1"
+                      className={`rounded border px-2 py-0.5 text-[9px] font-extrabold tracking-[0.1em] ${
+                        s.fcyLimiterActive
+                          ? "border-amber-300 bg-amber-500/35 text-amber-100"
+                          : s.slowZoneSector !== null
+                            ? "border-yellow-300 bg-yellow-500/30 text-yellow-100"
+                            : "border-white/15 bg-white/5 text-slate-300"
+                      }`}
+                    >
+                      {s.fcyLimiterActive
+                        ? "FCY 80 LIMITER"
+                        : s.slowZoneSector !== null
+                          ? `SLOW ZONE S${s.slowZoneSector + 1}`
+                          : s.rulebookId === "GT"
+                            ? "ABS • TC"
+                            : "MULTI-CLASS"}
+                    </span>
+                  )}
+                  <span
+                    className="rounded-full border px-2 py-0.5 font-mono text-[9.5px] font-extrabold"
+                    style={{ borderColor: compColor, color: compColor }}
+                  >
+                    {s.rulebookId === "RALLY"
+                      ? `STAGE ${Math.round(s.tyreWear)}%`
+                      : `${compLetter} ${Math.round(s.tyreWear)}%`}
+                  </span>
+                </div>
+                <div className="flex flex-col gap-1 border-l border-white/10 pl-3 font-mono text-[9px] font-extrabold text-slate-200">
+                  {s.rulebookId === "ENDURANCE" ? (
+                    <>
+                      <span data-hud-virtual-energy="1" className="text-sky-300">
+                        ENERGY {Math.round(s.virtualEnergyPct)}%
+                      </span>
+                      <span>FUEL {Math.round(s.fuelPct)}%</span>
+                    </>
+                  ) : s.rulebookId === "GT" ? (
+                    <>
+                      <span className="text-amber-300">FUEL {Math.round(s.fuelPct)}%</span>
+                      <span className="text-slate-400">NO DRS / ERS</span>
+                    </>
+                  ) : (
+                    <>
+                      <span className="text-emerald-300">SERVICE PARK</span>
+                      <span className="text-slate-400">NO SC / PITS</span>
+                    </>
+                  )}
+                </div>
+              </>
+            ) : (
+              <>
+                <div className="flex flex-col items-center gap-1 border-l border-white/10 pl-3">
+                  <span
+                    className={`rounded border px-2 py-0.5 text-[9px] font-extrabold tracking-[0.12em] ${
+                      s.drsActive
+                        ? "border-emerald-300 bg-emerald-500/30 text-emerald-200"
+                        : s.drsAvailable
+                          ? "border-amber-400/80 bg-amber-500/20 text-amber-200"
+                          : "border-white/15 bg-white/5 text-slate-500"
                     }`}
                   >
-                    {lvl - 1}
-                  </button>
-                ))}
-              </div>
-            </div>
+                    DRS
+                  </span>
+                  <span
+                    className="rounded-full border px-2 py-0.5 font-mono text-[9.5px] font-extrabold"
+                    style={{ borderColor: compColor, color: compColor }}
+                  >
+                    {compLetter} {Math.round(s.tyreWear)}%
+                  </span>
+                </div>
+
+                {/* 3-Mode Fuel & ERS */}
+                <div className="flex flex-col gap-1 border-l border-white/10 pl-3">
+                  <div className="flex items-center gap-1">
+                    <span className="w-9 text-[8px] font-extrabold uppercase tracking-wider text-slate-400">
+                      F {Math.round(s.fuelPct)}%
+                    </span>
+                    {(
+                      [
+                        ["lean", "0"],
+                        ["standard", "1"],
+                        ["rich", "2"],
+                      ] as const
+                    ).map(([m, code]) => (
+                      <button
+                        key={m}
+                        type="button"
+                        title={`Fuel ${m.toUpperCase()}`}
+                        onClick={(e) => {
+                          e.currentTarget.blur();
+                          actions.setFuelMix(m);
+                        }}
+                        className={`cursor-pointer rounded px-1.5 py-0.5 font-mono text-[9px] font-extrabold ${
+                          s.fuelMix === m
+                            ? "bg-amber-400 text-black"
+                            : "bg-white/10 text-slate-300 hover:bg-white/20"
+                        }`}
+                      >
+                        {code}
+                      </button>
+                    ))}
+                  </div>
+                  <div className="flex items-center gap-1">
+                    <div className="w-9">
+                      <div className="text-[7.5px] font-extrabold uppercase tracking-wider text-sky-300">
+                        {s.boostLabel}
+                      </div>
+                      <div className="h-1 w-full overflow-hidden rounded-full bg-white/10">
+                        <div
+                          className="h-full origin-left bg-sky-400"
+                          style={{ transform: `scaleX(${Math.max(0, Math.min(1, s.ersPct / 100))})` }}
+                        />
+                      </div>
+                    </div>
+                    {([1, 2, 3] as const).map((lvl) => (
+                      <button
+                        key={lvl}
+                        type="button"
+                        title={lvl === 1 ? "Harvest" : lvl === 2 ? "Medium" : "Overtake"}
+                        onClick={(e) => {
+                          e.currentTarget.blur();
+                          actions.setErsLevel(lvl);
+                        }}
+                        className={`cursor-pointer rounded px-1.5 py-0.5 font-mono text-[9px] font-extrabold ${
+                          s.ersLevel === lvl
+                            ? "bg-sky-400 text-black"
+                            : "bg-white/10 text-slate-300 hover:bg-white/20"
+                        }`}
+                      >
+                        {lvl - 1}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              </>
+            )}
           </div>
         </div>
       )}

@@ -916,7 +916,8 @@ export class Track {
           const p = this.pointAtProgress(progress + slide);
           if (s === -1 && this.pit.inZone(p.progress)) continue;
           const x = p.x + p.nx * (offset + out) * s, z = p.z + p.nz * (offset + out) * s;
-          prop.position.set(x, this.seat(x, z, p.y), z);
+          const groundH = this.groundAt(x, z);
+          prop.position.set(x, Math.min(this.seat(x, z, p.y), groundH - 0.05), z);
           prop.rotation.y = Math.atan2(-p.tz, p.tx) + yawOffset + (s === side ? 0 : Math.PI);
           if (!this.isCalendarCircuit()) return true;
           const size = new THREE.Box3().setFromObject(prop).getSize(new THREE.Vector3());
@@ -1276,23 +1277,36 @@ export class Track {
       for (const side of [-1, 1]) {
         if ((side === -1 && inPitZone) || (!calendar && blocked(side, wallInner))) continue;
         const firstQuad = wallQuads.length;
-        const in0x = p0.x + p0.nx * wallInner * side;
-        const in0z = p0.z + p0.nz * wallInner * side;
-        const in1x = p1.x + p1.nx * wallInner * side;
-        const in1z = p1.z + p1.nz * wallInner * side;
-        const out0x = p0.x + p0.nx * wallOuter * side;
-        const out0z = p0.z + p0.nz * wallOuter * side;
-        const out1x = p1.x + p1.nx * wallOuter * side;
-        const out1z = p1.z + p1.nz * wallOuter * side;
+        // Clamp inner barrier offset on tight curves so walls never fold across chicanes
+        const safeInnerFor = (pt: TrackPoint): number => {
+          const minClear = this.halfWidth + this.kerbWidth + 0.85;
+          const inside = (pt.curvature > 0.004 && side === 1) || (pt.curvature < -0.004 && side === -1);
+          if (!inside) return wallInner;
+          return Math.max(minClear, Math.min(wallInner, 0.72 / Math.abs(pt.curvature)));
+        };
+        const wIn0 = safeInnerFor(p0);
+        const wIn1 = safeInnerFor(p1);
+        const wOut0 = wIn0 + (wallOuter - wallInner);
+        const wOut1 = wIn1 + (wallOuter - wallInner);
+        const in0x = p0.x + p0.nx * wIn0 * side;
+        const in0z = p0.z + p0.nz * wIn0 * side;
+        const in1x = p1.x + p1.nx * wIn1 * side;
+        const in1z = p1.z + p1.nz * wIn1 * side;
+        const out0x = p0.x + p0.nx * wOut0 * side;
+        const out0z = p0.z + p0.nz * wOut0 * side;
+        const out1x = p1.x + p1.nx * wOut1 * side;
+        const out1z = p1.z + p1.nz * wOut1 * side;
+        const bot0 = Math.min(p0.y - 0.6, this.groundAt(in0x, in0z) - 0.55);
+        const bot1 = Math.min(p1.y - 0.6, this.groundAt(in1x, in1z) - 0.55);
 
-        // Inner vertical wall face + top cap (anchored -0.6 m into terrain on slopes)
+        // Inner vertical wall face + top cap (anchored into terrain on slopes)
         if (side === -1) {
           wallQuads.push(
             {
-              p0Left: [in0x, p0.y - 0.6, in0z],
+              p0Left: [in0x, bot0, in0z],
               p0Right: [in0x, p0.y + wallH, in0z],
               p1Right: [in1x, p1.y + wallH, in1z],
-              p1Left: [in1x, p1.y - 0.6, in1z],
+              p1Left: [in1x, bot1, in1z],
               color: wallCol,
             },
             {
@@ -1307,8 +1321,8 @@ export class Track {
           wallQuads.push(
             {
               p0Left: [in0x, p0.y + wallH, in0z],
-              p0Right: [in0x, p0.y - 0.6, in0z],
-              p1Right: [in1x, p1.y - 0.6, in1z],
+              p0Right: [in0x, bot0, in0z],
+              p1Right: [in1x, bot1, in1z],
               p1Left: [in1x, p1.y + wallH, in1z],
               color: wallCol,
             },
@@ -1406,7 +1420,7 @@ export class Track {
       } else {
         // local +Z faces the lane. The front stays behind the lane edge, and the roof behind the pit gantry masts.
         garage.add(
-          MeshBuilder.createBox(9.6, 0.026, 8.4, gFloorMat, [0, 0.013, -0.1]),
+          MeshBuilder.createBox(9.6, 0.45, 8.4, gFloorMat, [0, -0.2, -0.1]),
           MeshBuilder.createBox(9.6, 3.7, 0.35, gWallMat, [0, 1.85, -4.1]),
           MeshBuilder.createBox(0.35, 3.7, 8.0, gWallMat, [-4.6, 1.85, -0.3]),
           MeshBuilder.createBox(0.35, 3.7, 8.0, gWallMat, [4.6, 1.85, -0.3]),
@@ -1755,11 +1769,11 @@ export class Track {
       // the panel is thin along the road (local x), so the number is read on approach
       const panel = new THREE.InstancedMesh(new THREE.BoxGeometry(0.14, 1.1, 1.3),
         new THREE.MeshStandardMaterial({ map: face, roughness: 0.6 }), spots.length);
-      const legs = new THREE.InstancedMesh(new THREE.BoxGeometry(0.1, 0.45, 0.9),
+      const legs = new THREE.InstancedMesh(new THREE.BoxGeometry(0.1, 0.95, 0.9),
         new THREE.MeshStandardMaterial({ color: 0x3f4754, roughness: 0.7 }), spots.length);
       spots.forEach((b, i) => {
         dummy.rotation.set(0, b.yaw, 0);
-        for (const [mesh, y] of [[panel, 1.0], [legs, 0.225]] as const) {
+        for (const [mesh, y] of [[panel, 1.0], [legs, -0.025]] as const) {
           dummy.position.set(b.x, b.y + y, b.z);
           dummy.updateMatrix();
           mesh.setMatrixAt(i, dummy.matrix);

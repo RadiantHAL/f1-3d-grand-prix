@@ -6,8 +6,8 @@
     "hasRoadMesh": true,
     "lengthOk": true,
     "lengthErrorPct": 0.0,
-    "visualGlbMb": 0.0797,
-    "collisionGlbMb": 0.1808,
+    "visualGlbMb": 0.0903,
+    "collisionGlbMb": 0.0073,
     "bankingMaxDeg": 20.0,
     "pitLaneConnected": true
   }

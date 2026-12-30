@@ -2,6 +2,7 @@ import { create } from "zustand";
 import type { FrameCapMode, GraphicsQuality } from "../engine3d/Engine3D";
 import type { F1EngineSoundMode } from "../engine3d/SoundEngine";
 import type { TyrePunctureState } from "../game/DamageSystem";
+import type { RulebookId } from "../game/RulebookConfig";
 
 export type HudMode = "pro" | "casual" | "immersive";
 export type FuelMixMode = "lean" | "standard" | "rich";
@@ -179,6 +180,15 @@ export interface TelemetryState {
   };
   f1RegYear: 2025 | 2026;
   vehicleClass: string;
+  rulebookId: RulebookId;
+  rulebookLabel: string;
+  engineerRole: string;
+  fcyLimiterActive: boolean;
+  slowZoneSector: number | null;
+  overtimeLabel: string | null;
+  paceNoteText: string | null;
+  spotterCall: string | null;
+  virtualEnergyPct: number;
   fps: number;
   lowFpsPrompt: boolean;
   lowFpsDismissed: boolean;
@@ -192,6 +202,8 @@ export interface TelemetryState {
 
   drsAvailable: boolean;
   drsActive: boolean;
+  inSlipstream: boolean;
+  nascarPkgLabel: string;
   boostLabel: string;
   ersPct: number;
   ersLevel: ErsDeployLevel;
@@ -327,6 +339,15 @@ export const useTelemetryStore = create<TelemetryState>((set) => ({
   perfStats: { fps: 60, avgFps: 60, frameTimeMs: 16.7, drawCalls: 0, dpr: 1, targetFps: 60 },
   f1RegYear: 2026,
   vehicleClass: "f1",
+  rulebookId: "F1",
+  rulebookLabel: "FIA F1",
+  engineerRole: "RACE ENGINEER",
+  fcyLimiterActive: false,
+  slowZoneSector: null,
+  overtimeLabel: null,
+  paceNoteText: null,
+  spotterCall: null,
+  virtualEnergyPct: 100,
   fps: 60,
   lowFpsPrompt: false,
   lowFpsDismissed: false,
@@ -340,6 +361,8 @@ export const useTelemetryStore = create<TelemetryState>((set) => ({
 
   drsAvailable: false,
   drsActive: false,
+  inSlipstream: false,
+  nascarPkgLabel: "",
   boostLabel: "ERS",
   ersPct: 100,
   ersLevel: 2,

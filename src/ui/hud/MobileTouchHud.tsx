@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { Pause, Maximize2, Minimize2, Camera, Sliders, Radio, Zap } from "lucide-react";
 import { useTelemetryStore, type ErsDeployLevel } from "../../store/useTelemetryStore";
+import { RULEBOOKS } from "../../game/RulebookConfig";
 import type { GameUiActions } from "../gameBridge";
 
 interface MobileTouchHudProps {
@@ -26,11 +27,19 @@ export const MobileTouchHud: React.FC<MobileTouchHudProps> = ({ actions }) => {
   const accent = useTelemetryStore((s) => s.teamAccent);
   const drsAvailable = useTelemetryStore((s) => s.drsAvailable);
   const drsActive = useTelemetryStore((s) => s.drsActive);
+  const inSlipstream = useTelemetryStore((s) => s.inSlipstream);
+  const fuelPct = useTelemetryStore((s) => s.fuelPct);
+  const tyreWear = useTelemetryStore((s) => s.tyreWear);
   const boostLabel = useTelemetryStore((s) => s.boostLabel);
   const ersPct = useTelemetryStore((s) => s.ersPct);
   const ersLevel = useTelemetryStore((s) => s.ersLevel);
   const f1RegYear = useTelemetryStore((s) => s.f1RegYear);
   const vehicleClass = useTelemetryStore((s) => s.vehicleClass);
+  const rulebookId = useTelemetryStore((s) => s.rulebookId);
+  const fcyLimiterActive = useTelemetryStore((s) => s.fcyLimiterActive);
+  const virtualEnergyPct = useTelemetryStore((s) => s.virtualEnergyPct);
+  const paceNoteText = useTelemetryStore((s) => s.paceNoteText);
+  const rbHud = RULEBOOKS[rulebookId].hud;
   const radioMenuOpen = useTelemetryStore((s) => s.radioMenuOpen);
   const pttActive = useTelemetryStore((s) => s.pttActive);
 
@@ -418,7 +427,56 @@ export const MobileTouchHud: React.FC<MobileTouchHudProps> = ({ actions }) => {
           </button>
         </div>
 
-        {/* Row 2: Dedicated ALWAYS-VISIBLE ERS (battery % + tap cycle + hold boost) & DRS buttons */}
+        {/* Row 2: Rulebook-specific controls (DRS/ERS strictly F1 only) */}
+        {rulebookId === "NASCAR" ? (
+          <div className="flex items-center gap-1.5">
+            <div
+              data-touch-nascar-draft="1"
+              className={`touch-panel flex h-12 min-w-[104px] flex-col items-center justify-center rounded-lg border px-2 text-center ${
+                inSlipstream
+                  ? "border-cyan-300 bg-cyan-500/35 text-cyan-100"
+                  : "border-white/18 bg-[#0b0e14]/88 text-slate-300"
+              }`}
+            >
+              <span className="text-[9.5px] font-black uppercase leading-none">
+                {inSlipstream ? "TOW ACTIVE" : "DRAFT / TOW"}
+              </span>
+              <span className="mt-0.5 font-mono text-[8.5px] font-bold leading-none text-amber-300">
+                5-SPD V8
+              </span>
+            </div>
+            <div className="touch-panel flex h-12 min-w-[74px] flex-col items-center justify-center rounded-lg border border-white/18 bg-[#0b0e14]/88 px-2 font-mono text-[9px] font-bold text-slate-200">
+              <span>F {Math.round(fuelPct)}%</span>
+              <span>T {Math.round(tyreWear)}%</span>
+            </div>
+          </div>
+        ) : !rbHud.showDrs && !rbHud.showErs ? (
+          <div className="flex items-center gap-1.5">
+            <div
+              data-touch-rulebook-pill={rulebookId}
+              className={`touch-panel flex h-12 min-w-[108px] flex-col items-center justify-center rounded-lg border px-2 text-center ${
+                fcyLimiterActive
+                  ? "border-amber-300 bg-amber-500/35 text-amber-100"
+                  : "border-white/18 bg-[#0b0e14]/88 text-slate-200"
+              }`}
+            >
+              <span className="text-[9px] font-black uppercase leading-none">
+                {rulebookId === "RALLY"
+                  ? "STAGE MODE"
+                  : fcyLimiterActive
+                    ? "FCY 80 KM/H"
+                    : rulebookId === "ENDURANCE"
+                      ? `ENERGY ${Math.round(virtualEnergyPct)}%`
+                      : "ABS • TC"}
+              </span>
+              <span className="mt-0.5 truncate max-w-[120px] font-mono text-[8px] font-bold leading-none text-sky-300">
+                {rulebookId === "RALLY"
+                  ? paceNoteText || "CO-DRIVER READY"
+                  : `F ${Math.round(fuelPct)}% · T ${Math.round(tyreWear)}%`}
+              </span>
+            </div>
+          </div>
+        ) : (
         <div className="flex items-center gap-1.5">
           <button
             type="button"
@@ -520,6 +578,7 @@ export const MobileTouchHud: React.FC<MobileTouchHudProps> = ({ actions }) => {
             </span>
           </button>
         </div>
+        )}
 
         {/* Row 3: BRK + GAS Pedals */}
         <div className="flex items-end gap-2">

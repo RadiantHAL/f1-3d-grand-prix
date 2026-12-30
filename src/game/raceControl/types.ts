@@ -1,4 +1,4 @@
-export type RacingCategory = "f1" | "gt" | "rally" | "nascar";
+export type RacingCategory = "f1" | "gt" | "endurance" | "rally" | "nascar";
 
 export type IncidentKind =
   | "collision"
@@ -92,14 +92,31 @@ export const CATEGORY_SAFETY_RULES: Record<RacingCategory, CategorySafetyRules> 
   },
   gt: {
     category: "gt",
-    allowVsc: true, // Full-Course Yellow equivalent
+    allowVsc: true, // Full-Course Yellow (80 km/h limiter)
     allowSafetyCar: true,
     allowRedFlag: true,
-    allowBlueFlags: true,
-    blueFlagYieldTimeSecs: 14.0,
-    blueFlagPenaltySecs: 5,
+    allowBlueFlags: false,
+    blueFlagYieldTimeSecs: 0,
+    blueFlagPenaltySecs: 0,
     allowLappedCarWaveBy: false,
-    vscSpeedCapMs: 28,
+    vscSpeedCapMs: 22.2, // 80 km/h FCY
+    scTargetSpeedMs: 30,
+    singleYellowSpeedFactor: 0.74,
+    doubleYellowSpeedFactor: 0.52,
+    restartStyle: "rolling",
+    pitOpenUnderSc: true,
+    pitOpenUnderVsc: true,
+  },
+  endurance: {
+    category: "endurance",
+    allowVsc: true, // Full-Course Yellow (80 km/h limiter)
+    allowSafetyCar: true,
+    allowRedFlag: true,
+    allowBlueFlags: false, // Multi-class: slower GT3 cars hold line
+    blueFlagYieldTimeSecs: 0,
+    blueFlagPenaltySecs: 0,
+    allowLappedCarWaveBy: false,
+    vscSpeedCapMs: 22.2, // 80 km/h FCY & Slow Zones
     scTargetSpeedMs: 30,
     singleYellowSpeedFactor: 0.74,
     doubleYellowSpeedFactor: 0.52,

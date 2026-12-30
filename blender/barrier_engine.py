@@ -1,6 +1,64 @@
-"""Trackside barrier walls, concrete street walls, Tecpro safety walls, and catch fencing."""
+"""Trackside barrier walls, concrete street walls, Tecpro safety walls, and catch fencing.
+
+Safely clamps inner-curve barrier offsets against turning radius (1/|curvature|) so
+barriers NEVER fold across tight chicanes or hairpins, snaps bases to local surface
+elevation, and leaves clean flared openings strictly at pit-lane entry/exit.
+"""
+from __future__ import annotations
+
 from geometry_engine import make_mesh_object
 from banking_engine import lateral_z_offset
+
+
+def safe_barrier_offset(f: dict, raw_off: float) -> float:
+    """Clamp inward barrier offset on tight corners so offset curves never self-intersect."""
+    min_clear = float(f["wl"]) + 1.1 if raw_off >= 0 else float(f["wr"]) + 1.1
+    curv = float(f.get("curvature", 0.0))
+    # Only clamp the INSIDE edge of the turn (same sign as signed curvature -> inside center)
+    is_inside = (curv > 1e-4 and raw_off > 0) or (curv < -1e-4 and raw_off < 0)
+    if not is_inside:
+        return raw_off
+    turn_radius = 1.0 / max(abs(curv), 1e-5)
+    # Keep barrier comfortably outside the center of curvature (<= 0.72 * R)
+    max_safe = max(min_clear, turn_radius * 0.72)
+    mag = min(abs(raw_off), max_safe)
+    return mag if raw_off >= 0 else -mag
+
+
+def is_in_pit_opening(progress: float, pit_spec: dict | None) -> bool:
+    """Return True if spline progress lies inside the valid pit-lane opening."""
+    if not pit_spec:
+        return False
+    ep = float(pit_spec.get("entryProgress", 0.94)) % 1.0
+    xp = float(pit_spec.get("exitProgress", 0.05)) % 1.0
+    p = progress % 1.0
+    if ep <= xp:
+        return ep <= p <= xp
+    return p >= ep or p <= xp
+
+
+def _contiguous_spans(frames: list[dict], pit_spec: dict | None, on_pit_side: bool, closed: bool) -> list[tuple[int, int]]:
+    """Return index spans [i_start, i_end) excluding the pit-lane opening on pit side."""
+    n = len(frames)
+    if not on_pit_side or not pit_spec or n < 4:
+        return [(0, n)]
+    keep = [not is_in_pit_opening(float(f.get("progress", i / n)), pit_spec) for i, f in enumerate(frames)]
+    if all(keep):
+        return [(0, n)]
+    if not any(keep):
+        return []
+    spans: list[tuple[int, int]] = []
+    start = None
+    for i, k in enumerate(keep):
+        if k and start is None:
+            start = i
+        elif not k and start is not None:
+            if i - start >= 2:
+                spans.append((start, i))
+            start = None
+    if start is not None and n - start >= 2:
+        spans.append((start, n))
+    return spans
 
 
 def build_extruded_wall(
@@ -13,6 +71,7 @@ def build_extruded_wall(
     name: str,
     i_start: int = 0,
     i_end: int | None = None,
+    flare_ends: bool = False,
 ):
     if i_end is None:
         i_end = len(frames)
@@ -23,9 +82,17 @@ def build_extruded_wall(
     verts = []
     uvs = []
     faces = []
-    for f in sub:
-        off = float(offset_fn(f))
+    m = len(sub)
+    for idx, f in enumerate(sub):
+        raw_off = float(offset_fn(f))
+        off = safe_barrier_offset(f, raw_off)
         sign = 1.0 if off >= 0 else -1.0
+        # Flare pit-opening end posts smoothly outward by +1.2m so no sharp edge faces traffic
+        if flare_ends and not local_closed:
+            if idx == 0 or idx == m - 1:
+                off += sign * 1.2
+            elif idx == 1 or idx == m - 2:
+                off += sign * 0.45
         ox_in = f["x"] + f["nx"] * off
         oy_in = f["y"] + f["ny"] * off
         ox_out = f["x"] + f["nx"] * (off + sign * thickness)
@@ -39,7 +106,6 @@ def build_extruded_wall(
             (ox_out, oy_out, z_base - 0.55),
         ])
         uvs.extend([(s, 0.0), (s, 1.0), (s, 1.0), (s, 0.0)])
-    m = len(sub)
     segs = m if local_closed else m - 1
     for i in range(segs):
         a = i * 4
@@ -50,20 +116,48 @@ def build_extruded_wall(
     return make_mesh_object(name, verts, faces, material, uvs)
 
 
-def build_barriers(frames: list[dict], runoff: float, biome: str, closed: bool, mats: dict) -> list:
+def build_barriers(
+    frames: list[dict],
+    runoff: float,
+    biome: str,
+    closed: bool,
+    mats: dict,
+    pit_spec: dict | None = None,
+) -> list:
     objs = []
     is_street = biome in ("street_harbour", "night_city")
+    pit_side = (pit_spec or {}).get("side", "right")
     if is_street:
-        # Flush concrete & Armco street barriers hugging the kerb/white line (zero grass verge)
         wall_off = max(1.1, min(2.2, runoff))
-        objs.append(build_extruded_wall(frames, lambda f: f["wl"] + wall_off, 1.35, 0.55, closed, mats["Barrier_Wall"], "Barrier_Concrete_L"))
-        objs.append(build_extruded_wall(frames, lambda f: -(f["wr"] + wall_off), 1.35, 0.55, closed, mats["Barrier_Wall"], "Barrier_Concrete_R"))
-        objs.append(build_extruded_wall(frames, lambda f: f["wl"] + wall_off + 0.30, 3.4, 0.14, closed, mats["Catch_Fence"], "Catch_Fence_L"))
-        objs.append(build_extruded_wall(frames, lambda f: -(f["wr"] + wall_off + 0.30), 3.4, 0.14, closed, mats["Catch_Fence"], "Catch_Fence_R"))
+        left_fn = lambda f: f["wl"] + wall_off
+        right_fn = lambda f: -(f["wr"] + wall_off)
+        fence_l_fn = lambda f: f["wl"] + wall_off + 0.30
+        fence_r_fn = lambda f: -(f["wr"] + wall_off + 0.30)
+        wall_h, wall_t, fence_h = 1.35, 0.55, 3.4
+        left_name, right_name = "Barrier_Concrete_L", "Barrier_Concrete_R"
     else:
-        # Grade-1 continuous barriers following outer variable width + runoff + Tecpro outer edge
-        objs.append(build_extruded_wall(frames, lambda f: f["wl"] + runoff, 1.20, 0.50, closed, mats["Barrier_Wall"], "Barrier_Wall_L"))
-        objs.append(build_extruded_wall(frames, lambda f: -(f["wr"] + runoff), 1.20, 0.50, closed, mats["Barrier_Wall"], "Barrier_Wall_R"))
-        objs.append(build_extruded_wall(frames, lambda f: f["wl"] + runoff + 0.32, 3.2, 0.14, closed, mats["Catch_Fence"], "Catch_Fence_L"))
-        objs.append(build_extruded_wall(frames, lambda f: -(f["wr"] + runoff + 0.32), 3.2, 0.14, closed, mats["Catch_Fence"], "Catch_Fence_R"))
+        left_fn = lambda f: f["wl"] + runoff
+        right_fn = lambda f: -(f["wr"] + runoff)
+        fence_l_fn = lambda f: f["wl"] + runoff + 0.32
+        fence_r_fn = lambda f: -(f["wr"] + runoff + 0.32)
+        wall_h, wall_t, fence_h = 1.20, 0.50, 3.2
+        left_name, right_name = "Barrier_Wall_L", "Barrier_Wall_R"
+
+    for side_label, on_pit, w_fn, f_fn, w_name, f_name in (
+        ("L", pit_side == "left", left_fn, fence_l_fn, left_name, "Catch_Fence_L"),
+        ("R", pit_side == "right", right_fn, fence_r_fn, right_name, "Catch_Fence_R"),
+    ):
+        spans = _contiguous_spans(frames, pit_spec, on_pit, closed)
+        for s_idx, (i0, i1) in enumerate(spans):
+            suffix = "" if len(spans) == 1 else f"_{s_idx + 1}"
+            objs.append(
+                build_extruded_wall(
+                    frames, w_fn, wall_h, wall_t, closed, mats["Barrier_Wall"], f"{w_name}{suffix}", i0, i1, flare_ends=on_pit
+                )
+            )
+            objs.append(
+                build_extruded_wall(
+                    frames, f_fn, fence_h, 0.14, closed, mats["Catch_Fence"], f"{f_name}{suffix}", i0, i1, flare_ends=on_pit
+                )
+            )
     return [o for o in objs if o is not None]

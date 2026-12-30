@@ -1,4 +1,4 @@
-export type VehicleClass = "f1" | "gt" | "rally" | "endurance";
+export type VehicleClass = "f1" | "gt" | "rally" | "endurance" | "nascar";
 
 export interface VehicleClassSpec {
   id: VehicleClass;
@@ -46,6 +46,15 @@ export const VEHICLE_CLASS_SPECS: Record<VehicleClass, VehicleClassSpec> = {
     accelMult: 1.02,
     gripMult: 0.97,
     offroadSpeedMult: 0.54,
+  },
+  nascar: {
+    id: "nascar",
+    label: "NASCAR Cup Series",
+    sub: "2026 Next Gen • 5-Spd V8",
+    topSpeedMult: 0.95,
+    accelMult: 0.94,
+    gripMult: 0.84,
+    offroadSpeedMult: 0.68,
   },
 };
 

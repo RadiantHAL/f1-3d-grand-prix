@@ -21,21 +21,27 @@
             </nav>
           </div>
 
-          <div id="mm-resume-banner" class="mm-resume-banner hidden" role="region" aria-label="Resume Saved Game">
-            <div class="mm-resume-info">
-              <span class="mm-resume-tag">SAVED GAME FOUND</span>
-              <strong id="mm-resume-summary">Resume your previous session?</strong>
+          <div id="mm-resume-banner" class="mm-resume-banner hidden" role="region" aria-label="Resume Saved Weekend">
+            <div class="mm-resume-head">
+              <div class="mm-resume-info">
+                <div class="mm-resume-tags">
+                  <span class="mm-resume-tag">RESUME WEEKEND</span>
+                  <span id="mm-resume-mode-badge" class="mm-resume-mode-badge hidden"></span>
+                </div>
+                <strong id="mm-resume-summary">Resume your previous session?</strong>
+              </div>
             </div>
+            <div id="mm-resume-pills" class="mm-resume-pills hidden" aria-label="Weekend Session Progress"></div>
             <div class="mm-resume-actions">
-              <button id="btn-resume-yes" type="button" class="mini-btn mm-yes-btn">Yes, Resume</button>
-              <button id="btn-resume-no" type="button" class="mini-btn mm-no-btn">No, New Game</button>
+              <button id="btn-resume-yes" type="button" class="mini-btn mm-yes-btn">RESUME</button>
+              <button id="btn-resume-no" type="button" class="mini-btn mm-no-btn">DISCARD / NEW WEEKEND</button>
             </div>
           </div>
 
           <div class="mm-tabs" role="tablist" aria-label="Main Menu Sections">
             <button type="button" class="mm-tab active" data-mm-tab="mode" role="tab">RACE MODE</button>
             <button type="button" class="mm-tab" data-mm-tab="teams" role="tab">TEAMS (11)</button>
-            <button type="button" class="mm-tab" data-mm-tab="circuits" role="tab">CIRCUITS (10)</button>
+            <button id="mm-tab-circuits" type="button" class="mm-tab" data-mm-tab="circuits" role="tab">CIRCUITS (12)</button>
             <button type="button" class="mm-tab" data-mm-tab="settings" role="tab">WEEKEND &amp; AI</button>
           </div>
 
@@ -62,6 +68,10 @@
                     <strong>Endurance Hypercar</strong>
                     <small>LMH/LMDh &bull; Hybrid MGU-K</small>
                   </button>
+                  <button type="button" class="mode-option" data-class="nascar" style="grid-column: 1 / -1;">
+                    <strong>NASCAR Cup Series</strong>
+                    <small>2026 Next Gen &bull; 5-Spd V8 &bull; 36 Tracks</small>
+                  </button>
                 </div>
                 <div id="f1-era-row" class="f1-era-row" role="group" aria-label="F1 Regulation Era">
                   <span class="f1-era-label">F1 Regulation</span>
@@ -69,6 +79,10 @@
                     <button type="button" class="mini-btn" data-f1-era="2025">2025 FIA</button>
                     <button type="button" class="mini-btn active" data-f1-era="2026">2026 FIA</button>
                   </div>
+                </div>
+                <div id="mm-rulebook-badge" class="mm-rulebook-badge" style="margin-top:6px;padding:6px 8px;border-radius:6px;border:1px solid rgba(255,255,255,0.12);background:rgba(15,23,42,0.72);font-size:10px;line-height:1.3;color:#cbd5e1;">
+                  <strong id="mm-rulebook-title" style="color:#f8fafc;letter-spacing:0.06em;text-transform:uppercase;">FIA Formula 1 Sporting Regulations</strong>
+                  <div id="mm-rulebook-summary" style="opacity:0.85;margin-top:2px;">Standing 5-light start • DRS/Active Aero &amp; ERS • 2-compound rule • 3-strike limits • Blue flags • VSC/SC</div>
                 </div>
               </section>
 
@@ -152,8 +166,21 @@
             <div class="mm-pane hidden" data-mm-pane="circuits">
               <section id="track-selector-section" class="selector-section">
                 <div class="section-head">
-                  <h2>Select Racing Circuit</h2>
-                  <span class="hint"><kbd>↑</kbd><kbd>↓</kbd> cycle</span>
+                  <h2 id="track-section-title">Select Racing Circuit</h2>
+                  <div class="chip-row" style="gap:4px;flex-wrap:wrap;">
+                    <button type="button" class="mini-btn active" data-track-filter="matching">2026 CALENDAR</button>
+                    <button type="button" class="mini-btn" data-track-filter="legacy">LEGACY / BONUS</button>
+                    <button type="button" class="mini-btn" data-track-filter="all">ALL TRACKS</button>
+                  </div>
+                </div>
+                <div id="nascar-subfilter-row" class="chip-row hidden" style="flex-wrap:wrap;gap:6px;margin-bottom:8px;">
+                  <button type="button" class="mini-btn active" data-nascar-sub="cup2026" style="min-height:44px;padding:6px 10px;">2026 CUP</button>
+                  <button type="button" class="mini-btn" data-nascar-sub="superspeedways" style="min-height:44px;padding:6px 10px;">SUPERSPEEDWAYS</button>
+                  <button type="button" class="mini-btn" data-nascar-sub="intermediate" style="min-height:44px;padding:6px 10px;">INTERMEDIATE</button>
+                  <button type="button" class="mini-btn" data-nascar-sub="short_tracks" style="min-height:44px;padding:6px 10px;">SHORT TRACKS</button>
+                  <button type="button" class="mini-btn" data-nascar-sub="road_courses" style="min-height:44px;padding:6px 10px;">ROAD COURSES</button>
+                  <button type="button" class="mini-btn" data-nascar-sub="legacy" style="min-height:44px;padding:6px 10px;">LEGACY / BONUS</button>
+                  <button type="button" class="mini-btn" data-nascar-sub="dirt" style="min-height:44px;padding:6px 10px;">DIRT / TRUCK</button>
                 </div>
                 <div id="track-grid" class="track-grid"></div>
               </section>
@@ -164,9 +191,9 @@
                 </div>
                 <div class="chip-row u-fw-wrap-gap-6px-mb-8px">
                   <button type="button" class="mini-btn" data-cal-preset="4">4 Tracks</button>
-                  <button type="button" class="mini-btn" data-cal-preset="6">6 Tracks</button>
                   <button type="button" class="mini-btn" data-cal-preset="8">8 Tracks</button>
-                  <button type="button" class="mini-btn active" data-cal-preset="11">All 11</button>
+                  <button type="button" class="mini-btn" data-cal-preset="12">12 Tracks</button>
+                  <button type="button" class="mini-btn active" data-cal-preset="full">Full Season</button>
                   <button type="button" class="mini-btn secondary" data-cal-series="toggle">Pure Racing: Single Race</button>
                 </div>
                 <div id="mm-calendar-grid" class="cal-grid"></div>

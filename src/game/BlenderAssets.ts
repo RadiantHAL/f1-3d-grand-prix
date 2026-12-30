@@ -83,10 +83,25 @@ const TEAM_TO_RALLY_VEHICLE_ID: Record<CarModelId, string> = {
   detroit: "audi_quattro_s1",
 };
 
+const TEAM_TO_NASCAR_VEHICLE_ID: Record<CarModelId, string> = {
+  rossa: "chevy_camaro_zl1_nascar",
+  apex_rb: "ford_mustang_dark_horse_nascar",
+  silver_arrow: "toyota_camry_xse_nascar",
+  papaya: "chevy_zl1_trackhouse_1",
+  emerald: "ford_dark_horse_rfk_6",
+  enstone: "toyota_camry_23xi_45",
+  grove: "chevy_zl1_rcr_8",
+  faenza: "ford_dark_horse_frm_34",
+  kannapolis: "toyota_camry_legacy_43",
+  hinwil: "chevy_camaro_zl1_nascar",
+  detroit: "ford_mustang_dark_horse_nascar",
+};
+
 const UNIQUE_VEHICLE_IDS = Array.from(new Set(Object.values(TEAM_TO_VEHICLE_ID)));
 const UNIQUE_VEHICLE_IDS_2026 = Array.from(new Set(Object.values(TEAM_TO_VEHICLE_ID_2026)));
 const UNIQUE_GT_IDS = Array.from(new Set(Object.values(TEAM_TO_GT_VEHICLE_ID)));
 const UNIQUE_RALLY_IDS = Array.from(new Set(Object.values(TEAM_TO_RALLY_VEHICLE_ID)));
+const UNIQUE_NASCAR_IDS = Array.from(new Set(Object.values(TEAM_TO_NASCAR_VEHICLE_ID)));
 const UNIQUE_ENDURANCE_IDS = Object.values(HYPER_TEAMS).map((t) => t.model);
 
 let lowMemoryLodMode = false;
@@ -244,6 +259,11 @@ export function getTeamForVehicleId(vehicleId: string, discipline: string): CarM
       if (vid === vehicleId) return tid as CarModelId;
     }
   }
+  if (discipline === "nascar") {
+    for (const [tid, vid] of Object.entries(TEAM_TO_NASCAR_VEHICLE_ID)) {
+      if (vid === vehicleId) return tid as CarModelId;
+    }
+  }
   return null;
 }
 
@@ -312,12 +332,183 @@ const PROP_KEYS_LIST: BlenderModelKey[] = [
   "pit_crew_figure",
 ];
 
+export interface SafetyCarSpec {
+  id: string;
+  label: string;
+  category: string;
+  url: string;
+  cacheKey: string;
+  primaryHex: number;
+  accentHex: number;
+  lightbarStyle: "fia" | "rally_zero" | "nascar_pace";
+  hasRearStrobes: boolean;
+}
+
 export const SAFETY_CAR_GLB = {
   id: "mercedes_amg_gt3",
   category: "gt",
   url: "/models/vehicles/gt/mercedes_amg_gt3_lod1.glb",
   cacheKey: "gt_mercedes_amg_gt3_lod1",
 } as const;
+
+function trackHash(trackId?: string): number {
+  const s = trackId ?? "default";
+  let h = 0;
+  for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) >>> 0;
+  return h;
+}
+
+export const SAFETY_CAR_SPECS: readonly SafetyCarSpec[] = [
+  {
+    id: "f1_aston_martin_vantage_sc",
+    label: "ASTON MARTIN VANTAGE FIA SAFETY CAR",
+    category: "gt",
+    url: "/models/safety_cars/f1_aston_martin_vantage_sc_lod1.glb",
+    cacheKey: "sc_f1_aston_martin_vantage_lod1",
+    primaryHex: 0x00594f,
+    accentHex: 0xc5e86c,
+    lightbarStyle: "fia",
+    hasRearStrobes: false,
+  },
+  {
+    id: "f1_mercedes_amg_gt_sc",
+    label: "MERCEDES-AMG GT FIA SAFETY CAR",
+    category: "gt",
+    url: "/models/safety_cars/f1_mercedes_amg_gt_sc_lod1.glb",
+    cacheKey: "sc_f1_mercedes_amg_gt_lod1",
+    primaryHex: 0xd90429,
+    accentHex: 0x111318,
+    lightbarStyle: "fia",
+    hasRearStrobes: false,
+  },
+  {
+    id: "gt_audi_r8_v10_sc",
+    label: "AUDI R8 V10 OFFICIAL GT SAFETY CAR",
+    category: "gt",
+    url: "/models/safety_cars/gt_audi_r8_v10_sc_lod1.glb",
+    cacheKey: "sc_gt_audi_r8_v10_lod1",
+    primaryHex: 0xe2e8f0,
+    accentHex: 0xdc2626,
+    lightbarStyle: "fia",
+    hasRearStrobes: false,
+  },
+  {
+    id: "gt_bmw_m4_sc",
+    label: "BMW M4 OFFICIAL GT SAFETY CAR",
+    category: "gt",
+    url: "/models/safety_cars/gt_bmw_m4_sc_lod1.glb",
+    cacheKey: "sc_gt_bmw_m4_lod1",
+    primaryHex: 0xf8fafc,
+    accentHex: 0x2563eb,
+    lightbarStyle: "fia",
+    hasRearStrobes: false,
+  },
+  {
+    id: "endurance_porsche_911_wec_sc",
+    label: "PORSCHE 911 FIA WEC SAFETY CAR",
+    category: "gt",
+    url: "/models/safety_cars/endurance_porsche_911_wec_sc_lod1.glb",
+    cacheKey: "sc_endurance_porsche_911_wec_lod1",
+    primaryHex: 0xf8fafc,
+    accentHex: 0xe10600,
+    lightbarStyle: "fia",
+    hasRearStrobes: true,
+  },
+  {
+    id: "rally_gr_yaris_zero_car",
+    label: "FIA WRC ZERO-CAR (0) COURSE SAFETY",
+    category: "rally",
+    url: "/models/safety_cars/rally_gr_yaris_zero_car_lod1.glb",
+    cacheKey: "sc_rally_gr_yaris_zero_lod1",
+    primaryHex: 0xf8fafc,
+    accentHex: 0xf59e0b,
+    lightbarStyle: "rally_zero",
+    hasRearStrobes: false,
+  },
+  {
+    id: "nascar_mustang_dark_horse_pace",
+    label: "FORD MUSTANG DARK HORSE PACE CAR",
+    category: "nascar",
+    url: "/models/safety_cars/nascar_mustang_dark_horse_pace_lod1.glb",
+    cacheKey: "sc_nascar_mustang_dark_horse_lod1",
+    primaryHex: 0xf8fafc,
+    accentHex: 0x1d4ed8,
+    lightbarStyle: "nascar_pace",
+    hasRearStrobes: true,
+  },
+  {
+    id: "nascar_chevy_zl1_pace",
+    label: "CHEVROLET ZL1 OFFICIAL PACE CAR",
+    category: "nascar",
+    url: "/models/safety_cars/nascar_chevy_zl1_pace_lod1.glb",
+    cacheKey: "sc_nascar_chevy_zl1_lod1",
+    primaryHex: 0xdc2626,
+    accentHex: 0xf8fafc,
+    lightbarStyle: "nascar_pace",
+    hasRearStrobes: true,
+  },
+  {
+    id: "nascar_toyota_camry_pace",
+    label: "TOYOTA CAMRY XSE OFFICIAL PACE CAR",
+    category: "nascar",
+    url: "/models/safety_cars/nascar_toyota_camry_pace_lod1.glb",
+    cacheKey: "sc_nascar_toyota_camry_lod1",
+    primaryHex: 0xf8fafc,
+    accentHex: 0xdc2626,
+    lightbarStyle: "nascar_pace",
+    hasRearStrobes: true,
+  },
+];
+
+export function getSafetyCarSpecById(id: string): SafetyCarSpec | null {
+  return SAFETY_CAR_SPECS.find((s) => s.id === id) ?? null;
+}
+
+export function getSafetyCarSpec(vehicleClass: VehicleClass, trackId?: string): SafetyCarSpec {
+  const h = trackHash(trackId);
+  if (vehicleClass === "f1") {
+    return SAFETY_CAR_SPECS[h % 2 === 0 ? 0 : 1];
+  }
+  if (vehicleClass === "gt") {
+    return SAFETY_CAR_SPECS[h % 2 === 0 ? 2 : 3];
+  }
+  if (vehicleClass === "endurance") {
+    return SAFETY_CAR_SPECS[4];
+  }
+  if (vehicleClass === "rally") {
+    return SAFETY_CAR_SPECS[5];
+  }
+  return SAFETY_CAR_SPECS[6 + (h % 3)];
+}
+
+export function preloadSafetyCarBySpec(spec: SafetyCarSpec, onReady?: () => void): void {
+  if (vehicleCache.has(spec.cacheKey)) {
+    onReady?.();
+    return;
+  }
+  if (inFlightGlbUrls.has(spec.url)) {
+    return;
+  }
+  inFlightGlbUrls.add(spec.url);
+  loader.load(
+    spec.url,
+    (gltf) => {
+      inFlightGlbUrls.delete(spec.url);
+      failedGlbUrls.delete(spec.url);
+      optimizeGltfTextures(gltf.scene);
+      vehicleCache.set(spec.cacheKey, gltf.scene);
+      notifyVehicleGlbLoaded();
+      onReady?.();
+    },
+    undefined,
+    (error) => {
+      inFlightGlbUrls.delete(spec.url);
+      failedGlbUrls.add(spec.url);
+      console.error("[BlenderAssets] Failed to load Safety Car GLB:", { id: spec.id, url: spec.url, error });
+      onReady?.();
+    }
+  );
+}
 
 const vehicleGlbListeners = new Set<() => void>();
 const inFlightGlbUrls = new Set<string>();
@@ -340,42 +531,53 @@ function notifyVehicleGlbLoaded(): void {
   }
 }
 
-export function getSafetyCarGlbScene(): THREE.Group | null {
-  return vehicleCache.get(SAFETY_CAR_GLB.cacheKey) ?? null;
+export function getSafetyCarGlbScene(spec?: SafetyCarSpec): THREE.Group | null {
+  const key = spec ? spec.cacheKey : SAFETY_CAR_GLB.cacheKey;
+  return vehicleCache.get(key) ?? null;
 }
 
-export function preloadSafetyCarGlb(onReady?: () => void): void {
-  if (vehicleCache.has(SAFETY_CAR_GLB.cacheKey)) {
+export function preloadSafetyCarForDiscipline(
+  vehicleClass: VehicleClass,
+  trackId?: string,
+  onReady?: () => void
+): SafetyCarSpec {
+  const spec = getSafetyCarSpec(vehicleClass, trackId);
+  if (vehicleCache.has(spec.cacheKey)) {
     onReady?.();
-    return;
+    return spec;
   }
-  if (inFlightGlbUrls.has(SAFETY_CAR_GLB.url)) {
-    return;
+  if (inFlightGlbUrls.has(spec.url)) {
+    return spec;
   }
-  inFlightGlbUrls.add(SAFETY_CAR_GLB.url);
+  inFlightGlbUrls.add(spec.url);
   loader.load(
-    SAFETY_CAR_GLB.url,
+    spec.url,
     (gltf) => {
-      inFlightGlbUrls.delete(SAFETY_CAR_GLB.url);
-      failedGlbUrls.delete(SAFETY_CAR_GLB.url);
+      inFlightGlbUrls.delete(spec.url);
+      failedGlbUrls.delete(spec.url);
       optimizeGltfTextures(gltf.scene);
-      vehicleCache.set(SAFETY_CAR_GLB.cacheKey, gltf.scene);
+      vehicleCache.set(spec.cacheKey, gltf.scene);
       notifyVehicleGlbLoaded();
       onReady?.();
     },
     undefined,
     (error) => {
-      inFlightGlbUrls.delete(SAFETY_CAR_GLB.url);
-      failedGlbUrls.add(SAFETY_CAR_GLB.url);
-      console.error("[BlenderAssets] Failed to load Safety Car GLB:", {
-        id: SAFETY_CAR_GLB.id,
-        vehicleClass: "safety_car",
-        url: SAFETY_CAR_GLB.url,
+      inFlightGlbUrls.delete(spec.url);
+      failedGlbUrls.add(spec.url);
+      console.error("[BlenderAssets] Failed to load discipline Safety Car GLB:", {
+        id: spec.id,
+        vehicleClass,
+        url: spec.url,
         error,
       });
       onReady?.();
     }
   );
+  return spec;
+}
+
+export function preloadSafetyCarGlb(onReady?: () => void): void {
+  preloadSafetyCarForDiscipline("f1", undefined, onReady);
 }
 
 export function getVehicleGlbInfo(
@@ -399,6 +601,15 @@ export function getVehicleGlbInfo(
       category: "rally",
       url: `/models/vehicles/rally/${rid}_${lod}.glb`,
       cacheKey: `rally_${rid}_${lod}`,
+    };
+  }
+  if (vehicleClass === "nascar") {
+    const nid = TEAM_TO_NASCAR_VEHICLE_ID[teamId] ?? TEAM_TO_NASCAR_VEHICLE_ID.rossa;
+    return {
+      id: nid,
+      category: "nascar",
+      url: `/models/vehicles/nascar/${nid}_${lod}.glb`,
+      cacheKey: `nascar_${nid}_${lod}`,
     };
   }
   if (vehicleClass === "endurance") {
@@ -556,12 +767,18 @@ export function preloadSessionAssets(
       for (const rid of UNIQUE_RALLY_IDS) {
         vehicleLoads.push({ url: `/models/vehicles/rally/${rid}_lod1.glb`, cacheKey: `rally_${rid}_lod1` });
       }
+    } else if (vehicleClass === "nascar") {
+      for (const nid of UNIQUE_NASCAR_IDS) {
+        vehicleLoads.push({ url: `/models/vehicles/nascar/${nid}_lod1.glb`, cacheKey: `nascar_${nid}_lod1` });
+      }
     } else if (vehicleClass === "endurance") {
       for (const eid of UNIQUE_ENDURANCE_IDS) {
         vehicleLoads.push({ url: `/models/vehicles/endurance/${eid}_lod1.glb`, cacheKey: `endurance_${eid}_lod1` });
       }
-      vehicleLoads.push({ url: SAFETY_CAR_GLB.url, cacheKey: SAFETY_CAR_GLB.cacheKey });
     }
+    // Always preload the active discipline's real-life Safety Car / Pace Car GLB
+    const scSpec = getSafetyCarSpec(vehicleClass);
+    vehicleLoads.push({ url: scSpec.url, cacheKey: scSpec.cacheKey });
     const pendingVehicles = vehicleLoads.filter((v) => !vehicleCache.has(v.cacheKey));
     if (pendingVehicles.length === 0) {
       loadedSessionClasses.add(classTag);
@@ -716,6 +933,7 @@ function build2025F1Rig(
     metalness: 0.72,
   });
   let rainLightMat: THREE.MeshStandardMaterial | undefined;
+  const tailLightMats: THREE.MeshStandardMaterial[] = [];
   const isAudi2026 = vehicleClass === "f1" && !isGtRoster() && f1RegYear === 2026 && spec.id === "hinwil";
   const accentHex = isAudi2026 ? 0xf22414 : spec.accentHex;
   const secondaryHex = isAudi2026 ? 0x0d0f13 : spec.secondaryHex;
@@ -762,6 +980,10 @@ function build2025F1Rig(
       const cloned = m.clone();
       if (lower.includes("rainlight")) {
         rainLightMat = cloned;
+      } else if (lower.includes("taillight") || lower.includes("brakelight") || lower.includes("rearlight")) {
+        cloned.emissive.setHex(0xff1118);
+        cloned.emissiveIntensity = 0.35;
+        tailLightMats.push(cloned);
       } else if (lower.includes("helmet")) {
         cloned.color.setHex(isPlayer ? 0xfacc15 : spec.helmetHex);
         cloned.envMapIntensity = 1.45;
@@ -875,12 +1097,53 @@ function build2025F1Rig(
   };
   const mapSide = (s: "L" | "R"): "L" | "R" => (lrSwapped ? (s === "L" ? "R" : "L") : s);
 
-  const frontLeftSteer = (findNode(`Steer_${mapCorner("FL")}`) as THREE.Group | null) ?? new THREE.Group();
-  const frontRightSteer = (findNode(`Steer_${mapCorner("FR")}`) as THREE.Group | null) ?? new THREE.Group();
+  let frontLeftSteer = findNode(`Steer_${mapCorner("FL")}`) as THREE.Group | null;
+  let frontRightSteer = findNode(`Steer_${mapCorner("FR")}`) as THREE.Group | null;
   const wheelFL = findNode(`Wheel_${mapCorner("FL")}`) as THREE.Group | null;
   const wheelFR = findNode(`Wheel_${mapCorner("FR")}`) as THREE.Group | null;
   const wheelRL = findNode(`Wheel_${mapCorner("RL")}`) as THREE.Group | null;
   const wheelRR = findNode(`Wheel_${mapCorner("RR")}`) as THREE.Group | null;
+  const wrapSteerPivot = (wheel: THREE.Object3D | null, pivotName: string): THREE.Group => {
+    const pivot = new THREE.Group();
+    pivot.name = pivotName;
+    if (wheel && wheel.parent) {
+      pivot.position.copy(wheel.position);
+      wheel.parent.add(pivot);
+      wheel.position.set(0, 0, 0);
+      pivot.add(wheel);
+    }
+    return pivot;
+  };
+  if (!frontLeftSteer) frontLeftSteer = wrapSteerPivot(wheelFL, "steer_pivot_fl");
+  if (!frontRightSteer) frontRightSteer = wrapSteerPivot(wheelFR, "steer_pivot_fr");
+  const steeringWheel =
+    findNode("Steering_Wheel") ??
+    findNode("steering_wheel") ??
+    findNode("Wheel_Cockpit") ??
+    undefined;
+  const driverHelmet =
+    findNode("Driver_Helmet") ??
+    findNode("driver_helmet") ??
+    findNode("Helmet") ??
+    undefined;
+  // Ensure every non-F1 Blender vehicle has bright emissive rear brake light strips
+  if (tailLightMats.length === 0 && vehicleClass !== "f1") {
+    const blMat = new THREE.MeshStandardMaterial({
+      color: 0x6b0b10,
+      emissive: 0xff141e,
+      emissiveIntensity: 0.35,
+      roughness: 0.25,
+    });
+    const blGeo = new THREE.BoxGeometry(0.06, 0.09, 0.42);
+    const blL = new THREE.Mesh(blGeo, blMat);
+    const blR = new THREE.Mesh(blGeo, blMat);
+    blL.position.set(-2.12, 0.62, -0.58);
+    blR.position.set(-2.12, 0.62, 0.58);
+    blL.name = "brake_light_l";
+    blR.name = "brake_light_r";
+    root.add(blL, blR);
+    tailLightMats.push(blMat);
+  }
   const wheels: THREE.Group[] = [wheelFL, wheelFR, wheelRL, wheelRR].filter(
     (w): w is THREE.Group => w !== null
   );
@@ -995,6 +1258,9 @@ function build2025F1Rig(
     tireRingMat,
     brakeGlowMat,
     rainLightMat,
+    steeringWheel,
+    driverHelmet,
+    tailLightMats,
     damagePivots: {
       frontAero: frontAeroNode,
       rearAero: rearAeroNode,

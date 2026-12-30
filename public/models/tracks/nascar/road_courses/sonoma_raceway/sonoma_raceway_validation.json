@@ -7,7 +7,7 @@
     "lengthOk": true,
     "lengthErrorPct": 0.0,
     "visualGlbMb": 0.0813,
-    "collisionGlbMb": 0.1878,
+    "collisionGlbMb": 0.0075,
     "bankingMaxDeg": 4.0,
     "pitLaneConnected": true
   }

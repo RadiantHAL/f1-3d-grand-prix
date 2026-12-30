@@ -1981,13 +1981,13 @@
     },
     {
       "id": "chevy_camaro_zl1_nascar",
-      "displayName": "Chevrolet Camaro ZL1 Next Gen",
-      "teamLabel": "Hendrick Apex Racing",
+      "displayName": "2026 Chevrolet ZL1 Next Gen",
+      "teamLabel": "Hendrick Apex #9",
       "number": "9",
       "category": "nascar",
       "specClass": "NASCAR",
-      "year": 2025,
-      "primaryColor": "#0c38ad",
+      "year": 2026,
+      "primaryColor": "#0a3db7",
       "lod0": "/models/vehicles/nascar/chevy_camaro_zl1_nascar_lod0.glb",
       "lod1": "/models/vehicles/nascar/chevy_camaro_zl1_nascar_lod1.glb",
       "lod2": "/models/vehicles/nascar/chevy_camaro_zl1_nascar_lod2.glb",
@@ -1995,25 +1995,133 @@
       "meta": "/models/vehicles/nascar/chevy_camaro_zl1_nascar_meta.json",
       "validation": "/models/vehicles/nascar/chevy_camaro_zl1_nascar_validation.json",
       "tris": {
-        "lod0": 11756,
-        "lod1": 11756,
-        "lod2": 4696,
+        "lod0": 28758,
+        "lod1": 14513,
+        "lod2": 5471,
         "collision": 84
       },
       "sizeMb": {
-        "lod0": 0.3017,
-        "lod1": 0.3037,
-        "lod2": 0.2682
+        "lod0": 0.375,
+        "lod1": 0.3441,
+        "lod2": 0.2947
+      }
+    },
+    {
+      "id": "chevy_zl1_rcr_8",
+      "displayName": "2026 Chevrolet ZL1 RCR #8",
+      "teamLabel": "Childress Heritage #8",
+      "number": "8",
+      "category": "nascar",
+      "specClass": "NASCAR",
+      "year": 2026,
+      "primaryColor": "#0f1116",
+      "lod0": "/models/vehicles/nascar/chevy_zl1_rcr_8_lod0.glb",
+      "lod1": "/models/vehicles/nascar/chevy_zl1_rcr_8_lod1.glb",
+      "lod2": "/models/vehicles/nascar/chevy_zl1_rcr_8_lod2.glb",
+      "collision": "/models/vehicles/nascar/chevy_zl1_rcr_8_collision.glb",
+      "meta": "/models/vehicles/nascar/chevy_zl1_rcr_8_meta.json",
+      "validation": "/models/vehicles/nascar/chevy_zl1_rcr_8_validation.json",
+      "tris": {
+        "lod0": 28758,
+        "lod1": 14513,
+        "lod2": 5471,
+        "collision": 84
+      },
+      "sizeMb": {
+        "lod0": 0.3288,
+        "lod1": 0.298,
+        "lod2": 0.2485
+      }
+    },
+    {
+      "id": "chevy_zl1_trackhouse_1",
+      "displayName": "2026 Chevrolet ZL1 Trackhouse #1",
+      "teamLabel": "Trackhouse Pulse #1",
+      "number": "1",
+      "category": "nascar",
+      "specClass": "NASCAR",
+      "year": 2026,
+      "primaryColor": "#0c9ee0",
+      "lod0": "/models/vehicles/nascar/chevy_zl1_trackhouse_1_lod0.glb",
+      "lod1": "/models/vehicles/nascar/chevy_zl1_trackhouse_1_lod1.glb",
+      "lod2": "/models/vehicles/nascar/chevy_zl1_trackhouse_1_lod2.glb",
+      "collision": "/models/vehicles/nascar/chevy_zl1_trackhouse_1_collision.glb",
+      "meta": "/models/vehicles/nascar/chevy_zl1_trackhouse_1_meta.json",
+      "validation": "/models/vehicles/nascar/chevy_zl1_trackhouse_1_validation.json",
+      "tris": {
+        "lod0": 28758,
+        "lod1": 14513,
+        "lod2": 5471,
+        "collision": 84
+      },
+      "sizeMb": {
+        "lod0": 0.3262,
+        "lod1": 0.2952,
+        "lod2": 0.2459
+      }
+    },
+    {
+      "id": "ford_dark_horse_frm_34",
+      "displayName": "2026 Ford Mustang FRM #34",
+      "teamLabel": "Front Row Thunder #34",
+      "number": "34",
+      "category": "nascar",
+      "specClass": "NASCAR",
+      "year": 2026,
+      "primaryColor": "#f4f7fc",
+      "lod0": "/models/vehicles/nascar/ford_dark_horse_frm_34_lod0.glb",
+      "lod1": "/models/vehicles/nascar/ford_dark_horse_frm_34_lod1.glb",
+      "lod2": "/models/vehicles/nascar/ford_dark_horse_frm_34_lod2.glb",
+      "collision": "/models/vehicles/nascar/ford_dark_horse_frm_34_collision.glb",
+      "meta": "/models/vehicles/nascar/ford_dark_horse_frm_34_meta.json",
+      "validation": "/models/vehicles/nascar/ford_dark_horse_frm_34_validation.json",
+      "tris": {
+        "lod0": 28758,
+        "lod1": 14514,
+        "lod2": 5470,
+        "collision": 84
+      },
+      "sizeMb": {
+        "lod0": 0.4183,
+        "lod1": 0.388,
+        "lod2": 0.339
+      }
+    },
+    {
+      "id": "ford_dark_horse_rfk_6",
+      "displayName": "2026 Ford Mustang RFK #6",
+      "teamLabel": "RFK Carbon #6",
+      "number": "6",
+      "category": "nascar",
+      "specClass": "NASCAR",
+      "year": 2026,
+      "primaryColor": "#0f56d1",
+      "lod0": "/models/vehicles/nascar/ford_dark_horse_rfk_6_lod0.glb",
+      "lod1": "/models/vehicles/nascar/ford_dark_horse_rfk_6_lod1.glb",
+      "lod2": "/models/vehicles/nascar/ford_dark_horse_rfk_6_lod2.glb",
+      "collision": "/models/vehicles/nascar/ford_dark_horse_rfk_6_collision.glb",
+      "meta": "/models/vehicles/nascar/ford_dark_horse_rfk_6_meta.json",
+      "validation": "/models/vehicles/nascar/ford_dark_horse_rfk_6_validation.json",
+      "tris": {
+        "lod0": 28758,
+        "lod1": 14514,
+        "lod2": 5470,
+        "collision": 84
+      },
+      "sizeMb": {
+        "lod0": 0.3677,
+        "lod1": 0.3372,
+        "lod2": 0.2884
       }
     },
     {
       "id": "ford_f150_nascar_truck",
-      "displayName": "Ford F-150 Craftsman Truck",
-      "teamLabel": "Front Row Thunder",
+      "displayName": "2026 Ford F-150 Craftsman Truck",
+      "teamLabel": "Front Row Thunder #38",
       "number": "38",
       "category": "nascar",
       "specClass": "NASCAR",
-      "year": 2025,
+      "year": 2026,
       "primaryColor": "#0a51b7",
       "lod0": "/models/vehicles/nascar/ford_f150_nascar_truck_lod0.glb",
       "lod1": "/models/vehicles/nascar/ford_f150_nascar_truck_lod1.glb",
@@ -2022,25 +2130,25 @@
       "meta": "/models/vehicles/nascar/ford_f150_nascar_truck_meta.json",
       "validation": "/models/vehicles/nascar/ford_f150_nascar_truck_validation.json",
       "tris": {
-        "lod0": 11756,
-        "lod1": 11756,
-        "lod2": 4696,
+        "lod0": 28350,
+        "lod1": 14500,
+        "lod2": 5431,
         "collision": 84
       },
       "sizeMb": {
-        "lod0": 0.159,
-        "lod1": 0.1611,
-        "lod2": 0.1256
+        "lod0": 0.4158,
+        "lod1": 0.3891,
+        "lod2": 0.3423
       }
     },
     {
       "id": "ford_mustang_dark_horse_nascar",
-      "displayName": "Ford Mustang Dark Horse Next Gen",
-      "teamLabel": "Penske Velocity",
+      "displayName": "2026 Ford Mustang Dark Horse",
+      "teamLabel": "Penske Velocity #22",
       "number": "22",
       "category": "nascar",
       "specClass": "NASCAR",
-      "year": 2025,
+      "year": 2026,
       "primaryColor": "#f4c60a",
       "lod0": "/models/vehicles/nascar/ford_mustang_dark_horse_nascar_lod0.glb",
       "lod1": "/models/vehicles/nascar/ford_mustang_dark_horse_nascar_lod1.glb",
@@ -2049,25 +2157,79 @@
       "meta": "/models/vehicles/nascar/ford_mustang_dark_horse_nascar_meta.json",
       "validation": "/models/vehicles/nascar/ford_mustang_dark_horse_nascar_validation.json",
       "tris": {
-        "lod0": 11756,
-        "lod1": 11756,
-        "lod2": 4696,
+        "lod0": 28758,
+        "lod1": 14514,
+        "lod2": 5470,
         "collision": 84
       },
       "sizeMb": {
-        "lod0": 0.147,
-        "lod1": 0.149,
-        "lod2": 0.1135
+        "lod0": 0.3798,
+        "lod1": 0.3493,
+        "lod2": 0.3005
+      }
+    },
+    {
+      "id": "toyota_camry_23xi_45",
+      "displayName": "2026 Toyota Camry 23XI #45",
+      "teamLabel": "23XI Velocity #45",
+      "number": "45",
+      "category": "nascar",
+      "specClass": "NASCAR",
+      "year": 2026,
+      "primaryColor": "#0c0f11",
+      "lod0": "/models/vehicles/nascar/toyota_camry_23xi_45_lod0.glb",
+      "lod1": "/models/vehicles/nascar/toyota_camry_23xi_45_lod1.glb",
+      "lod2": "/models/vehicles/nascar/toyota_camry_23xi_45_lod2.glb",
+      "collision": "/models/vehicles/nascar/toyota_camry_23xi_45_collision.glb",
+      "meta": "/models/vehicles/nascar/toyota_camry_23xi_45_meta.json",
+      "validation": "/models/vehicles/nascar/toyota_camry_23xi_45_validation.json",
+      "tris": {
+        "lod0": 28758,
+        "lod1": 14513,
+        "lod2": 5469,
+        "collision": 84
+      },
+      "sizeMb": {
+        "lod0": 0.4188,
+        "lod1": 0.3869,
+        "lod2": 0.3379
+      }
+    },
+    {
+      "id": "toyota_camry_legacy_43",
+      "displayName": "2026 Toyota Camry Legacy #43",
+      "teamLabel": "Legacy Classic #43",
+      "number": "43",
+      "category": "nascar",
+      "specClass": "NASCAR",
+      "year": 2026,
+      "primaryColor": "#0fa8e0",
+      "lod0": "/models/vehicles/nascar/toyota_camry_legacy_43_lod0.glb",
+      "lod1": "/models/vehicles/nascar/toyota_camry_legacy_43_lod1.glb",
+      "lod2": "/models/vehicles/nascar/toyota_camry_legacy_43_lod2.glb",
+      "collision": "/models/vehicles/nascar/toyota_camry_legacy_43_collision.glb",
+      "meta": "/models/vehicles/nascar/toyota_camry_legacy_43_meta.json",
+      "validation": "/models/vehicles/nascar/toyota_camry_legacy_43_validation.json",
+      "tris": {
+        "lod0": 28758,
+        "lod1": 14513,
+        "lod2": 5469,
+        "collision": 84
+      },
+      "sizeMb": {
+        "lod0": 0.4256,
+        "lod1": 0.3938,
+        "lod2": 0.3447
       }
     },
     {
       "id": "toyota_camry_xse_nascar",
-      "displayName": "Toyota Camry XSE Next Gen",
-      "teamLabel": "Gibbs Horizon Racing",
+      "displayName": "2026 Toyota Camry XSE Next Gen",
+      "teamLabel": "Gibbs Horizon #11",
       "number": "11",
       "category": "nascar",
       "specClass": "NASCAR",
-      "year": 2025,
+      "year": 2026,
       "primaryColor": "#e01419",
       "lod0": "/models/vehicles/nascar/toyota_camry_xse_nascar_lod0.glb",
       "lod1": "/models/vehicles/nascar/toyota_camry_xse_nascar_lod1.glb",
@@ -2076,15 +2238,15 @@
       "meta": "/models/vehicles/nascar/toyota_camry_xse_nascar_meta.json",
       "validation": "/models/vehicles/nascar/toyota_camry_xse_nascar_validation.json",
       "tris": {
-        "lod0": 11756,
-        "lod1": 11756,
-        "lod2": 4696,
+        "lod0": 28758,
+        "lod1": 14513,
+        "lod2": 5469,
         "collision": 84
       },
       "sizeMb": {
-        "lod0": 0.2719,
-        "lod1": 0.2739,
-        "lod2": 0.2384
+        "lod0": 0.3847,
+        "lod1": 0.3528,
+        "lod2": 0.3038
       }
     },
     {

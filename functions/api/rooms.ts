@@ -297,8 +297,11 @@ export async function onRequestPost(ctx: PagesContext): Promise<Response> {
   const hostTokenHash = await hashPass(hostToken);
   const settingsObj =
     body.settings && typeof body.settings === "object"
-      ? (body.settings as Record<string, unknown>)
+      ? { ...(body.settings as Record<string, unknown>) }
       : null;
+  if (settingsObj && typeof settingsObj.safetyCarId === "string") {
+    settingsObj.safetyCarId = settingsObj.safetyCarId.trim().slice(0, 64);
+  }
 
   try {
     await db
@@ -532,16 +535,26 @@ export async function onRequestPatch(ctx: PagesContext): Promise<Response> {
       : existing?.status === "started"
         ? "started"
         : "waiting";
-  const nextSettings =
+  const rawNextSettings =
     body.settings && typeof body.settings === "object"
-      ? (body.settings as Record<string, unknown>)
+      ? { ...(body.settings as Record<string, unknown>) }
       : parseSettingsJson(existing?.settings_json);
+  if (rawNextSettings && typeof rawNextSettings.safetyCarId === "string") {
+    rawNextSettings.safetyCarId = rawNextSettings.safetyCarId.trim().slice(0, 64);
+  }
+  if (rawNextSettings && rawNextSettings.rulebookId !== undefined) {
+    const rb = String(rawNextSettings.rulebookId).trim().toUpperCase();
+    rawNextSettings.rulebookId =
+      rb === "F1" || rb === "GT" || rb === "ENDURANCE" || rb === "RALLY" || rb === "NASCAR"
+        ? rb
+        : "F1";
+  }
 
   await db
     .prepare(
       `UPDATE room_meta SET status = ?, settings_json = ?, updated_at = ? WHERE code = ?`
     )
-    .bind(nextStatus, nextSettings ? JSON.stringify(nextSettings) : null, Date.now(), code)
+    .bind(nextStatus, rawNextSettings ? JSON.stringify(rawNextSettings) : null, Date.now(), code)
     .run();
 
   if (
@@ -567,5 +580,5 @@ export async function onRequestPatch(ctx: PagesContext): Promise<Response> {
     }
   }
 
-  return json({ ok: true, status: nextStatus, settings: nextSettings, mode: body.mode });
+  return json({ ok: true, status: nextStatus, settings: rawNextSettings, mode: body.mode });
 }

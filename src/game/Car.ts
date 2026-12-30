@@ -7,8 +7,10 @@ import * as THREE from "three";
 import { Entity3D, MaterialLibrary, Math3D } from "../engine3d";
 import { disposeObject3D } from "./BlenderAssets";
 import { type CarTeamSpec, type VehicleClass, VEHICLE_CLASS_SPECS } from "./CarCatalog";
+import { getNascarTrackById } from "./NascarTrackCatalog";
 import { buildF1CarModel, type F1CarRig } from "./F1CarModel";
 import { getDamageMode, VehicleDamageState, type TyreCorner, type TyrePunctureState } from "./DamageSystem";
+import { rulebookForVehicleClass } from "./RulebookConfig";
 import { type PowerupId } from "./PowerupSystem";
 import { type Surface, Track, type TrackQuery, gridSlotPosition } from "./Track";
 import { PIT_CFG } from "./PitLane";
@@ -302,6 +304,10 @@ export interface CarSetup {
   ersLevel: ErsLevel;
   fuelMix: FuelMix;
   tractionAssist: TractionAssist;
+  /** Optional braking assist — strictly OFF by default so players must genuinely brake with S. */
+  brakingAssist?: boolean;
+  /** Optional ABS assist — active by default on GT3/GT4/Endurance, OFF by default on F1/NASCAR/Rally. */
+  absAssist?: boolean;
 }
 
 export function defaultCarSetup(): CarSetup {
@@ -312,7 +318,93 @@ export function defaultCarSetup(): CarSetup {
     ersLevel: 2,
     fuelMix: "standard",
     tractionAssist: "medium",
+    brakingAssist: false,
+    absAssist: false,
   };
+}
+
+/**
+ * Shared physical lateral G-force limit (m/s² in game velocity space, where 1 G = 9.81 m/s²).
+ * Used identically by BOTH player Pacejka slip-angle physics and AI corner-speed solver.
+ */
+export function computeDisciplineLateralLimitMs2(
+  vehicleClass: VehicleClass,
+  absSpeed: number,
+  surface: Surface,
+  trackSurfaceType: string = "asphalt",
+  bankRad: number = 0
+): number {
+  const G = 9.81;
+  const u = Math3D.clamp(absSpeed / 80, 0, 1.15);
+  let baseG: number;
+  switch (vehicleClass) {
+    case "f1":
+      // ~1.95 G low-speed mechanical -> ~5.10 G high-speed aero
+      baseG = 1.95 + 3.15 * u * u;
+      break;
+    case "endurance":
+      // ~1.60 G mechanical -> ~3.55 G aero
+      baseG = 1.60 + 1.95 * u * u;
+      break;
+    case "gt":
+      // ~1.55 G mechanical -> ~2.10 G aero
+      baseG = 1.55 + 0.55 * u * u;
+      break;
+    case "nascar":
+      // ~1.35–1.55 G flat, extra normal force from banking
+      baseG = 1.35 + 0.20 * u * u + Math.abs(Math.sin(bankRad)) * 0.85;
+      break;
+    case "rally":
+      baseG =
+        trackSurfaceType === "snow"
+          ? 0.65
+          : trackSurfaceType === "gravel" || trackSurfaceType === "dirt"
+            ? 0.85
+            : 1.25;
+      break;
+    default:
+      baseG = 1.6 + 0.6 * u * u;
+  }
+  const surfMult =
+    surface === "Asphalt"
+      ? 1.0
+      : surface === "Kerb"
+        ? 0.90
+        : surface === "Gravel"
+          ? vehicleClass === "rally"
+            ? 0.88
+            : 0.45
+          : surface === "OffTrack"
+            ? vehicleClass === "rally"
+              ? 0.82
+              : 0.52
+            : 0.35;
+  return baseG * G * surfMult;
+}
+
+/**
+ * Shared speed-dependent braking deceleration (m/s² in game velocity space).
+ * High-speed aero downforce boosts F1 braking up to ~5.35 G, tapering at low speed.
+ */
+export function computeDisciplineBrakeDecelMs2(
+  vehicleClass: VehicleClass,
+  absSpeed: number
+): number {
+  const u = Math3D.clamp(absSpeed / 80, 0, 1.15);
+  switch (vehicleClass) {
+    case "f1":
+      return 23.5 + 29.0 * u * u; // ~2.4 G low -> ~5.35 G at 328 km/h
+    case "endurance":
+      return 20.0 + 18.0 * u * u; // ~2.0 G -> ~3.88 G
+    case "gt":
+      return 19.5 + 6.5 * u * u;  // ~2.0 G -> ~2.65 G
+    case "nascar":
+      return 16.0 + 4.5 * u * u;  // ~1.6 G -> ~2.09 G
+    case "rally":
+      return 14.5 + 2.5 * u * u;  // ~1.5 G tarmac
+    default:
+      return 19.5 + 6.5 * u * u;
+  }
 }
 
 export interface PhysicsOverrides {
@@ -385,6 +477,8 @@ export interface CollisionEvent {
   i: number;
   j: number;
   relativeImpactMs: number;
+  isCosmeticRub?: boolean;
+  isBumpDraft?: boolean;
 }
 
 export class Car extends Entity3D {
@@ -414,7 +508,7 @@ export class Car extends Entity3D {
   public readonly team: CarTeamSpec;
   public readonly colorHex: number;
   private rig: F1CarRig;
-  private steerAngle = 0;
+  public steerAngle = 0;
   private smoothSteer = 0;
   private policyHold = 0;
   private policyControls: Controls | null = null;
@@ -587,6 +681,10 @@ export class Car extends Entity3D {
   public bestSectors: [number | null, number | null, number | null] = [null, null, null];
   public offTrackTimer = 0;
   public trackWarnings = 0;
+  public doubleYellowBreachJustOccurred = false;
+  public virtualEnergy = 100;
+  public frontWheelsLocked = false;
+  private wheelSpinFront = 0;
   public penaltySeconds = 0;
   public finished = false;
   public finishTime: number | null = null;
@@ -1140,6 +1238,8 @@ export class Car extends Entity3D {
     this.sectorTimes = [null, null, null];
     this.offTrackTimer = 0;
     this.trackWarnings = 0;
+    this.doubleYellowBreachJustOccurred = false;
+    this.virtualEnergy = 100;
     this.penaltySeconds = 0;
     this.syncTransform();
   }
@@ -1154,7 +1254,7 @@ export class Car extends Entity3D {
   }
 
   public hasDrs(): boolean {
-    return this.vehicleClass === "f1";
+    return rulebookForVehicleClass(this.vehicleClass).tech.allowDrs;
   }
 
   public getBoostType(): BoostType {
@@ -1165,6 +1265,7 @@ export class Car extends Entity3D {
   }
 
   public getBoostLabel(): string {
+    if (this.vehicleClass === "nascar") return "DRAFT";
     switch (this.getBoostType()) {
       case "ers":
         return "ERS";
@@ -1422,10 +1523,24 @@ export class Car extends Entity3D {
       this.shieldMat.opacity = this.mkGhostTimer > 0 ? 0.18 : this.mkSpawnShieldTimer > 0 ? 0.22 : 0.3;
       this.shieldBubble.rotation.y += 0.04;
     }
+    if (this.rig.tailLightMats && this.rig.tailLightMats.length > 0) {
+      const brakingNow = this.brakePct > 15;
+      for (const m of this.rig.tailLightMats) {
+        m.emissiveIntensity = brakingNow ? 5.2 : 0.35;
+      }
+    }
     this.rig.frontLeftSteer.rotation.y = this.steerAngle;
     this.rig.frontRightSteer.rotation.y = this.steerAngle;
-    for (const w of this.rig.wheels) {
-      w.rotation.z = this.wheelSpin;
+    if (this.rig.steeringWheel) {
+      this.rig.steeringWheel.rotation.x = -this.steerAngle * 2.8;
+    }
+    if (this.rig.driverHelmet) {
+      this.rig.driverHelmet.rotation.y = this.steerAngle * 0.42;
+    }
+    for (let wi = 0; wi < this.rig.wheels.length; wi++) {
+      // Lock front wheel rolling spin when frontWheelsLocked is active (no-ABS heavy braking)
+      const isFront = wi < 2;
+      this.rig.wheels[wi].rotation.z = isFront ? this.wheelSpinFront : this.wheelSpin;
     }
     // Wide, dramatic black-wing DRS slot opening + 2026 active aero front wing flaps
     this.rig.drsFlap.rotation.z = (this.rig.drsOpenAngle ?? -0.68) * this.drsOpenAmount;
@@ -1537,6 +1652,14 @@ export class Car extends Entity3D {
 
   public gear(): number {
     const kmh = this.displayKmh();
+    if (this.vehicleClass === "nascar") {
+      // 2026 Next Gen 5-speed sequential gearbox
+      if (kmh <= 82) return 1;
+      if (kmh <= 146) return 2;
+      if (kmh <= 206) return 3;
+      if (kmh <= 262) return 4;
+      return 5;
+    }
     if (kmh <= 45) return 1;
     if (kmh <= 90) return 2;
     if (kmh <= 140) return 3;
@@ -1549,6 +1672,17 @@ export class Car extends Entity3D {
 
   public rpmRatio(): number {
     const kmh = this.displayKmh();
+    if (this.vehicleClass === "nascar") {
+      const nRanges: Record<number, [number, number]> = {
+        1: [0, 88],
+        2: [74, 152],
+        3: [138, 212],
+        4: [196, 268],
+        5: [252, 336],
+      };
+      const [lo, hi] = nRanges[this.gear()] ?? [0, 336];
+      return Math3D.clamp((kmh - lo) / (hi - lo), 0.16, 1.0);
+    }
     const ranges: Record<number, [number, number]> = {
       1: [0, 50],
       2: [40, 95],
@@ -1593,13 +1727,16 @@ export class Car extends Entity3D {
       Math.abs(farPt.curvature)
     );
 
-    const cat: AutonomousCategory = track.spec.id.startsWith("nascar_")
-      ? "nascar"
-      : this.vehicleClass === "rally"
-        ? "rally"
-        : this.vehicleClass === "gt"
-          ? "gt"
-          : "f1";
+    const cat: AutonomousCategory =
+      this.vehicleClass === "nascar" ||
+      track.spec.id.startsWith("nascar_") ||
+      Boolean(getNascarTrackById(track.spec.id))
+        ? "nascar"
+        : this.vehicleClass === "rally"
+          ? "rally"
+          : this.vehicleClass === "gt"
+            ? "gt"
+            : "f1";
     const isF1 = cat === "f1";
     const isHardPlus = this.aiDifficultyMult >= 1.0;
     let position = 1;
@@ -1864,6 +2001,44 @@ export class Car extends Entity3D {
       }
     }
     const pitBoxDist = inPitApproach ? track.pit.metresAhead(q.progress, pitPose.progress) : 999;
+
+    // Physics-synchronized corner-speed & braking solver:
+    // v_corner = sqrt(mu_effective * g * radius), braked from exact stopping distance ahead.
+    const aiBankRad = track.bankAt(q.progress);
+    const aiEffLatLimit =
+      computeDisciplineLateralLimitMs2(
+        this.vehicleClass,
+        Math.max(this.speed, 30),
+        "Asphalt",
+        track.spec.surfaceType ?? "asphalt",
+        aiBankRad
+      ) *
+      Math3D.clamp(compoundGrip * wearPace, 0.68, 1.08) *
+      (0.92 + (this.aiDifficultyMult - 0.85) * 0.12);
+    const aiBrakeDecel =
+      computeDisciplineBrakeDecelMs2(this.vehicleClass, Math.max(this.speed, 30)) *
+      Math3D.clamp(weatherPaceMult, 0.65, 1.0) *
+      0.86;
+    const horizons: ReadonlyArray<[number, number]> = [
+      [25, 0],
+      [60, 0],
+      [110, 0],
+      [175, 0],
+      [240, 0],
+    ];
+    let physicsCornerCap = 999;
+    for (const [dAhead] of horizons) {
+      const hPt = track.pointAtProgress((q.progress + track.lapFraction(dAhead + wetPad * 0.5)) % 1);
+      const absK = Math.max(Math.abs(hPt.curvature), 0.0005);
+      // Track curvature is cross-product per ~8-10m segment; convert to approximate 1/R
+      const invR = absK * 0.52;
+      if (invR > 0.004) {
+        const vCorner = Math.sqrt(aiEffLatLimit / invR);
+        const vEntry = Math.sqrt(vCorner * vCorner + 2 * aiBrakeDecel * Math.max(dAhead - 12, 1));
+        if (vEntry < physicsCornerCap) physicsCornerCap = vEntry;
+      }
+    }
+
     const rawTargetSpeed = inPitApproach
       ? pitBoxDist < 15
         ? 10.5
@@ -1872,15 +2047,18 @@ export class Car extends Entity3D {
         ? 15.5
         : prePitEntry
           ? Math.max(18, 26 * (distToPitEntry / 120) + 14)
-          : Math.max(
-              track.spec.streetCircuit ? 13 : weather === "wet" ? 16 : 19.5,
-              baseStraightSpeed *
-                pace *
-                this.aiDifficultyMult *
-                weatherPaceMult *
-                Math3D.clamp(compoundGrip * wearPace, 0.68, 1.08) *
-                (1 - cornerDropFrac * curveSeverity) *
-                (rcNeutralized ? rcSpeedFactor : 1.0)
+          : Math.min(
+              physicsCornerCap,
+              Math.max(
+                track.spec.streetCircuit ? 13 : weather === "wet" ? 16 : 19.5,
+                baseStraightSpeed *
+                  pace *
+                  this.aiDifficultyMult *
+                  weatherPaceMult *
+                  Math3D.clamp(compoundGrip * wearPace, 0.68, 1.08) *
+                  (1 - cornerDropFrac * curveSeverity) *
+                  (rcNeutralized ? rcSpeedFactor : 1.0)
+              )
             );
     if (this.teamOrder) {
       const push = this.teamOrder === "push";
@@ -2346,10 +2524,11 @@ export class Car extends Entity3D {
       return;
     }
 
-    // Slipstream detection (within 26 units directly behind another car)
+    // Slipstream & NASCAR pack bump-drafting detection (within 26m directly behind another car)
     const fwd = Math3D.forwardFromYaw(this.yaw);
     const right = Math3D.rightFromYaw(this.yaw);
     this.inSlipstream = false;
+    let bumpDraftBoost = 0;
     if (this.speed > 20 && !this.finished) {
       for (let i = 0; i < otherCars.length; i++) {
         if (i === selfIdx) continue;
@@ -2358,11 +2537,19 @@ export class Car extends Entity3D {
         const dz = other.z - this.z;
         const f = dx * fwd.x + dz * fwd.z;
         const r = dx * right.x + dz * right.z;
-        if (f > 2.6 && f < 26.0 && Math.abs(r) < 2.8) {
+        if (f > 2.6 && f < (this.vehicleClass === "nascar" ? 32.0 : 26.0) && Math.abs(r) < 2.9) {
           this.inSlipstream = true;
+          if (this.vehicleClass === "nascar" && f < 5.6 && Math.abs(r) < 2.1) {
+            bumpDraftBoost = 4.2;
+          }
           break;
         }
       }
+    }
+    if (bumpDraftBoost > 0 && this.speed > 45) {
+      this.speed = Math.min(this.speed + bumpDraftBoost * dt, 98);
+      this.vx += fwd.x * bumpDraftBoost * dt;
+      this.vz += fwd.z * bumpDraftBoost * dt;
     }
 
     // Automatic DRS black-wing flap (F1 only — gated by Race Control & rear-wing integrity)
@@ -2577,6 +2764,9 @@ export class Car extends Entity3D {
       Math.min(steerRate * dt, 1)
     );
     this.wheelSpin -= (this.speed / 0.4) * dt;
+    if (!this.frontWheelsLocked) {
+      this.wheelSpinFront -= (this.speed / 0.4) * dt;
+    }
 
     // Speed-sensitive steering curve: crisp low-speed turn-in, calm planted high-speed sweepers
     const absSpd = Math.abs(this.speed);
@@ -2588,7 +2778,9 @@ export class Car extends Entity3D {
           ? 56
           : this.vehicleClass === "gt"
             ? 52
-            : 46;
+            : this.vehicleClass === "nascar"
+              ? 54
+              : 46;
     const highSpeedDamp = 1 / (1 + Math.pow(absSpd / vRef, 1.65));
     const visualSteerLock = 0.38 * (0.32 + 0.68 * highSpeedDamp);
     this.steerAngle = Math3D.lerp(this.steerAngle, this.smoothSteer * visualSteerLock, Math.min(16 * dt, 1));
@@ -2606,7 +2798,9 @@ export class Car extends Entity3D {
           ? 0.98
           : this.vehicleClass === "gt"
             ? 0.93
-            : 1.02;
+            : this.vehicleClass === "nascar"
+              ? 0.90
+              : 1.02;
     const turnRate =
       3.15 *
       classTurnMult *
@@ -2620,7 +2814,7 @@ export class Car extends Entity3D {
     const preRight = Math3D.rightFromYaw(this.yaw);
     const preLatVel = this.vx * preRight.x + this.vz * preRight.z;
     const slipRatio = Math3D.clamp(preLatVel / Math.max(absSpd, 10), -1, 1);
-    const counterSteerDamp = slipRatio * (this.vehicleClass === "rally" ? 0.42 : 0.78);
+    const counterSteerDamp = slipRatio * (this.vehicleClass === "rally" ? 0.42 : 0.72);
     const dmgModeForPull = getDamageMode();
     const pull =
       dmgModeForPull === "realistic"
@@ -2628,7 +2822,69 @@ export class Car extends Entity3D {
         : dmgModeForPull === "medium"
           ? punctureOffsets.steeringPull * 0.65
           : 0;
-    this.yaw += ((this.smoothSteer + pull) * turnRate * reverseSign - counterSteerDamp) * dt;
+
+    // ── Pacejka-style Slip-Angle Saturation + Tire Friction Circle + Centripetal G Limit ──
+    const rbPhys = rulebookForVehicleClass(this.vehicleClass);
+    const hasAbsNow = Boolean(rbPhys.tech.allowAbsTc || this.setup.absAssist);
+    const bankRadNow = track.bankAt(q.progress);
+    const rawMaxLatAccel = computeDisciplineLateralLimitMs2(
+      this.vehicleClass,
+      absSpd,
+      this.surface,
+      track.spec.surfaceType ?? "asphalt",
+      bankRadNow
+    );
+    const puSpecEarly = ENGINE_SUPPLIERS[this.upgrades.engineSupplier ?? "honda"];
+    const fwEarly = gain(this.upgrades.frontWing ?? 0);
+    const rwEarly = gain(this.upgrades.rearWing ?? 0);
+    const flrEarly = gain(this.upgrades.floor ?? 0);
+    const chsEarly = gain(this.upgrades.chassis ?? 0);
+    const upgAeroEarly =
+      1 + this.upgrades.aeroLevel * 0.022 + fwEarly * 0.014 + rwEarly * 0.014 + flrEarly * 0.018 + chsEarly * 0.008;
+    const effMaxLatAccel =
+      rawMaxLatAccel *
+      (this.equalMachinery ? 1.0 : this.team.gripMult) *
+      weatherGrip *
+      wearFactor *
+      dfGripMult *
+      frontGripFactor *
+      upgAeroEarly *
+      this.physics.gripMult *
+      slimeGripMult *
+      iceGripMult *
+      (puSpecEarly ? 1.0 : 1.0);
+
+    // Slip angle peak at ~8.5 deg (0.148 rad); exceeding it saturates & drops grip (understeer washout)
+    const frontSlipAngle = Math.abs(Math.atan2(preLatVel, Math.max(absSpd, 6)) - this.steerAngle * 0.85);
+    const PEAK_SLIP_RAD = 0.148;
+    const satFactor =
+      frontSlipAngle <= PEAK_SLIP_RAD
+        ? 1.0
+        : Math.max(0.76, 1.0 - (frontSlipAngle - PEAK_SLIP_RAD) * 0.65);
+
+    // Tire friction circle: full throttle while turning consumes lateral grip budget
+    const latBudget =
+      effectiveThrottle && Math.abs(this.smoothSteer) > 0.12 && absSpd > 14
+        ? Math.sqrt(Math.max(0.55, 1 - Math.pow(throttleAmount * 0.56, 2)))
+        : 1.0;
+
+    // Weight transfer / trail-braking front bite (moderate S brake helps nose rotate; 100% no-ABS locks up)
+    const brakingLockup = !hasAbsNow && controls.brake && brakeAmount > 0.92 && absSpd > 14 && absSpd < 44;
+    this.frontWheelsLocked = brakingLockup;
+    const trailBite =
+      controls.brake && !brakingLockup && brakeAmount >= 0.15 && brakeAmount <= 0.85
+        ? 1.12
+        : brakingLockup
+          ? 0.78
+          : 1.0;
+
+    const rawDesiredYawRate =
+      (this.smoothSteer + pull) * turnRate * reverseSign - counterSteerDamp;
+    // Hard centripetal limit: a_lat = v * |omega| <= effectiveMaxLatAccel * satFactor * latBudget * trailBite
+    const maxPhysYawRate =
+      (effMaxLatAccel * satFactor * latBudget * trailBite) / Math.max(absSpd, 8.5);
+    const clampedYawRate = Math3D.clamp(rawDesiredYawRate, -maxPhysYawRate, maxPhysYawRate);
+    this.yaw += clampedYawRate * dt;
 
     const newFwd = Math3D.forwardFromYaw(this.yaw);
     const newRight = Math3D.rightFromYaw(this.yaw);
@@ -2660,8 +2916,12 @@ export class Car extends Entity3D {
     const ersAccelMult = boostAccelMult;
     const drsSpeedMult = this.drsActive ? 1.12 : 1.0;
     const drsAccelMult = this.drsActive ? 1.2 : 1.0;
-    const slipSpeedMult = this.inSlipstream ? 1.08 : 1.0;
-    const slipAccelMult = this.inSlipstream ? 1.12 : 1.0;
+    const isNascar = this.vehicleClass === "nascar";
+    const nascarPkg = isNascar ? getNascarTrackPackage(track) : null;
+    const slipSpeedMult = this.inSlipstream ? (nascarPkg ? nascarPkg.slipSpeedMult : 1.08) : 1.0;
+    const slipAccelMult = this.inSlipstream ? (nascarPkg ? nascarPkg.slipAccelMult : 1.12) : 1.0;
+    const nascarPowerMult = nascarPkg ? nascarPkg.powerMult : 1.0;
+    const nascarDragMult = nascarPkg ? nascarPkg.aeroDragMult : 1.0;
     const classSpec = VEHICLE_CLASS_SPECS[this.vehicleClass];
     const surfaceMaxMult =
       this.surface === "Asphalt"
@@ -2763,6 +3023,7 @@ export class Car extends Entity3D {
       dfSpeedMult *
       gearSpeedMult *
       vscMult *
+      (nascarPkg ? nascarPkg.speedMult : 1.0) *
       (0.86 + 0.14 * (this.tireWear / 100));
     const maxSpeed = this.inPitLane ? Math.min(rawMaxSpeed, PIT_MAX_SPEED) : rawMaxSpeed;
     const accel =
@@ -2778,35 +3039,58 @@ export class Car extends Entity3D {
       classSpec.accelMult *
       upgPowerMult *
       this.physics.engineMult *
-      gearAccelMult;
+      gearAccelMult *
+      nascarPowerMult;
 
     if (effectiveThrottle) {
       forwardSpeed += accel * throttleAmount * dt;
+      // 2026 NASCAR has NO Traction Control: full throttle in low gears with steering induces rear wheelspin kick
+      if (isNascar && forwardSpeed > 4 && forwardSpeed < 38 && Math.abs(this.smoothSteer) > 0.2 && throttleAmount > 0.85) {
+        this.yaw += this.smoothSteer * 0.26 * (1 - forwardSpeed / 40) * dt;
+      }
     }
     if (controls.brake) {
       const wetBrake = live ? brakingFactor(this.tireCompound, live.wetness, live.standing) : 1;
-      forwardSpeed -= (forwardSpeed > 2 ? 78 * brakeMult * wetBrake : 24) * brakeAmount * dt;
+      const baseBrakeDecel = computeDisciplineBrakeDecelMs2(this.vehicleClass, absSpd);
+      // Lockup penalty at 100% pressure without ABS (GT3/GT4/Endurance have ABS active by default)
+      const noAbsLock =
+        !hasAbsNow &&
+        brakeAmount > 0.92 &&
+        forwardSpeed > (isNascar ? 36 : 14);
+      const absBrakeMult = noAbsLock ? 0.86 : 1.0;
+      if (noAbsLock && Math.abs(this.smoothSteer) > 0.08) {
+        this.yaw += this.smoothSteer * (isNascar ? 0.16 : 0.09) * dt;
+      }
+      forwardSpeed -=
+        (forwardSpeed > 2 ? baseBrakeDecel * brakeMult * wetBrake * absBrakeMult : 24) *
+        brakeAmount *
+        dt;
     }
 
-    const baseDrag =
-      this.surface === "Asphalt"
-        ? 0.36
-        : this.surface === "Kerb"
-          ? 0.45
-          : this.surface === "Gravel"
-            ? 2.15
-            : this.surface === "OffTrack"
-              ? 1.65
-              : 2.5;
-    const aeroDrag =
-      baseDrag *
-      (this.inSlipstream ? 0.65 : 1.0) *
+    // Realistic quadratic aerodynamic drag + gentle lift-off rolling/engine resistance
+    // Lifting W alone at 328 km/h yields ~1.1 G (NOT 3.3 G arcade drag), so S braking is required!
+    const dragFactor =
+      nascarDragMult *
+      (this.inSlipstream ? (nascarPkg?.kind === "superspeedway" ? 0.50 : 0.65) : 1.0) *
       (this.drsActive ? 0.8 : 1.0) *
       (this.mkDrsBurstTimer > 0 ? 0.45 : 1.0);
-    forwardSpeed -= forwardSpeed * aeroDrag * dt;
+    if (this.surface === "Asphalt" || this.surface === "Kerb") {
+      const quadK = this.surface === "Asphalt" ? 0.00145 : 0.00185;
+      forwardSpeed -= quadK * forwardSpeed * Math.abs(forwardSpeed) * dragFactor * dt;
+    } else {
+      const offDrag = this.surface === "Gravel" ? 0.22 : this.surface === "OffTrack" ? 0.16 : 0.28;
+      forwardSpeed -= forwardSpeed * offDrag * dragFactor * dt;
+    }
 
     if (!effectiveThrottle && !controls.brake) {
-      const roll = 3.5;
+      const roll =
+        this.surface === "Asphalt" || this.surface === "Kerb"
+          ? 1.65
+          : this.surface === "Gravel"
+            ? 14.0
+            : this.surface === "OffTrack"
+              ? 9.5
+              : 16.0;
       if (Math.abs(forwardSpeed) <= roll * dt) {
         forwardSpeed = 0;
       } else {
@@ -2816,6 +3100,7 @@ export class Car extends Entity3D {
 
     forwardSpeed = Math3D.clamp(forwardSpeed, -20, maxSpeed);
 
+    // Bounded physical lateral tire force (NO infinite on-rails snap!)
     const grip =
       (this.surface === "Asphalt"
         ? 9.5
@@ -2835,7 +3120,9 @@ export class Car extends Entity3D {
       upgAeroMult *
       this.physics.gripMult *
       tractionMult;
-    lateralSpeed -= lateralSpeed * Math.min(grip * dt, 0.95);
+    const desiredLatCorr = -lateralSpeed * Math.min(grip * dt, 0.85);
+    const maxLatDeltaV = effMaxLatAccel * satFactor * latBudget * dt;
+    lateralSpeed += Math3D.clamp(desiredLatCorr, -maxLatDeltaV, maxLatDeltaV);
 
     this.vx = newFwd.x * forwardSpeed + newRight.x * lateralSpeed;
     this.vz = newFwd.z * forwardSpeed + newRight.z * lateralSpeed;
@@ -2906,8 +3193,24 @@ export class Car extends Entity3D {
         this.sectorElapsed += dt;
       }
 
-      // Track limits corner-cutting detection (emits event for FIA PenaltyManager: 3 warnings -> B&W -> 5s on 4th)
+      // Track limits corner-cutting detection (strictly driven by active RulebookConfig)
+      const rbLimits = rulebookForVehicleClass(this.vehicleClass);
+      const isSuperspeedwayOval = Boolean(getNascarTrackById(track.spec.id)?.category === "superspeedways");
+      const latOffsetForLimits = (this.x - q.closestX) * q.nx + (this.z - q.closestZ) * q.nz;
       if (
+        rbLimits.trackLimits.doubleYellowLineRule &&
+        isSuperspeedwayOval &&
+        this.isPlayer &&
+        this.speed > 45 &&
+        latOffsetForLimits < -(track.halfWidth + 0.6)
+      ) {
+        this.doubleYellowBreachJustOccurred = true;
+      }
+      if (rbLimits.tech.virtualEnergyStint && this.speed > 12 && !this.inPitLane && !this.pitting) {
+        this.virtualEnergy = Math.max(0, this.virtualEnergy - dt * 0.42);
+      }
+      if (
+        rbLimits.trackLimits.enabled &&
         this.physics.penaltiesEnabled &&
         this.isPlayer &&
         (this.surface === "Gravel" || this.surface === "OffTrack" || this.surface === "Barrier") &&
@@ -2975,6 +3278,72 @@ function steerInputVal(controls: Controls): number {
   return (controls.left ? 1 : 0) - (controls.right ? 1 : 0);
 }
 
+export interface NascarTrackPackage {
+  kind: "superspeedway" | "intermediate" | "short_road";
+  hp: number;
+  powerMult: number;
+  speedMult: number;
+  aeroDragMult: number;
+  slipSpeedMult: number;
+  slipAccelMult: number;
+  label: string;
+}
+
+export function getNascarTrackPackage(track: Track): NascarTrackPackage {
+  const id: string = track.spec.id;
+  const entry = getNascarTrackById(id);
+  const isSuper =
+    id === "daytona_speedway" ||
+    id === "talladega_superspeedway" ||
+    id === "atlanta_speedway" ||
+    id === "daytona_oval" ||
+    entry?.category === "superspeedways";
+  if (isSuper) {
+    return {
+      kind: "superspeedway",
+      hp: 530,
+      powerMult: 530 / 670,
+      speedMult: 1.03,
+      aeroDragMult: 1.06,
+      slipSpeedMult: 1.13,
+      slipAccelMult: 1.18,
+      label: "530 HP • PACK DRAFT",
+    };
+  }
+  const isShortOrRoad =
+    id === "bristol_short" ||
+    id === "eldora_dirt" ||
+    id === "imola_enzo" ||
+    id === "bathurst_panorama" ||
+    id === "le_mans_sarthe" ||
+    entry?.category === "short_tracks" ||
+    entry?.category === "road_courses" ||
+    entry?.category === "dirt_ovals" ||
+    (entry ? entry.lengthMiles < 1.5 : false);
+  if (isShortOrRoad) {
+    return {
+      kind: "short_road",
+      hp: 750,
+      powerMult: 750 / 670,
+      speedMult: 0.99,
+      aeroDragMult: 0.94,
+      slipSpeedMult: 1.07,
+      slipAccelMult: 1.10,
+      label: "750 HP • SHORT SPOILER",
+    };
+  }
+  return {
+    kind: "intermediate",
+    hp: 670,
+    powerMult: 1.0,
+    speedMult: 1.01,
+    aeroDragMult: 1.0,
+    slipSpeedMult: 1.09,
+    slipAccelMult: 1.12,
+    label: "670 HP • INTERMEDIATE",
+  };
+}
+
 export function calculateTireWearDelta(
   speed: number,
   steerAmount: number,
@@ -3033,7 +3402,7 @@ function aiPaceForSlot(basePace: number): number {
   return basePace;
 }
 
-export function resolveCarCollisions(cars: Car[]): CollisionEvent[] {
+export function resolveCarCollisions(cars: Car[], isSuperspeedway = false): CollisionEvent[] {
   const events: CollisionEvent[] = [];
   const broadPhaseSq = 6.5 * 6.5;
   const sphereOffsets = [-1.65, 0, 1.65];
@@ -3131,21 +3500,62 @@ export function resolveCarCollisions(cars: Car[]): CollisionEvent[] {
 
         const impact = Math.abs(sepVel);
         const involvesPlayer = ci.isPlayer || cj.isPlayer;
-        const threshold = involvesPlayer ? 1.2 : 4.0;
+        const rbPair = rulebookForVehicleClass(ci.vehicleClass);
+        const rightI = Math3D.rightFromYaw(ci.yaw);
+        const rightJ = Math3D.rightFromYaw(cj.yaw);
+        const fwdDotI = bestNx * fi.x + bestNz * fi.z;
+        const latDotI = bestNx * rightI.x + bestNz * rightI.z;
+        const latDotJ = -bestNx * rightJ.x - bestNz * rightJ.z;
+
+        // NASCAR Superspeedway Bump-Drafting: smooth momentum transfer without spinning/shattering
+        if (
+          rbPair.contact.enableBumpDrafting &&
+          isSuperspeedway &&
+          Math.abs(fwdDotI) > 0.78 &&
+          Math.abs(latDotI) < 0.50 &&
+          impact < rbPair.contact.bumperRubThresholdMs
+        ) {
+          const push = Math.min(rbPair.contact.bumpDraftBoostMs, 1.4 + impact * 0.25);
+          const lead = fwdDotI > 0 ? cj : ci;
+          const trail = fwdDotI > 0 ? ci : cj;
+          const lFwd = Math3D.forwardFromYaw(lead.yaw);
+          if (!lead.isRemoteControlled) {
+            lead.vx += lFwd.x * push;
+            lead.vz += lFwd.z * push;
+          }
+          if (!trail.isRemoteControlled) {
+            trail.vx += lFwd.x * push * 0.45;
+            trail.vz += lFwd.z * push * 0.45;
+          }
+          events.push({
+            x: bestMidX,
+            z: bestMidZ,
+            intensity: Math.min(impact / 28, 0.35),
+            involvesPlayer,
+            i,
+            j,
+            relativeImpactMs: impact,
+            isCosmeticRub: true,
+            isBumpDraft: true,
+          });
+          continue;
+        }
+
+        const threshold = involvesPlayer ? Math.max(1.2, rbPair.contact.cosmeticScuffOnlyBelowMs * 0.15) : 4.0;
+        const isCosmeticRub = impact < rbPair.contact.lateralRubThresholdMs;
         if (impact > threshold) {
-          // Canonical lateral right-vector dot product (+dot = RIGHT side, -dot = LEFT side)
-          const rightI = Math3D.rightFromYaw(ci.yaw);
-          const rightJ = Math3D.rightFromYaw(cj.yaw);
-          const latDotI = bestNx * rightI.x + bestNz * rightI.z;
-          const latDotJ = -bestNx * rightJ.x - bestNz * rightJ.z;
-          const nudge = Math.min(impact * 0.004, 0.08) * Math.sign(latDotI || 1);
+          const yawScale = isCosmeticRub ? 0.25 : 1.0;
+          const nudge = Math.min(impact * 0.004 * yawScale, isCosmeticRub ? 0.02 : 0.08) * Math.sign(latDotI || 1);
           if (!iRemote) ci.yaw += nudge;
           if (!jRemote) cj.yaw -= nudge;
 
           const dmgMode = getDamageMode();
-          const baseDmg = involvesPlayer
-            ? Math.min(Math.max(0.02, (impact - 1.2) * 0.014), 0.25)
-            : Math.min((impact - 4.0) * 0.012, 0.25);
+          const dmgScaleRule = rbPair.contact.damageScale;
+          const baseDmg = isCosmeticRub
+            ? 0
+            : involvesPlayer
+              ? Math.min(Math.max(0.02, (impact - rbPair.contact.lateralRubThresholdMs) * 0.014), 0.25) * dmgScaleRule
+              : Math.min((impact - 4.0) * 0.012, 0.25) * dmgScaleRule;
           if (baseDmg > 0 && dmgMode !== "off") {
             const scale = dmgMode === "medium" ? 0.55 : 1.0;
             const cap = dmgMode === "medium" ? 0.88 : 1.0;
@@ -3155,12 +3565,12 @@ export function resolveCarCollisions(cars: Car[]): CollisionEvent[] {
               ci.frontWingDamage = Math.min(cap, ci.frontWingDamage + dmg * 0.8);
               ci.suspensionDamage = Math.min(suspCap, ci.suspensionDamage + dmg * 0.45);
               ci.damageState.vehicleClass = ci.vehicleClass;
-              const r = ci.damageState.applyImpact("front", Math.min(1, impact / 22), dmgMode);
+              const r = ci.damageState.applyImpact("front", Math.min(1, (impact / 22) * dmgScaleRule), dmgMode);
               if (r.detachedParts.length > 0) ci.justDetachedPart = r.detachedParts[0];
               const hitSide: "L" | "R" = latDotI >= 0 ? "R" : "L";
               ci.damageState.frontWingSide = impact > 16 ? "both" : hitSide;
-              ci.damageState.applySideOrKerbImpact(hitSide, Math.min(1, impact / 18), dmgMode);
-              if (impact > (dmgMode === "realistic" ? 14 : 20)) {
+              ci.damageState.applySideOrKerbImpact(hitSide, Math.min(1, (impact / 18) * dmgScaleRule), dmgMode);
+              if (impact > (dmgMode === "realistic" ? 14 : 20) && dmgScaleRule >= 0.5) {
                 ci.setTyrePunctured(hitSide === "L" ? "FL" : "FR", impact > 24 ? "shredded" : "deflated");
               }
             }
@@ -3168,11 +3578,11 @@ export function resolveCarCollisions(cars: Car[]): CollisionEvent[] {
               cj.rearWingDamage = Math.min(cap, cj.rearWingDamage + dmg * 0.7);
               cj.suspensionDamage = Math.min(suspCap, cj.suspensionDamage + dmg * 0.45);
               cj.damageState.vehicleClass = cj.vehicleClass;
-              const r = cj.damageState.applyImpact("rear", Math.min(1, impact / 22), dmgMode);
+              const r = cj.damageState.applyImpact("rear", Math.min(1, (impact / 22) * dmgScaleRule), dmgMode);
               if (r.detachedParts.length > 0) cj.justDetachedPart = r.detachedParts[0];
               const hitSideJ: "L" | "R" = latDotJ >= 0 ? "R" : "L";
-              cj.damageState.applySideOrKerbImpact(hitSideJ, Math.min(1, impact / 18), dmgMode);
-              if (impact > (dmgMode === "realistic" ? 15 : 22)) {
+              cj.damageState.applySideOrKerbImpact(hitSideJ, Math.min(1, (impact / 18) * dmgScaleRule), dmgMode);
+              if (impact > (dmgMode === "realistic" ? 15 : 22) && dmgScaleRule >= 0.5) {
                 cj.setTyrePunctured(hitSideJ === "L" ? "RL" : "RR", impact > 25 ? "shredded" : "deflated");
               }
             }
@@ -3186,16 +3596,20 @@ export function resolveCarCollisions(cars: Car[]): CollisionEvent[] {
             i,
             j,
             relativeImpactMs: impact,
+            isCosmeticRub,
+            isBumpDraft: false,
           });
-          if (!iRemote) {
-            ci.lastCollisionIntensity = Math.max(ci.lastCollisionIntensity, Math.min(impact / 30, 1));
-            ci.lastRelativeImpactMs = Math.max(ci.lastRelativeImpactMs, impact);
-            ci.lastCollisionTimer = 2.0;
-          }
-          if (!jRemote) {
-            cj.lastCollisionIntensity = Math.max(cj.lastCollisionIntensity, Math.min(impact / 30, 1));
-            cj.lastRelativeImpactMs = Math.max(cj.lastRelativeImpactMs, impact);
-            cj.lastCollisionTimer = 2.0;
+          if (!isCosmeticRub) {
+            if (!iRemote) {
+              ci.lastCollisionIntensity = Math.max(ci.lastCollisionIntensity, Math.min(impact / 30, 1));
+              ci.lastRelativeImpactMs = Math.max(ci.lastRelativeImpactMs, impact);
+              ci.lastCollisionTimer = 2.0;
+            }
+            if (!jRemote) {
+              cj.lastCollisionIntensity = Math.max(cj.lastCollisionIntensity, Math.min(impact / 30, 1));
+              cj.lastRelativeImpactMs = Math.max(cj.lastRelativeImpactMs, impact);
+              cj.lastCollisionTimer = 2.0;
+            }
           }
         }
       }

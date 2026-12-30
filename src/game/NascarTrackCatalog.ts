@@ -8,6 +8,8 @@ export type NascarCategory =
   | "road_courses"
   | "dirt_ovals";
 
+export type NascarCalendarEra = "2026" | "LEGACY" | "DIRT";
+
 export type NascarWeatherPreset = "day" | "night" | "sunset" | "cloudy" | "rain";
 
 export interface NascarTrackEntry {
@@ -15,6 +17,7 @@ export interface NascarTrackEntry {
   name: string;
   location: string;
   category: NascarCategory;
+  calendarEra: NascarCalendarEra;
   shape: "tri_oval" | "rect_oval" | "triangle" | "quad_oval" | "d_oval" | "egg_oval" | "paperclip" | "bowl" | "dogleg" | "flat_mile" | "dirt_oval" | "road";
   lengthMiles: number;
   lengthMeters: number;
@@ -172,6 +175,7 @@ const RAW_NASCAR: RawNascarDef[] = [
 
   // Short Tracks (8)
   ["bristol_motor_speedway", "Bristol Motor Speedway", "Bristol, TN", "short_tracks", "bowl", 0.533, 4, 28, "24–28° concrete bowl", "concrete", 500, true, 1.2],
+  ["dover_motor_speedway", "Dover Motor Speedway", "Dover, DE", "short_tracks", "d_oval", 1.0, 4, 24, "24° Monster Mile concrete", "concrete", 400, false, 1.0],
   ["martinsville_speedway", "Martinsville Speedway", "Ridgeway, VA", "short_tracks", "paperclip", 0.526, 4, 12, "12° paperclip turns", "concrete", 500, true, 0.8],
   ["richmond_raceway", "Richmond Raceway", "Richmond, VA", "short_tracks", "d_oval", 0.75, 4, 14, "14° turns / 8° front", "asphalt", 400, true, 1],
   ["iowa_speedway", "Iowa Speedway", "Newton, IA", "short_tracks", "d_oval", 0.875, 4, 14, "12–14° progressive turns", "asphalt", 350, true, 1.2],
@@ -227,6 +231,22 @@ export const NASCAR_TRACK_CATALOG: readonly NascarTrackEntry[] = RAW_NASCAR.map(
     roadPts,
   ] = row;
 
+  const LEGACY_IDS = new Set([
+    "auto_club_speedway",
+    "indy_road_course",
+    "daytona_road_course",
+    "road_america",
+    "mosport_ctmp",
+    "portland_raceway",
+  ]);
+  const DIRT_IDS = new Set([
+    "bristol_dirt",
+    "eldora_speedway",
+    "knoxville_raceway",
+    "lucas_oil_speedway",
+  ]);
+  const calendarEra: NascarCalendarEra = DIRT_IDS.has(id) ? "DIRT" : LEGACY_IDS.has(id) ? "LEGACY" : "2026";
+
   const lengthMeters = Math.round(lengthMiles * 1609.344);
   const scale =
     category === "superspeedways" ? 195 :
@@ -256,6 +276,9 @@ export const NASCAR_TRACK_CATALOG: readonly NascarTrackEntry[] = RAW_NASCAR.map(
       ? [[0.0, 0], [0.10, 0], [0.28, elevationDeltaM * 0.65], [0.52, elevationDeltaM], [0.76, elevationDeltaM * 0.4], [0.90, 0], [1.0, 0]]
       : [[0.0, 0], [1.0, 0]],
     terrainAmplitude: surface === "dirt" ? 10 : category === "road_courses" ? 22 : 8,
+    disciplines: ["NASCAR"],
+    calendarEra: calendarEra === "2026" ? "2026" : "LEGACY",
+    surfaceType: surface === "dirt" ? "dirt" : "asphalt",
     groundColor: location.includes("NV") || location.includes("AZ") ? 0x9c7b56 : 0x2e5e2e,
     asphaltColor,
     drsAsphaltColor: asphaltColor,
@@ -271,6 +294,7 @@ export const NASCAR_TRACK_CATALOG: readonly NascarTrackEntry[] = RAW_NASCAR.map(
     name,
     location,
     category,
+    calendarEra,
     shape,
     lengthMiles,
     lengthMeters,

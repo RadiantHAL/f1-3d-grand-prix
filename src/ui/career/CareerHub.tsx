@@ -6,6 +6,7 @@ import { StatBarPanel } from "../components/StatBarPanel";
 import { SegmentedControl } from "../components/SegmentedControl";
 import { TelemetryModal } from "../components/TelemetryModal";
 import { getDamageMode, type DamageMode } from "../../game/DamageSystem";
+import { resumeModeBadge, sessionDisplayLabel, sessionShortPill } from "../../game/WeekendResumeManager";
 import { DriversView } from "./DriversView";
 import { TeamsView } from "./TeamsView";
 import type { GameUiActions } from "../gameBridge";
@@ -54,6 +55,7 @@ export const CareerHub: React.FC<CareerHubProps> = ({ actions }) => {
   const [hoverZone, setHoverZone] = useState<string | null>(null);
   const [standingsView, setStandingsView] = useState<"drivers" | "constructors">("drivers");
   const [damageModeUi, setDamageModeUi] = useState<DamageMode>(() => getDamageMode());
+  const [confirmDiscardResume, setConfirmDiscardResume] = useState(false);
 
   if (!s.open) return null;
 
@@ -183,6 +185,76 @@ export const CareerHub: React.FC<CareerHubProps> = ({ actions }) => {
         <div className="mx-auto flex max-w-6xl flex-col gap-4">
           {s.activeTab === "overview" && (
             <>
+              {s.weekendResume && (
+                <div
+                  className="flex flex-col gap-3 rounded-lg border border-sky-400/45 bg-[#0f172a] p-4"
+                  role="region"
+                  aria-label="Resume Weekend"
+                >
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex flex-col gap-1">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="font-mono text-[10px] font-extrabold uppercase tracking-[0.14em] text-sky-400">
+                          RESUME WEEKEND
+                        </span>
+                        <span className="rounded-full border border-amber-400/50 bg-amber-500/15 px-2 py-0.5 font-mono text-[9.5px] font-extrabold uppercase text-amber-300">
+                          {resumeModeBadge(s.weekendResume.mode, s.weekendResume.weekendType)}
+                        </span>
+                      </div>
+                      <strong className="text-sm text-white">
+                        {s.weekendResume.trackName} &bull; {s.weekendResume.teamName}
+                      </strong>
+                    </div>
+                  </div>
+                  <div className="flex gap-1.5 overflow-x-auto pb-1">
+                    {s.weekendResume.sessionOrder.map((sid, idx) => {
+                      const done = s.weekendResume!.completedSessions.includes(sid);
+                      const isNext = !done && idx === s.weekendResume!.nextSessionIdx;
+                      return (
+                        <span
+                          key={`${sid}-${idx}`}
+                          className={`wr-pill ${done ? "wr-pill-done" : isNext ? "wr-pill-next" : "wr-pill-todo"}`}
+                        >
+                          {done ? `✓ ${sessionShortPill(sid)}` : isNext ? `NEXT: ${sessionDisplayLabel(sid)}` : sessionShortPill(sid)}
+                        </span>
+                      );
+                    })}
+                  </div>
+                  <div className="flex flex-wrap gap-2">
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.currentTarget.blur();
+                        setConfirmDiscardResume(false);
+                        actions.startCareerRound();
+                      }}
+                      className="min-h-[44px] min-w-[44px] flex-1 cursor-pointer rounded-md border border-sky-400/70 bg-sky-500/25 px-4 py-2 text-xs font-extrabold uppercase tracking-wider text-sky-50 transition-colors hover:bg-sky-500/35"
+                    >
+                      RESUME &rarr; {sessionDisplayLabel(s.weekendResume.nextSession)}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.currentTarget.blur();
+                        if (!confirmDiscardResume) {
+                          setConfirmDiscardResume(true);
+                          return;
+                        }
+                        setConfirmDiscardResume(false);
+                        actions.discardWeekendResume();
+                      }}
+                      className={`min-h-[44px] min-w-[44px] cursor-pointer rounded-md border px-3.5 py-2 text-xs font-bold uppercase tracking-wide transition-colors ${
+                        confirmDiscardResume
+                          ? "border-red-400/80 bg-red-500/25 text-red-100"
+                          : "border-white/20 bg-white/5 text-slate-300 hover:border-red-400/60 hover:bg-red-500/20 hover:text-red-100"
+                      }`}
+                    >
+                      {confirmDiscardResume ? "CONFIRM DISCARD?" : "DISCARD / NEW WEEKEND"}
+                    </button>
+                  </div>
+                </div>
+              )}
+
               <div className="grid gap-3 md:grid-cols-3">
                 <div className="rounded-lg border border-white/12 bg-[#11151e] p-4">
                   <div className="text-[10px] font-extrabold uppercase tracking-widest text-slate-400">

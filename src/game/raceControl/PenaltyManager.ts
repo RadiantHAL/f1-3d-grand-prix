@@ -1,4 +1,5 @@
 import type { ActivePenalty, PenaltyKind } from "./types";
+import type { RulebookConfig } from "../RulebookConfig";
 
 export interface PenaltyIssueResult {
   penalty: ActivePenalty | null;
@@ -100,15 +101,48 @@ export class PenaltyManager {
     return penalty;
   }
 
+  public issueDirectTimePenalty(
+    carIndex: number,
+    driverCode: string,
+    seconds: number,
+    reason: string,
+    raceTime: number,
+    lap: number,
+    cooldownSecs = 2.0
+  ): ActivePenalty | null {
+    const dedupKey = `${carIndex}:direct:${reason.toLowerCase()}`;
+    const blockedUntil = this.dedupUntil.get(dedupKey);
+    if (blockedUntil !== undefined && raceTime < blockedUntil) {
+      return null;
+    }
+    this.dedupUntil.set(dedupKey, raceTime + cooldownSecs);
+    this.seq += 1;
+    const penalty: ActivePenalty = {
+      id: `pen_${this.seq}`,
+      carIndex,
+      driverCode,
+      kind: seconds >= 10 ? "TIME_10S" : "TIME_5S",
+      seconds,
+      reason,
+      issuedAt: raceTime,
+      issuedLap: lap,
+      lapsRemaining: null,
+      served: false,
+    };
+    this.penalties.push(penalty);
+    return penalty;
+  }
+
   public evaluateCollision(
     carIndex: number,
     driverCode: string,
     relativeImpactMs: number,
     raceTime: number,
-    lap: number
+    lap: number,
+    rulebook?: RulebookConfig
   ): PenaltyIssueResult {
-    // Light wheel-to-wheel rubs are treated as racing incidents with no penalty.
-    if (relativeImpactMs < LIGHT_RUB_THRESHOLD_MS) {
+    // Discipline rulebook gate: NASCAR rubbing/bump-drafting & Rally never issue F1 contact penalties.
+    if (rulebook && !rulebook.contact.contactPenaltiesEnabled) {
       return {
         penalty: null,
         racingIncident: true,
@@ -118,18 +152,33 @@ export class PenaltyManager {
       };
     }
 
-    if (relativeImpactMs < SEVERE_COLLISION_5S_MS) {
+    const rubThresh = rulebook?.contact.lateralRubThresholdMs ?? LIGHT_RUB_THRESHOLD_MS;
+    const pen5sThresh = rulebook?.contact.penalty5sThresholdMs ?? SEVERE_COLLISION_5S_MS;
+    const pen10sThresh = rulebook?.contact.penalty10sThresholdMs ?? EXTREME_COLLISION_10S_MS;
+
+    // Light wheel-to-wheel rubs are treated as racing incidents with no penalty.
+    if (relativeImpactMs < rubThresh) {
       return {
         penalty: null,
         racingIncident: true,
         blackWhiteFlag: false,
         disqualified: false,
-        message: "Stewards note: Racing incident — no further action.",
+        message: null,
+      };
+    }
+
+    if (relativeImpactMs < pen5sThresh) {
+      return {
+        penalty: null,
+        racingIncident: true,
+        blackWhiteFlag: false,
+        disqualified: false,
+        message: rulebook?.id === "F1" ? "Stewards note: Racing incident — no further action." : null,
       };
     }
 
     const kind: PenaltyKind =
-      relativeImpactMs >= EXTREME_COLLISION_10S_MS ? "TIME_10S" : "TIME_5S";
+      relativeImpactMs >= pen10sThresh ? "TIME_10S" : "TIME_5S";
     const p = this.issuePenalty(
       carIndex,
       driverCode,

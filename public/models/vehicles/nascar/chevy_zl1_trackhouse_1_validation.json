@@ -1,0 +1,66 @@
+{
+  "id": "chevy_zl1_trackhouse_1",
+  "status": "PASS",
+  "gates": {
+    "dimensions": {
+      "status": "PASS",
+      "strict2Pct": true,
+      "flushBounds": true,
+      "errorPct": {
+        "length": 1.83,
+        "width": 1.85,
+        "height": 0.93
+      },
+      "measured": {
+        "length": 5.002,
+        "width": 2.033,
+        "height": 1.292
+      },
+      "spec": {
+        "length": 4.912,
+        "width": 1.996,
+        "height": 1.28
+      }
+    },
+    "groundContact": {
+      "status": "PASS",
+      "strict5mm": true,
+      "minY_gltf": 0.0,
+      "tolerance_m": 0.005
+    },
+    "rigging": {
+      "status": "PASS",
+      "missingLod0": [],
+      "missingLod1": [],
+      "missingLod2": []
+    },
+    "materials": {
+      "status": "PASS",
+      "count": 18,
+      "brokenImages": []
+    },
+    "performance": {
+      "status": "PASS",
+      "lod0": {
+        "tris": 28758,
+        "sizeMb": 0.3267
+      },
+      "lod1": {
+        "tris": 14509,
+        "sizeMb": 0.2959
+      },
+      "lod2": {
+        "tris": 5380,
+        "sizeMb": 0.2465
+      },
+      "collision": {
+        "tris": 84
+      }
+    },
+    "threeJsCompatibility": {
+      "status": "PASS",
+      "negativeScales": [],
+      "metaExists": true
+    }
+  }
+}

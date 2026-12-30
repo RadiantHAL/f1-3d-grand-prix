@@ -10,8 +10,8 @@
       "lengthMiles": 0.533,
       "lengthMeters": 857.8,
       "turns": 4,
-      "maxBankingDeg": 19.0,
-      "bankingLabel": "19\u00b0 clay dirt bowl",
+      "maxBankingDeg": 17.5,
+      "bankingLabel": "17.5\u00b0 clay dirt bowl",
       "surface": "dirt",
       "defaultLaps": 250,
       "nightCapable": true,
@@ -20,7 +20,7 @@
       "meta": "/models/tracks/nascar/dirt_ovals/bristol_dirt/bristol_dirt_meta.json",
       "validation": "/models/tracks/nascar/dirt_ovals/bristol_dirt/bristol_dirt_validation.json",
       "status": "PASS",
-      "visualGlbMb": 0.0809
+      "visualGlbMb": 0.0975
     },
     {
       "id": "eldora_speedway",
@@ -40,7 +40,7 @@
       "meta": "/models/tracks/nascar/dirt_ovals/eldora_speedway/eldora_speedway_meta.json",
       "validation": "/models/tracks/nascar/dirt_ovals/eldora_speedway/eldora_speedway_validation.json",
       "status": "PASS",
-      "visualGlbMb": 0.0818
+      "visualGlbMb": 0.0946
     },
     {
       "id": "knoxville_raceway",
@@ -60,7 +60,7 @@
       "meta": "/models/tracks/nascar/dirt_ovals/knoxville_raceway/knoxville_raceway_meta.json",
       "validation": "/models/tracks/nascar/dirt_ovals/knoxville_raceway/knoxville_raceway_validation.json",
       "status": "PASS",
-      "visualGlbMb": 0.0807
+      "visualGlbMb": 0.0865
     },
     {
       "id": "lucas_oil_speedway",
@@ -80,7 +80,7 @@
       "meta": "/models/tracks/nascar/dirt_ovals/lucas_oil_speedway/lucas_oil_speedway_meta.json",
       "validation": "/models/tracks/nascar/dirt_ovals/lucas_oil_speedway/lucas_oil_speedway_validation.json",
       "status": "PASS",
-      "visualGlbMb": 0.0821
+      "visualGlbMb": 0.0976
     },
     {
       "id": "atlanta_speedway",
@@ -100,7 +100,7 @@
       "meta": "/models/tracks/nascar/intermediate/atlanta_speedway/atlanta_speedway_meta.json",
       "validation": "/models/tracks/nascar/intermediate/atlanta_speedway/atlanta_speedway_validation.json",
       "status": "PASS",
-      "visualGlbMb": 0.08
+      "visualGlbMb": 0.088
     },
     {
       "id": "auto_club_speedway",
@@ -120,7 +120,7 @@
       "meta": "/models/tracks/nascar/intermediate/auto_club_speedway/auto_club_speedway_meta.json",
       "validation": "/models/tracks/nascar/intermediate/auto_club_speedway/auto_club_speedway_validation.json",
       "status": "PASS",
-      "visualGlbMb": 0.0788
+      "visualGlbMb": 0.0809
     },
     {
       "id": "charlotte_oval",
@@ -140,7 +140,7 @@
       "meta": "/models/tracks/nascar/intermediate/charlotte_oval/charlotte_oval_meta.json",
       "validation": "/models/tracks/nascar/intermediate/charlotte_oval/charlotte_oval_validation.json",
       "status": "PASS",
-      "visualGlbMb": 0.0802
+      "visualGlbMb": 0.089
     },
     {
       "id": "darlington_raceway",
@@ -160,7 +160,7 @@
       "meta": "/models/tracks/nascar/intermediate/darlington_raceway/darlington_raceway_meta.json",
       "validation": "/models/tracks/nascar/intermediate/darlington_raceway/darlington_raceway_validation.json",
       "status": "PASS",
-      "visualGlbMb": 0.081
+      "visualGlbMb": 0.0879
     },
     {
       "id": "homestead_miami",
@@ -180,7 +180,7 @@
       "meta": "/models/tracks/nascar/intermediate/homestead_miami/homestead_miami_meta.json",
       "validation": "/models/tracks/nascar/intermediate/homestead_miami/homestead_miami_validation.json",
       "status": "PASS",
-      "visualGlbMb": 0.0797
+      "visualGlbMb": 0.0909
     },
     {
       "id": "kansas_speedway",
@@ -200,7 +200,7 @@
       "meta": "/models/tracks/nascar/intermediate/kansas_speedway/kansas_speedway_meta.json",
       "validation": "/models/tracks/nascar/intermediate/kansas_speedway/kansas_speedway_validation.json",
       "status": "PASS",
-      "visualGlbMb": 0.0799
+      "visualGlbMb": 0.0867
     },
     {
       "id": "las_vegas_oval",
@@ -220,7 +220,7 @@
       "meta": "/models/tracks/nascar/intermediate/las_vegas_oval/las_vegas_oval_meta.json",
       "validation": "/models/tracks/nascar/intermediate/las_vegas_oval/las_vegas_oval_validation.json",
       "status": "PASS",
-      "visualGlbMb": 0.0797
+      "visualGlbMb": 0.0903
     },
     {
       "id": "michigan_speedway",
@@ -240,7 +240,7 @@
       "meta": "/models/tracks/nascar/intermediate/michigan_speedway/michigan_speedway_meta.json",
       "validation": "/models/tracks/nascar/intermediate/michigan_speedway/michigan_speedway_validation.json",
       "status": "PASS",
-      "visualGlbMb": 0.0796
+      "visualGlbMb": 0.0864
     },
     {
       "id": "nashville_superspeedway",
@@ -260,7 +260,7 @@
       "meta": "/models/tracks/nascar/intermediate/nashville_superspeedway/nashville_superspeedway_meta.json",
       "validation": "/models/tracks/nascar/intermediate/nashville_superspeedway/nashville_superspeedway_validation.json",
       "status": "PASS",
-      "visualGlbMb": 0.0795
+      "visualGlbMb": 0.0871
     },
     {
       "id": "texas_motor_speedway",
@@ -280,7 +280,7 @@
       "meta": "/models/tracks/nascar/intermediate/texas_motor_speedway/texas_motor_speedway_meta.json",
       "validation": "/models/tracks/nascar/intermediate/texas_motor_speedway/texas_motor_speedway_validation.json",
       "status": "PASS",
-      "visualGlbMb": 0.08
+      "visualGlbMb": 0.0929
     },
     {
       "id": "charlotte_roval",
@@ -500,7 +500,7 @@
       "meta": "/models/tracks/nascar/short_tracks/bristol_motor_speedway/bristol_motor_speedway_meta.json",
       "validation": "/models/tracks/nascar/short_tracks/bristol_motor_speedway/bristol_motor_speedway_validation.json",
       "status": "PASS",
-      "visualGlbMb": 0.0807
+      "visualGlbMb": 0.0965
     },
     {
       "id": "iowa_speedway",
@@ -520,7 +520,7 @@
       "meta": "/models/tracks/nascar/short_tracks/iowa_speedway/iowa_speedway_meta.json",
       "validation": "/models/tracks/nascar/short_tracks/iowa_speedway/iowa_speedway_validation.json",
       "status": "PASS",
-      "visualGlbMb": 0.0801
+      "visualGlbMb": 0.0902
     },
     {
       "id": "martinsville_speedway",
@@ -540,7 +540,7 @@
       "meta": "/models/tracks/nascar/short_tracks/martinsville_speedway/martinsville_speedway_meta.json",
       "validation": "/models/tracks/nascar/short_tracks/martinsville_speedway/martinsville_speedway_validation.json",
       "status": "PASS",
-      "visualGlbMb": 0.079
+      "visualGlbMb": 0.0785
     },
     {
       "id": "new_hampshire_oval",
@@ -560,7 +560,7 @@
       "meta": "/models/tracks/nascar/short_tracks/new_hampshire_oval/new_hampshire_oval_meta.json",
       "validation": "/models/tracks/nascar/short_tracks/new_hampshire_oval/new_hampshire_oval_validation.json",
       "status": "PASS",
-      "visualGlbMb": 0.0784
+      "visualGlbMb": 0.0774
     },
     {
       "id": "north_wilkesboro",
@@ -580,7 +580,7 @@
       "meta": "/models/tracks/nascar/short_tracks/north_wilkesboro/north_wilkesboro_meta.json",
       "validation": "/models/tracks/nascar/short_tracks/north_wilkesboro/north_wilkesboro_validation.json",
       "status": "PASS",
-      "visualGlbMb": 0.0818
+      "visualGlbMb": 0.0926
     },
     {
       "id": "phoenix_raceway",
@@ -600,7 +600,7 @@
       "meta": "/models/tracks/nascar/short_tracks/phoenix_raceway/phoenix_raceway_meta.json",
       "validation": "/models/tracks/nascar/short_tracks/phoenix_raceway/phoenix_raceway_validation.json",
       "status": "PASS",
-      "visualGlbMb": 0.0806
+      "visualGlbMb": 0.0904
     },
     {
       "id": "richmond_raceway",
@@ -620,7 +620,7 @@
       "meta": "/models/tracks/nascar/short_tracks/richmond_raceway/richmond_raceway_meta.json",
       "validation": "/models/tracks/nascar/short_tracks/richmond_raceway/richmond_raceway_validation.json",
       "status": "PASS",
-      "visualGlbMb": 0.0803
+      "visualGlbMb": 0.092
     },
     {
       "id": "wwt_raceway_gateway",
@@ -640,7 +640,7 @@
       "meta": "/models/tracks/nascar/short_tracks/wwt_raceway_gateway/wwt_raceway_gateway_meta.json",
       "validation": "/models/tracks/nascar/short_tracks/wwt_raceway_gateway/wwt_raceway_gateway_validation.json",
       "status": "PASS",
-      "visualGlbMb": 0.0801
+      "visualGlbMb": 0.0844
     },
     {
       "id": "daytona_speedway",
@@ -660,7 +660,7 @@
       "meta": "/models/tracks/nascar/superspeedways/daytona_speedway/daytona_speedway_meta.json",
       "validation": "/models/tracks/nascar/superspeedways/daytona_speedway/daytona_speedway_validation.json",
       "status": "PASS",
-      "visualGlbMb": 0.078
+      "visualGlbMb": 0.0856
     },
     {
       "id": "indianapolis_oval",
@@ -680,7 +680,7 @@
       "meta": "/models/tracks/nascar/superspeedways/indianapolis_oval/indianapolis_oval_meta.json",
       "validation": "/models/tracks/nascar/superspeedways/indianapolis_oval/indianapolis_oval_validation.json",
       "status": "PASS",
-      "visualGlbMb": 0.0728
+      "visualGlbMb": 0.0688
     },
     {
       "id": "pocono_raceway",
@@ -700,7 +700,7 @@
       "meta": "/models/tracks/nascar/superspeedways/pocono_raceway/pocono_raceway_meta.json",
       "validation": "/models/tracks/nascar/superspeedways/pocono_raceway/pocono_raceway_validation.json",
       "status": "PASS",
-      "visualGlbMb": 0.0832
+      "visualGlbMb": 0.0898
     },
     {
       "id": "talladega_superspeedway",
@@ -720,7 +720,7 @@
       "meta": "/models/tracks/nascar/superspeedways/talladega_superspeedway/talladega_superspeedway_meta.json",
       "validation": "/models/tracks/nascar/superspeedways/talladega_superspeedway/talladega_superspeedway_validation.json",
       "status": "PASS",
-      "visualGlbMb": 0.0786
+      "visualGlbMb": 0.0899
     }
   ]
 }

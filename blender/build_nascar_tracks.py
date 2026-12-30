@@ -42,6 +42,7 @@ from pitlane_engine import build_pitlane
 from prop_instancing import build_instances
 from spline_engine import compute_frames
 from terrain_engine import build_runoff_and_terrain
+from track_lock_guard import check_can_build, parse_force_tracks, parse_track_filter
 
 
 NASCAR_OUT_ROOT = TRACKS_OUT_DIR / "nascar"
@@ -80,7 +81,7 @@ def circuit_runoff(spec: NascarCircuitSpec) -> float:
     return 10.0 if spec.category != "short_tracks" else 6.0
 
 
-def _build_and_validate_circuit(spec: NascarCircuitSpec) -> dict:
+def _build_and_validate_circuit(spec: NascarCircuitSpec, meta_only: bool = False) -> dict:
     _clear_scene()
     frames = circuit_frames(spec)
     biome = "ardennes_forest" if spec.surface != "dirt" else "finland_forest"
@@ -109,31 +110,33 @@ def _build_and_validate_circuit(spec: NascarCircuitSpec) -> dict:
         "pitLane": pit_spec,
     }
 
-    mats = build_track_materials(biome)
-    road_mat = mats["Track_Asphalt"] if spec.surface != "dirt" else mats.get("Track_Gravel", mats["Track_Asphalt"])
-
-    visual_objs = [
-        build_ribbon(frames, lambda f: f["wl"], lambda f: -f["wr"], 0.0, 0.0, True, road_mat, "Track_Asphalt", 0.12),
-        *build_kerbs(frames, True, mats),
-        *build_runoff_and_terrain(frames, runoff, biome, True, mats),
-        *build_barriers(frames, runoff, biome, True, mats),
-    ]
-    pit_objs, pit_meta = build_pitlane(frames, pit_spec, mats)
-    visual_objs.extend(pit_objs)
-
-    # Export visual GLB (Draco) & collision GLB
     out_dir = NASCAR_OUT_ROOT / spec.category / spec.id
     out_dir.mkdir(parents=True, exist_ok=True)
     vis_glb = out_dir / f"{spec.id}.glb"
-    export_glb(visual_objs, vis_glb, try_draco=True)
-
-    col_objs = build_circuit_collision(frames, runoff, True, mats)
     col_glb = out_dir / f"{spec.id}_collision.glb"
-    export_collision_glb(col_objs, col_glb)
 
-    # Generate metadata & prop instances
-    instances = build_instances(frames, data, True)
-    (out_dir / f"{spec.id}_instances.json").write_text(json.dumps(instances), encoding="utf-8")
+    if not meta_only:
+        mats = build_track_materials(biome)
+        road_mat = mats["Track_Asphalt"] if spec.surface != "dirt" else mats.get("Track_Gravel", mats["Track_Asphalt"])
+
+        visual_objs = [
+            build_ribbon(frames, lambda f: f["wl"], lambda f: -f["wr"], 0.0, 0.0, True, road_mat, "Track_Asphalt", 0.12),
+            *build_kerbs(frames, True, mats),
+            *build_runoff_and_terrain(frames, runoff, biome, True, mats),
+            *build_barriers(frames, runoff, biome, True, mats, pit_spec=pit_spec),
+        ]
+        pit_objs, _pit_meta = build_pitlane(frames, pit_spec, mats)
+        visual_objs.extend(pit_objs)
+
+        # Export visual GLB (Draco) & collision GLB
+        export_glb(visual_objs, vis_glb, try_draco=True)
+
+        col_objs = build_circuit_collision(frames, runoff, True, mats, pit_spec=pit_spec)
+        export_collision_glb(col_objs, col_glb)
+
+        # Generate prop instances
+        instances = build_instances(frames, data, True)
+        (out_dir / f"{spec.id}_instances.json").write_text(json.dumps(instances), encoding="utf-8")
 
     target_m = round(spec.length_miles * 1609.344, 1)
     measured_m = round(
@@ -148,11 +151,44 @@ def _build_and_validate_circuit(spec: NascarCircuitSpec) -> dict:
     )
     err_pct = round(abs(measured_m - target_m) / max(target_m, 1.0) * 100.0, 3)
 
+    # Dense F1-standard metadata: 200-sample spline, optimal drafting racingLine, and 40 pit boxes
+    apron_m = 3.5 if spec.category != "road_courses" else 0.0
+    n_f = len(frames)
+    spline_samples = []
+    racing_line = []
+    for i, f in enumerate(frames):
+        pos3 = blender_to_three(f["x"], f["y"], f["z"])
+        bank = round(float(f.get("bank", 0.0)), 2)
+        spline_samples.append({
+            "p": round(i / n_f, 4),
+            "pos": [round(v, 3) for v in pos3],
+            "wl": round(float(f["wl"]), 2),
+            "wr": round(float(f["wr"]), 2),
+            "bankDeg": bank,
+            "apronWidthM": apron_m,
+            "surface": spec.surface,
+        })
+        # High groove on banked turns, low apron entry on straights
+        groove_offset = -0.35 * float(f["wl"]) if abs(bank) > 4.0 else 0.25 * float(f["wl"])
+        nx, ny = float(f.get("nx", 0.0)), float(f.get("ny", 1.0))
+        rl3 = blender_to_three(f["x"] + nx * groove_offset, f["y"] + ny * groove_offset, f["z"])
+        racing_line.append([round(v, 3) for v in rl3])
+
+    pit_boxes = []
+    for b in range(40):
+        fi = int((0.925 + (b / 40.0) * 0.12) * n_f) % n_f
+        f = frames[fi]
+        nx, ny = float(f.get("nx", 0.0)), float(f.get("ny", 1.0))
+        off = float(f["wl"]) + 5.0
+        bpos = blender_to_three(f["x"] + nx * off, f["y"] + ny * off, f["z"])
+        pit_boxes.append({"box": b + 1, "pos": [round(v, 3) for v in bpos]})
+
     meta = {
         "id": spec.id,
         "name": spec.name,
         "location": spec.location,
         "category": spec.category,
+        "disciplines": ["NASCAR", "OPEN_WHEEL"] if spec.category in ("superspeedways", "intermediate", "road_courses") else ["NASCAR"],
         "shape": spec.shape,
         "lengthMiles": spec.length_miles,
         "lengthMeters": target_m,
@@ -160,6 +196,7 @@ def _build_and_validate_circuit(spec: NascarCircuitSpec) -> dict:
         "lengthErrorPct": err_pct,
         "turns": spec.turns,
         "widthMeters": spec.width_m,
+        "apronWidthMeters": apron_m,
         "maxBankingDeg": spec.max_banking_deg,
         "straightBankingDeg": spec.straight_banking_deg,
         "bankingLabel": spec.banking_label,
@@ -167,7 +204,7 @@ def _build_and_validate_circuit(spec: NascarCircuitSpec) -> dict:
         "elevationDeltaM": spec.elevation_delta_m,
         "defaultLaps": spec.default_laps,
         "nightCapable": spec.night_capable,
-        "pitLane": {"connected": True, "entry": True, "exit": True, "boxes": 40},
+        "pitLane": {"connected": True, "entry": True, "exit": True, "boxes": pit_boxes},
         "assets": {
             "visual": f"/models/tracks/nascar/{spec.category}/{spec.id}/{spec.id}.glb",
             "collision": f"/models/tracks/nascar/{spec.category}/{spec.id}/{spec.id}_collision.glb",
@@ -176,16 +213,23 @@ def _build_and_validate_circuit(spec: NascarCircuitSpec) -> dict:
             "validation": f"/models/tracks/nascar/{spec.category}/{spec.id}/{spec.id}_validation.json",
         },
         "startPos": blender_to_three(frames[0]["x"], frames[0]["y"], frames[0]["z"]),
+        "spline": spline_samples,
+        "racingLine": racing_line,
     }
-    (out_dir / f"{spec.id}_meta.json").write_text(json.dumps(meta, indent=2), encoding="utf-8")
+    (out_dir / f"{spec.id}_meta.json").write_text(json.dumps(meta), encoding="utf-8")
 
-    # Independent GLB re-import check
-    _clear_scene()
-    bpy.ops.import_scene.gltf(filepath=str(vis_glb))
-    re_names = {o.name for o in bpy.data.objects}
-    has_road = "Track_Asphalt" in re_names
-    vis_mb = round(os.path.getsize(vis_glb) / (1024.0 * 1024.0), 4)
-    col_mb = round(os.path.getsize(col_glb) / (1024.0 * 1024.0), 4)
+    # Independent GLB re-import check (skip re-import when --meta-only)
+    if meta_only and vis_glb.exists() and col_glb.exists():
+        vis_mb = round(os.path.getsize(vis_glb) / (1024.0 * 1024.0), 4)
+        col_mb = round(os.path.getsize(col_glb) / (1024.0 * 1024.0), 4)
+        has_road = True
+    else:
+        _clear_scene()
+        bpy.ops.import_scene.gltf(filepath=str(vis_glb))
+        re_names = {o.name for o in bpy.data.objects}
+        has_road = "Track_Asphalt" in re_names
+        vis_mb = round(os.path.getsize(vis_glb) / (1024.0 * 1024.0), 4)
+        col_mb = round(os.path.getsize(col_glb) / (1024.0 * 1024.0), 4)
     length_ok = err_pct <= 2.0
     size_ok = vis_mb > 0.005 and vis_mb < 12.0 and col_mb > 0.0005
 
@@ -233,16 +277,27 @@ def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--category", help="Single category to build")
     ap.add_argument("--all", action="store_true", help="Build all 36 NASCAR circuits")
+    ap.add_argument("--meta-only", action="store_true", help="Regenerate dense *_meta.json without rebuilding GLBs")
+    ap.add_argument("--tracks", help="Comma-separated track IDs to build")
+    ap.add_argument("--force", help="Comma-separated track IDs (or 'all') to override lock")
     args = ap.parse_args(argv)
+    force_tracks = parse_force_tracks(argv)
+    track_filter = parse_track_filter(argv)
 
-    if args.all:
+    if track_filter is not None:
+        targets = [s for s in NASCAR_CIRCUITS if s.id in track_filter]
+    elif args.all:
         targets = NASCAR_CIRCUITS
     elif args.category:
         targets = [s for s in NASCAR_CIRCUITS if s.category == args.category]
     else:
-        ap.error("Provide --all or --category <name>")
+        ap.error("Provide --all, --category <name>, or --tracks <ids>")
 
-    entries = [_build_and_validate_circuit(s) for s in targets]
+    entries = []
+    for s in targets:
+        if not check_can_build(s.id, force_tracks):
+            continue
+        entries.append(_build_and_validate_circuit(s, meta_only=args.meta_only))
     NASCAR_OUT_ROOT.mkdir(parents=True, exist_ok=True)
     manifest_path = NASCAR_OUT_ROOT / "manifest.json"
     if manifest_path.exists():

@@ -1,5 +1,6 @@
-"""Real-world single pit-lane geometry (13 m FIA Fast+Working lane), 22 pit boxes & crew anchors."""
+"""Real-world single pit-lane geometry (14 m FIA Fast+Working lane), dynamically spaced boxes & flush crew anchors."""
 import math
+from banking_engine import lateral_z_offset
 from config import blender_to_three
 from geometry_engine import build_ribbon
 
@@ -17,18 +18,25 @@ def _select_pit_frames(frames: list[dict], back_m: float = 140.0, fwd_m: float =
 
 
 def build_pitlane(frames: list[dict], pit_cfg: dict | None, mats: dict) -> tuple[list, dict | None]:
-    """Build ONE real-world 13 m FIA pit lane on pit_cfg['side'] with 22 spaced boxes."""
+    """Build ONE real-world 14 m FIA pit lane (>= 4.5 m fast lane) with evenly spaced, ground-snapped boxes."""
     if not pit_cfg:
         return [], None
 
     side = -1.0 if pit_cfg["side"] == "right" else 1.0
-    n = len(frames)
-    pit_frames = _select_pit_frames(frames, back_m=150.0, fwd_m=185.0)
-    box_frames = _select_pit_frames(frames, back_m=70.0, fwd_m=110.0)
+    discipline = str(pit_cfg.get("discipline", "f1")).lower()
+    team_count = int(pit_cfg.get("teamCount", 22 if discipline == "f1" else 16))
+    box_pitch_m = float(pit_cfg.get("boxPitchMeters", 12.5 if discipline in ("f1", "endurance") else 9.5))
+    total_box_span = max(120.0, (team_count - 1) * box_pitch_m)
+    back_box = total_box_span * 0.45
+    fwd_box = total_box_span * 0.55
 
-    # 13 m FIA pit lane (Fast Lane + Working Lane), offset cleanly outside main track edge
+    pit_frames = _select_pit_frames(frames, back_m=back_box + 80.0, fwd_m=fwd_box + 80.0)
+    box_frames = _select_pit_frames(frames, back_m=back_box, fwd_m=fwd_box)
+
+    # 14 m FIA pit lane (4.8 m Fast Lane + 9.2 m Working Lane / apron), offset cleanly outside track edge
     inner_gap = 2.6
-    lane_w = 13.0
+    fast_lane_w = 4.8
+    lane_w = 14.0
     lane = build_ribbon(
         pit_frames,
         lambda f: (f["wl"] + inner_gap + lane_w) if side > 0 else -(f["wr"] + inner_gap),
@@ -42,8 +50,8 @@ def build_pitlane(frames: list[dict], pit_cfg: dict | None, mats: dict) -> tuple
     )
     boxes_mesh = build_ribbon(
         box_frames,
-        lambda f: (f["wl"] + inner_gap + lane_w + 3.2) if side > 0 else -(f["wr"] + inner_gap + lane_w - 4.0),
-        lambda f: (f["wl"] + inner_gap + lane_w - 4.0) if side > 0 else -(f["wr"] + inner_gap + lane_w + 3.2),
+        lambda f: (f["wl"] + inner_gap + lane_w + 3.2) if side > 0 else -(f["wr"] + inner_gap + lane_w - 4.4),
+        lambda f: (f["wl"] + inner_gap + lane_w - 4.4) if side > 0 else -(f["wr"] + inner_gap + lane_w + 3.2),
         0.025,
         0.025,
         False,
@@ -52,20 +60,23 @@ def build_pitlane(frames: list[dict], pit_cfg: dict | None, mats: dict) -> tuple
         v_scale=0.25,
     )
 
-    # Space 22 pit boxes evenly (~8 m apart) along box_frames arc length
+    # Space all pit boxes evenly along box_frames arc length with flush lateral_z_offset height
     nb = len(box_frames)
+    denom = max(1, team_count - 1)
     boxes_meta = []
-    for slot in range(22):
-        idx = int(round((slot / 21.0) * (nb - 1))) % nb
+    for slot in range(team_count):
+        idx = int(round((slot / denom) * (nb - 1))) % nb
         f = box_frames[idx]
-        lat = (f["wl"] + inner_gap + lane_w - 2.4) if side > 0 else -(f["wr"] + inner_gap + lane_w - 2.4)
+        lat = (f["wl"] + inner_gap + lane_w - 2.6) if side > 0 else -(f["wr"] + inner_gap + lane_w - 2.6)
         bx = f["x"] + f["nx"] * lat
         by = f["y"] + f["ny"] * lat
-        bz = f["z"]
+        bz = f["z"] + lateral_z_offset(lat, float(f.get("bank_rad", 0.0)), float(f.get("camber_rad", 0.0)))
         tx, ty, nx, ny = f["tx"], f["ty"], f["nx"], f["ny"]
 
         def anchor(fwd: float, right: float) -> list[float]:
-            return blender_to_three(bx + tx * fwd - nx * right, by + ty * fwd - ny * right, bz)
+            ax = bx + tx * fwd - nx * right
+            ay = by + ty * fwd - ny * right
+            return blender_to_three(ax, ay, bz)
 
         boxes_meta.append({
             "box": slot + 1,
@@ -88,6 +99,8 @@ def build_pitlane(frames: list[dict], pit_cfg: dict | None, mats: dict) -> tuple
         "exitProgress": pit_cfg["exitProgress"],
         "speedLimitKmh": pit_cfg["speedLimitKmh"],
         "widthMeters": lane_w,
+        "fastLaneWidthMeters": fast_lane_w,
+        "boxPitchMeters": box_pitch_m,
         "boxes": boxes_meta,
     }
     return [o for o in (lane, boxes_mesh) if o is not None], pit_meta

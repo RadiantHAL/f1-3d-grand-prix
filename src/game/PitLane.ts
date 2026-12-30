@@ -1280,8 +1280,6 @@ export class PitLane {
     const rampMat = new THREE.MeshStandardMaterial({ color: 0xeab308, roughness: 0.65 });
     const extMat = new THREE.MeshStandardMaterial({ color: 0xdc2626, roughness: 0.35, metalness: 0.3 });
     const metalMat = new THREE.MeshStandardMaterial({ color: 0x94a3b8, roughness: 0.38, metalness: 0.72 });
-    const crewBodyMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.55, metalness: 0.15 });
-    const helmetMat = new THREE.MeshStandardMaterial({ color: 0xf1f5f9, roughness: 0.25, metalness: 0.3 });
 
     const bayScreens = makeInst(new THREE.BoxGeometry(5.6, 1.5, 0.12), teleMat, nBays, "pit_inst_tele_screens");
     const bayStrips = makeInst(new THREE.BoxGeometry(8.2, 0.1, 0.35), bayLedMat, nBays * 2, "pit_inst_bay_leds");
@@ -1295,14 +1293,11 @@ export class PitLane {
     const blowers = makeInst(new THREE.CylinderGeometry(0.24, 0.28, 0.72, 10), metalMat, nBays, "pit_inst_cooling_blowers");
     const extinguishers = makeInst(new THREE.CylinderGeometry(0.1, 0.1, 0.65, 8), extMat, nBays * 2, "pit_inst_extinguishers");
     const gunHoses = makeInst(new THREE.CylinderGeometry(0.028, 0.028, 1.55, 6), hoseMat, nBays * 4, "pit_inst_air_hoses");
-    const idleBodies = makeInst(new THREE.CylinderGeometry(0.18, 0.22, 1.25, 8), crewBodyMat, nBays * 2, "pit_inst_idle_crew");
-    const idleHeads = makeInst(new THREE.SphereGeometry(0.15, 8, 8), helmetMat, nBays * 2, "pit_inst_idle_heads");
 
-    // 2. Pit-wall pods: antennas, GPS masts, mini satellite dishes, seated engineers & TV cameras
+    // 2. Pit-wall pods: antennas, GPS masts, mini satellite dishes & TV cameras
+    //    (Legacy blocky procedural figure rows removed — real Blender pit_wall_pod.glb + grounded pit_crew_figure.glb only.)
     const antennas = makeInst(new THREE.CylinderGeometry(0.02, 0.035, 2.4, 6), metalMat, pods.length * 2, "pit_inst_antennas");
     const dishes = makeInst(new THREE.SphereGeometry(0.32, 10, 6, 0, Math.PI * 2, 0, 1.15), metalMat, pods.length, "pit_inst_dishes");
-    const podEngBodies = makeInst(new THREE.BoxGeometry(0.42, 0.65, 0.4), crewBodyMat, pods.length * 2, "pit_inst_pod_engineers");
-    const podEngHeads = makeInst(new THREE.SphereGeometry(0.14, 8, 8), helmetMat, pods.length * 2, "pit_inst_pod_heads");
     const tvTripods = makeInst(new THREE.CylinderGeometry(0.04, 0.28, 1.45, 6), cabMat, Math.max(1, Math.ceil(nBays / 3)), "pit_inst_tv_tripods");
     const tvHeads = makeInst(new THREE.BoxGeometry(0.45, 0.28, 0.65), cabMat, Math.max(1, Math.ceil(nBays / 3)), "pit_inst_tv_cameras");
 
@@ -1337,7 +1332,6 @@ export class PitLane {
     let boardIdx = 0;
     this.boxProgress.forEach((bp, k) => {
       const pt = this.track.pointAtProgress(bp);
-      const hex = CAR_CATALOG[k % CAR_CATALOG.length].primaryHex;
 
       // Open illuminated bay interior
       setAt(bayBacks, k, pt, faceO + 5.2, 2.15);
@@ -1369,12 +1363,6 @@ export class PitLane {
         setAt(gunHoses, k * 4 + hIdx, pt, PIT_CFG.boxCenterO + ho, 3.05, ha, 0);
       });
 
-      // 2 idle mechanics positioned inside/near each illuminated bay mouth
-      setAt(idleBodies, k * 2, pt, faceO + 0.75, 0.72, -1.8, 0, 1, 1, 1, hex);
-      setAt(idleHeads, k * 2, pt, faceO + 0.75, 1.52, -1.8, 0);
-      setAt(idleBodies, k * 2 + 1, pt, faceO + 1.25, 0.72, 1.9, 0.3, 1, 1, 1, hex);
-      setAt(idleHeads, k * 2 + 1, pt, faceO + 1.25, 1.52, 1.9, 0.3);
-
       // Per-bay overhead Red/Green LED release light facing driver (-X) right in eyeline
       const lGroup = new THREE.Group();
       const [lx, , lz] = this.P(pt, PIT_CFG.boxCenterO, 0, 3.85);
@@ -1391,15 +1379,11 @@ export class PitLane {
       out.push(lGroup);
       this.bayLights.push({ red: redMat, green: greenMat });
 
-      // Pit wall pod antennas, mini satellite dish & seated engineers
+      // Pit wall pod antennas & mini satellite dish (mounted cleanly atop pit_wall_pod.glb)
       const ppt = this.track.pointAtProgress(pods[k] / L);
       setAt(antennas, k * 2, ppt, POD_CENTRE_O, PIT_CFG.wallHeight + 3.25, -2.1, 0);
       setAt(antennas, k * 2 + 1, ppt, POD_CENTRE_O, PIT_CFG.wallHeight + 3.25, 2.1, 0);
       setAt(dishes, k, ppt, POD_CENTRE_O, PIT_CFG.wallHeight + 2.55, 0, Math.PI * 0.25);
-      setAt(podEngBodies, k * 2, ppt, POD_CENTRE_O - 0.1, PIT_CFG.wallHeight + 1.05, -0.9, 0, 1, 1, 1, hex);
-      setAt(podEngHeads, k * 2, ppt, POD_CENTRE_O - 0.1, PIT_CFG.wallHeight + 1.52, -0.9, 0);
-      setAt(podEngBodies, k * 2 + 1, ppt, POD_CENTRE_O - 0.1, PIT_CFG.wallHeight + 1.05, 0.9, 0, 1, 1, 1, hex);
-      setAt(podEngHeads, k * 2 + 1, ppt, POD_CENTRE_O - 0.1, PIT_CFG.wallHeight + 1.52, 0.9, 0);
 
       // Every 3rd bay: tripod-mounted F1 TV broadcast camera along pit wall
       if (k % 3 === 0 && tvIdx < tvTripods.count) {
@@ -1416,8 +1400,8 @@ export class PitLane {
 
     for (const im of [
       bayBacks, bayScreens, bayStrips, cabinets, warmerRacks, warmerLeds, gripMats,
-      cableRamps, flightCases, blowers, extinguishers, gunHoses, idleBodies, idleHeads,
-      antennas, dishes, podEngBodies, podEngHeads, tvTripods, tvHeads, pitBoards,
+      cableRamps, flightCases, blowers, extinguishers, gunHoses,
+      antennas, dishes, tvTripods, tvHeads, pitBoards,
     ]) {
       im.instanceMatrix.needsUpdate = true;
       if (im.instanceColor) im.instanceColor.needsUpdate = true;

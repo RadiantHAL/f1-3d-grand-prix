@@ -32,6 +32,13 @@
     "audit:vehicles101": "bunx esbuild scripts/audit-vehicles-101.ts --bundle --platform=node --format=esm --outfile=/tmp/audit-vehicles-101.mjs --log-level=error && bun /tmp/audit-vehicles-101.mjs",
     "check:coderabbit": "bun scripts/predeploy-check.mjs --coderabbit-only",
     "check:predeploy": "bun scripts/predeploy-check.mjs",
+    "qa:sweep": "bun scripts/qa_sweep.ts",
+    "qa:clones": "bun scripts/qa_clones.ts",
+    "qa:drive": "bun scripts/ai_track_qa.ts",
+    "qa:inspect": "bun scripts/qa_inspect.ts",
+    "qa:track": "bun scripts/qa_track.ts",
+    "qa:lock": "bun scripts/track_lock.ts --require-qa --lock",
+    "qa:all": "bun scripts/qa_all.ts",
     "deploy": "bun run check:predeploy && bunx wrangler pages deploy dist --project-name f1-3d-grand-prix --branch main"
   },
   "dependencies": {

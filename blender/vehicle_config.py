@@ -171,18 +171,21 @@ class NascarCarSpec:
     number: str
     category: str = "nascar"
     spec_class: str = "NASCAR"
-    year: int = 2025
-    length: float = 4.93
-    width: float = 1.99
-    height: float = 1.30
-    wheelbase: float = 2.79
-    front_track: float = 1.72
-    rear_track: float = 1.72
+    year: int = 2026
+    length: float = 4.912
+    width: float = 1.996
+    height: float = 1.280
+    wheelbase: float = 2.794
+    front_track: float = 1.720
+    rear_track: float = 1.720
     wheel_radius: float = 0.355
     front_tire_width: float = 0.305
     rear_tire_width: float = 0.305
-    ride_height: float = 0.085
+    ride_height: float = 0.080
     body_style: str = "coupe"               # coupe | truck
+    oem: str = "chevy"                      # chevy | ford | toyota | ford_truck
+    spoiler_preset: str = "intermediate"    # short_track | intermediate | superspeedway
+    sponsor_label: str = ""
     rim_spokes: int = 5
     front_suspension: str = "pushrod"
     rear_suspension: str = "pushrod"
@@ -191,13 +194,13 @@ class NascarCarSpec:
     accent_color: RGBA = (0.95, 0.96, 0.98, 1.0)
     stripe_color: RGBA = (0.94, 0.14, 0.14, 1.0)
     helmet_color: RGBA = (0.96, 0.80, 0.12, 1.0)
-    tire_compound_color: RGBA = (0.96, 0.80, 0.12, 1.0)
+    tire_compound_color: RGBA = (0.98, 0.82, 0.06, 1.0)
     metallic_paint: float = 0.35
     paint_roughness: float = 0.16
     livery_pattern: str = "chevron_split"
     top_speed_kmh: float = 322.0
     downforce_rating: float = 4.8
-    mass_kg: float = 1550.0
+    mass_kg: float = 1542.0
 
 
 @dataclass(frozen=True)
