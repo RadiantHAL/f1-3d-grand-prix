@@ -2777,7 +2777,8 @@ kbd {
 
 .track-preview {
   width: 100%;
-  height: 64px;
+  height: 76px;
+  object-fit: contain;
   border-radius: 6px;
   background: rgba(8, 11, 17, 0.75);
 }

@@ -50,8 +50,8 @@ const IDLE_X = [-4.4, -3.6, -2.8, -2.0, -1.2, -0.4, 0.4, 1.2, 2.0, 2.8, 3.6];
 
 function makeFigure(
   teamPrimaryHex: number,
-  suitMat: THREE.Material,
-  mats: MaterialLibrary
+  _suitMat: THREE.Material,
+  _mats: MaterialLibrary
 ): { group: THREE.Group; arm: THREE.Group } {
   const group = new THREE.Group();
   const glb = cloneBlenderAsset("pit_crew_figure", teamPrimaryHex);
@@ -61,27 +61,7 @@ function makeFigure(
     glb.rotation.y = Math.PI / 2;
     group.add(glb);
     group.add(arm);
-    return { group, arm };
   }
-
-  const darkMat = mats.standard(0x14161c, 0.7, 0.1);
-  const helmetMat = mats.standard(0xf8fafc, 0.25, 0.3);
-  const visorMat = mats.standard(0x0f172a, 0.1, 0.9);
-
-  group.add(
-    MeshBuilder.createBox(0.3, 0.8, 0.34, darkMat, [0, 0.4, 0], false),
-    MeshBuilder.createBox(0.34, 0.56, 0.46, suitMat, [0, 1.08, 0], false),
-    MeshBuilder.createSphere(0.17, helmetMat, [0, 1.56, 0], false),
-    MeshBuilder.createBox(0.1, 0.07, 0.2, visorMat, [0.12, 1.58, 0], false)
-  );
-
-  arm.add(MeshBuilder.createBox(0.12, 0.5, 0.12, suitMat, [0, -0.25, 0], false));
-  group.add(arm);
-
-  // Mirror arm (static)
-  const arm2 = MeshBuilder.createBox(0.12, 0.5, 0.12, suitMat, [0.02, 1.03, -0.27], false);
-  group.add(arm2);
-
   return { group, arm };
 }
 
@@ -277,6 +257,7 @@ export class PitCrewManager {
         m.group.rotation.y = m.face;
       }
 
+      root.visible = false;
       this.group.add(root);
       this.teams.push({ root, members, jackFront, jackRear, blend: 0 });
     }
@@ -318,6 +299,7 @@ export class PitCrewManager {
       const target = stage === "servicing" ? 1 : stage === "entering" ? 0.55 : 0;
       const step = dt * 2.4;
       team.blend += Math.max(-step, Math.min(step, target - team.blend));
+      team.root.visible = team.blend > 0.01;
 
       const servicing = stage === "servicing" && active !== null;
       const sess = servicing && active ? active.pitSession : null;

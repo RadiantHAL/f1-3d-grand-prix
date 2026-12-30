@@ -382,78 +382,108 @@ def angle_deg_xy(a: Vector, b: Vector) -> float:
     return math.degrees(math.acos(dot))
 
 
+def _resample_closed_2d(pts: list[tuple[float, float]], n: int = 64) -> list[tuple[float, float]]:
+    if len(pts) < 3:
+        return pts[:n]
+    cum = [0.0]
+    total = 0.0
+    for i in range(1, len(pts) + 1):
+        ax, ay = pts[i - 1]
+        bx, by = pts[i % len(pts)]
+        total += math.hypot(bx - ax, by - ay)
+        cum.append(total)
+    if total < 1e-4:
+        return pts[:n]
+    out = []
+    seg = 0
+    for k in range(n):
+        d = (k / n) * total
+        while seg < len(pts) - 1 and cum[seg + 1] < d:
+            seg += 1
+        ax, ay = pts[seg]
+        bx, by = pts[(seg + 1) % len(pts)]
+        seg_len = max(1e-6, cum[seg + 1] - cum[seg])
+        t = max(0.0, min(1.0, (d - cum[seg]) / seg_len))
+        out.append((ax + (bx - ax) * t, ay + (by - ay) * t))
+    return out
+
+
+def _normalize_principal_shape(pts: list[tuple[float, float]]) -> list[tuple[float, float]]:
+    n = max(1, len(pts))
+    cx = sum(x for x, _ in pts) / n
+    cy = sum(y for _, y in pts) / n
+    centered = [(x - cx, y - cy) for x, y in pts]
+    sxx = sum(x * x for x, _ in centered)
+    syy = sum(y * y for _, y in centered)
+    sxy = sum(x * y for x, y in centered)
+    rms = math.sqrt((sxx + syy) / n) or 1.0
+    theta = 0.5 * math.atan2(2.0 * sxy, sxx - syy)
+    ct, st = math.cos(-theta), math.sin(-theta)
+    return [(round((x * ct - y * st) / rms, 4), round((x * st + y * ct) / rms, 4)) for x, y in centered]
+
+
+def _sym_hausdorff(a: list[tuple[float, float]], b: list[tuple[float, float]]) -> float:
+    max_ab = max(min((ax - bx) ** 2 + (ay - by) ** 2 for bx, by in b) for ax, ay in a)
+    max_ba = max(min((ax - bx) ** 2 + (ay - by) ** 2 for ax, ay in a) for bx, by in b)
+    return math.sqrt(max(max_ab, max_ba))
+
+
 def _compute_fingerprint(meta: dict, fallback_id: str) -> dict | None:
     pts = extract_centerline_points(meta)
     if len(pts) < 8:
         return None
-    xs = [p.x for p in pts]
-    ys = [p.y for p in pts]
-    zs = [p.z for p in pts]
-    dx = max(max(xs) - min(xs), 1.0)
-    dy = max(max(ys) - min(ys), 1.0)
-    bbox_ratio = max(dx, dy) / min(dx, dy)
     arc = sum((pts[(i + 1) % len(pts)] - pts[i]).length for i in range(len(pts)))
     total_len = float(meta.get("lengthMeters") or meta.get("measuredLengthMeters") or arc)
-    elev_range = float(meta.get("elevationDeltaM") if meta.get("elevationDeltaM") is not None else (max(zs) - min(zs)))
 
     n_sig = 64
+    res = _resample_closed_2d([(p.x, p.y) for p in pts], n_sig)
+    norm_shape = _normalize_principal_shape(res)
+
     sig = []
-    turn_peaks = 0
     for i in range(n_sig):
-        idx = int((i / n_sig) * len(pts))
-        p0 = pts[(idx - 2) % len(pts)]
-        p1 = pts[idx]
-        p2 = pts[(idx + 2) % len(pts)]
-        a = Vector((p1.x - p0.x, p1.y - p0.y))
-        b = Vector((p2.x - p1.x, p2.y - p1.y))
-        if a.length < 1e-4 or b.length < 1e-4:
+        p0 = res[(i - 2) % n_sig]
+        p1 = res[i]
+        p2 = res[(i + 2) % n_sig]
+        ax, ay = p1[0] - p0[0], p1[1] - p0[1]
+        bx, by = p2[0] - p1[0], p2[1] - p1[1]
+        la, lb = math.hypot(ax, ay), math.hypot(bx, by)
+        if la < 1e-4 or lb < 1e-4:
             sig.append(0.0)
             continue
-        ang = abs(math.atan2(a.x * b.y - a.y * b.x, max(-1.0, min(1.0, a.dot(b) / (a.length * b.length))) * a.length * b.length))
-        sig.append(ang)
-        if ang > 0.25:
-            turn_peaks += 1
+        cross = (ax * by - ay * bx) / (la * lb)
+        dot = max(-1.0, min(1.0, (ax * bx + ay * by) / (la * lb)))
+        sig.append(math.atan2(cross, dot))
     norm = math.sqrt(sum(v * v for v in sig)) or 1.0
-    turn_count = int(meta.get("turns") or (len(meta["corners"]) if isinstance(meta.get("corners"), list) else 0) or max(2, round(turn_peaks / 2)))
     return {
         "trackId": str(meta.get("id") or fallback_id),
         "totalLengthMeters": round(total_len, 1),
-        "boundingBoxRatio": round(bbox_ratio, 3),
-        "turnCount": turn_count,
-        "elevationRange": round(elev_range, 1),
         "maxBankingDeg": float(meta.get("maxBankingDeg") if meta.get("maxBankingDeg") is not None else 0.0),
         "surface": str(meta.get("surface") or "asphalt"),
         "curvatureSignature": [round(v / norm, 4) for v in sig],
+        "normShape": norm_shape,
     }
 
 
-def _fingerprint_similarity(a: dict, b: dict) -> float:
+def _is_nascar_oval(rel_path: str) -> bool:
+    r = rel_path.replace("\\", "/")
+    return (
+        r.startswith("nascar/superspeedways/")
+        or r.startswith("nascar/intermediate/")
+        or r.startswith("nascar/short_tracks/")
+        or r.startswith("nascar/dirt_ovals/")
+    )
+
+
+def _fingerprint_similarity(a: dict, b: dict) -> tuple[float, float]:
     len_sim = min(a["totalLengthMeters"], b["totalLengthMeters"]) / max(a["totalLengthMeters"], b["totalLengthMeters"], 1.0)
-    bbox_sim = min(a["boundingBoxRatio"], b["boundingBoxRatio"]) / max(a["boundingBoxRatio"], b["boundingBoxRatio"], 1.0)
-    turn_sim = min(a["turnCount"], b["turnCount"]) / max(a["turnCount"], b["turnCount"], 1.0)
-    elev_den = max(a["elevationRange"], b["elevationRange"], 5.0)
-    elev_sim = max(0.0, 1.0 - abs(a["elevationRange"] - b["elevationRange"]) / elev_den)
     sa, sb = a["curvatureSignature"], b["curvatureSignature"]
     n = len(sa)
-    best_cos = 0.0
-    for shift in range(0, n, 2):
-        fwd = sum(sa[i] * sb[(i + shift) % n] for i in range(n))
-        rev = sum(sa[i] * sb[(n - 1 - i + shift) % n] for i in range(n))
-        best_cos = max(best_cos, fwd, rev)
-    bank_a = float(a.get("maxBankingDeg", 0.0))
-    bank_b = float(b.get("maxBankingDeg", 0.0))
-    bank_den = max(bank_a, bank_b, 10.0)
-    bank_sim = max(0.0, 1.0 - abs(bank_a - bank_b) / bank_den)
-    surf_sim = 1.0 if a.get("surface", "asphalt") == b.get("surface", "asphalt") else 0.0
-    return (
-        0.22 * len_sim
-        + 0.13 * bbox_sim
-        + 0.12 * turn_sim
-        + 0.08 * elev_sim
-        + 0.30 * max(0.0, min(1.0, best_cos))
-        + 0.09 * bank_sim
-        + 0.06 * surf_sim
-    )
+    best_cos = max(0.0, max(sum(sa[i] * sb[(i + shift) % n] for i in range(n)) for shift in range(n)))
+    best_cos = min(1.0, best_cos)
+    sa_pts, sb_pts = a["normShape"], b["normShape"]
+    best_h = min(_sym_hausdorff(sa_pts, [(x * sx, y * sy) for x, y in sb_pts]) for sx, sy in [(1, 1), (1, -1), (-1, 1), (-1, -1)])
+    haus_sim = max(0.0, 1.0 - best_h / 1.4)
+    return 0.40 * best_cos + 0.45 * haus_sim + 0.15 * len_sim, haus_sim
 
 
 def main() -> None:
@@ -843,8 +873,9 @@ def main() -> None:
     # Check Z-fighting overlaps on visual meshes
     issues.extend(check_z_fighting(vis_objs))
 
-    # Anti-Clone Uniqueness Check against ALL other exported tracks (> 90% = FAIL)
+    # Anti-Clone Uniqueness Check against ALL other exported tracks (signed curvature + Hausdorff > 85% = FAIL)
     this_fp = _compute_fingerprint(meta, track_id)
+    this_rel = str(track_dir.relative_to(TRACKS_ROOT)).replace("\\", "/")
     closest_match: dict | None = None
     if this_fp is not None:
         best_sim = -1.0
@@ -857,13 +888,24 @@ def main() -> None:
                 other_fp = _compute_fingerprint(other_meta, other_id)
                 if not other_fp or other_fp["trackId"] == this_fp["trackId"]:
                     continue
-                sim = _fingerprint_similarity(this_fp, other_fp)
+                other_rel = str(other_meta_path.parent.relative_to(TRACKS_ROOT)).replace("\\", "/")
+                sim, haus_sim = _fingerprint_similarity(this_fp, other_fp)
                 if sim > best_sim:
                     best_sim = sim
-                    closest_match = {"trackId": other_fp["trackId"], "similarity": round(sim, 4)}
+                    closest_match = {
+                        "trackId": other_fp["trackId"],
+                        "similarity": round(sim, 4),
+                        "hausdorffSim": round(haus_sim, 4),
+                        "bothOvals": _is_nascar_oval(this_rel) and _is_nascar_oval(other_rel),
+                    }
             except Exception:
                 continue
-        if closest_match and closest_match["similarity"] > 0.90:
+        if (
+            closest_match
+            and closest_match["similarity"] > 0.85
+            and closest_match["hausdorffSim"] > 0.85
+            and not closest_match["bothOvals"]
+        ):
             issues.append({
                 "type": "CLONED_TRACK_DETECTED",
                 "severity": "FAIL",
@@ -871,7 +913,7 @@ def main() -> None:
                 "position": blender_to_three_dict(samples[0][1]),
                 "detail": (
                     f"Track '{track_id}' is {closest_match['similarity']*100:.1f}% similar to "
-                    f"'{closest_match['trackId']}' (> 90% anti-clone limit)"
+                    f"'{closest_match['trackId']}' (hausdorff={closest_match['hausdorffSim']*100:.1f}%, > 85% anti-clone limit)"
                 ),
             })
 

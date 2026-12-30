@@ -134,7 +134,7 @@ import {
   type TractionAssist,
 } from "./Car";
 import { getDamageMode, setDamageMode, type DamageMode } from "./DamageSystem";
-import { preloadPreviewVehicle, preloadSessionAssets } from "./BlenderAssets";
+import { preloadPitBackdropAssets, preloadPreviewVehicle, preloadSessionAssets } from "./BlenderAssets";
 import { getCarSpec, CAR_CATALOG, type CarModelId, type CarTeamSpec, type VehicleClass } from "./CarCatalog";
 import { HYPER_TEAMS } from "./HyperRoster";
 import { carNo, carSpecForSeat, gtCode, gtDriver, isGtRoster, seatPace, setRosterClass } from "./GtRoster";
@@ -407,7 +407,7 @@ export class F1Game implements Game3D {
   /** Session clock value at which the boost gives up; null when not boosting. */
   private pitExitClockFloor: number | null = null;
   private careerSprintRounds: TrackId[] | null = null;
-  private seasonCalendar: TrackId[] = TRACK_PRESETS.map((t) => t.id);
+  private seasonCalendar: TrackId[] = getTracksForDiscipline("F1", "2026").map((t) => t.id);
   private racingSeriesEnabled = false;
   private careerBudget = 10.0;
   private careerUpgrades: TeamUpgrades = defaultTeamUpgrades();
@@ -1731,6 +1731,11 @@ export class F1Game implements Game3D {
       // Refresh preview car with the restored Blender .glb without eagerly fetching 86 MB of assets
       if (this.phase.kind === "title") {
         this.spawnGrid(null, false);
+      }
+    });
+    preloadPitBackdropAssets(() => {
+      if (this.engine) {
+        this.loadTrack(this.track.spec);
       }
     });
     this.updateOverlays();
@@ -4744,21 +4749,31 @@ export class F1Game implements Game3D {
     return this.careerSprintRounds;
   }
 
+  private getActiveDisciplineCalendarPool(): TrackSpec[] {
+    const grp = disciplineGroupForVehicle(this.vehicleClass, this.activeDisciplineSpecClass);
+    return grp === "NASCAR"
+      ? NASCAR_TRACK_CATALOG.filter((t) => t.calendarEra === "2026").map((t) => t.spec)
+      : getTracksForDiscipline(grp, "2026");
+  }
+
   private getActiveCalendar(): TrackSpec[] {
-    const map = new Map(TRACK_PRESETS.map((t) => [t.id, t]));
+    const pool = this.getActiveDisciplineCalendarPool();
+    const allowed = new Set(pool.map((t) => t.id));
+    const map = new Map(pool.map((t) => [t.id, t]));
+    const seen = new Set<TrackId>();
     const list: TrackSpec[] = [];
     for (const id of this.seasonCalendar) {
+      if (!allowed.has(id) || seen.has(id)) continue;
+      seen.add(id);
       const spec = map.get(id);
       if (spec) list.push(spec);
     }
-    return list.length > 0 ? list : [TRACK_PRESETS[0]];
+    if (list.length > 0) return list;
+    return pool.length > 0 ? pool : [TRACK_PRESETS[0]];
   }
 
   private setCalendarPreset(count: number): void {
-    const grp = disciplineGroupForVehicle(this.vehicleClass, this.activeDisciplineSpecClass);
-    const pool = grp === "NASCAR"
-      ? NASCAR_TRACK_CATALOG.filter((t) => t.calendarEra === "2026").map((t) => t.spec)
-      : getTracksForDiscipline(grp, "2026");
+    const pool = this.getActiveDisciplineCalendarPool();
     const clamped = Math.max(1, Math.min(pool.length, count));
     this.seasonCalendar = pool.slice(0, clamped).map((t) => t.id);
     if (this.careerRound >= clamped) this.careerRound = clamped - 1;
@@ -4769,15 +4784,28 @@ export class F1Game implements Game3D {
   }
 
   private toggleCalendarTrack(id: TrackId): void {
-    const idx = this.seasonCalendar.indexOf(id);
-    if (idx >= 0) {
-      if (this.seasonCalendar.length <= 1) return; // Always keep at least 1 track
-      this.seasonCalendar.splice(idx, 1);
-    } else {
-      this.seasonCalendar.push(id);
-      const order = new Map(TRACK_PRESETS.map((t, i) => [t.id, i]));
-      this.seasonCalendar.sort((a, b) => (order.get(a) ?? 99) - (order.get(b) ?? 99));
+    const pool = this.getActiveDisciplineCalendarPool();
+    const allowed = new Set(pool.map((t) => t.id));
+    if (!allowed.has(id)) return;
+    // Sanitize against the active discipline pool so stale/legacy IDs never overflow
+    const sanitized: TrackId[] = [];
+    const seen = new Set<TrackId>();
+    for (const cid of this.seasonCalendar) {
+      if (allowed.has(cid) && !seen.has(cid)) {
+        seen.add(cid);
+        sanitized.push(cid);
+      }
     }
+    const idx = sanitized.indexOf(id);
+    if (idx >= 0) {
+      if (sanitized.length <= 1) return; // Always keep at least 1 track
+      sanitized.splice(idx, 1);
+    } else {
+      sanitized.push(id);
+      const order = new Map(pool.map((t, i) => [t.id, i]));
+      sanitized.sort((a, b) => (order.get(a) ?? 99) - (order.get(b) ?? 99));
+    }
+    this.seasonCalendar = sanitized;
     const cal = this.getActiveCalendar();
     if (this.careerRound >= cal.length) this.careerRound = cal.length - 1;
     if (this.careerRound === 0) this.careerSprintRounds = null;
@@ -4787,11 +4815,10 @@ export class F1Game implements Game3D {
   }
 
   private renderCalendarCustomizers(): void {
-    const grp = disciplineGroupForVehicle(this.vehicleClass, this.activeDisciplineSpecClass);
-    const pool = grp === "NASCAR"
-      ? NASCAR_TRACK_CATALOG.filter((t) => t.calendarEra === "2026").map((t) => t.spec)
-      : getTracksForDiscipline(grp, "2026");
+    const pool = this.getActiveDisciplineCalendarPool();
     const cal = this.getActiveCalendar();
+    // Keep seasonCalendar aligned strictly to active discipline's 2026 pool
+    this.seasonCalendar = cal.map((t) => t.id);
     const badgeText = `${cal.length} / ${pool.length} TRACKS`;
     const mmBadge = document.getElementById("mm-cal-badge");
     const cBadge = document.getElementById("career-cal-badge");

@@ -827,6 +827,32 @@ export function preloadSessionAssets(
   void Promise.all(tasks).then(() => onReady?.());
 }
 
+export function preloadPitBackdropAssets(onReady?: () => void): void {
+  const keys: BlenderModelKey[] = ["pit_wall_pod", "pit_crew_figure"];
+  const missing = keys.filter((k) => !cache.has(k));
+  if (missing.length === 0) {
+    onReady?.();
+    return;
+  }
+  let remaining = missing.length;
+  const done = (): void => {
+    remaining -= 1;
+    if (remaining === 0) onReady?.();
+  };
+  for (const key of missing) {
+    loader.load(
+      PROP_KEYS.has(key) ? `/models/props/${key}.glb` : `/models/${key}.glb`,
+      (gltf) => {
+        optimizeGltfTextures(gltf.scene);
+        cache.set(key, gltf.scene);
+        done();
+      },
+      undefined,
+      () => done()
+    );
+  }
+}
+
 export function preloadBlenderAssets(onReady?: () => void): void {
   preloadSessionAssets("f1", onReady);
 }

@@ -1254,24 +1254,9 @@ export class PitLane {
     const pods = this.podCentres();
     const faceO = PIT_CFG.laneOuterO + 0.15;
 
-    // 1. Open illuminated garage interiors: epoxy floor pad, telemetry screens, LED strip, tool cabinets, idle mechanics
-    const teleTex = PitLane.canvasTex(512, 128, (g, w, h) => {
-      g.fillStyle = "#070e18";
-      g.fillRect(0, 0, w, h);
-      g.strokeStyle = "#00d9ff";
-      g.lineWidth = 4;
-      g.strokeRect(4, 4, w - 8, h - 8);
-      for (let p = 0; p < 3; p++) {
-        const px = 20 + p * 162;
-        g.fillStyle = p === 0 ? "#22c55e" : p === 1 ? "#facc15" : "#38bdf8";
-        g.fillRect(px, 18, 120, 10);
-        g.fillStyle = "rgba(148,163,184,0.28)";
-        for (let r = 0; r < 5; r++) g.fillRect(px, 40 + r * 15, 130 - (r % 2) * 32, 8);
-      }
-    });
+    // 1. Open illuminated garage interiors: epoxy floor pad, LED strip, tool cabinets, tyre warmers
     const bayBackMat = new THREE.MeshStandardMaterial({ color: 0x161b24, roughness: 0.72, metalness: 0.2 });
     const bayLedMat = new THREE.MeshBasicMaterial({ color: 0xf1f5f9 });
-    const teleMat = new THREE.MeshBasicMaterial({ map: teleTex });
     const cabMat = new THREE.MeshStandardMaterial({ color: 0x1f2633, roughness: 0.45, metalness: 0.55 });
     const warmerMat = new THREE.MeshStandardMaterial({ color: 0x15181e, roughness: 0.85, metalness: 0.1 });
     const ledGreenMat = new THREE.MeshBasicMaterial({ color: 0x22c55e });
@@ -1281,7 +1266,6 @@ export class PitLane {
     const extMat = new THREE.MeshStandardMaterial({ color: 0xdc2626, roughness: 0.35, metalness: 0.3 });
     const metalMat = new THREE.MeshStandardMaterial({ color: 0x94a3b8, roughness: 0.38, metalness: 0.72 });
 
-    const bayScreens = makeInst(new THREE.BoxGeometry(5.6, 1.5, 0.12), teleMat, nBays, "pit_inst_tele_screens");
     const bayStrips = makeInst(new THREE.BoxGeometry(8.2, 0.1, 0.35), bayLedMat, nBays * 2, "pit_inst_bay_leds");
     const bayBacks = makeInst(new THREE.BoxGeometry(9.4, 4.3, 0.35), bayBackMat, nBays, "pit_inst_bay_backs");
     const cabinets = makeInst(new THREE.BoxGeometry(1.6, 1.05, 0.65), cabMat, nBays * 2, "pit_inst_cabinets");
@@ -1335,7 +1319,6 @@ export class PitLane {
 
       // Open illuminated bay interior
       setAt(bayBacks, k, pt, faceO + 5.2, 2.15);
-      setAt(bayScreens, k, pt, faceO + 4.95, 2.45);
       setAt(bayStrips, k * 2, pt, faceO + 1.8, 4.22);
       setAt(bayStrips, k * 2 + 1, pt, faceO + 3.6, 4.22);
 
@@ -1399,7 +1382,7 @@ export class PitLane {
     });
 
     for (const im of [
-      bayBacks, bayScreens, bayStrips, cabinets, warmerRacks, warmerLeds, gripMats,
+      bayBacks, bayStrips, cabinets, warmerRacks, warmerLeds, gripMats,
       cableRamps, flightCases, blowers, extinguishers, gunHoses,
       antennas, dishes, tvTripods, tvHeads, pitBoards,
     ]) {
