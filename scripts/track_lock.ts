@@ -84,8 +84,12 @@ function saveLocks(data: TrackLocksFile): void {
 }
 
 function computeTrackHash(trackDir: string, trackId: string): string {
+  const mainGlb = path.join(trackDir, `${trackId}.glb`);
+  const chunks = fs.existsSync(trackDir)
+    ? fs.readdirSync(trackDir).filter((f) => /^chunk_.*\.glb$/.test(f)).sort().map((f) => path.join(trackDir, f))
+    : [];
   const files = [
-    path.join(trackDir, `${trackId}.glb`),
+    ...(fs.existsSync(mainGlb) ? [mainGlb] : chunks),
     path.join(trackDir, `${trackId}_collision.glb`),
     path.join(trackDir, `${trackId}_meta.json`),
   ];
@@ -112,9 +116,10 @@ function scanValidTracks(): Array<{ trackId: string; dir: string; relPath: strin
       const full = path.join(dir, entry.name);
       const id = entry.name;
       const vis = path.join(full, `${id}.glb`);
+      const hasChunks = fs.readdirSync(full).some((f) => /^chunk_.*\.glb$/.test(f));
       const col = path.join(full, `${id}_collision.glb`);
       const meta = path.join(full, `${id}_meta.json`);
-      if (fs.existsSync(vis) && fs.existsSync(col) && fs.existsSync(meta)) {
+      if ((fs.existsSync(vis) || hasChunks) && fs.existsSync(col) && fs.existsSync(meta)) {
         const relPath = path.relative(ROOT, full).replace(/\\/g, "/");
         results.push({ trackId: id, dir: full, relPath });
       }

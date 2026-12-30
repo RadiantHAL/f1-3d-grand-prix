@@ -44,10 +44,10 @@
     "bahrain": {
       "trackId": "bahrain",
       "path": "public/models/tracks/f1/bahrain",
-      "locked": true,
+      "locked": false,
       "sha256": "b06ccb08188653ac038065c67cd25d945f781f7da09f0bacf3a7618e72636e1b",
       "verifiedAt": "2026-12-30T12:00:27.377Z",
-      "qaStatus": "PRE_VERIFIED"
+      "qaStatus": "UNLOCKED"
     },
     "baku": {
       "trackId": "baku",
@@ -495,6 +495,14 @@
       "locked": true,
       "sha256": "ac9bebc1d5282d937397014fef23ddf037470e6c7ebde63f7ee95c2229823f3b",
       "verifiedAt": "2026-12-30T17:32:23.109Z",
+      "qaStatus": "PRE_VERIFIED"
+    },
+    "ouninpohja": {
+      "trackId": "ouninpohja",
+      "path": "public/models/tracks/rally/finland/ouninpohja",
+      "locked": true,
+      "sha256": "f9917351aaf1c1b31e49582d01687a8e4ee0d9df9ddb1bb7f4724bb6dbb7faf6",
+      "verifiedAt": "2026-12-30T19:15:19.578Z",
       "qaStatus": "PRE_VERIFIED"
     },
     "phoenix_raceway": {

@@ -784,6 +784,7 @@ def main() -> None:
     # from real localized collision holes (> 0.15m relative drop or missing road).
     raw_wheel_drops: list[float] = []
     sample_records: list[dict] = []
+    stage_total_s = samples[-1][0] if samples else 0.0
 
     for idx, (s, p, tang, right) in enumerate(samples):
         bbox_min.x = min(bbox_min.x, p.x)
@@ -809,6 +810,9 @@ def main() -> None:
         missing_wheels = []
         wheel_drops = []
         for wname, fwd_off, lat_off in wheel_offsets:
+            # On open point-to-point stages, skip ONLY wheel probes whose own position falls outside [0, L]
+            if not is_closed and (s + fwd_off < 0.0 or s + fwd_off > stage_total_s):
+                continue
             wpos = p + tang_xy * fwd_off + right * lat_off
             origin = Vector((wpos.x, wpos.y, wpos.z + 2.5))
             hit, norm, fidx, dist = col_bvh.ray_cast(origin, ray_down, 10.0)
