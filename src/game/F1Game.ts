@@ -168,7 +168,7 @@ import {
   type WeatherPreset,
   weatherPresetToTrackWeather,
 } from "./CreatorTypes";
-import { SaveManager } from "./SaveManager";
+import { type CareerWeekendProgress, SaveManager } from "./SaveManager";
 import { Track, gridSlotPosition } from "./Track";
 import { PIT_CFG } from "./PitLane";
 import {
@@ -371,6 +371,7 @@ export class F1Game implements Game3D {
   private careerUpgrades: TeamUpgrades = defaultTeamUpgrades();
   private careerPendingUpgrades: PendingUpgrade[] = [];
   private careerFailedUpgrades = new Set<string>();
+  private careerWeekendProgress: CareerWeekendProgress | null = null;
   private careerRdLog: string[] = [];
   private careerPoints = new Map<CarModelId, number>();
   private constructorPoints = new Map<CarModelId, number>();
@@ -1582,6 +1583,10 @@ export class F1Game implements Game3D {
       this.elAutosave.textContent = "CLEARED";
     });
     window.addEventListener("beforeunload", () => this.autoSave());
+    window.addEventListener("pagehide", () => this.autoSave());
+    document.addEventListener("visibilitychange", () => {
+      if (document.visibilityState === "hidden") this.autoSave();
+    });
     document.getElementById("btn-drive-out")?.addEventListener("click", () => {
       this.sound.unlock();
       if (this.phase.kind === "garage") {
@@ -2770,10 +2775,10 @@ export class F1Game implements Game3D {
       if (mode === "creator") {
         this.openCreatorStudio();
       } else if (mode === "team_career" || mode === "driver_only") {
-        // Resume a season in progress; restarting here sent players back to Round 1's track.
+        // Resume an active career season (including Round 1 / mid-weekend Sprint -> GP);
         // "New" on the profile screen still starts over.
         const save = SaveManager.loadCareerSlots()[this.selectedProfileSlot - 1];
-        if (save.occupied && save.gameMode === mode && save.careerRound > 0) {
+        if (save.occupied && save.gameMode === mode) {
           this.loadProfileSlot(this.selectedProfileSlot, false);
         } else {
           this.startCareerSeason();
@@ -3730,6 +3735,7 @@ export class F1Game implements Game3D {
     this.careerUpgrades = defaultTeamUpgrades();
     this.careerPendingUpgrades = [];
     this.careerFailedUpgrades.clear();
+    this.careerWeekendProgress = null;
     this.careerRdLog = ["Factory ready: choose an Engine Supplier and order R&D packages."];
     this.careerPoints.clear();
     this.constructorPoints.clear();
@@ -3915,7 +3921,57 @@ export class F1Game implements Game3D {
     this.autoSave();
   }
 
+  private snapshotCareerWeekendProgress(): CareerWeekendProgress | null {
+    if (!this.isCareerMode() || this.mpActiveRoom || !this.isCareerWeekend()) {
+      return this.careerWeekendProgress;
+    }
+    if (this.phase.kind === "title" || this.phase.kind === "creator") {
+      return this.careerWeekendProgress;
+    }
+    if (this.phase.kind === "career_hq") {
+      return this.careerWeekendProgress;
+    }
+    const phaseKind: CareerWeekendProgress["phaseKind"] =
+      this.phase.kind === "grid_briefing" ||
+      this.phase.kind === "formation" ||
+      this.phase.kind === "countdown"
+        ? "grid_briefing"
+        : this.phase.kind;
+    return {
+      trackId: this.selectedTrackId,
+      weekendQueue: [...this.weekendQueue],
+      sessionIdx: this.sessionIdx,
+      phaseKind,
+      sprintGridOrder: this.sprintGridOrder ? [...this.sprintGridOrder] : null,
+      gpGridOrder: this.gpGridOrder ? [...this.gpGridOrder] : null,
+      weekendPoints: Array.from(this.weekendPoints.entries()),
+      weatherSeed: this.weatherSeed,
+      weather: this.weather,
+      weatherState: this.wx?.exportState(),
+      playerSetup: { ...this.playerSetup },
+      selectedTire: this.selectedTire,
+      nextPitTire: this.nextPitTire,
+      savedAt: Date.now(),
+    };
+  }
+
+  private getCareerResumeSessionLabel(): string | null {
+    const wp = this.careerWeekendProgress;
+    if (!wp) return null;
+    const cal = this.getActiveCalendar();
+    const spec = cal[this.careerRound] ?? cal[0];
+    if (!spec || wp.trackId !== spec.id || wp.weekendQueue.length === 0) return null;
+    const nextIdx =
+      wp.phaseKind === "finished" && wp.sessionIdx + 1 < wp.weekendQueue.length
+        ? wp.sessionIdx + 1
+        : wp.sessionIdx;
+    if (nextIdx <= 0 && wp.phaseKind !== "finished") return null;
+    const sid = wp.weekendQueue[nextIdx] as SessionType | undefined;
+    return sid ? (SESSION_META[sid]?.label ?? sid.toUpperCase()) : null;
+  }
+
   private saveActiveCareerProfile(): void {
+    this.careerWeekendProgress = this.snapshotCareerWeekendProgress();
     const pts = this.careerPoints.get(this.selectedCarId) ?? 0;
     const level = Math.max(1, 1 + this.careerRound * 5 + Math.floor(pts / 10));
     const calLen = this.getActiveCalendar().length;
@@ -3943,6 +3999,7 @@ export class F1Game implements Game3D {
       careerSprintRounds: [...this.getSprintRounds()],
       careerDuo: { ...this.careerDuo },
       careerDynamics: this.careerDynamics,
+      weekendProgress: this.careerWeekendProgress,
       careerPoints: Array.from(this.careerPoints.entries()),
       constructorPoints: Array.from(this.constructorPoints.entries()),
       updatedAt: Date.now(),
@@ -3952,6 +4009,34 @@ export class F1Game implements Game3D {
   private startCareerRound(): void {
     const cal = this.getActiveCalendar();
     const spec = cal[this.careerRound] ?? cal[0];
+    const wp = this.careerWeekendProgress;
+    if (wp && wp.trackId === spec.id && wp.weekendQueue.length > 0) {
+      this.selectedTrackId = spec.id;
+      this.weekendQueue = wp.weekendQueue as SessionType[];
+      const targetIdx =
+        wp.phaseKind === "finished" && wp.sessionIdx + 1 < this.weekendQueue.length
+          ? wp.sessionIdx + 1
+          : Math.min(wp.sessionIdx, this.weekendQueue.length - 1);
+      this.sessionIdx = targetIdx;
+      this.sprintGridOrder = wp.sprintGridOrder ? [...wp.sprintGridOrder] : null;
+      this.gpGridOrder = wp.gpGridOrder ? [...wp.gpGridOrder] : null;
+      this.weekendPoints = new Map(wp.weekendPoints);
+      this.weatherSeed = wp.weatherSeed;
+      this.weather = wp.weather;
+      this.playerSetup = { ...defaultCarSetup(), ...wp.playerSetup };
+      this.selectedTire = wp.selectedTire;
+      this.nextPitTire = wp.nextPitTire;
+      this.careerRoundCommitted = false;
+      this.loadTrack(spec);
+      this.rollWeatherIfRandom();
+      if (wp.weatherState && this.wx) {
+        this.wx.importState(wp.weatherState);
+        this.weather = this.wx.surface;
+      }
+      this.beginCurrentSession();
+      return;
+    }
+    this.careerWeekendProgress = null;
     this.selectedTrackId = spec.id;
     this.loadTrack(spec);
     this.startWeekend();
@@ -4229,6 +4314,7 @@ export class F1Game implements Game3D {
       gameMode: this.gameMode,
       round: this.careerRound + 1,
       totalRounds: cal.length,
+      resumeSessionLabel: this.getCareerResumeSessionLabel(),
       budget: this.careerBudget,
       costCapLimit: 135,
       costCapSpent: Math.min(135, spent),
@@ -7222,6 +7308,7 @@ export class F1Game implements Game3D {
     this.careerSprintRounds = data.careerSprintRounds ? [...data.careerSprintRounds] : null;
     this.careerDuo = { ...newDuo(), ...data.careerDuo };
     this.careerDynamics = normalizeCareerDynamics(data.careerDynamics);
+    this.careerWeekendProgress = data.weekendProgress ?? null;
     this.careerPoints = new Map(data.careerPoints);
     this.constructorPoints = new Map(data.constructorPoints);
     this.openCareerHq();
@@ -7603,6 +7690,7 @@ export class F1Game implements Game3D {
 
     this.updateOverlays();
     this.rebuildMarioKartProps();
+    this.autoSave();
   }
 
   private cycleErsLevel(delta: -1 | 1): void {
@@ -7622,12 +7710,16 @@ export class F1Game implements Game3D {
   private autoSave(): void {
     if (this.pendingSavedGame && this.phase.kind === "title") return;
     if (this.cars.length === 0) return;
-    const phaseKind: "title" | "career_hq" | "creator" | "garage" | "active" | "finished" =
+    const phaseKind: "title" | "career_hq" | "creator" | "garage" | "grid_briefing" | "active" | "finished" =
       this.phase.kind === "countdown" ||
       this.phase.kind === "grid_briefing" ||
       this.phase.kind === "formation"
-        ? "active"
+        ? "grid_briefing"
         : this.phase.kind;
+
+    if (this.isCareerMode() && !this.mpActiveRoom && this.phase.kind !== "title") {
+      this.saveActiveCareerProfile();
+    }
 
     const ok = SaveManager.save({
       version: 1,
@@ -7776,7 +7868,10 @@ export class F1Game implements Game3D {
       });
     }
 
-    this.phase = { kind: s.phaseKind };
+    this.phase =
+      s.phaseKind === "grid_briefing"
+        ? { kind: "grid_briefing", remaining: 600 }
+        : { kind: s.phaseKind };
     if (this.phase.kind === "career_hq") {
       this.renderCareerHq();
     } else if (this.phase.kind === "creator") {
@@ -7784,6 +7879,13 @@ export class F1Game implements Game3D {
       this.renderCreatorTrackCanvas();
     } else if (this.phase.kind === "finished") {
       this.populateFinishTable();
+    } else if (this.phase.kind === "grid_briefing") {
+      if (this.engine) {
+        const p = this.cars[this.playerIdx];
+        this.cameraRig.snap(this.engine.camera, p.x, p.z, p.yaw);
+      }
+      this.openGridBriefing();
+      this.phase = { kind: "grid_briefing", remaining: 600 };
     } else if (this.phase.kind === "active" && this.engine) {
       const p = this.cars[this.playerIdx];
       this.cameraRig.snap(this.engine.camera, p.x, p.z, p.yaw);
@@ -8072,7 +8174,8 @@ export class F1Game implements Game3D {
         this.returnToMenu(); // one-off race such as NASCAR
         return;
       }
-      // saves made before this fix can sit on the results screen without having advanced
+      // Round complete — clear mid-weekend checkpoint before opening Career HQ
+      this.careerWeekendProgress = null;
       if (!this.careerRoundCommitted) this.careerRound += 1;
       this.openCareerHq();
     } else if (this.gameMode === "simple_race" && this.racingSeriesEnabled && cal.length > 1) {
@@ -8099,6 +8202,9 @@ export class F1Game implements Game3D {
   }
 
   private returnToMenu(): void {
+    if (this.phase.kind !== "title") {
+      this.autoSave();
+    }
     this.paused = false;
     this.cancelActiveRadio();
     this.sound.stopAll();
@@ -8106,6 +8212,18 @@ export class F1Game implements Game3D {
     this.overlayPit.classList.add("hidden");
     this.spawnGrid(null, false);
     this.phase = { kind: "title" };
+    const saved = SaveManager.load();
+    if (saved && saved.phaseKind !== "title") {
+      this.pendingSavedGame = saved;
+      const trackName = getTrackPreset(saved.selectedTrackId).name;
+      const teamName = getCarSpec(saved.selectedCarId).teamName;
+      const sessionId = (saved.weekendQueue?.[saved.sessionIdx] ?? "gp_race") as SessionType;
+      const sessionLabel = SESSION_META[sessionId]?.label ?? saved.phaseKind.toUpperCase();
+      if (this.mmResumeSummary) {
+        this.mmResumeSummary.textContent = `${trackName} • ${sessionLabel} • ${teamName} (just now)`;
+      }
+      this.mmResumeBanner?.classList.remove("hidden");
+    }
     this.updateOverlays();
     this.rebuildMarioKartProps();
   }

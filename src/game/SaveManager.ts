@@ -47,7 +47,7 @@ export interface SavedGameState {
   enabledSessions: Record<string, boolean>;
   weekendQueue: string[];
   sessionIdx: number;
-  phaseKind: "title" | "career_hq" | "creator" | "garage" | "active" | "finished";
+  phaseKind: "title" | "career_hq" | "creator" | "garage" | "grid_briefing" | "active" | "finished";
   raceTime: number;
   sessionTimeLeft: number;
   sprintGridOrder: CarModelId[] | null;
@@ -78,6 +78,23 @@ const ACTIVE_USER_KEY = "f1_3d_gp_active_user_v1";
 const CAREER_SLOTS_KEY = "f1_3d_gp_career_slots_v1";
 const ACTIVE_CAREER_SLOT_KEY = "f1_3d_gp_active_career_slot_v1";
 
+export interface CareerWeekendProgress {
+  trackId: TrackId;
+  weekendQueue: string[];
+  sessionIdx: number;
+  phaseKind: "garage" | "grid_briefing" | "active" | "finished";
+  sprintGridOrder: CarModelId[] | null;
+  gpGridOrder: CarModelId[] | null;
+  weekendPoints: Array<[CarModelId, number]>;
+  weatherSeed: number;
+  weather: TrackWeather;
+  weatherState?: import("./weather").WeekendWeather extends { exportState(): infer S } ? S : never;
+  playerSetup: CarSetup;
+  selectedTire: TireCompound;
+  nextPitTire: TireCompound;
+  savedAt: number;
+}
+
 export interface CareerProfileSlot {
   slot: 1 | 2 | 3;
   occupied: boolean;
@@ -97,6 +114,7 @@ export interface CareerProfileSlot {
   careerSprintRounds?: TrackId[];
   careerDuo?: import("../ui/careerDuo").Duo;
   careerDynamics?: import("./CareerDynamics").CareerDynamicsState;
+  weekendProgress?: CareerWeekendProgress | null;
   careerPoints: Array<[CarModelId, number]>;
   constructorPoints: Array<[CarModelId, number]>;
   updatedAt: number;

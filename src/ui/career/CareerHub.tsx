@@ -851,7 +851,9 @@ export const CareerHub: React.FC<CareerHubProps> = ({ actions }) => {
             style={{ backgroundColor: s.teamAccent }}
             className="cursor-pointer rounded-md px-5 py-2.5 text-xs font-extrabold uppercase tracking-[0.1em] text-white shadow-lg transition-opacity hover:opacity-90"
           >
-            Start Round {s.round} Weekend (Enter)
+            {s.resumeSessionLabel
+              ? `Resume Round ${s.round} — ${s.resumeSessionLabel} (Enter)`
+              : `Start Round ${s.round} Weekend (Enter)`}
           </button>
         </div>
       </footer>

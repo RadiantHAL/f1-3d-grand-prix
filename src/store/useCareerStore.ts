@@ -55,6 +55,7 @@ export interface CareerState {
   gameMode: string;
   round: number;
   totalRounds: number;
+  resumeSessionLabel: string | null;
   budget: number;
   costCapLimit: number;
   costCapSpent: number;
@@ -142,6 +143,7 @@ export const useCareerStore = create<CareerState>((set) => ({
   gameMode: "team_career",
   round: 1,
   totalRounds: 11,
+  resumeSessionLabel: null,
   budget: 10,
   costCapLimit: 135,
   costCapSpent: 0,
