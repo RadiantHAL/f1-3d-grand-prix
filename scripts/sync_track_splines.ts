@@ -15,7 +15,8 @@ const ROOT = path.resolve(import.meta.dir, "..");
 const TRACKS_DIR = path.join(ROOT, "public", "models", "tracks");
 const OUT_FILE = path.join(ROOT, "src", "game", "realTrackSplines.ts");
 
-const GAME_SCALE = 0.58;
+const TRACK_WORLD_SCALE = 1.9;
+const GAME_SCALE = 1 / TRACK_WORLD_SCALE;
 const TARGET_POINTS = 112;
 
 const TRACK_TO_META: Record<string, string> = {
