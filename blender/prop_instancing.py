@@ -103,17 +103,30 @@ def build_instances(frames: list[dict], data: dict, closed: bool) -> list[dict]:
                 "scale": [1.0, 1.0, 1.0],
             })
 
-    # 6. Pit garages snapped behind the 13 m pit lane
+    # 6. Pit garages + pit_wall_pod.glb (1 per team stall, never blocking fast lane or garage doors)
     if pit:
         side = -1.0 if pit["side"] == "right" else 1.0
-        for slot in range(11):
-            s_pos = -55.0 + slot * 11.0
-            f = _frame_at_s(frames, total_s, s_pos, True)
-            off = (f["wl"] if side > 0 else f["wr"]) + 19.5
+        boxes = pit.get("boxes") or []
+        slot_count = max(11 if str(data.get("disciplines", ["F1"])[0]).upper() == "F1" else 8, len(boxes))
+        pitch_m = float(pit.get("boxPitchMeters", 12.5))
+        half_span = (slot_count - 1) * pitch_m * 0.5
+        for slot in range(slot_count):
+            s_pos = -half_span + slot * pitch_m
+            f = _frame_at_s(frames, total_s, s_pos, closed)
+            # Garage bay behind the 14 m pit apron
+            g_off = (f["wl"] if side > 0 else f["wr"]) + 19.5
             instances.append({
                 "propId": "pit_garage",
-                "pos": blender_to_three(f["x"] + f["nx"] * side * off, f["y"] + f["ny"] * side * off, f["z"]),
+                "pos": blender_to_three(f["x"] + f["nx"] * side * g_off, f["y"] + f["ny"] * side * g_off, f["z"]),
                 "rotY": round(math.atan2(f["tx"], -f["ty"]) + (0.0 if side > 0 else math.pi), 3),
+                "scale": [1.0, 1.0, 1.0],
+            })
+            # Draco pit_wall_pod.glb atop the pit wall, outside the >= 4.5 m fast lane
+            p_off = (f["wl"] if side > 0 else f["wr"]) + 2.0
+            instances.append({
+                "propId": "pit_wall_pod",
+                "pos": blender_to_three(f["x"] + f["nx"] * side * p_off, f["y"] + f["ny"] * side * p_off, f["z"] + 1.05),
+                "rotY": round(math.atan2(f["tx"], -f["ty"]) + (math.pi if side > 0 else 0.0), 3),
                 "scale": [1.0, 1.0, 1.0],
             })
 

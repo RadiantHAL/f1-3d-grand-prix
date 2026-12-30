@@ -15,7 +15,9 @@ from __future__ import annotations
 
 import json
 import math
+import struct
 import sys
+import zlib
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -28,6 +30,11 @@ SCRIPT_DIR = Path(__file__).resolve().parent
 ROOT_DIR = SCRIPT_DIR.parent
 TRACKS_ROOT = ROOT_DIR / "public" / "models" / "tracks"
 QA_REPORTS_ROOT = ROOT_DIR / "qa_reports"
+REF_DIR = SCRIPT_DIR / "reference"
+CONFIGS_DIR = SCRIPT_DIR / "configs"
+RENDERS_DIR = SCRIPT_DIR / "renders"
+MAX_CENTERLINE_SPACING_M = 5.0
+MAX_1TO1_DEVIATION_M = 2.0
 
 TRACK_ALIASES = {
     "monza_park": "monza",
@@ -75,14 +82,231 @@ def blender_to_three_dict(v: Vector) -> dict:
     }
 
 
-def parse_args() -> str:
+def parse_args() -> tuple[str, bool]:
     argv = sys.argv[sys.argv.index("--") + 1 :] if "--" in sys.argv else []
+    report_1to1 = "--report-1to1" in argv
+    track = None
     for i, a in enumerate(argv):
         if a == "--track" and i + 1 < len(argv):
-            return argv[i + 1].strip()
-        if a.startswith("--track="):
-            return a.split("=", 1)[1].strip()
-    raise SystemExit("Usage: blender --background --python blender/qa_track_sweep.py -- --track <track_id>")
+            track = argv[i + 1].strip()
+        elif a.startswith("--track="):
+            track = a.split("=", 1)[1].strip()
+    if track:
+        return track, report_1to1
+    raise SystemExit("Usage: blender --background --python blender/qa_track_sweep.py -- --track <track_id> [--report-1to1]")
+
+
+def _write_rgb_png(path: Path, width: int, height: int, pixels: bytearray) -> None:
+    """Pure-Python RGB PNG writer (zero Pillow dependency inside headless Blender)."""
+    raw = bytearray()
+    stride = width * 3
+    for y in range(height):
+        raw.append(0)
+        row_start = y * stride
+        raw.extend(pixels[row_start : row_start + stride])
+
+    def chunk(tag: bytes, data: bytes) -> bytes:
+        crc = zlib.crc32(tag + data) & 0xFFFFFFFF
+        return struct.pack(">I", len(data)) + tag + data + struct.pack(">I", crc)
+
+    ihdr = struct.pack(">IIBBBBB", width, height, 8, 2, 0, 0, 0)
+    png = b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", ihdr) + chunk(b"IDAT", zlib.compress(bytes(raw), 6)) + chunk(b"IEND", b"")
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_bytes(png)
+
+
+def _draw_line(pixels: bytearray, w: int, h: int, x0: int, y0: int, x1: int, y1: int, rgb: tuple[int, int, int]) -> None:
+    dx, dy = abs(x1 - x0), -abs(y1 - y0)
+    sx, sy = (1 if x0 < x1 else -1), (1 if y0 < y1 else -1)
+    err = dx + dy
+    r, g, b = rgb
+    while True:
+        if 0 <= x0 < w and 0 <= y0 < h:
+            idx = (y0 * w + x0) * 3
+            pixels[idx] = r
+            pixels[idx + 1] = g
+            pixels[idx + 2] = b
+        if x0 == x1 and y0 == y1:
+            break
+        e2 = 2 * err
+        if e2 >= dy:
+            err += dy
+            x0 += sx
+        if e2 <= dx:
+            err += dx
+            y0 += sy
+
+
+def _rigid_kabsch_2d(src: list[tuple[float, float]], dst: list[tuple[float, float]]) -> tuple[float, float, float, float]:
+    """Best-fit 2D rigid transform (rotation + translation ONLY, NEVER scaling!) mapping src -> dst."""
+    n = min(len(src), len(dst))
+    if n < 3:
+        return 0.0, 0.0, 0.0, 0.0
+    scx = sum(p[0] for p in src[:n]) / n
+    scy = sum(p[1] for p in src[:n]) / n
+    dcx = sum(p[0] for p in dst[:n]) / n
+    dcy = sum(p[1] for p in dst[:n]) / n
+    # Cross-covariance terms for optimal 2D rotation angle
+    dot_sum = 0.0
+    cross_sum = 0.0
+    for i in range(n):
+        sx, sy = src[i][0] - scx, src[i][1] - scy
+        dx, dy = dst[i][0] - dcx, dst[i][1] - dcy
+        dot_sum += sx * dx + sy * dy
+        cross_sum += sx * dy - sy * dx
+    theta = math.atan2(cross_sum, dot_sum)
+    ct, st = math.cos(theta), math.sin(theta)
+    tx = dcx - (ct * scx - st * scy)
+    ty = dcy - (st * scx + ct * scy)
+    return theta, ct, tx, ty
+
+
+def _nearest_p95(a: list[tuple[float, float]], b: list[tuple[float, float]]) -> float:
+    dists = sorted(math.sqrt(min((ax - bx) ** 2 + (ay - by) ** 2 for bx, by in b)) for ax, ay in a)
+    if not dists:
+        return 0.0
+    idx = min(len(dists) - 1, int(math.floor(0.95 * (len(dists) - 1))))
+    return dists[idx]
+
+
+def _render_overlay_png(out_path: Path, exp_pts: list[tuple[float, float]], src_pts: list[tuple[float, float]]) -> None:
+    W, H = 640, 480
+    pad = 28
+    all_pts = exp_pts + src_pts
+    min_x = min(p[0] for p in all_pts)
+    max_x = max(p[0] for p in all_pts)
+    min_y = min(p[1] for p in all_pts)
+    max_y = max(p[1] for p in all_pts)
+    scale = min((W - pad * 2) / max(1.0, max_x - min_x), (H - pad * 2) / max(1.0, max_y - min_y))
+    ox = (W - (max_x - min_x) * scale) * 0.5
+    oy = (H - (max_y - min_y) * scale) * 0.5
+
+    def to_px(p: tuple[float, float]) -> tuple[int, int]:
+        return int(ox + (p[0] - min_x) * scale), int(H - (oy + (p[1] - min_y) * scale))
+
+    pixels = bytearray([14, 18, 26] * (W * H))
+    # Draw source OSM/GPS centerline in cyan (#22d3ee), exported in orange/red (#f97316)
+    for i in range(len(src_pts)):
+        a, b = to_px(src_pts[i]), to_px(src_pts[(i + 1) % len(src_pts)])
+        _draw_line(pixels, W, H, a[0], a[1], b[0], b[1], (34, 211, 238))
+    for i in range(len(exp_pts)):
+        a, b = to_px(exp_pts[i]), to_px(exp_pts[(i + 1) % len(exp_pts)])
+        _draw_line(pixels, W, H, a[0], a[1], b[0], b[1], (249, 115, 22))
+    _write_rgb_png(out_path, W, H, pixels)
+
+
+def check_1to1_gate(
+    track_id: str,
+    meta: dict,
+    center_pts: list[Vector],
+    closed: bool,
+    report_only: bool,
+) -> tuple[dict, list[dict]]:
+    """Run strict 1:1 real-life gate (spacing <= 5m, ref.json, rigid Kabsch bidirectional <= 2m)."""
+    gate: dict = {
+        "maxCenterlineSpacingM": 0.0,
+        "spacingPass": True,
+        "refFound": False,
+        "configFound": False,
+        "lengthDeltaPct": None,
+        "exportToSourceP95M": None,
+        "sourceToExportP95M": None,
+        "overlayPng": None,
+        "mismatches": [],
+    }
+    issues: list[dict] = []
+    p0_dict = blender_to_three_dict(center_pts[0])
+    sev = "WARN" if report_only else "FAIL"
+
+    # 1. Centerline point spacing check (<= 5.0 m, never relying on meta KB size)
+    n = len(center_pts)
+    seg_count = n if closed else max(0, n - 1)
+    spacings = [(center_pts[(i + 1) % n] - center_pts[i]).length for i in range(seg_count)]
+    max_sp = max(spacings) if spacings else 999.0
+    gate["maxCenterlineSpacingM"] = round(max_sp, 2)
+    if max_sp > MAX_CENTERLINE_SPACING_M:
+        gate["spacingPass"] = False
+        msg = f"Max centerline spacing {max_sp:.2f}m exceeds {MAX_CENTERLINE_SPACING_M:.1f}m limit"
+        gate["mismatches"].append(msg)
+        issues.append({"type": "CENTERLINE_SPACING", "severity": sev, "s": 0.0, "position": p0_dict, "detail": msg})
+
+    # 2. Official reference metadata check (blender/reference/<track_id>.ref.json)
+    ref_path = REF_DIR / f"{track_id}.ref.json"
+    if ref_path.exists():
+        gate["refFound"] = True
+        ref = json.loads(ref_path.read_text(encoding="utf-8"))
+        off_len = ref.get("lengthMeters")
+        exp_len = float(meta.get("lengthMeters") or meta.get("measuredLengthMeters") or 0.0)
+        if off_len is not None and float(off_len) > 0:
+            pct = abs(exp_len - float(off_len)) / float(off_len) * 100.0
+            gate["lengthDeltaPct"] = round(pct, 3)
+            if pct > 0.5:
+                msg = f"Length {exp_len:.1f}m vs official {float(off_len):.1f}m ({pct:.2f}% > 0.5%)"
+                gate["mismatches"].append(msg)
+                issues.append({"type": "REF_LENGTH_MISMATCH", "severity": sev, "s": 0.0, "position": p0_dict, "detail": msg})
+        if ref.get("turns") is not None and meta.get("turns") is not None and int(meta["turns"]) != int(ref["turns"]):
+            msg = f"Turn count {meta['turns']} vs official {ref['turns']}"
+            gate["mismatches"].append(msg)
+            issues.append({"type": "REF_TURNS_MISMATCH", "severity": sev, "s": 0.0, "position": p0_dict, "detail": msg})
+        if ref.get("direction") and meta.get("direction") and str(meta["direction"]).upper() != str(ref["direction"]).upper():
+            msg = f"Direction {meta['direction']} vs official {ref['direction']}"
+            gate["mismatches"].append(msg)
+            issues.append({"type": "REF_DIRECTION_MISMATCH", "severity": sev, "s": 0.0, "position": p0_dict, "detail": msg})
+        pit_side = (meta.get("pitLane") or {}).get("side")
+        if ref.get("pitSide") and pit_side and str(pit_side).lower() != str(ref["pitSide"]).lower():
+            msg = f"Pit side {pit_side} vs official {ref['pitSide']}"
+            gate["mismatches"].append(msg)
+            issues.append({"type": "REF_PIT_SIDE_MISMATCH", "severity": sev, "s": 0.0, "position": p0_dict, "detail": msg})
+    else:
+        gate["mismatches"].append(f"Missing reference file: blender/reference/{track_id}.ref.json")
+        if not report_only:
+            issues.append({"type": "REF_MISSING", "severity": "WARN", "s": 0.0, "position": p0_dict, "detail": f"Missing blender/reference/{track_id}.ref.json"})
+
+    # 3. Independent OSM/GPS source centerline bidirectional rigid check (translation + rotation ONLY, NEVER scaling!)
+    cfg_path = CONFIGS_DIR / f"{track_id}.config.json"
+    if cfg_path.exists():
+        cfg = json.loads(cfg_path.read_text(encoding="utf-8"))
+        src_raw = cfg.get("sourceCenterline") or []
+        if len(src_raw) >= 16:
+            gate["configFound"] = True
+            src_2d = [(float(p[0]), float(p[1])) for p in src_raw]
+            exp_2d = [(p.x, -p.y) for p in center_pts]  # Three.js (x, z) ground plane in metres
+            res_exp = _resample_closed_2d(exp_2d, 128)
+            res_src = _resample_closed_2d(src_2d, 128)
+            # Align res_exp onto res_src strictly by rigid 2D Kabsch (no scaling!)
+            best_p95_es = 1e9
+            best_p95_se = 1e9
+            best_aligned: list[tuple[float, float]] = res_exp
+            for shift in range(0, 128, 4):
+                shifted_src = res_src[shift:] + res_src[:shift]
+                theta, ct, tx, ty = _rigid_kabsch_2d(res_exp, shifted_src)
+                st = math.sin(theta)
+                aligned = [(ct * x - st * y + tx, st * x + ct * y + ty) for x, y in res_exp]
+                d_es = _nearest_p95(aligned, res_src)
+                d_se = _nearest_p95(res_src, aligned)
+                if max(d_es, d_se) < max(best_p95_es, best_p95_se):
+                    best_p95_es, best_p95_se = d_es, d_se
+                    best_aligned = aligned
+            gate["exportToSourceP95M"] = round(best_p95_es, 2)
+            gate["sourceToExportP95M"] = round(best_p95_se, 2)
+            overlay_path = RENDERS_DIR / track_id / "overlay_vs_source.png"
+            _render_overlay_png(overlay_path, best_aligned, res_src)
+            gate["overlayPng"] = str(overlay_path.relative_to(ROOT_DIR))
+            if best_p95_es > MAX_1TO1_DEVIATION_M or best_p95_se > MAX_1TO1_DEVIATION_M:
+                msg = (
+                    f"1:1 rigid deviation exceeds {MAX_1TO1_DEVIATION_M:.1f}m: "
+                    f"export->source p95={best_p95_es:.2f}m, source->export p95={best_p95_se:.2f}m"
+                )
+                gate["mismatches"].append(msg)
+                issues.append({"type": "SOURCE_DEVIATION_1TO1", "severity": sev, "s": 0.0, "position": p0_dict, "detail": msg})
+        else:
+            gate["mismatches"].append(f"Config missing independent sourceCenterline: blender/configs/{track_id}.config.json")
+    else:
+        gate["mismatches"].append(f"Missing config file: blender/configs/{track_id}.config.json")
+        if not report_only:
+            issues.append({"type": "CONFIG_MISSING", "severity": "WARN", "s": 0.0, "position": p0_dict, "detail": f"Missing blender/configs/{track_id}.config.json"})
+
+    return gate, issues
 
 
 def resolve_track_dir(raw_id: str) -> tuple[str, Path]:
@@ -90,8 +314,9 @@ def resolve_track_dir(raw_id: str) -> tuple[str, Path]:
     for meta_path in sorted(TRACKS_ROOT.rglob(f"{tid}_meta.json")):
         track_dir = meta_path.parent
         vis = track_dir / f"{tid}.glb"
+        chunks = list(track_dir.glob("chunk_*.glb"))
         col = track_dir / f"{tid}_collision.glb"
-        if vis.exists() and col.exists():
+        if (vis.exists() or chunks) and col.exists():
             return tid, track_dir
     raise SystemExit(f"[QA SWEEP ERROR] Could not find ({tid}.glb, {tid}_collision.glb, {tid}_meta.json) under {TRACKS_ROOT}")
 
@@ -487,9 +712,10 @@ def _fingerprint_similarity(a: dict, b: dict) -> tuple[float, float]:
 
 
 def main() -> None:
-    raw_id = parse_args()
+    raw_id, report_1to1 = parse_args()
     track_id, track_dir = resolve_track_dir(raw_id)
     vis_glb = track_dir / f"{track_id}.glb"
+    chunk_glbs = sorted(track_dir.glob("chunk_*.glb"))
     col_glb = track_dir / f"{track_id}_collision.glb"
     meta_path = track_dir / f"{track_id}_meta.json"
     meta = json.loads(meta_path.read_text(encoding="utf-8"))
@@ -509,9 +735,15 @@ def main() -> None:
         o.hide_render = True
         o.hide_viewport = True
 
-    # 2. Import visual GLB for BVH intrusion checks + renders
+    # 2. Import visual GLB (or chunk_*.glb for streamed point-to-point stages like ouninpohja)
     before_names = set(bpy.data.objects.keys())
-    bpy.ops.import_scene.gltf(filepath=str(vis_glb))
+    if vis_glb.exists():
+        bpy.ops.import_scene.gltf(filepath=str(vis_glb))
+    elif chunk_glbs:
+        for cg in chunk_glbs:
+            bpy.ops.import_scene.gltf(filepath=str(cg))
+    else:
+        raise SystemExit(f"[QA SWEEP ERROR] No visual GLB or chunks found in {track_dir}")
     vis_objs = [o for o in bpy.data.objects if o.type == "MESH" and o.name not in before_names]
     barrier_objs = [o for o in vis_objs if is_barrier_or_prop(o.name) and not is_drivable_name(o.name)]
     barrier_bvh, _ = build_combined_bvh(barrier_objs)
@@ -526,7 +758,8 @@ def main() -> None:
     center_pts = extract_centerline_points(meta)
     if len(center_pts) < 8:
         raise SystemExit(f"[QA SWEEP ERROR] Insufficient centerline points in {meta_path}")
-    samples = resample_closed_polyline(center_pts, SAMPLE_STEP_M)
+    is_closed = bool(meta.get("closed", True))
+    samples = resample_closed_polyline(center_pts, SAMPLE_STEP_M) if is_closed else resample_open_polyline(center_pts, SAMPLE_STEP_M)
 
     issues: list[dict] = []
     ray_down = Vector((0.0, 0.0, -1.0))
@@ -873,6 +1106,11 @@ def main() -> None:
     # Check Z-fighting overlaps on visual meshes
     issues.extend(check_z_fighting(vis_objs))
 
+    # 1:1 Real-Life Gate (spacing <= 5m, reference JSON, rigid Kabsch bidirectional <= 2m)
+    is_closed = bool(meta.get("closed", True))
+    gate_1to1, gate_issues = check_1to1_gate(track_id, meta, center_pts, is_closed, report_only=report_1to1)
+    issues.extend(gate_issues)
+
     # Anti-Clone Uniqueness Check against ALL other exported tracks (signed curvature + Hausdorff > 85% = FAIL)
     this_fp = _compute_fingerprint(meta, track_id)
     this_rel = str(track_dir.relative_to(TRACKS_ROOT)).replace("\\", "/")
@@ -986,6 +1224,22 @@ def main() -> None:
         wp = three_to_blender([worst["position"]["x"], worst["position"]["y"], worst["position"]["z"]])
         save_shot("07_worst_anomaly.png", wp + Vector((14.0, -14.0, 10.0)), wp)
 
+    # Also emit the 4 canonical 1:1 visual check renders to blender/renders/<track_id>/
+    track_renders_dir = RENDERS_DIR / track_id
+    track_renders_dir.mkdir(parents=True, exist_ok=True)
+    def save_ref_shot(name: str, loc: Vector, target: Vector, ortho_scale: float | None = None) -> None:
+        out = track_renders_dir / name
+        point_camera(cam, loc, target, ortho_scale=ortho_scale)
+        render_to(out)
+        renders.append(str(out.relative_to(ROOT_DIR)))
+
+    save_ref_shot("top_view.png", Vector((center_xy.x, center_xy.y, bbox_max.z + span * 0.9)), Vector((center_xy.x, center_xy.y, center_xy.z)), ortho_scale=span)
+    save_ref_shot("driver_start.png", s0_p - s0_t * 14.0 + Vector((0, 0, 1.35)), s0_p + s0_t * 35.0 + Vector((0, 0, 1.15)))
+    save_ref_shot("driver_signature_corner.png", tc_p - tc_t * 14.0 + Vector((0, 0, 1.45)), tc_p + tc_t * 25.0 + Vector((0, 0, 1.0)))
+    elev_idx = max(range(len(samples)), key=lambda idx: abs(samples[idx][1].z - samples[0][1].z))
+    _, el_p, el_t, _ = samples[elev_idx]
+    save_ref_shot("driver_elevation.png", el_p - el_t * 18.0 + Vector((0, 0, 2.0)), el_p + el_t * 30.0 + Vector((0, 0, 1.2)))
+
     report = {
         "trackId": track_id,
         "status": status,
@@ -1000,8 +1254,10 @@ def main() -> None:
             "elevationMinM": round(min_hit_z, 2) if min_hit_z < 1e8 else 0.0,
             "elevationMaxM": round(max_hit_z, 2) if max_hit_z > -1e8 else 0.0,
             "collisionBaselineOffsetM": round(baseline_offset, 3),
+            "maxCenterlineSpacingM": gate_1to1["maxCenterlineSpacingM"],
             "renderEngine": bpy.context.scene.render.engine,
         },
+        "gate1to1": gate_1to1,
         "fingerprint": {k: v for k, v in (this_fp or {}).items() if k != "curvatureSignature"},
         "closestMatch": closest_match,
         "pitPlaceSummary": {

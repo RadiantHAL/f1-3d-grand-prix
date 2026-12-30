@@ -36,6 +36,7 @@ from glb_exporter import export_collision_glb, export_glb
 from kerb_engine import build_kerbs
 from materials_track import build_track_materials
 from pitlane_engine import build_pitlane
+from prop_instancing import build_instances
 from spline_engine import adaptive_resample_and_scale, compute_frames
 from terrain_engine import build_runoff_and_terrain
 from track_lock_guard import check_can_build, parse_force_tracks, parse_track_filter
@@ -269,9 +270,21 @@ def build_one(spec: dict) -> None:
         ],
     }
     (out_dir / f"{spec['id']}_meta.json").write_text(json.dumps(meta), encoding="utf-8")
+    inst_data = {
+        "id": spec["id"],
+        "disciplines": spec["disciplines"],
+        "biome": spec["biome"],
+        "runoffMeters": float(spec["runoff"]),
+        "pitLane": pit_meta,
+        "corners": [],
+        "drsZones": [],
+    }
+    instances = build_instances(frames, inst_data, True)
+    (out_dir / f"{spec['id']}_instances.json").write_text(json.dumps(instances), encoding="utf-8")
     print(
         f"[1:1 TRACK] {spec['id']:18s} len={spec['lengthMeters']:5d}m turns={spec['turns']:2d} "
         f"elev={meta['elevationDeltaM']:5.1f}m bank={meta['maxBankingDeg']:4.1f}° "
+        f"inst={len(instances):3d} "
         f"vis={os.path.getsize(vis_glb)/1024:6.1f}KB col={os.path.getsize(col_glb)/1024:5.1f}KB",
         flush=True,
     )

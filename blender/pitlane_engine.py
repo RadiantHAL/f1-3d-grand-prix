@@ -24,8 +24,10 @@ def build_pitlane(frames: list[dict], pit_cfg: dict | None, mats: dict) -> tuple
 
     side = -1.0 if pit_cfg["side"] == "right" else 1.0
     discipline = str(pit_cfg.get("discipline", "f1")).lower()
-    team_count = int(pit_cfg.get("teamCount", 22 if discipline == "f1" else 16))
-    box_pitch_m = float(pit_cfg.get("boxPitchMeters", 12.5 if discipline in ("f1", "endurance") else 9.5))
+    min_teams = 11 if discipline == "f1" else 8
+    team_count = max(min_teams, int(pit_cfg.get("teamCount", 22 if discipline == "f1" else 16)))
+    min_pitch_m = 12.0 if discipline in ("f1", "endurance") else 9.0
+    box_pitch_m = max(min_pitch_m, float(pit_cfg.get("boxPitchMeters", 12.5 if discipline in ("f1", "endurance") else 9.5)))
     total_box_span = max(120.0, (team_count - 1) * box_pitch_m)
     back_box = total_box_span * 0.45
     fwd_box = total_box_span * 0.55
@@ -33,9 +35,9 @@ def build_pitlane(frames: list[dict], pit_cfg: dict | None, mats: dict) -> tuple
     pit_frames = _select_pit_frames(frames, back_m=back_box + 80.0, fwd_m=fwd_box + 80.0)
     box_frames = _select_pit_frames(frames, back_m=back_box, fwd_m=fwd_box)
 
-    # 14 m FIA pit lane (4.8 m Fast Lane + 9.2 m Working Lane / apron), offset cleanly outside track edge
+    # 14 m FIA pit lane (4.8 m Fast Lane >= 4.5 m + 9.2 m Working Lane / apron), offset cleanly outside track edge
     inner_gap = 2.6
-    fast_lane_w = 4.8
+    fast_lane_w = max(4.5, 4.8)
     lane_w = 14.0
     lane = build_ribbon(
         pit_frames,

@@ -83,9 +83,25 @@ def build_extruded_wall(
     uvs = []
     faces = []
     m = len(sub)
+    raw_offs = [safe_barrier_offset(f, float(offset_fn(f))) for f in sub]
+    # 5-frame moving-average smoothing prevents abrupt barrier skew on tight hairpins/chicanes
+    smooth_offs: list[float] = []
+    for idx in range(m):
+        lo = max(0, idx - 2)
+        hi = min(m, idx + 3)
+        if local_closed:
+            vals = [raw_offs[(idx + d) % m] for d in range(-2, 3)]
+        else:
+            vals = raw_offs[lo:hi]
+        f = sub[idx]
+        min_clear = float(f["wl"]) + 1.1 if raw_offs[idx] >= 0 else float(f["wr"]) + 1.1
+        avg = sum(vals) / len(vals)
+        sign_i = 1.0 if raw_offs[idx] >= 0 else -1.0
+        # Never smooth inward inside road edge + 1.1m clearance
+        mag = max(min_clear, abs(avg))
+        smooth_offs.append(sign_i * mag)
     for idx, f in enumerate(sub):
-        raw_off = float(offset_fn(f))
-        off = safe_barrier_offset(f, raw_off)
+        off = smooth_offs[idx]
         sign = 1.0 if off >= 0 else -1.0
         # Flare pit-opening end posts smoothly outward by +1.2m so no sharp edge faces traffic
         if flare_ends and not local_closed:
