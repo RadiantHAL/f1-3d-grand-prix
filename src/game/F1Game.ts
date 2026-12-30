@@ -2730,12 +2730,31 @@ export class F1Game implements Game3D {
           safetyCarSpec: this.safetyCar.currentSpec.id,
         };
       },
+      testRadioClear: () => {
+        this.announceRadio("BOX THIS LAP");
+        const afterAnnounce = {
+          lastEngineerMsg: this.lastEngineerMsg,
+          radioHidden: this.engineerRadio.classList.contains("hidden"),
+          ticker: useTelemetryStore.getState().radioTicker?.text ?? null,
+        };
+        this.clearEngineerRadioState();
+        const afterClear = {
+          lastEngineerMsg: this.lastEngineerMsg,
+          radioHidden: this.engineerRadio.classList.contains("hidden"),
+          radMsgText: document.getElementById("rad-msg")?.textContent ?? "",
+          ticker: useTelemetryStore.getState().radioTicker ?? null,
+          spotterCall: useTelemetryStore.getState().spotterCall,
+          paceNoteText: useTelemetryStore.getState().paceNoteText,
+        };
+        return { afterAnnounce, afterClear };
+      },
     };
 
     document.querySelectorAll<HTMLElement>("[data-class]").forEach((btn) => {
       btn.addEventListener("click", () => {
         this.vehicleClass = (btn.dataset.class as VehicleClass) ?? "f1";
         this.activeDisciplineSpecClass = undefined;
+        this.clearEngineerRadioState();
         document.getElementById("f1-era-row")?.classList.toggle("hidden", this.vehicleClass !== "f1");
         this.syncRulebookBadge();
         this.safetyCar.setDiscipline(this.vehicleClass, this.selectedTrackId);
@@ -8796,9 +8815,8 @@ export class F1Game implements Game3D {
     this.luckyDogAwardedThisCaution = false;
     this.doubleYellowWarnCooldown = 0;
     this.spotterCooldown = 0;
-    this.lastSpotterCall = null;
+    this.clearEngineerRadioState();
     this.paceNoteCooldown = 0;
-    this.lastPaceNote = null;
     this.rallyJumpStartChecked = false;
     this.fcyLimiterActive = false;
     this.activeSlowZoneSector = null;
@@ -15342,6 +15360,20 @@ export class F1Game implements Game3D {
       { y: -12, opacity: 0, scale: 0.94 },
       { y: 0, opacity: 1, scale: 1, duration: 0.28, ease: "power2.out" }
     );
+  }
+
+  private clearEngineerRadioState(): void {
+    this.lastEngineerMsg = "";
+    this.engineerTimer = 0;
+    this.engineerMsg.textContent = "";
+    this.engineerRadio.classList.add("hidden");
+    gsap.killTweensOf(this.engineerRadio);
+    this.lastSpotterCall = null;
+    this.lastPaceNote = null;
+    const radMsgEl = document.getElementById("rad-msg");
+    if (radMsgEl) radMsgEl.textContent = "";
+    useTelemetryStore.getState().clearRadio();
+    useTelemetryStore.getState().syncTelemetry({ spotterCall: null, paceNoteText: null });
   }
 
   private announceRadio(msg: string): void {
