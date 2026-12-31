@@ -31,6 +31,8 @@ import {
 import { useTelemetryStore, type ErsDeployLevel, type FuelMixMode, type MfdTab } from "../store/useTelemetryStore";
 import { useCareerStore } from "../store/useCareerStore";
 import { useRaceSetupStore } from "../store/useRaceSetupStore";
+import { applyDrivingAssists, resolveAssistConfig, type AssistActiveFlags } from "../ai/drivingAssists";
+import type { F1DifficultyTier, F1TrackData, F1WeatherState } from "../ai/f1AiController";
 import type { CareerModeKey, CareerRuleKey, GameUiActions } from "../ui/gameBridge";
 import { LapRecorder } from "./autonomousAI/LapRecorder";
 import { mountRecorderPanel } from "./autonomousAI/recorderPanel";
@@ -10370,13 +10372,15 @@ export class F1Game implements Game3D {
 
       const analogSteer = input.getAnalogSteer();
       const brakingInput = input.isAnyHeld(["KeyS", "ArrowDown"]);
-      const playerControls: Controls = {
+      const rawPlayerControls: Controls = {
         throttle: input.isAnyHeld(["KeyW", "ArrowUp"]) || (this.autoGasEnabled && !brakingInput),
         brake: brakingInput,
         left: analogSteer !== null ? analogSteer < -0.08 : input.isAnyHeld(["KeyA", "ArrowLeft"]),
         right: analogSteer !== null ? analogSteer > 0.08 : input.isAnyHeld(["KeyD", "ArrowRight"]),
         boost: input.isHeld("Space"),
+        steerAxis: analogSteer !== null ? -analogSteer : undefined,
       };
+      const playerControls = this.applyLivePlayerAssists(rawPlayerControls, this.cars[this.playerIdx]);
       this.lastBoostHeld = playerControls.boost;
 
       // Update Safety Car if deployed
@@ -15652,5 +15656,142 @@ export class F1Game implements Game3D {
       ctx.textBaseline = "middle";
       ctx.fillText("S", sx, sy + 0.5);
     }
+  }
+
+  private assistTrackCache: { track: Track; data: F1TrackData } | null = null;
+
+  private getAssistTrackData(): F1TrackData {
+    if (this.assistTrackCache && this.assistTrackCache.track === this.track) {
+      return this.assistTrackCache.data;
+    }
+    const pts = this.track.points;
+    const n = pts.length;
+    const halfW = new Float32Array(n);
+    const cumS = new Float32Array(n);
+    const curv = new Float32Array(n);
+    const hw = Math.max(4.5, Math.min(18.0, this.track.halfWidth || 6.5));
+    for (let i = 0; i < n; i++) {
+      halfW[i] = hw;
+      cumS[i] = pts[i].arcLen;
+      curv[i] = pts[i].curvature;
+    }
+    const data: F1TrackData = {
+      id: this.track.spec.id,
+      halfW,
+      cumS,
+      totalLen: Math.max(1, this.track.totalLen),
+      curv,
+      direction: "CW",
+      pitEntryP: 0.92,
+      pitExitP: 0.07,
+      pitSpeedLimit: 80 / 3.6,
+      drsZones: this.track.spec.drsZones ?? [],
+    };
+    this.assistTrackCache = { track: this.track, data };
+    return data;
+  }
+
+  private applyLivePlayerAssists(raw: Controls, car: Car): Controls {
+    const rs = useRaceSetupStore.getState();
+    const rawTier = String(rs.aiDifficulty ?? "medium").toUpperCase();
+    const tier: F1DifficultyTier =
+      rawTier === "EASY" || rawTier === "MEDIUM" || rawTier === "HARD" || rawTier === "EXPERT" || rawTier === "LEGEND"
+        ? rawTier
+        : "MEDIUM";
+    const cfg = resolveAssistConfig(tier, rs.assistOverrides);
+
+    // Fast path when all driving assists are OFF
+    if (
+      cfg.brakingAssist === "OFF" &&
+      cfg.abs === "OFF" &&
+      cfg.tractionControl === "OFF" &&
+      cfg.steeringAssist === "OFF" &&
+      cfg.pitAndAeroAssist === "OFF"
+    ) {
+      return raw;
+    }
+
+    const trackData = this.getAssistTrackData();
+    const totalLen = trackData.totalLen;
+    const prog = ((car.totalProgress % 1) + 1) % 1;
+    const s = prog * totalLen;
+    const pts = this.track.points;
+    const idx = Math.min(pts.length - 1, Math.max(0, Math.floor(prog * pts.length)));
+    const pt = pts[idx];
+    const lat = pt ? (car.x - pt.x) * pt.nx + (car.z - pt.z) * pt.nz : 0;
+    const trackYaw = pt ? Math.atan2(pt.tx, pt.tz) : car.yaw;
+    const yawErr = Math.atan2(Math.sin(car.yaw - trackYaw), Math.cos(car.yaw - trackYaw));
+
+    const compIdx =
+      car.tireCompound === "soft"
+        ? 0
+        : car.tireCompound === "medium"
+          ? 1
+          : car.tireCompound === "hard"
+            ? 2
+            : car.tireCompound === "inter"
+              ? 3
+              : 4;
+    const wx: F1WeatherState = this.weather === "wet" ? "WET" : this.weather === "damp" ? "DAMP" : "DRY";
+    const punctureOffsets = car.damageState?.getPunctureChassisOffsets?.();
+    const puncture = punctureOffsets && punctureOffsets.gripMultiplier < 0.9 ? 1 : 0;
+    const rulesYear = getF1RegYear() === 2025 ? 2025 : 2026;
+
+    // Car.ts steerAxis: + = left; drivingAssists steer: + = right
+    const rawSteerRight =
+      raw.steerAxis !== undefined ? -raw.steerAxis : (raw.right ? 1 : 0) - (raw.left ? 1 : 0);
+    const rawThr = raw.throttleAxis !== undefined ? raw.throttleAxis : raw.throttle ? 1 : 0;
+    const rawBrk = raw.brakeAxis !== undefined ? raw.brakeAxis : raw.brake ? 1 : 0;
+
+    const res = applyDrivingAssists(
+      {
+        steer: rawSteerRight,
+        throttle: rawThr,
+        brake: rawBrk,
+        aero: raw.boost ? 1 : 0,
+        s,
+        lat,
+        speed: Math.abs(car.speed),
+        yawErr,
+        compound: compIdx,
+        tyreWear: Math.max(0, Math.min(1, 1 - car.tireWear / 100)),
+        wingDmg: Math.max(0, Math.min(1, car.frontWingDamage)),
+        puncture,
+        inPit: car.inPitLane || car.pitting ? 1 : 0,
+        weather: wx,
+        rulesYear,
+      },
+      trackData,
+      cfg,
+    );
+
+    const outSteerLeft = -res.steer;
+    const activeFlags: AssistActiveFlags = res.telemetry.active;
+    const win = window as unknown as Record<string, unknown>;
+    const existingDev = win.__F1_AI_DEV_STATE__ as
+      | { backend?: string; difficulty?: string; inferMs?: number; stride?: number; states?: string[]; assistFlags?: AssistActiveFlags[] }
+      | undefined;
+    const flagsArr = existingDev?.assistFlags ? existingDev.assistFlags.slice() : new Array<AssistActiveFlags>(22).fill({ brk: false, abs: false, tc: false, str: false });
+    if (this.playerIdx >= 0 && this.playerIdx < 22) flagsArr[this.playerIdx] = activeFlags;
+    win.__F1_AI_DEV_STATE__ = {
+      backend: existingDev?.backend ?? "FALLBACK",
+      difficulty: tier,
+      inferMs: existingDev?.inferMs ?? 0,
+      stride: existingDev?.stride ?? 1,
+      states: existingDev?.states ?? [],
+      assistFlags: flagsArr,
+    };
+
+    const steerActive = Math.abs(outSteerLeft) > 0.04;
+    return {
+      throttle: res.throttle > 0.04,
+      brake: res.brake > 0.04,
+      left: steerActive ? outSteerLeft > 0.04 : raw.left,
+      right: steerActive ? outSteerLeft < -0.04 : raw.right,
+      boost: cfg.pitAndAeroAssist === "ON" ? res.aero > 0.35 || raw.boost : raw.boost,
+      steerAxis: steerActive || raw.steerAxis !== undefined ? outSteerLeft : undefined,
+      throttleAxis: res.throttle,
+      brakeAxis: res.brake,
+    };
   }
 }
