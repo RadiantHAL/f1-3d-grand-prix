@@ -15659,6 +15659,8 @@ export class F1Game implements Game3D {
   }
 
   private assistTrackCache: { track: Track; data: F1TrackData } | null = null;
+  private lastAssistLineSetting: string | null = null;
+  private lastAssistPitSetting: boolean | null = null;
 
   private getAssistTrackData(): F1TrackData {
     if (this.assistTrackCache && this.assistTrackCache.track === this.track) {
@@ -15700,7 +15702,26 @@ export class F1Game implements Game3D {
         : "MEDIUM";
     const cfg = resolveAssistConfig(tier, rs.assistOverrides);
 
-    // Fast path when all driving assists are OFF
+    // 1) Sync ABS directly into Car.ts physics (controls front-wheel lockup & trail-braking bite)
+    car.setup.absAssist = cfg.abs === "ON";
+
+    // 2) Sync Racing Line visibility when Race Setup / Pause Menu setting changes (preserves L-key toggle)
+    if (this.lastAssistLineSetting !== cfg.racingLineIndicator) {
+      this.lastAssistLineSetting = cfg.racingLineIndicator;
+      this.racingLineVisible = cfg.racingLineIndicator !== "OFF";
+      if (this.racingLineMesh) {
+        this.racingLineMesh.visible = this.racingLineVisible;
+      }
+    }
+
+    // 3) Sync Pit Entry Assist toggle into telemetry store
+    const pitOn = cfg.pitAndAeroAssist === "ON";
+    if (this.lastAssistPitSetting !== pitOn) {
+      this.lastAssistPitSetting = pitOn;
+      useTelemetryStore.getState().setPitEntryAssist(pitOn);
+    }
+
+    // Fast path when all active input assists are OFF
     if (
       cfg.brakingAssist === "OFF" &&
       cfg.abs === "OFF" &&
@@ -15718,9 +15739,11 @@ export class F1Game implements Game3D {
     const pts = this.track.points;
     const idx = Math.min(pts.length - 1, Math.max(0, Math.floor(prog * pts.length)));
     const pt = pts[idx];
+    // Track.ts: nx = -tz, nz = tx (+n = RIGHT); Car.ts: fwdX = cos(yaw), fwdZ = -sin(yaw)
     const lat = pt ? (car.x - pt.x) * pt.nx + (car.z - pt.z) * pt.nz : 0;
-    const trackYaw = pt ? Math.atan2(pt.tx, pt.tz) : car.yaw;
-    const yawErr = Math.atan2(Math.sin(car.yaw - trackYaw), Math.cos(car.yaw - trackYaw));
+    const trackYaw = pt ? Math.atan2(-pt.tz, pt.tx) : car.yaw;
+    // Negate so +yawErr means nose pointing RIGHT (matching drivingAssists convention)
+    const yawErr = -Math.atan2(Math.sin(car.yaw - trackYaw), Math.cos(car.yaw - trackYaw));
 
     const compIdx =
       car.tireCompound === "soft"
@@ -15782,13 +15805,24 @@ export class F1Game implements Game3D {
       assistFlags: flagsArr,
     };
 
+    // 4) Sync 2025 DRS / 2026 Active Aero (X-Mode straight / Z-Mode corner) directly on car without firing ERS boost
+    if (pitOn && !car.inPitLane && !car.pitting) {
+      const rcGreen = !this.safetyCar.active && this.vscTimer <= 0 && this.redFlagTimer <= 0;
+      const drsAllowed = rcGreen && res.aero > 0.35 && res.brake < 0.1;
+      if (rulesYear === 2026) {
+        car.drsActive = drsAllowed;
+      } else {
+        car.drsActive = drsAllowed && this.raceControlManager.isDrsAllowed(car.totalProgress, car.completedLaps);
+      }
+    }
+
     const steerActive = Math.abs(outSteerLeft) > 0.04;
     return {
       throttle: res.throttle > 0.04,
       brake: res.brake > 0.04,
       left: steerActive ? outSteerLeft > 0.04 : raw.left,
       right: steerActive ? outSteerLeft < -0.04 : raw.right,
-      boost: cfg.pitAndAeroAssist === "ON" ? res.aero > 0.35 || raw.boost : raw.boost,
+      boost: raw.boost,
       steerAxis: steerActive || raw.steerAxis !== undefined ? outSteerLeft : undefined,
       throttleAxis: res.throttle,
       brakeAxis: res.brake,
