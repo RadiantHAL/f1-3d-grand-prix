@@ -77,6 +77,27 @@ def _catmull_rom_closed(pts: list[tuple[float, float, float]], target_step_m: fl
     m = len(out)
     xs = [0.15 * out[(i - 1) % m][0] + 0.70 * out[i][0] + 0.15 * out[(i + 1) % m][0] for i in range(m)]
     ys = [0.15 * out[(i - 1) % m][1] + 0.70 * out[i][1] + 0.15 * out[(i + 1) % m][1] for i in range(m)]
+    # Adaptive apex fillet pass: smooth ONLY razor-sharp OSM kinks (>18 deg across ~8m window) so inner kerbs/barriers
+    # never fold or self-intersect, while straights and normal curves remain exact OSM (0.0m drift).
+    for _ in range(36):
+        angles = []
+        for i in range(m):
+            ax = xs[i] - xs[(i - 2) % m]
+            ay = ys[i] - ys[(i - 2) % m]
+            bx = xs[(i + 2) % m] - xs[i]
+            by = ys[(i + 2) % m] - ys[i]
+            angles.append(abs(math.degrees(math.atan2(ax * by - ay * bx, ax * bx + ay * by))))
+        nxs = list(xs)
+        nys = list(ys)
+        changed = 0
+        for i in range(m):
+            if max(angles[(i + d) % m] for d in range(-4, 5)) > 18.0:
+                nxs[i] = 0.25 * xs[(i - 1) % m] + 0.50 * xs[i] + 0.25 * xs[(i + 1) % m]
+                nys[i] = 0.25 * ys[(i - 1) % m] + 0.50 * ys[i] + 0.25 * ys[(i + 1) % m]
+                changed += 1
+        xs, ys = nxs, nys
+        if changed == 0:
+            break
     # Iterative grade-rate limiter (official max 5.6% grade) + C2 periodic smoothing preserving real ~17m crests
     zs = [p[2] for p in out]
     max_grade = 0.056
@@ -190,8 +211,9 @@ def main() -> None:
     # Three.js (x, z) ground -> Blender (x, -z, ele)
     raw_bl = [(float(p[0]), -float(p[1]), float(e)) for p, e in zip(src_xz, src_ele)]
 
-    # Uniformly resample at <= 3.8 m spacing (strictly <= 5.0 m centerline gate)
-    pts_bl = _catmull_rom_closed(raw_bl, target_step_m=3.8)
+    # Uniformly resample at <= targetStepM spacing (default 3.8m, strictly <= 5.0m centerline gate)
+    step_m = min(4.85, max(2.5, float(cfg.get("targetStepM", 3.8))))
+    pts_bl = _catmull_rom_closed(raw_bl, target_step_m=step_m)
     bw = float(cfg.get("baseWidth", 14.5))
     is_street = bool(cfg.get("street", False))
     rows = [

@@ -66,6 +66,11 @@ export type TrackId =
   | "fuji_speedway"
   | "sebring_intl"
   | "road_atlanta"
+  | "nordschleife"
+  | "watkins_glen_gp"
+  | "road_america_gp"
+  | "portimao_algarve"
+  | "paul_ricard"
   // 2026 Rally WRC additions (Tarmac + Gravel)
   | "baumholder_germany"
   | "islas_canarias"
@@ -1164,6 +1169,76 @@ export const TRACK_PRESETS: readonly TrackSpec[] = [
     groundColor: 0x2d6133, asphaltColor: 0x282c34, drsAsphaltColor: 0x333944, kerbColorA: 0xdc2626, kerbColorB: 0x2563eb,
     gantryBannerColor: 0xdc2626, scenery: "parkland",
     environment: { skyColor: 0x80b6e8, fogNear: 280, fogFar: 1180, hemiSkyColor: 0xe0f2fe, hemiGroundColor: 0x244c28, hemiIntensity: 0.88, sunColor: 0xfff8dc, sunIntensity: 1.85, sunPos: [130, 170, 95], exposure: 1.06 },
+  },
+  {
+    id: "nordschleife",
+    name: "Nürburgring Nordschleife",
+    country: "Germany",
+    tagline: "The Green Hell — 20.8 km Eifel forest classic, Karussell & Döttinger Höhe",
+    laps: 1, halfWidth: 13.0, kerbWidth: 2.0, barrierDist: 20.0,
+    controlPoints: REAL_TRACK_SPLINES.nordschleife,
+    drsZones: [],
+    elevationProfile: [[0, 0], [0.20, 40], [0.45, 75], [0.70, 35], [0.90, 5], [1, 0]],
+    terrainAmplitude: 42, disciplines: ["ENDURANCE", "GT"], calendarEra: "2026", surfaceType: "asphalt",
+    groundColor: 0x224429, asphaltColor: 0x272c34, drsAsphaltColor: 0x323842, kerbColorA: 0xdc2626, kerbColorB: 0xf8fafc,
+    gantryBannerColor: 0xdc2626, scenery: "parkland",
+    environment: { skyColor: 0x82a6c9, fogNear: 290, fogFar: 1300, hemiSkyColor: 0xdbeafe, hemiGroundColor: 0x233e27, hemiIntensity: 0.88, sunColor: 0xfff8dc, sunIntensity: 1.75, sunPos: [120, 160, 90], exposure: 1.06 },
+  },
+  {
+    id: "watkins_glen_gp",
+    name: "Watkins Glen International (GP Boot)",
+    country: "New York, USA",
+    tagline: "Fast Finger Lakes flowing sweepers, Bus Stop & full Grand Prix Boot",
+    laps: 3, halfWidth: 14.5, kerbWidth: 2.2, barrierDist: 23.0,
+    controlPoints: REAL_TRACK_SPLINES.watkins_glen_gp,
+    drsZones: [],
+    elevationProfile: [[0, 0], [0.25, 14], [0.55, 18], [0.80, 6], [1, 0]],
+    terrainAmplitude: 20, disciplines: ["GT", "ENDURANCE"], calendarEra: "2026", surfaceType: "asphalt",
+    groundColor: 0x2d5e35, asphaltColor: 0x262b33, drsAsphaltColor: 0x313742, kerbColorA: 0x2563eb, kerbColorB: 0xfacc15,
+    gantryBannerColor: 0x2563eb, scenery: "parkland",
+    environment: { skyColor: 0x84b8ea, fogNear: 280, fogFar: 1180, hemiSkyColor: 0xe0f2fe, hemiGroundColor: 0x264b2c, hemiIntensity: 0.88, sunColor: 0xfff8dc, sunIntensity: 1.85, sunPos: [130, 170, 95], exposure: 1.06 },
+  },
+  {
+    id: "road_america_gp",
+    name: "Road America",
+    country: "Wisconsin, USA",
+    tagline: "6.515 km power circuit — Kettle Bottoms, Carousel & Canada Corner",
+    laps: 3, halfWidth: 14.5, kerbWidth: 2.3, barrierDist: 23.5,
+    controlPoints: REAL_TRACK_SPLINES.road_america_gp,
+    drsZones: [],
+    elevationProfile: [[0, 0], [0.20, 12], [0.50, 20], [0.78, 8], [1, 0]],
+    terrainAmplitude: 20, disciplines: ["GT", "ENDURANCE"], calendarEra: "2026", surfaceType: "asphalt",
+    groundColor: 0x2d6033, asphaltColor: 0x282c34, drsAsphaltColor: 0x333944, kerbColorA: 0xdc2626, kerbColorB: 0xf8fafc,
+    gantryBannerColor: 0x16a34a, scenery: "parkland",
+    environment: { skyColor: 0x82b6ea, fogNear: 280, fogFar: 1180, hemiSkyColor: 0xe0f2fe, hemiGroundColor: 0x254b29, hemiIntensity: 0.88, sunColor: 0xfff8dc, sunIntensity: 1.85, sunPos: [130, 170, 95], exposure: 1.06 },
+  },
+  {
+    id: "portimao_algarve",
+    name: "Autódromo do Algarve (Portimão)",
+    country: "Portugal",
+    tagline: "Rollercoaster crests, blind apexes & steep downhill Turn 1",
+    laps: 3, halfWidth: 15.0, kerbWidth: 2.4, barrierDist: 24.5,
+    controlPoints: REAL_TRACK_SPLINES.portimao_algarve,
+    drsZones: [],
+    elevationProfile: [[0, 0], [0.18, 22], [0.42, 6], [0.68, 24], [0.88, 4], [1, 0]],
+    terrainAmplitude: 28, disciplines: ["GT", "ENDURANCE"], calendarEra: "2026", surfaceType: "asphalt",
+    groundColor: 0x8b7b56, asphaltColor: 0x292d35, drsAsphaltColor: 0x343a44, kerbColorA: 0x16a34a, kerbColorB: 0xdc2626,
+    gantryBannerColor: 0x16a34a, scenery: "coastal_dunes",
+    environment: { skyColor: 0x7cb6ee, fogNear: 280, fogFar: 1180, hemiSkyColor: 0xe0f2fe, hemiGroundColor: 0x5f533a, hemiIntensity: 0.9, sunColor: 0xfff4cc, sunIntensity: 1.95, sunPos: [145, 170, 95], exposure: 1.07 },
+  },
+  {
+    id: "paul_ricard",
+    name: "Circuit Paul Ricard",
+    country: "France",
+    tagline: "Mistral Straight, high-speed Signes & Le Castellet runoff strips",
+    laps: 3, halfWidth: 15.5, kerbWidth: 2.5, barrierDist: 26.0,
+    controlPoints: REAL_TRACK_SPLINES.paul_ricard,
+    drsZones: [],
+    elevationProfile: [[0, 0], [0.35, 8], [0.65, 12], [0.90, 2], [1, 0]],
+    terrainAmplitude: 10, disciplines: ["GT", "ENDURANCE"], calendarEra: "2026", surfaceType: "asphalt",
+    groundColor: 0x4b5563, asphaltColor: 0x252a32, drsAsphaltColor: 0x303642, kerbColorA: 0x2563eb, kerbColorB: 0xdc2626,
+    gantryBannerColor: 0x2563eb, scenery: "coastal_dunes",
+    environment: { skyColor: 0x7cb5ec, fogNear: 280, fogFar: 1180, hemiSkyColor: 0xe0f2fe, hemiGroundColor: 0x374151, hemiIntensity: 0.9, sunColor: 0xfff8dc, sunIntensity: 1.9, sunPos: [140, 175, 95], exposure: 1.06 },
   },
   // --- Full 2026 WRC Rally Additions (10 new -> 13 Rally stages) ---
   {

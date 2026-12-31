@@ -21,8 +21,8 @@
       "trackId": "albert_park",
       "path": "public/models/tracks/f1/albert_park",
       "locked": true,
-      "sha256": "8caa77dfeef52fd737ad40a06150e9e41ccbbdec6b2c0b73c880e78769dc5c7c",
-      "verifiedAt": "2026-12-31T07:47:23.867Z",
+      "sha256": "a68501b5bdae69d48340fb4b82944ac4e062c77aafc110344535b4f93cc213cd",
+      "verifiedAt": "2026-12-31T09:41:34.821Z",
       "qaStatus": "PRE_VERIFIED"
     },
     "atlanta_speedway": {
@@ -53,24 +53,24 @@
       "trackId": "baku",
       "path": "public/models/tracks/f1/baku",
       "locked": true,
-      "sha256": "37b2bfc4d2affb288a2a7bb9b2070189b3ee1b8ea78d9c6fcaf057d114b91769",
-      "verifiedAt": "2026-12-31T07:43:45.036Z",
+      "sha256": "556f42482edbc852b8d484eb828f4b078c22332cf4a51809b01a2a9aaf524733",
+      "verifiedAt": "2026-12-31T09:40:49.064Z",
       "qaStatus": "PRE_VERIFIED"
     },
     "barcelona": {
       "trackId": "barcelona",
       "path": "public/models/tracks/f1/barcelona",
       "locked": true,
-      "sha256": "2eea0c926d338223d76f6a64b486ff1980f75102b0cb4bd5dc974111c7eb856c",
-      "verifiedAt": "2026-12-31T08:04:59.814Z",
+      "sha256": "f9e759197c90af1ca54300f2f07d97a6f186628f4a91c7d9fa8401cb95c6d195",
+      "verifiedAt": "2026-12-31T09:40:49.554Z",
       "qaStatus": "PRE_VERIFIED"
     },
     "bathurst": {
       "trackId": "bathurst",
       "path": "public/models/tracks/gt/bathurst",
       "locked": true,
-      "sha256": "f37d3a64fb23635e51732488026ce8b2c65b2322a5275c7a1c74f42bc1035014",
-      "verifiedAt": "2026-12-31T08:01:06.236Z",
+      "sha256": "562924c94f57236615805af83a30ec78d3e0a7fc7fb274830da2f45626e81125",
+      "verifiedAt": "2026-12-31T10:13:49.760Z",
       "qaStatus": "PRE_VERIFIED"
     },
     "baumholder": {
@@ -93,8 +93,8 @@
       "trackId": "brands_hatch",
       "path": "public/models/tracks/gt/brands_hatch",
       "locked": true,
-      "sha256": "4d5c0e4a51b79e23dc537423c07e2551d1cac5eda46bfebd5ec2a6e5db0ecd3f",
-      "verifiedAt": "2026-12-31T07:54:46.908Z",
+      "sha256": "085a64458d64ed7cd48b28e4302cc7248acd70d72cfb66eec6e9ef0ccf6e2c1e",
+      "verifiedAt": "2026-12-31T10:13:49.906Z",
       "qaStatus": "PRE_VERIFIED"
     },
     "bristol_dirt": {
@@ -169,6 +169,14 @@
       "verifiedAt": "2026-12-30T12:00:27.377Z",
       "qaStatus": "PRE_VERIFIED"
     },
+    "daytona_road": {
+      "trackId": "daytona_road",
+      "path": "public/models/tracks/endurance/daytona_road",
+      "locked": true,
+      "sha256": "22c208e0a287f502878d2c1f380a93f787ec3ed08340c925d571b4a8296d0e93",
+      "verifiedAt": "2026-12-31T10:13:49.548Z",
+      "qaStatus": "PRE_VERIFIED"
+    },
     "daytona_road_course": {
       "trackId": "daytona_road_course",
       "path": "public/models/tracks/nascar/road_courses/daytona_road_course",
@@ -189,8 +197,8 @@
       "trackId": "donington_park",
       "path": "public/models/tracks/gt/donington_park",
       "locked": true,
-      "sha256": "1111dc532cfd5c7f1a50f7d8ccd95b2d172d8539f1eb232592e7fbd4e68afcb6",
-      "verifiedAt": "2026-12-31T07:54:46.957Z",
+      "sha256": "dfd66b83e806a5e0923e13566b9a8dee53fa4111e5d69e9dc06b04c7f6e32cb0",
+      "verifiedAt": "2026-12-31T10:13:49.947Z",
       "qaStatus": "PRE_VERIFIED"
     },
     "dover_motor_speedway": {
@@ -229,16 +237,16 @@
       "trackId": "fuji",
       "path": "public/models/tracks/endurance/fuji",
       "locked": true,
-      "sha256": "aeace659880b0ebb61df43f8ea6ab4ebe198f403cbb3b0baa2167e58e5a53143",
-      "verifiedAt": "2026-12-31T08:01:06.410Z",
+      "sha256": "1333024bc1ea9660e8041af2120df6e579b5b4c2a5514155bddbbdb31c7f55e6",
+      "verifiedAt": "2026-12-31T10:13:49.655Z",
       "qaStatus": "PRE_VERIFIED"
     },
     "hockenheimring": {
       "trackId": "hockenheimring",
       "path": "public/models/tracks/gt/hockenheimring",
       "locked": true,
-      "sha256": "be7a3c7969d1acca36e7dff87d46956f3ce7f8a8b72657cd5e54f994ba96cf61",
-      "verifiedAt": "2026-12-31T07:54:47.138Z",
+      "sha256": "a1a779da6cecb6ecf183c18ea0a649057064cd45ab96a94a1d474eebd272704a",
+      "verifiedAt": "2026-12-31T10:13:50.192Z",
       "qaStatus": "PRE_VERIFIED"
     },
     "homestead_miami": {
@@ -253,16 +261,16 @@
       "trackId": "hungaroring",
       "path": "public/models/tracks/f1/hungaroring",
       "locked": true,
-      "sha256": "8bd1d5142da2ae6fec15e7f108a91fd1fe107d8553326cae4467d6f1d2b7ed3f",
-      "verifiedAt": "2026-12-31T07:43:45.131Z",
+      "sha256": "dd454696b4121c837f707bdbb4d08061061a9ba0ba3111c06b1bc1ca0f151f3a",
+      "verifiedAt": "2026-12-31T09:40:49.353Z",
       "qaStatus": "PRE_VERIFIED"
     },
     "imola": {
       "trackId": "imola",
       "path": "public/models/tracks/f1/imola",
       "locked": true,
-      "sha256": "82fc7b693f7ed8b88ac4a8580ba6a29a1061cb54ef4d3545fde010deef77ec0c",
-      "verifiedAt": "2026-12-31T07:54:46.788Z",
+      "sha256": "32854fe64fafd95d1641c7779c4dc036b978279b106536b5f4ad27c4838420a5",
+      "verifiedAt": "2026-12-31T09:40:49.115Z",
       "qaStatus": "PRE_VERIFIED"
     },
     "indianapolis_oval": {
@@ -309,8 +317,8 @@
       "trackId": "jeddah",
       "path": "public/models/tracks/f1/jeddah",
       "locked": true,
-      "sha256": "613d7fa597bdcdf2ccd9cc7c48fccceedd098a53bd2b2cad08dc5ee47b6f163d",
-      "verifiedAt": "2026-12-31T07:47:23.785Z",
+      "sha256": "2ddfcc3168f1545253437297a23b681b6932e743220043cf5f67879ca1a2f563",
+      "verifiedAt": "2026-12-31T09:40:49.014Z",
       "qaStatus": "PRE_VERIFIED"
     },
     "kansas_speedway": {
@@ -333,24 +341,24 @@
       "trackId": "kyalami",
       "path": "public/models/tracks/gt/kyalami",
       "locked": true,
-      "sha256": "ae55f2b9f0e2b7674b42ccbd7dbbd1e5efc802a384485aaa4f9b2f33c683ee47",
-      "verifiedAt": "2026-12-31T07:54:47.096Z",
+      "sha256": "ef1b381a713359c94bf4ef7f875e9b4ddf82f829118dc3daf2796d5e2d496fa5",
+      "verifiedAt": "2026-12-31T10:13:50.065Z",
       "qaStatus": "PRE_VERIFIED"
     },
     "laguna_seca": {
       "trackId": "laguna_seca",
       "path": "public/models/tracks/gt/laguna_seca",
       "locked": true,
-      "sha256": "21fbc4ea2fe3e397c6911e23d58ed8fc8f816003035f1c719dbebb1af9e878b5",
-      "verifiedAt": "2026-12-31T08:01:06.276Z",
+      "sha256": "9cbb875ae36ff8dbe0812432c49e64ca3d7dd73818a6bf491d92a39c056a6d1c",
+      "verifiedAt": "2026-12-31T10:13:50.156Z",
       "qaStatus": "PRE_VERIFIED"
     },
     "las_vegas": {
       "trackId": "las_vegas",
       "path": "public/models/tracks/f1/las_vegas",
       "locked": true,
-      "sha256": "640f61cbc9c4b196505aaf67b0c931d394bb7a4f8c60a6ad682d8a0efbe33b3d",
-      "verifiedAt": "2026-12-31T07:43:45.241Z",
+      "sha256": "fcb64dccb5c4996f155709708a64e02a184b097bf5899ce722f0dd72f867ff62",
+      "verifiedAt": "2026-12-31T09:41:34.913Z",
       "qaStatus": "PRE_VERIFIED"
     },
     "las_vegas_oval": {
@@ -365,8 +373,8 @@
       "trackId": "le_mans",
       "path": "public/models/tracks/endurance/le_mans",
       "locked": true,
-      "sha256": "e786114195a5b739e78e7044cee9dcac9428f211a8a00165b12907cb0f0556af",
-      "verifiedAt": "2026-12-31T08:01:06.320Z",
+      "sha256": "8217cce67ddf58892893543e7aa9709f4b1ebf6500aeaac886a08f527edb1ffc",
+      "verifiedAt": "2026-12-31T10:13:49.467Z",
       "qaStatus": "PRE_VERIFIED"
     },
     "lucas_oil_speedway": {
@@ -381,16 +389,16 @@
       "trackId": "lusail",
       "path": "public/models/tracks/f1/lusail",
       "locked": true,
-      "sha256": "2bd3cdd786634624199a5c9598b942add0fdeea3647bbd3c2dc5ce71a680010d",
-      "verifiedAt": "2026-12-31T07:49:31.394Z",
+      "sha256": "c6406effcbbb26b52f74a3405e0ab004856bca84e2aef80c74ce3a4f0905cd9c",
+      "verifiedAt": "2026-12-31T09:40:49.588Z",
       "qaStatus": "PRE_VERIFIED"
     },
     "madring": {
       "trackId": "madring",
       "path": "public/models/tracks/f1/madring",
       "locked": true,
-      "sha256": "4d56fe05ba30d2a31e3bb9c97a04b8b50c8cf78254a3f04bbd060d447289dc9e",
-      "verifiedAt": "2026-12-31T07:43:45.083Z",
+      "sha256": "c990a3b250e56b3a2e303f2338a44e1e20d57dde9ed155590d92700022ca907f",
+      "verifiedAt": "2026-12-31T09:40:49.168Z",
       "qaStatus": "PRE_VERIFIED"
     },
     "marina_bay": {
@@ -413,16 +421,16 @@
       "trackId": "mexico_city",
       "path": "public/models/tracks/f1/mexico_city",
       "locked": true,
-      "sha256": "3cd510826ffaaabc6d99a36ae42dd841cfc10336a598894e37f96876f1036866",
-      "verifiedAt": "2026-12-31T07:54:46.743Z",
+      "sha256": "244fa7a4150e952d034613453956d8cc3127b01c7df6ae90a2227971b854c386",
+      "verifiedAt": "2026-12-31T09:40:49.404Z",
       "qaStatus": "PRE_VERIFIED"
     },
     "miami": {
       "trackId": "miami",
       "path": "public/models/tracks/f1/miami",
       "locked": true,
-      "sha256": "caab13b05d93b0aaba3e9c8aa32a7da4deb5616641a3dc34bae3aaa03b13b5d5",
-      "verifiedAt": "2026-12-31T07:43:45.190Z",
+      "sha256": "48e9709b212712b3f5fb4c1f68f18c7e17b102b0b566bb243472fa9573a83721",
+      "verifiedAt": "2026-12-31T09:40:49.222Z",
       "qaStatus": "PRE_VERIFIED"
     },
     "michigan_speedway": {
@@ -437,8 +445,8 @@
       "trackId": "misano",
       "path": "public/models/tracks/gt/misano",
       "locked": true,
-      "sha256": "8497596b9e75cb6473d39b5922da5bd5a424d8e642ade256ae5e718650a0c7d7",
-      "verifiedAt": "2026-12-31T07:54:46.999Z",
+      "sha256": "0d681145323c336b85347989592a5c997cfdebc56056b2c5c619795b4c37806a",
+      "verifiedAt": "2026-12-31T10:13:50.023Z",
       "qaStatus": "PRE_VERIFIED"
     },
     "monaco": {
@@ -453,8 +461,8 @@
       "trackId": "montreal",
       "path": "public/models/tracks/f1/montreal",
       "locked": true,
-      "sha256": "6c52ddfc857698b8e95e9bcc30aca6485892fe3c5fb9b96e1af95adef7f0ab2c",
-      "verifiedAt": "2026-12-31T07:47:23.824Z",
+      "sha256": "94a13c6f0bcc90aee1874ad88c33177f5575b14fe61cd718a68b14b4577ea63f",
+      "verifiedAt": "2026-12-31T09:40:49.303Z",
       "qaStatus": "PRE_VERIFIED"
     },
     "monza": {
@@ -489,6 +497,14 @@
       "verifiedAt": "2026-12-30T12:00:27.377Z",
       "qaStatus": "PRE_VERIFIED"
     },
+    "nordschleife": {
+      "trackId": "nordschleife",
+      "path": "public/models/tracks/endurance/nordschleife",
+      "locked": true,
+      "sha256": "9f1e55ca2a18ca3e22cb99a9292d238c69ff6f67cbede28bd1152cb26dbfe5dc",
+      "verifiedAt": "2026-12-31T10:14:35.443Z",
+      "qaStatus": "PRE_VERIFIED"
+    },
     "north_wilkesboro": {
       "trackId": "north_wilkesboro",
       "path": "public/models/tracks/nascar/short_tracks/north_wilkesboro",
@@ -501,8 +517,8 @@
       "trackId": "nurburgring_gp",
       "path": "public/models/tracks/gt/nurburgring_gp",
       "locked": true,
-      "sha256": "1be09d30480ef3715367b1e209e60d5b477d2d1076bf950671c9420f5df8faed",
-      "verifiedAt": "2026-12-31T07:54:46.841Z",
+      "sha256": "d94a739f53560bdb11cb8855eb70e930576d29d14db00d92e18f81dea4b5d8b8",
+      "verifiedAt": "2026-12-31T10:13:50.121Z",
       "qaStatus": "PRE_VERIFIED"
     },
     "ouninpohja": {
@@ -511,6 +527,14 @@
       "locked": true,
       "sha256": "f9917351aaf1c1b31e49582d01687a8e4ee0d9df9ddb1bb7f4724bb6dbb7faf6",
       "verifiedAt": "2026-12-30T19:15:19.578Z",
+      "qaStatus": "PRE_VERIFIED"
+    },
+    "paul_ricard": {
+      "trackId": "paul_ricard",
+      "path": "public/models/tracks/gt/paul_ricard",
+      "locked": true,
+      "sha256": "49231e53def4e4adfd11ecbb5f16a8e5999531416df88caf8b1669603c43cebc",
+      "verifiedAt": "2026-12-31T10:13:50.268Z",
       "qaStatus": "PRE_VERIFIED"
     },
     "phoenix_raceway": {
@@ -527,6 +551,14 @@
       "locked": true,
       "sha256": "601a9c4ff2854146974fcf77e73df8fb678ce0757fcc481bfa749f99a93d596b",
       "verifiedAt": "2026-12-30T12:00:27.377Z",
+      "qaStatus": "PRE_VERIFIED"
+    },
+    "portimao": {
+      "trackId": "portimao",
+      "path": "public/models/tracks/gt/portimao",
+      "locked": true,
+      "sha256": "d8c91f7cd34016d60b229d7995ea0a43dd5cd9896bf9bf1e1ada7796037f84cb",
+      "verifiedAt": "2026-12-31T10:13:50.236Z",
       "qaStatus": "PRE_VERIFIED"
     },
     "portland_raceway": {
@@ -555,18 +587,18 @@
     },
     "road_america": {
       "trackId": "road_america",
-      "path": "public/models/tracks/nascar/road_courses/road_america",
+      "path": "public/models/tracks/gt/road_america",
       "locked": true,
-      "sha256": "25932881e8138aff687913c610a289b44f8a2fc9547bd5d7373595daa65d2cf2",
-      "verifiedAt": "2026-12-30T12:00:27.377Z",
+      "sha256": "f47703a8dbe9948945837e6aa01160f644903ade3e69f90fe059e07d2144b6e0",
+      "verifiedAt": "2026-12-31T10:13:49.841Z",
       "qaStatus": "PRE_VERIFIED"
     },
     "road_atlanta": {
       "trackId": "road_atlanta",
       "path": "public/models/tracks/endurance/road_atlanta",
       "locked": true,
-      "sha256": "13276edcc3c0721da45718ebc6531c5f390f1eb5e1cdf614f0557a5a7600c53f",
-      "verifiedAt": "2026-12-31T08:01:06.450Z",
+      "sha256": "fa454c7190004860228ff5ee6f752dd88f7f6bed000c33f4d785b8cab710501d",
+      "verifiedAt": "2026-12-31T10:13:49.706Z",
       "qaStatus": "PRE_VERIFIED"
     },
     "safari_kenya": {
@@ -597,16 +629,16 @@
       "trackId": "sebring",
       "path": "public/models/tracks/endurance/sebring",
       "locked": true,
-      "sha256": "5f7c3f2d0d3c99271ff7d1a58710ba7f88976606eb56011d0b867f5c571385af",
-      "verifiedAt": "2026-12-31T08:06:07.374Z",
+      "sha256": "6ea7017b8d6938d3bc4987af67b5fb13f546a50fb295e718fdf9a5362df6acfd",
+      "verifiedAt": "2026-12-31T10:13:49.603Z",
       "qaStatus": "PRE_VERIFIED"
     },
     "shanghai": {
       "trackId": "shanghai",
       "path": "public/models/tracks/f1/shanghai",
       "locked": true,
-      "sha256": "c36998b66704653e968578340871df3c1982191ada625d7f11520fa640fac27b",
-      "verifiedAt": "2026-12-31T07:43:44.907Z",
+      "sha256": "6cc1535c88adf0083da7802af19e62616f7b3ed1f3cd7e58a8ebd469f7a5a0a3",
+      "verifiedAt": "2026-12-31T09:42:22.222Z",
       "qaStatus": "PRE_VERIFIED"
     },
     "silverstone": {
@@ -673,6 +705,14 @@
       "verifiedAt": "2026-12-31T08:01:06.695Z",
       "qaStatus": "PRE_VERIFIED"
     },
+    "watkins_glen": {
+      "trackId": "watkins_glen",
+      "path": "public/models/tracks/gt/watkins_glen",
+      "locked": true,
+      "sha256": "39cd1aa5bb2d5c7483ce3d6c58a17ef28c304a310cc2a4453ed1634337ae5d6c",
+      "verifiedAt": "2026-12-31T10:13:49.800Z",
+      "qaStatus": "PRE_VERIFIED"
+    },
     "watkins_glen_nascar": {
       "trackId": "watkins_glen_nascar",
       "path": "public/models/tracks/nascar/road_courses/watkins_glen_nascar",
@@ -693,8 +733,8 @@
       "trackId": "yas_marina",
       "path": "public/models/tracks/f1/yas_marina",
       "locked": true,
-      "sha256": "788e13d530e32920d67558733a81aede48674f7a0459b7481cc42f2b2400d745",
-      "verifiedAt": "2026-12-31T07:43:44.863Z",
+      "sha256": "18ab84c0c2bd45309de3b7c55f58b51efb7e659027a2ebfb100611cf1edb0f9d",
+      "verifiedAt": "2026-12-31T09:40:49.515Z",
       "qaStatus": "PRE_VERIFIED"
     },
     "zandvoort": {

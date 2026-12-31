@@ -46,13 +46,18 @@ const TRACK_TO_META: Record<string, string> = {
   misano_adriatico: "gt/misano/misano_meta.json",
   kyalami_gp: "gt/kyalami/kyalami_meta.json",
   hockenheimring: "gt/hockenheimring/hockenheimring_meta.json",
+  watkins_glen_gp: "gt/watkins_glen/watkins_glen_meta.json",
+  road_america_gp: "gt/road_america/road_america_meta.json",
+  portimao_algarve: "gt/portimao/portimao_meta.json",
+  paul_ricard: "gt/paul_ricard/paul_ricard_meta.json",
 
   // Endurance
   le_mans_sarthe: "endurance/le_mans/le_mans_meta.json",
+  nordschleife: "endurance/nordschleife/nordschleife_meta.json",
   fuji_speedway: "endurance/fuji/fuji_meta.json",
   sebring_intl: "endurance/sebring/sebring_meta.json",
   road_atlanta: "endurance/road_atlanta/road_atlanta_meta.json",
-  daytona_road: "nascar/road_courses/daytona_road_course/daytona_road_course_meta.json",
+  daytona_road: "endurance/daytona_road/daytona_road_meta.json",
 
   // Rally
   ouninpohja_finland: "rally/finland/ouninpohja/ouninpohja_meta.json",

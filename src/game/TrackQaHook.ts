@@ -69,6 +69,13 @@ export const QA_TRACK_ALIASES: Record<string, string> = {
   zandvoort: "zandvoort_dunes",
   yas_marina: "yas_twilight",
   le_mans: "le_mans_sarthe",
+  nordschleife: "nordschleife",
+  sebring: "sebring_intl",
+  daytona_road: "daytona_road",
+  watkins_glen: "watkins_glen_gp",
+  road_america: "road_america_gp",
+  portimao: "portimao_algarve",
+  paul_ricard: "paul_ricard",
   bathurst: "bathurst_panorama",
   bahrain: "bahrain_sakhir",
   jeddah: "jeddah_corniche",
@@ -116,12 +123,15 @@ export const QA_TRACK_ALIASES: Record<string, string> = {
   laguna_seca: "laguna_seca",
   fuji_speedway: "fuji_speedway",
   madring_madrid: "madring_madrid",
+  watkins_glen_gp: "watkins_glen_gp",
+  road_america_gp: "road_america_gp",
+  portimao_algarve: "portimao_algarve",
 };
 
 export function inferDisciplineFromTrack(rawTrack: string): string {
   const id = rawTrack.toLowerCase();
-  if (id.includes("le_mans") || id.includes("fuji")) return "endurance";
-  if (id.includes("bathurst") || id.includes("laguna")) return "gt";
+  if (id.includes("le_mans") || id.includes("fuji") || id.includes("nordschleife") || id.includes("sebring") || id.includes("road_atlanta") || id.includes("daytona_road")) return "endurance";
+  if (id.includes("bathurst") || id.includes("laguna") || id.includes("watkins_glen") || id.includes("road_america") || id.includes("portimao") || id.includes("paul_ricard") || id.includes("kyalami") || id.includes("misano") || id.includes("brands_hatch") || id.includes("donington") || id.includes("hockenheim") || id.includes("nurburgring_gp")) return "gt";
   if (id.includes("turini") || id.includes("varmland") || id.includes("fafe") || id.includes("ouninpohja")) return "rally";
   if (
     id.includes("daytona") ||
