@@ -274,6 +274,8 @@ export interface TelemetryState {
 
   // Mobile Touch Controls & Responsive UI state
   isTouchDevice: boolean;
+  selectedTrackId: string;
+  activeDiscipline: string;
   touchControlsMode: TouchControlsMode;
   touchSteerMode: TouchSteerMode;
   tiltSensitivity: number;
@@ -317,6 +319,8 @@ export interface TelemetryState {
   setTiltSensitivity: (val: number) => void;
   setTouchMfdOpen: (open: boolean) => void;
   dismissPortrait: () => void;
+  setSelectedTrackId: (selectedTrackId: string) => void;
+  setActiveDiscipline: (activeDiscipline: string) => void;
   setFrameCapMode: (mode: FrameCapMode) => void;
   setShowPerfOverlay: (show: boolean) => void;
   setPitEntryAssist: (v: boolean) => void;
@@ -471,6 +475,8 @@ export const useTelemetryStore = create<TelemetryState>((set) => ({
   },
 
   isTouchDevice: detectTouchCapable(),
+  selectedTrackId: "monza_park",
+  activeDiscipline: "f1",
   touchControlsMode: readLs<TouchControlsMode>("f1_touch_mode", ["auto", "on", "off"], "auto"),
   touchSteerMode: readLs<TouchSteerMode>("f1_touch_steer", ["buttons", "slider", "tilt"], "buttons"),
   tiltSensitivity: (() => {
@@ -550,6 +556,8 @@ export const useTelemetryStore = create<TelemetryState>((set) => ({
   },
   setTouchMfdOpen: (touchMfdOpen) => set({ touchMfdOpen }),
   dismissPortrait: () => set({ portraitDismissed: true }),
+  setSelectedTrackId: (selectedTrackId) => set({ selectedTrackId }),
+  setActiveDiscipline: (activeDiscipline) => set({ activeDiscipline }),
   setFrameCapMode: (frameCapMode) => {
     try { localStorage.setItem("f1_frame_cap", frameCapMode); } catch { /* ignore */ }
     set({ frameCapMode });

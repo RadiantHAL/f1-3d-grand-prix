@@ -3,6 +3,7 @@ import { createPortal } from "react-dom";
 import { RotateCw } from "lucide-react";
 import { useTelemetryStore } from "../store/useTelemetryStore";
 import { F1AiDifficultyCard } from "./menus/F1AiDifficultyCard";
+import { F1BlueprintMap } from "../components/F1BlueprintMap";
 import type { GameUiActions } from "./gameBridge";
 
 // Lazy-load non-menu UI panels so initial Main Menu load stays lean (< 10 MB total)
@@ -21,7 +22,10 @@ export const App: React.FC<AppProps> = ({ actions }) => {
     menu: HTMLElement | null;
     ws: HTMLElement | null;
     mp: HTMLElement | null;
-  }>({ menu: null, ws: null, mp: null });
+    trackDetail: HTMLElement | null;
+  }>({ menu: null, ws: null, mp: null, trackDetail: null });
+  const selectedTrackId = useTelemetryStore((s) => s.selectedTrackId);
+  const activeDiscipline = useTelemetryStore((s) => s.activeDiscipline);
   const [isPortrait, setIsPortrait] = useState(
     () => typeof window !== "undefined" && window.innerHeight > window.innerWidth && window.innerWidth < 680
   );
@@ -43,6 +47,7 @@ export const App: React.FC<AppProps> = ({ actions }) => {
       menu: document.getElementById("react-ai-card-menu"),
       ws: document.getElementById("react-ai-card-ws"),
       mp: document.getElementById("react-ai-card-mp"),
+      trackDetail: document.getElementById("react-f1-track-detail"),
     });
     const onResize = () => {
       setIsPortrait(window.innerHeight > window.innerWidth && window.innerWidth < 680);
@@ -97,6 +102,11 @@ export const App: React.FC<AppProps> = ({ actions }) => {
         createPortal(
           <F1AiDifficultyCard multiplayer onSelect={actions.setF1Difficulty} />,
           portals.mp
+        )}
+      {portals.trackDetail && activeDiscipline === "f1" &&
+        createPortal(
+          <F1BlueprintMap mode="detail" trackId={selectedTrackId} />,
+          portals.trackDetail
         )}
     </>
   );

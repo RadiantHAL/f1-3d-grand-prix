@@ -7,6 +7,11 @@ import {
 } from "./F1AiDifficulty";
 import { pickTyre } from "./TyreStrategy";
 import { pickSprintRounds } from "./SprintCalendar";
+import {
+  getF1BlueprintInfo,
+  loadF1BlueprintMeta,
+  normalizeTrackSvgData,
+} from "../components/f1BlueprintGeometry";
 import { newDuo, renderDuo, scoreDuo } from "../ui/careerDuo";
 import { AGENTS, PARTS, afterRace, applyRoster, offSeason, puPenalty, renderTeam, type Roster } from "../ui/team";
 import { OFFERS, paySponsors, renderSponsors } from "../ui/sponsors";
@@ -3190,32 +3195,66 @@ export class F1Game implements Game3D {
     }
 
     this.trackGridEl.innerHTML = "";
+    useTelemetryStore.getState().setActiveDiscipline(group.toLowerCase());
+    useTelemetryStore.getState().setSelectedTrackId(this.selectedTrackId);
     for (const preset of visible) {
       const btn = document.createElement("button");
       btn.type = "button";
       btn.className = "track-option";
       btn.dataset.trackId = preset.id;
 
-      const preview = document.createElement("canvas");
-      preview.className = "track-preview";
-      preview.width = 320;
-      preview.height = 136;
-      this.drawTrackPreview(preview, preset);
+      const bpInfo = group.toLowerCase() === "f1" ? getF1BlueprintInfo(preset.id) : null;
+      if (bpInfo) {
+        const bpWrap = document.createElement("div");
+        bpWrap.className = "track-preview";
+        bpWrap.style.cssText =
+          "display:flex;align-items:center;justify-content:center;background:#121417;border:1px solid #262D37;border-radius:6px;padding:3px;height:76px;box-sizing:border-box;background-image:linear-gradient(rgba(31,36,43,0.45) 1px,transparent 1px),linear-gradient(90deg,rgba(31,36,43,0.45) 1px,transparent 1px);background-size:14px 14px;";
+        bpWrap.innerHTML = `<span style="font:600 9px monospace;color:#64748B;">1:1...</span>`;
+        void loadF1BlueprintMeta(bpInfo.blenderId).then((meta) => {
+          if (!meta) return;
+          const d = normalizeTrackSvgData(meta, 316, 140, 12, false);
+          if (!d) return;
+          const drs = d.drsPaths
+            .map((p) => `<path d="${p}" fill="none" stroke="#4ADE80" stroke-width="3.6" stroke-linecap="round" opacity="0.92"/>`)
+            .join("");
+          const pit = d.pitPath
+            ? `<path d="${d.pitPath}" fill="none" stroke="#F59E0B" stroke-width="2.2" stroke-linecap="round"/>`
+            : "";
+          bpWrap.innerHTML = `<svg viewBox="0 0 316 140" style="width:100%;height:100%;display:block" xmlns="http://www.w3.org/2000/svg"><path d="${d.mainPath}" fill="none" stroke="#E10600" stroke-width="5.6" stroke-linejoin="round" stroke-linecap="round" opacity="0.58"/>${drs}<path d="${d.mainPath}" fill="none" stroke="#FFFFFF" stroke-width="2.3" stroke-linejoin="round" stroke-linecap="round"/>${pit}<line x1="${d.startFinish.x1.toFixed(1)}" y1="${d.startFinish.y1.toFixed(1)}" x2="${d.startFinish.x2.toFixed(1)}" y2="${d.startFinish.y2.toFixed(1)}" stroke="#FFFFFF" stroke-width="2.8" stroke-dasharray="2.5,2.5"/></svg>`;
+        });
 
-      const img = document.createElement("img");
-      img.className = "track-preview";
-      img.alt = `${preset.name} circuit map`;
-      img.src = preview.toDataURL("image/png");
+        const title = document.createElement("span");
+        title.className = "track-title";
+        title.textContent = `${bpInfo.num} • ${preset.name}`;
 
-      const title = document.createElement("span");
-      title.className = "track-title";
-      title.textContent = `${preset.name} (${preset.country})`;
+        const sub = document.createElement("span");
+        sub.className = "track-sub";
+        sub.style.cssText = "font-family:SF Mono,Menlo,monospace;font-variant-numeric:tabular-nums;";
+        sub.textContent = `${bpInfo.km} • ${bpInfo.turns}T • ${bpInfo.shortDir}`;
 
-      const sub = document.createElement("span");
-      sub.className = "track-sub";
-      sub.textContent = preset.tagline;
+        btn.append(bpWrap, title, sub);
+      } else {
+        const preview = document.createElement("canvas");
+        preview.className = "track-preview";
+        preview.width = 320;
+        preview.height = 136;
+        this.drawTrackPreview(preview, preset);
 
-      btn.append(img, title, sub);
+        const img = document.createElement("img");
+        img.className = "track-preview";
+        img.alt = `${preset.name} circuit map`;
+        img.src = preview.toDataURL("image/png");
+
+        const title = document.createElement("span");
+        title.className = "track-title";
+        title.textContent = `${preset.name} (${preset.country})`;
+
+        const sub = document.createElement("span");
+        sub.className = "track-sub";
+        sub.textContent = preset.tagline;
+
+        btn.append(img, title, sub);
+      }
       btn.addEventListener("click", () => this.selectTrack(preset.id));
       this.trackGridEl.appendChild(btn);
     }
@@ -3891,6 +3930,7 @@ export class F1Game implements Game3D {
   private selectTrack(id: TrackId): void {
     if (this.selectedTrackId === id) return;
     this.selectedTrackId = id;
+    useTelemetryStore.getState().setSelectedTrackId(id);
     this.syncSelectorHighlights();
     this.loadTrack(getTrackPreset(id));
   }
