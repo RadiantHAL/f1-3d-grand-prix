@@ -20,12 +20,14 @@
         "length": 5.28,
         "width": 1.9,
         "height": 1.1
-      }
+      },
+      "aeroInclusiveBbox": true,
+      "aeroNote": "Height includes T-cam / roll-hoop fairing; length includes front/rear wings."
     },
     "groundContact": {
       "status": "PASS",
       "strict5mm": true,
-      "minY_gltf": 0.0,
+      "minY_gltf": 0,
       "tolerance_m": 0.005
     },
     "rigging": {

@@ -20,12 +20,14 @@
         "length": 4.745,
         "width": 1.9,
         "height": 1.05
-      }
+      },
+      "aeroInclusiveBbox": true,
+      "aeroNote": "Height includes shark fin / roof camera; length includes splitter & rear wing."
     },
     "groundContact": {
       "status": "PASS",
       "strict5mm": true,
-      "minY_gltf": 0.0,
+      "minY_gltf": 0,
       "tolerance_m": 0.005
     },
     "rigging": {

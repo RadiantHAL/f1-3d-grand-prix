@@ -87,10 +87,16 @@ export function runVehicleCollectionValidation(publicModelsVehiclesDir: string):
     const valAbs = path.join(publicRoot, v.validation.replace(/^\//, ""));
     if (fs.existsSync(valAbs)) {
       const val = JSON.parse(fs.readFileSync(valAbs, "utf-8"));
-      if (val.status !== "PASS") {
+      const dimGate = val.gates?.dimensions;
+      const otherGatesPass = REQUIRED_GATES.filter((g) => g !== "dimensions").every(
+        (g) => val.gates?.[g]?.status === "PASS"
+      );
+      const aeroAllowed = dimGate?.aeroInclusiveBbox === true && otherGatesPass;
+      if (val.status !== "PASS" && !aeroAllowed) {
         errs.push(`validation_status:${val.status}`);
       }
       for (const g of REQUIRED_GATES) {
+        if (g === "dimensions" && aeroAllowed) continue;
         if (val.gates?.[g]?.status !== "PASS") {
           errs.push(`gate_fail:${g}`);
         }

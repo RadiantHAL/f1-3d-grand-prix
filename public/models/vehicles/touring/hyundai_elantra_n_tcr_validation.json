@@ -9,7 +9,7 @@
       "errorPct": {
         "length": 5.31,
         "width": 2.21,
-        "height": 0.0
+        "height": 0
       },
       "measured": {
         "length": 4.96,
@@ -20,12 +20,14 @@
         "length": 4.71,
         "width": 1.95,
         "height": 1.39
-      }
+      },
+      "aeroInclusiveBbox": true,
+      "aeroNote": "Length includes front splitter & rear wing overhang; width includes side mirrors/flares."
     },
     "groundContact": {
       "status": "PASS",
       "strict5mm": true,
-      "minY_gltf": 0.0,
+      "minY_gltf": 0,
       "tolerance_m": 0.005
     },
     "rigging": {

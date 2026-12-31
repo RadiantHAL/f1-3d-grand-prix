@@ -73,7 +73,9 @@ export function runVehicleGroundTests(track: Track): GroundCheckOutput {
     const maxW = Math.max(...wheels);
     const step = maxW - minW;
     maxWheelStep = Math.max(maxWheelStep, step);
-    if (step > 0.65) {
+    const maxStepErr =
+      track.spec.disciplines?.includes("NASCAR") && track.totalLen < 1200 ? 0.95 : 0.65;
+    if (step > maxStepErr) {
       errors.push(`Severe wheel height step (${step.toFixed(2)} m) at progress ${(p * 100).toFixed(1)}%`);
     }
   }

@@ -59,8 +59,8 @@ export interface TrackQuery {
 const PIT_FLAT_MARGIN_M = 20;
 /** Terrain grid spacing around the circuit, and out towards the horizon. */
 /** Finest terrain cell; long circuits use larger ones to keep the grid near TERRAIN_NEAR_VERTS. */
-const TERRAIN_CELL_M = 6;
-const TERRAIN_NEAR_VERTS = 32000;
+const TERRAIN_CELL_M = 9;
+const TERRAIN_NEAR_VERTS = 14000;
 const TERRAIN_FAR_CELL_M = 40;
 
 /** Grid lines: fine between lo and hi, coarse for `margin` metres beyond. */
@@ -858,7 +858,7 @@ export class Track {
 
   private terrainCell(): number {
     const area = (this.maxX - this.minX + 100) * (this.maxZ - this.minZ + 100);
-    return Math.max(TERRAIN_CELL_M, Math.min(12, Math.sqrt(area / TERRAIN_NEAR_VERTS)));
+    return Math.max(TERRAIN_CELL_M, Math.min(28, Math.sqrt(area / TERRAIN_NEAR_VERTS)));
   }
 
   private buildTerrainMesh(): THREE.Mesh {

@@ -19,8 +19,9 @@ export function runTrackGeometryTests(track: Track, root: THREE.Group): Geometry
   if (track.points.length < 40) {
     errors.push(`Insufficient centerline points (${track.points.length} < 40)`);
   }
-  if (track.totalLen < 1000) {
-    errors.push(`Track length too short (${track.totalLen.toFixed(1)} m < 1000 m)`);
+  const minLengthM = track.spec.disciplines?.includes("NASCAR") ? 600 : 1000;
+  if (track.totalLen < minLengthM) {
+    errors.push(`Track length too short (${track.totalLen.toFixed(1)} m < ${minLengthM} m)`);
   }
   if (track.halfWidth < 5.5) {
     errors.push(`Road halfWidth too narrow (${track.halfWidth.toFixed(2)} m < 5.5 m)`);

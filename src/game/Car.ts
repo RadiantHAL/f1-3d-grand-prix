@@ -2019,22 +2019,22 @@ export class Car extends Entity3D {
       computeDisciplineBrakeDecelMs2(this.vehicleClass, Math.max(this.speed, 30)) *
       Math3D.clamp(weatherPaceMult, 0.65, 1.0) *
       0.86;
-    const horizons: ReadonlyArray<[number, number]> = [
-      [25, 0],
-      [60, 0],
-      [110, 0],
-      [175, 0],
-      [240, 0],
-    ];
+    const segLen = Math.max(track.totalLen / Math.max(track.points.length, 1), 0.5);
+    // Include current position (0 m) and dense near-field horizons so the AI never
+    // accelerates blindly through the second apex of a chicane or tight hairpin.
+    const horizons: readonly number[] = [0, 6, 12, 20, 30, 42, 56, 75, 100, 130, 170, 220];
     let physicsCornerCap = 999;
-    for (const [dAhead] of horizons) {
-      const hPt = track.pointAtProgress((q.progress + track.lapFraction(dAhead + wetPad * 0.5)) % 1);
-      const absK = Math.max(Math.abs(hPt.curvature), 0.0005);
-      // Track curvature is cross-product per ~8-10m segment; convert to approximate 1/R
-      const invR = absK * 0.52;
+    for (const dAhead of horizons) {
+      const hPt = track.pointAtProgress((q.progress + track.lapFraction(dAhead + wetPad * 0.4)) % 1);
+      // track.points[].curvature is sin(delta_theta) = segLen / R
+      const invR = Math.min(Math.abs(hPt.curvature) / segLen, 0.3);
       if (invR > 0.004) {
-        const vCorner = Math.sqrt(aiEffLatLimit / invR);
-        const vEntry = Math.sqrt(vCorner * vCorner + 2 * aiBrakeDecel * Math.max(dAhead - 12, 1));
+        // Safety factor (0.78) accounts for discrete steering/slip-angle overshoot and trail-braking
+        const vCorner = Math.sqrt((aiEffLatLimit * 0.78) / invR);
+        const vEntry =
+          dAhead <= 10
+            ? vCorner
+            : Math.sqrt(vCorner * vCorner + 2 * aiBrakeDecel * Math.max(dAhead - 12, 1));
         if (vEntry < physicsCornerCap) physicsCornerCap = vEntry;
       }
     }
@@ -2084,7 +2084,10 @@ export class Car extends Entity3D {
       }
     }
     const yielding = this.yieldSecs > 0;
-    const targetSpeed = Math.min(rawTargetSpeed, scCap, queueSpeedCap, towSpeedCap) * (yielding ? 0.86 : 1);
+    const headingErrCap = Math.abs(diff) > 0.22 ? Math.max(10, 26 - Math.abs(diff) * 20) : 999;
+    const targetSpeed =
+      Math.min(rawTargetSpeed, scCap, queueSpeedCap, towSpeedCap, headingErrCap) *
+      (yielding ? 0.86 : 1);
     const canBoost =
       this.hasErs() &&
       !safetyCarActive &&

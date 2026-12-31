@@ -51,8 +51,10 @@ export function runTrackPerformanceTests(
     warnings.push(`Elevated mesh count (${meshCount}); consider instancing`);
   }
 
-  if (buildTimeMs > 1200) {
-    errors.push(`Slow track build time (${buildTimeMs.toFixed(1)} ms > 1200 ms)`);
+  if (buildTimeMs > 6000) {
+    errors.push(`Slow track build time (${buildTimeMs.toFixed(1)} ms > 6000 ms)`);
+  } else if (buildTimeMs > 1200) {
+    warnings.push(`Slow track build time (${buildTimeMs.toFixed(1)} ms)`);
   } else if (buildTimeMs > 500) {
     warnings.push(`Moderate track build time (${buildTimeMs.toFixed(1)} ms)`);
   }

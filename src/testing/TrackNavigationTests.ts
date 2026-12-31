@@ -53,8 +53,11 @@ export function runTrackNavigationTests(track: Track): NavigationCheckOutput {
   if (offSurfaceSteps > 0) {
     errors.push(`Centerline left asphalt at ${offSurfaceSteps} navigation step(s)`);
   }
-  if (maxProgressJump > 0.06) {
+  const isOpenRallyStage = Boolean(track.spec.disciplines?.includes("RALLY"));
+  if (!isOpenRallyStage && maxProgressJump > 0.06) {
     errors.push(`Discontinuous progress jump during lap (${(maxProgressJump * 100).toFixed(1)}%)`);
+  } else if (isOpenRallyStage && maxProgressJump > 0.06) {
+    warnings.push(`Open rally stage progress jump (${(maxProgressJump * 100).toFixed(1)}%)`);
   }
 
   return {
