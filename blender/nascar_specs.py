@@ -67,6 +67,7 @@ NASCAR_CIRCUITS: List[NascarCircuitSpec] = [
     NascarCircuitSpec("phoenix_raceway", "Phoenix Raceway", "Avondale, AZ", "short_tracks", "dogleg", 1.000, 4, 18.5, 11.0, 3.0, "8–9° T1-2 / 10–11° T3-4", "asphalt", 1.5, 312, False, "desert_night"),
     NascarCircuitSpec("new_hampshire_oval", "New Hampshire Motor Speedway", "Loudon, NH", "short_tracks", "flat_mile", 1.058, 4, 16.5, 7.0, 1.0, "2–7° flat turns", "asphalt", 1.5, 301, False, "pocono_mountains"),
     NascarCircuitSpec("wwt_raceway_gateway", "World Wide Technology Raceway", "Madison, IL", "short_tracks", "egg_oval", 1.250, 4, 18.0, 11.0, 0.0, "11° T1-2 / 9° T3-4", "asphalt", 1.2, 240, True, "midwest_park"),
+    NascarCircuitSpec("dover_motor_speedway", "Dover Motor Speedway", "Dover, DE", "short_tracks", "d_oval", 1.000, 4, 15.5, 24.0, 9.0, "24° concrete turns / 9° straights", "concrete", 2.0, 400, False, "pocono_mountains"),
 
     # ==================== ROAD COURSES (10) ====================
     NascarCircuitSpec("watkins_glen_nascar", "Watkins Glen International", "Watkins Glen, NY", "road_courses", "road", 2.454, 7, 13.5, 6.0, 0.0, "Up to 6° Ess/Carousel", "asphalt", 24.0, 90, False, "pocono_mountains",
@@ -141,6 +142,7 @@ OVAL_PROFILES: dict[str, tuple[float, float, float, float, float, float, float, 
     "phoenix_raceway":         (1.46, 0.76, 0.72, 0.92, 0.34, 0.62, 0.20, 0.00),
     "new_hampshire_oval":      (1.88, 0.54, 0.52, 1.00, 0.00, 1.50, 0.30, 0.00),
     "wwt_raceway_gateway":     (1.86, 0.60, 0.52, 0.74, 0.14, 1.40, 0.20, 0.00),
+    "dover_motor_speedway":    (1.48, 0.74, 0.64, 1.00, 0.00, 1.50, 0.30, 0.00),
     # Dirt Ovals
     "eldora_speedway":         (1.38, 0.80, 0.78, 1.00, 0.00, 1.50, 0.30, 0.00),
     "bristol_dirt":            (1.08, 0.96, 0.92, 1.00, 0.00, 1.50, 0.30, 0.00),

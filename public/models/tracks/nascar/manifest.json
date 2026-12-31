@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "total": 36,
+  "total": 37,
   "circuits": [
     {
       "id": "bristol_dirt",
@@ -501,6 +501,26 @@
       "validation": "/models/tracks/nascar/short_tracks/bristol_motor_speedway/bristol_motor_speedway_validation.json",
       "status": "PASS",
       "visualGlbMb": 0.0965
+    },
+    {
+      "id": "dover_motor_speedway",
+      "name": "Dover Motor Speedway",
+      "location": "Dover, DE",
+      "category": "short_tracks",
+      "lengthMiles": 1.0,
+      "lengthMeters": 1609.3,
+      "turns": 4,
+      "maxBankingDeg": 24.0,
+      "bankingLabel": "24\u00b0 concrete turns / 9\u00b0 straights",
+      "surface": "concrete",
+      "defaultLaps": 400,
+      "nightCapable": false,
+      "visual": "/models/tracks/nascar/short_tracks/dover_motor_speedway/dover_motor_speedway.glb",
+      "collision": "/models/tracks/nascar/short_tracks/dover_motor_speedway/dover_motor_speedway_collision.glb",
+      "meta": "/models/tracks/nascar/short_tracks/dover_motor_speedway/dover_motor_speedway_meta.json",
+      "validation": "/models/tracks/nascar/short_tracks/dover_motor_speedway/dover_motor_speedway_validation.json",
+      "status": "PASS",
+      "visualGlbMb": 0.1357
     },
     {
       "id": "iowa_speedway",

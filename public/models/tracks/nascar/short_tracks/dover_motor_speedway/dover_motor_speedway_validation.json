@@ -1,0 +1,14 @@
+{
+  "id": "dover_motor_speedway",
+  "category": "short_tracks",
+  "status": "PASS",
+  "checks": {
+    "hasRoadMesh": true,
+    "lengthOk": true,
+    "lengthErrorPct": 0.0,
+    "visualGlbMb": 0.1357,
+    "collisionGlbMb": 0.01,
+    "bankingMaxDeg": 24.0,
+    "pitLaneConnected": true
+  }
+}

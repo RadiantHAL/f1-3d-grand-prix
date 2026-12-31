@@ -82,6 +82,11 @@ def build_ribbon(
     if len(sub) < 2:
         return None
     local_closed = closed and i_start == 0 and i_end == len(frames)
+    # Use a 3-vertex cross-section (left, centerline, right) whenever the ribbon spans
+    # across the centerline so crowned camber never sags below z=0 or jumps at banked entries.
+    ol0 = offset_left(sub[0]) if callable(offset_left) else float(offset_left)
+    or0 = offset_right(sub[0]) if callable(offset_right) else float(offset_right)
+    use_center = (ol0 > 0.5 and or0 < -0.5)
     verts = []
     uvs = []
     faces = []
@@ -91,15 +96,26 @@ def build_ribbon(
         dz_l = lateral_z_offset(ol, f["bank_rad"], f["camber_rad"]) + z_offset_l
         dz_r = lateral_z_offset(orr, f["bank_rad"], f["camber_rad"]) + z_offset_r
         verts.append((f["x"] + f["nx"] * ol, f["y"] + f["ny"] * ol, f["z"] + dz_l))
+        if use_center:
+            t_mid = ol / max(ol - orr, 1e-6)
+            dz_m = z_offset_l * (1.0 - t_mid) + z_offset_r * t_mid
+            verts.append((f["x"], f["y"], f["z"] + dz_m))
+            uvs.append((0.0, f["s"] * v_scale))
+            uvs.append((t_mid, f["s"] * v_scale))
+            uvs.append((1.0, f["s"] * v_scale))
+        else:
+            uvs.append((0.0, f["s"] * v_scale))
+            uvs.append((1.0, f["s"] * v_scale))
         verts.append((f["x"] + f["nx"] * orr, f["y"] + f["ny"] * orr, f["z"] + dz_r))
-        uvs.append((0.0, f["s"] * v_scale))
-        uvs.append((1.0, f["s"] * v_scale))
     m = len(sub)
     segs = m if local_closed else m - 1
+    stride = 3 if use_center else 2
     for i in range(segs):
-        a = i * 2
-        b = ((i + 1) % m) * 2
+        a = i * stride
+        b = ((i + 1) % m) * stride
         faces.append((a, b, b + 1, a + 1))
+        if use_center:
+            faces.append((a + 1, b + 1, b + 2, a + 2))
     return make_mesh_object(name, verts, faces, material, uvs)
 
 

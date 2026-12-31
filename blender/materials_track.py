@@ -39,6 +39,7 @@ def build_track_materials(
         "texas_hills": (0.20, 0.26, 0.11),
         "street_harbour": (0.28, 0.29, 0.30),
         "night_city": (0.12, 0.14, 0.18),
+        "desert_twilight": (0.56, 0.45, 0.28),
         "finnish_forest": (0.10, 0.19, 0.07),
     }.get(biome, (0.10, 0.22, 0.08))
 
@@ -51,6 +52,7 @@ def build_track_materials(
         "texas_hills": (0.16, 0.22, 0.09),
         "street_harbour": (0.34, 0.35, 0.37),
         "night_city": (0.09, 0.11, 0.15),
+        "desert_twilight": (0.46, 0.36, 0.22),
         "finnish_forest": (0.08, 0.15, 0.06),
     }.get(biome, (0.08, 0.17, 0.07))
 

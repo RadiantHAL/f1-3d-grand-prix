@@ -51,16 +51,86 @@ def _clear_scene() -> None:
 def _catmull_closed(pts: list[tuple[float, float]], target_n: int = 160) -> list[list[float]]:
     m = len(pts)
     out = []
+    # Chord-length-weighted cubic spline (prevents Catmull-Rom overshoot loops on unequal segments)
     for i in range(target_n):
         u = (i / target_n) * m
         idx = int(u) % m
         t = u - math.floor(u)
         p0, p1, p2, p3 = pts[(idx - 1) % m], pts[idx], pts[(idx + 1) % m], pts[(idx + 2) % m]
-        t2, t3 = t * t, t * t * t
-        x = 0.5 * ((2 * p1[0]) + (-p0[0] + p2[0]) * t + (2 * p0[0] - 5 * p1[0] + 4 * p2[0] - p3[0]) * t2 + (-p0[0] + 3 * p1[0] - 3 * p2[0] + p3[0]) * t3)
-        y = 0.5 * ((2 * p1[1]) + (-p0[1] + p2[1]) * t + (2 * p0[1] - 5 * p1[1] + 4 * p2[1] - p3[1]) * t2 + (-p0[1] + 3 * p1[1] - 3 * p2[1] + p3[1]) * t3)
-        out.append([x, y, 0.0])
+        # Centripetal Catmull-Rom (alpha=0.5) avoids cusps/self-intersections on tight hairpins
+        def _tj(ti: float, pa, pb) -> float:
+            d = math.hypot(pb[0] - pa[0], pb[1] - pa[1])
+            return ti + max(d ** 0.5, 1e-4)
+        t0 = 0.0
+        t1 = _tj(t0, p0, p1)
+        t2 = _tj(t1, p1, p2)
+        t3 = _tj(t2, p2, p3)
+        tt = t1 + t * (t2 - t1)
+        def _lerp(pa, pb, ta: float, tb: float, s: float):
+            w = (s - ta) / max(tb - ta, 1e-6)
+            return (pa[0] + (pb[0] - pa[0]) * w, pa[1] + (pb[1] - pa[1]) * w)
+        a1 = _lerp(p0, p1, t0, t1, tt)
+        a2 = _lerp(p1, p2, t1, t2, tt)
+        a3 = _lerp(p2, p3, t2, t3, tt)
+        b1 = _lerp(a1, a2, t0, t2, tt)
+        b2 = _lerp(a2, a3, t1, t3, tt)
+        c = _lerp(b1, b2, t1, t2, tt)
+        out.append([c[0], c[1], 0.0])
+    # Gentle 4-pass Laplacian smoothing ensures corner radii stay smooth for 14m wide tracks
+    for _ in range(4):
+        nxt = []
+        n = len(out)
+        for i in range(n):
+            a, b, c = out[(i - 1) % n], out[i], out[(i + 1) % n]
+            nxt.append([0.25 * a[0] + 0.5 * b[0] + 0.25 * c[0], 0.25 * a[1] + 0.5 * b[1] + 0.25 * c[1], 0.0])
+        out = nxt
     return out
+
+
+def _rotate_to_straight_midpoint(pts_xyz: list[list[float]]) -> list[list[float]]:
+    """Roll closed centerline so index 0 sits at the midpoint of the longest straightaway."""
+    n = len(pts_xyz)
+    if n < 12:
+        return pts_xyz
+    angs: list[float] = []
+    for i in range(n):
+        a = pts_xyz[(i - 1) % n]
+        b = pts_xyz[i]
+        c = pts_xyz[(i + 1) % n]
+        v1x, v1y = b[0] - a[0], b[1] - a[1]
+        v2x, v2y = c[0] - b[0], c[1] - b[1]
+        l1 = math.hypot(v1x, v1y) or 1e-9
+        l2 = math.hypot(v2x, v2y) or 1e-9
+        dot = max(-1.0, min(1.0, (v1x * v2x + v1y * v2y) / (l1 * l2)))
+        angs.append(math.degrees(math.acos(dot)))
+
+    best_len = 0
+    best_mid = 0
+    # Scan doubled array to handle straights wrapping across index 0
+    cur_len = 0
+    cur_start = 0
+    for k in range(2 * n):
+        if angs[k % n] < 1.2:
+            if cur_len == 0:
+                cur_start = k
+            cur_len += 1
+            if cur_len > best_len and cur_len <= n:
+                best_len = cur_len
+                best_mid = (cur_start + cur_len // 2) % n
+        else:
+            cur_len = 0
+
+    if best_len < 12:
+        # Fallback: smoothest contiguous ~160m window (minimizes total heading change)
+        win = min(n, 36)
+        best_sum = float("inf")
+        for i in range(n):
+            s_ang = sum(angs[(i + d) % n] for d in range(win))
+            if s_ang < best_sum:
+                best_sum = s_ang
+                best_mid = (i + win // 2) % n
+
+    return pts_xyz[best_mid:] + pts_xyz[:best_mid]
 
 
 # ==============================================================================
@@ -72,31 +142,31 @@ F1_NEW_SPECS = [
     {"id": "bahrain", "out_rel": "f1/bahrain", "name": "Bahrain International Circuit", "country": "Sakhir, Bahrain", "disciplines": ["F1", "ENDURANCE", "GT", "OPEN_WHEEL"], "lengthMeters": 5412, "turns": 15, "direction": "CW", "night": True, "surface": "asphalt", "biome": "ardennes_forest", "baseWidth": 14.2, "runoff": 14.0, "street": False, "elev": [[0, 0], [0.15, 6.0], [0.35, 14.0], [0.58, 18.0], [0.78, 5.0], [0.92, 0]], "bank": [[0.52, 0.58, -3.5]],
      "pts": [(0, -210), (0, 250), (45, 290), (105, 210), (185, 235), (340, 180), (410, 60), (310, -20), (240, 35), (185, -80), (210, -215), (90, -280), (-60, -210), (-155, -245), (-210, -110), (-125, 35), (-145, 175)]},
     {"id": "jeddah", "out_rel": "f1/jeddah", "name": "Jeddah Corniche Circuit", "country": "Saudi Arabia", "disciplines": ["F1", "OPEN_WHEEL"], "lengthMeters": 6174, "turns": 27, "direction": "CCW", "night": True, "surface": "asphalt", "biome": "night_city", "baseWidth": 11.4, "runoff": 2.2, "street": True, "elev": [[0, 0], [0.25, 2.5], [0.52, 4.5], [0.78, 1.8], [0.94, 0]], "bank": [[0.45, 0.52, 12.0]],
-     "pts": [(0, -260), (0, 220), (35, 290), (75, 260), (65, 160), (120, 110), (95, 20), (140, -50), (110, -150), (150, -240), (85, -340), (15, -365), (-45, -305), (-20, -205), (-75, -120), (-45, -20), (-90, 65), (-55, 160), (-85, 240)]},
-    {"id": "lusail", "out_rel": "f1/lusail", "name": "Lusail International Circuit", "country": "Qatar", "disciplines": ["F1", "ENDURANCE", "GT"], "lengthMeters": 5419, "turns": 16, "direction": "CW", "night": True, "surface": "asphalt", "biome": "ardennes_forest", "baseWidth": 13.0, "runoff": 12.0, "street": False, "elev": [[0, 0], [0.30, 3.0], [0.65, 5.5], [0.90, 0]], "bank": [[0.68, 0.78, 3.0]],
-     "pts": [(0, -230), (0, 290), (105, 345), (210, 285), (195, 150), (305, 95), (345, -45), (245, -135), (295, -245), (175, -305), (45, -255), (-45, -310), (-175, -240), (-210, -90), (-125, 35), (-145, 175)]},
+     "pts": [(0, -260), (0, 220), (45, 310), (110, 270), (95, 165), (145, 105), (115, 15), (165, -60), (130, -155), (165, -260), (95, -365), (0, -395), (-95, -340), (-115, -220), (-175, -135), (-135, -30), (-185, 65), (-145, 175), (-165, 265), (-80, 320)]},
+    {"id": "lusail", "out_rel": "f1/lusail", "name": "Lusail International Circuit", "country": "Qatar", "disciplines": ["F1", "ENDURANCE", "GT"], "lengthMeters": 5419, "turns": 16, "direction": "CW", "night": True, "surface": "asphalt", "biome": "desert_twilight", "baseWidth": 13.0, "runoff": 12.0, "street": False, "elev": [[0, 0], [0.30, 3.0], [0.65, 5.5], [0.90, 0]], "bank": [[0.68, 0.78, 3.0]],
+     "pts": [(0, -230), (0, 290), (105, 345), (215, 285), (195, 150), (315, 95), (345, -45), (265, -135), (315, -245), (185, -335), (50, -305), (-55, -345), (-205, -265), (-225, -100), (-155, 35), (-145, 185)]},
     {"id": "shanghai", "out_rel": "f1/shanghai", "name": "Shanghai International Circuit", "country": "China", "disciplines": ["F1"], "lengthMeters": 5451, "turns": 16, "direction": "CW", "night": False, "surface": "asphalt", "biome": "royal_park", "baseWidth": 14.5, "runoff": 13.0, "street": False, "elev": [[0, 0], [0.18, 9.0], [0.42, 4.0], [0.68, 12.0], [0.88, 1.5]], "bank": [[0.08, 0.17, 5.0]],
-     "pts": [(0, -180), (0, 240), (140, 285), (235, 225), (215, 130), (125, 125), (90, 175), (155, 210), (275, 145), (355, -20), (295, -195), (125, -270), (-110, -255), (-395, -225), (-425, -145), (-230, -95), (-115, 45), (-85, -120)]},
+     "pts": [(0, -180), (0, 240), (140, 295), (275, 255), (275, 130), (175, 95), (105, 140), (115, 20), (275, -15), (375, -95), (295, -225), (125, -285), (-110, -265), (-395, -235), (-425, -145), (-230, -95), (-135, 35), (-105, -120)]},
     {"id": "baku", "out_rel": "f1/baku", "name": "Baku City Circuit", "country": "Azerbaijan", "disciplines": ["F1"], "lengthMeters": 6003, "turns": 20, "direction": "CCW", "night": False, "surface": "asphalt", "biome": "night_city", "baseWidth": 10.6, "runoff": 1.8, "street": True, "elev": [[0, 0], [0.22, 1.0], [0.42, 26.0], [0.56, 18.0], [0.76, 1.0]], "bank": [],
-     "pts": [(0, -340), (0, 320), (130, 320), (130, 180), (285, 180), (285, 290), (410, 290), (410, 120), (335, 65), (355, -25), (275, -80), (175, -40), (110, -120), (175, -210), (45, -310), (-115, -330)]},
+     "pts": [(0, -340), (0, 320), (130, 320), (130, 180), (285, 180), (285, 290), (410, 290), (410, 120), (335, 65), (355, -25), (275, -80), (175, -40), (125, -120), (185, -210), (115, -340), (-30, -405), (-125, -330)]},
     {"id": "barcelona", "out_rel": "f1/barcelona", "name": "Circuit de Barcelona-Catalunya", "country": "Spain", "disciplines": ["F1", "GT"], "lengthMeters": 4657, "turns": 14, "direction": "CW", "night": False, "surface": "asphalt", "biome": "royal_park", "baseWidth": 13.0, "runoff": 13.0, "street": False, "elev": [[0, 0], [0.16, 14.0], [0.35, 28.0], [0.54, 18.0], [0.74, 4.0], [0.90, 0]], "bank": [[0.14, 0.24, 5.5], [0.56, 0.62, 4.0]],
-     "pts": [(0, -210), (0, 260), (95, 310), (185, 240), (295, 140), (315, -20), (225, -135), (155, -85), (135, -200), (20, -260), (-95, -215), (-185, -130), (-145, -15), (-165, 130)]},
+     "pts": [(0, -240), (0, 290), (85, 345), (155, 240), (265, 270), (385, 195), (390, 40), (265, -45), (185, 45), (145, -135), (235, -245), (90, -325), (-95, -295), (-185, -185), (-125, -125), (-65, -225)]},
     {"id": "madring", "out_rel": "f1/madring", "name": "MADRING Madrid Street Circuit", "country": "Spain", "disciplines": ["F1"], "lengthMeters": 5470, "turns": 20, "direction": "CW", "night": False, "surface": "asphalt", "biome": "street_harbour", "baseWidth": 12.2, "runoff": 4.0, "street": True, "elev": [[0, 0], [0.18, 8.0], [0.40, 19.0], [0.64, 11.0], [0.85, 2.0]], "bank": [[0.56, 0.66, 24.0]],
      "pts": [(0, -200), (0, 240), (110, 290), (220, 225), (310, 175), (390, 50), (365, -90), (265, -165), (185, -110), (145, -235), (15, -285), (-125, -245), (-225, -120), (-260, 45), (-195, 165), (-95, 120), (-85, -10)]},
     {"id": "imola", "out_rel": "f1/imola", "name": "Autodromo Enzo e Dino Ferrari (Imola)", "country": "Italy", "disciplines": ["F1", "ENDURANCE", "GT"], "lengthMeters": 4909, "turns": 19, "direction": "CCW", "night": False, "surface": "asphalt", "biome": "royal_park", "baseWidth": 11.5, "runoff": 10.5, "street": False, "elev": [[0, 0], [0.22, -5.0], [0.42, 34.0], [0.62, 12.0], [0.78, 28.0], [0.92, 4.0]], "bank": [[0.48, 0.56, 4.5]],
-     "pts": [(0, -180), (0, 220), (-60, 285), (-135, 260), (-240, 185), (-355, 85), (-385, -35), (-295, -135), (-225, -80), (-195, -195), (-90, -245), (55, -215), (165, -160), (215, -45), (145, 75), (75, 165)]},
+     "pts": [(0, 220), (-75, 295), (-165, 260), (-265, 185), (-375, 85), (-395, -35), (-305, -145), (-245, -135), (-210, -245), (-95, -275), (65, -235), (205, -170), (255, -45), (215, 95), (155, 210), (75, 265)]},
     {"id": "hungaroring", "out_rel": "f1/hungaroring", "name": "Hungaroring", "country": "Hungary", "disciplines": ["F1"], "lengthMeters": 4381, "turns": 14, "direction": "CW", "night": False, "surface": "asphalt", "biome": "alpine_meadow", "baseWidth": 11.4, "runoff": 10.0, "street": False, "elev": [[0, 0], [0.18, 22.0], [0.36, 36.0], [0.62, 16.0], [0.84, 4.0]], "bank": [[0.14, 0.22, 4.0]],
      "pts": [(0, -185), (0, 215), (120, 255), (195, 165), (135, 70), (245, 15), (275, -90), (190, -170), (105, -120), (85, -230), (-35, -245), (-125, -185), (-85, -75), (-155, 35), (-105, 145)]},
     {"id": "albert_park", "out_rel": "f1/albert_park", "name": "Albert Park Circuit", "country": "Melbourne, Australia", "disciplines": ["F1"], "lengthMeters": 5278, "turns": 14, "direction": "CW", "night": False, "surface": "asphalt", "biome": "coastal_dunes", "baseWidth": 12.8, "runoff": 8.0, "street": False, "elev": [[0, 0], [0.35, 3.5], [0.70, 1.5], [0.92, 0]], "bank": [],
-     "pts": [(0, -215), (0, 250), (95, 300), (175, 220), (255, 185), (365, 95), (395, -55), (315, -165), (210, -225), (90, -265), (-65, -245), (-145, -155), (-95, -45), (-140, 105)]},
+     "pts": [(0, -215), (0, 250), (110, 315), (195, 225), (275, 185), (385, 95), (405, -65), (325, -185), (215, -255), (90, -315), (-85, -315), (-205, -215), (-215, -55), (-185, 105), (-135, 245)]},
     {"id": "montreal", "out_rel": "f1/montreal", "name": "Circuit Gilles-Villeneuve", "country": "Montreal, Canada", "disciplines": ["F1"], "lengthMeters": 4361, "turns": 14, "direction": "CW", "night": False, "surface": "asphalt", "biome": "royal_park", "baseWidth": 11.6, "runoff": 4.5, "street": True, "elev": [[0, 0], [0.40, 2.5], [0.80, 1.0]], "bank": [],
-     "pts": [(0, -240), (0, 210), (75, 260), (95, 165), (155, 110), (145, -45), (195, -110), (155, -240), (95, -365), (10, -395), (-45, -330), (-30, -140), (-75, 20), (-55, 140)]},
+     "pts": [(0, -240), (0, 210), (95, 290), (175, 200), (205, 105), (195, -45), (235, -125), (195, -265), (120, -385), (0, -425), (-125, -345), (-145, -140), (-165, 20), (-145, 185), (-95, 275)]},
     {"id": "miami", "out_rel": "f1/miami", "name": "Miami International Autodrome", "country": "USA", "disciplines": ["F1"], "lengthMeters": 5412, "turns": 19, "direction": "CCW", "night": False, "surface": "asphalt", "biome": "street_harbour", "baseWidth": 12.8, "runoff": 7.5, "street": True, "elev": [[0, 0], [0.48, 4.5], [0.64, 9.5], [0.85, 1.0]], "bank": [],
      "pts": [(0, -180), (0, 160), (-95, 215), (-185, 180), (-265, 110), (-315, -15), (-265, -145), (-175, -110), (-135, -225), (-10, -250), (135, -210), (265, -185), (385, -145), (415, -45), (275, -20), (140, 45), (85, 120)]},
     {"id": "mexico_city", "out_rel": "f1/mexico_city", "name": "Autódromo Hermanos Rodríguez", "country": "Mexico City", "disciplines": ["F1", "NASCAR"], "lengthMeters": 4304, "turns": 17, "direction": "CW", "night": False, "surface": "asphalt", "biome": "texas_hills", "baseWidth": 12.8, "runoff": 11.0, "street": False, "elev": [[0, 0], [0.45, 2.5], [0.80, 1.0]], "bank": [[0.84, 0.90, 4.0]],
-     "pts": [(0, -260), (0, 295), (95, 325), (145, 240), (245, 160), (315, 75), (265, -15), (325, -105), (245, -195), (135, -170), (65, -250), (-15, -205), (-85, -245), (-145, -160), (-95, -50), (-115, 95)]},
+     "pts": [(0, -260), (0, 295), (95, 325), (155, 240), (255, 160), (325, 75), (285, -20), (335, -115), (245, -205), (145, -205), (110, -305), (10, -365), (-125, -325), (-185, -225), (-125, -245), (-65, -285)]},
     {"id": "las_vegas", "out_rel": "f1/las_vegas", "name": "Las Vegas Strip Circuit", "country": "USA", "disciplines": ["F1"], "lengthMeters": 6201, "turns": 17, "direction": "CCW", "night": True, "surface": "asphalt", "biome": "night_city", "baseWidth": 12.4, "runoff": 2.0, "street": True, "elev": [[0, 0], [0.50, 1.5], [0.85, 0]], "bank": [],
-     "pts": [(0, -290), (0, 295), (-95, 345), (-245, 330), (-365, 265), (-395, 145), (-310, 45), (-335, -110), (-265, -240), (-135, -340), (15, -365), (110, -250), (65, -110), (95, 85), (45, 200)]},
+     "pts": [(0, -290), (0, 295), (-95, 355), (-245, 330), (-375, 265), (-405, 140), (-320, 45), (-345, -110), (-275, -245), (-145, -350), (0, -375), (95, -315)]},
 ]
 
 GT_SPECS = [
@@ -105,28 +175,28 @@ GT_SPECS = [
     {"id": "nurburgring_gp", "out_rel": "gt/nurburgring_gp", "name": "Nürburgring GP-Strecke", "country": "Germany", "disciplines": ["GT", "OPEN_WHEEL"], "lengthMeters": 5148, "turns": 15, "direction": "CW", "night": False, "surface": "asphalt", "biome": "ardennes_forest", "baseWidth": 13.0, "runoff": 12.0, "street": False, "elev": [[0, 0], [0.15, -18.0], [0.36, -34.0], [0.58, -12.0], [0.78, 6.0], [0.92, 0]], "bank": [],
      "pts": [(0, -200), (0, 215), (95, 260), (140, 180), (85, 125), (175, 65), (275, 115), (345, 20), (295, -125), (195, -210), (85, -165), (-25, -245), (-145, -220), (-195, -90), (-115, 40)]},
     {"id": "laguna_seca", "out_rel": "gt/laguna_seca", "name": "WeatherTech Raceway Laguna Seca", "country": "USA", "disciplines": ["GT", "OPEN_WHEEL"], "lengthMeters": 3602, "turns": 11, "direction": "CCW", "night": False, "surface": "asphalt", "biome": "texas_hills", "baseWidth": 11.8, "runoff": 10.0, "street": False, "elev": [[0, 0], [0.22, 8.0], [0.46, 36.0], [0.64, 54.0], [0.72, 36.0], [0.85, 12.0], [0.94, 0]], "bank": [[0.62, 0.72, 6.5]],
-     "pts": [(0, -145), (0, 175), (85, 215), (155, 145), (105, 65), (195, 25), (245, -75), (195, -195), (95, -235), (-35, -195), (-125, -125), (-145, 15), (-95, 110)]},
+     "pts": [(0, -145), (0, 175), (85, 215), (155, 145), (125, 70), (205, 25), (255, -75), (195, -195), (95, -235), (-35, -195), (-125, -125), (-115, -25), (-95, 110)]},
     {"id": "brands_hatch", "out_rel": "gt/brands_hatch", "name": "Brands Hatch GP", "country": "United Kingdom", "disciplines": ["GT", "TOURING"], "lengthMeters": 3916, "turns": 9, "direction": "CW", "night": False, "surface": "asphalt", "biome": "british_moor", "baseWidth": 10.8, "runoff": 8.0, "street": False, "elev": [[0, 0], [0.12, -22.0], [0.28, 12.0], [0.48, 28.0], [0.70, 16.0], [0.88, 2.0]], "bank": [[0.08, 0.14, 9.5]],
-     "pts": [(0, -130), (0, 155), (125, 235), (165, 185), (65, 115), (155, 55), (315, -5), (455, -145), (355, -265), (165, -205), (75, -140), (-95, -175), (-135, -60), (-85, 55)]},
+     "pts": [(0, -130), (0, 155), (125, 235), (165, 185), (65, 115), (155, 55), (315, -5), (455, -145), (355, -265), (165, -205), (75, -140), (-95, -195), (-135, -135)]},
     {"id": "donington_park", "out_rel": "gt/donington_park", "name": "Donington Park GP", "country": "United Kingdom", "disciplines": ["GT", "TOURING"], "lengthMeters": 4020, "turns": 12, "direction": "CW", "night": False, "surface": "asphalt", "biome": "british_moor", "baseWidth": 11.5, "runoff": 10.0, "street": False, "elev": [[0, 0], [0.22, -28.0], [0.45, -12.0], [0.72, 8.0], [0.90, 0]], "bank": [],
      "pts": [(0, -110), (0, 220), (145, 250), (240, 175), (275, 50), (355, -20), (410, 45), (430, -85), (300, -125), (140, -100), (25, -195), (-145, -225), (-195, -155), (-95, -110)]},
     {"id": "misano", "out_rel": "gt/misano", "name": "Misano World Circuit", "country": "Italy", "disciplines": ["GT"], "lengthMeters": 4226, "turns": 16, "direction": "CW", "night": True, "surface": "asphalt", "biome": "royal_park", "baseWidth": 12.2, "runoff": 10.5, "street": False, "elev": [[0, 0], [0.50, 2.0], [0.90, 0]], "bank": [],
-     "pts": [(0, -165), (0, 185), (75, 235), (165, 210), (145, 105), (245, 55), (275, -55), (185, -135), (125, -230), (10, -250), (-85, -185), (-155, -215), (-205, -105), (-135, 15), (-145, 125)]},
+     "pts": [(0, -165), (0, 185), (75, 235), (165, 210), (145, 105), (245, 55), (275, -55), (185, -135), (125, -230), (10, -270), (-95, -225), (-165, -235), (-195, -155), (-95, -195)]},
     {"id": "kyalami", "out_rel": "gt/kyalami", "name": "Kyalami Grand Prix Circuit", "country": "South Africa", "disciplines": ["GT"], "lengthMeters": 4522, "turns": 16, "direction": "CCW", "night": False, "surface": "asphalt", "biome": "texas_hills", "baseWidth": 12.4, "runoff": 10.0, "street": False, "elev": [[0, 0], [0.18, -18.0], [0.44, -46.0], [0.68, -28.0], [0.88, -6.0]], "bank": [],
-     "pts": [(0, -195), (0, 215), (-95, 265), (-195, 210), (-265, 105), (-215, -15), (-285, -115), (-210, -215), (-85, -245), (35, -195), (135, -230), (225, -140), (175, -15), (125, 95)]},
+     "pts": [(0, 215), (-95, 265), (-195, 210), (-265, 105), (-215, -15), (-285, -115), (-210, -225), (-85, -310), (75, -255), (155, -210), (225, -115), (175, -15), (125, 95), (65, 195)]},
     {"id": "hockenheimring", "out_rel": "gt/hockenheimring", "name": "Hockenheimring", "country": "Germany", "disciplines": ["GT", "TOURING"], "lengthMeters": 4574, "turns": 17, "direction": "CW", "night": False, "surface": "asphalt", "biome": "ardennes_forest", "baseWidth": 12.8, "runoff": 11.0, "street": False, "elev": [[0, 0], [0.50, 3.0], [0.88, 0]], "bank": [],
-     "pts": [(0, -160), (0, 210), (135, 265), (275, 225), (445, 135), (535, 15), (455, -25), (315, -45), (245, -135), (160, -85), (110, -195), (-10, -230), (-115, -195), (-135, -80), (-75, 25), (-95, 125)]},
+     "pts": [(0, -160), (0, 210), (135, 265), (275, 225), (445, 135), (535, 15), (455, -25), (315, -45), (245, -135), (160, -85), (110, -195), (-10, -250), (-115, -225), (-95, -185)]},
 ]
 
 ENDURANCE_SPECS = [
     {"id": "le_mans", "out_rel": "endurance/le_mans", "name": "Circuit de la Sarthe (Le Mans)", "country": "France", "disciplines": ["ENDURANCE", "GT"], "lengthMeters": 13626, "turns": 38, "direction": "CW", "night": True, "surface": "asphalt", "biome": "ardennes_forest", "baseWidth": 12.8, "runoff": 10.0, "street": False, "elev": [[0, 0], [0.12, 16.0], [0.30, 32.0], [0.50, 14.0], [0.72, 26.0], [0.90, 2.0]], "bank": [[0.76, 0.84, 4.0]],
      "pts": [(0, -450), (0, 480), (145, 580), (480, 560), (540, 510), (920, 495), (995, 435), (1420, 420), (1560, 260), (1380, -120), (1180, -295), (985, -210), (835, -365), (655, -270), (520, -415), (320, -340), (195, -510)]},
     {"id": "fuji", "out_rel": "endurance/fuji", "name": "Fuji Speedway", "country": "Japan", "disciplines": ["ENDURANCE", "GT"], "lengthMeters": 4563, "turns": 16, "direction": "CW", "night": False, "surface": "asphalt", "biome": "alpine_meadow", "baseWidth": 14.0, "runoff": 13.0, "street": False, "elev": [[0, 0], [0.22, -16.0], [0.46, -34.0], [0.72, -18.0], [0.90, -2.0]], "bank": [],
-     "pts": [(0, -310), (0, 385), (95, 405), (195, 315), (275, 225), (310, 95), (235, -25), (315, -135), (235, -245), (125, -210), (65, -295), (-45, -255), (-95, -160), (-75, 30)]},
+     "pts": [(0, -310), (0, 385), (95, 405), (195, 315), (275, 225), (310, 95), (235, -25), (315, -135), (235, -245), (145, -255), (105, -385), (-25, -415), (-95, -345)]},
     {"id": "sebring", "out_rel": "endurance/sebring", "name": "Sebring International Raceway", "country": "USA", "disciplines": ["ENDURANCE", "GT"], "lengthMeters": 6019, "turns": 17, "direction": "CW", "night": True, "surface": "asphalt", "biome": "texas_hills", "baseWidth": 13.5, "runoff": 9.0, "street": False, "elev": [[0, 0], [0.50, 1.5], [0.90, 0]], "bank": [],
-     "pts": [(0, -180), (0, 310), (195, 330), (265, 210), (180, 165), (345, 145), (415, 25), (455, -165), (260, -195), (25, -155), (-320, -175), (-375, -110), (-190, -35), (-165, 105), (-85, 145), (-95, -145)]},
+     "pts": [(0, -100), (0, 310), (195, 330), (275, 200), (215, 145), (355, 145), (425, 25), (455, -165), (260, -235), (25, -245), (-310, -260), (-425, -155), (-365, -25), (-195, 45), (-145, 145), (-95, -55)]},
     {"id": "road_atlanta", "out_rel": "endurance/road_atlanta", "name": "Michelin Raceway Road Atlanta", "country": "USA", "disciplines": ["ENDURANCE", "GT"], "lengthMeters": 4088, "turns": 12, "direction": "CW", "night": False, "surface": "asphalt", "biome": "ardennes_forest", "baseWidth": 12.2, "runoff": 9.5, "street": False, "elev": [[0, 0], [0.14, 24.0], [0.32, 8.0], [0.52, -16.0], [0.76, 14.0], [0.92, -4.0]], "bank": [],
-     "pts": [(0, -165), (0, 195), (110, 235), (185, 155), (245, 65), (285, -55), (210, -165), (95, -215), (-55, -245), (-195, -195), (-215, -75), (-125, 20), (-110, 115)]},
+     "pts": [(0, -165), (0, 195), (110, 235), (185, 155), (245, 65), (285, -55), (210, -165), (95, -215), (-55, -265), (-155, -215), (-85, -195)]},
 ]
 
 RALLY_SPECS = [
@@ -152,7 +222,7 @@ RALLY_SPECS = [
      "pts": [(0, -105), (-135, -195), (-295, -145), (-355, -20), (-265, 85), (-345, 195), (-195, 275), (-35, 225), (115, 265), (245, 155), (185, 25), (245, -115), (115, -195)]},
     {"id": "biobio_chile", "out_rel": "rally/chile/biobio_chile", "name": "Biobío Forest Clay Stage", "country": "Chile", "disciplines": ["RALLY"], "lengthMeters": 5050, "turns": 20, "direction": "CW", "night": False, "surface": "gravel", "biome": "ardennes_forest", "baseWidth": 5.3, "runoff": 3.0, "street": False, "elev": [[0, 0], [0.35, 34.0], [0.68, 52.0]], "bank": [],
      "pts": [(0, -90), (145, -205), (320, -190), (395, -45), (295, 40), (195, -10), (165, 145), (25, 250), (-150, 220), (-240, 115), (-165, -25), (-255, -125), (-145, -165)]},
-    {"id": "saudi_desert", "out_rel": "rally/saudi/saudi_desert", "name": "Saudi Desert Canyon Stage", "country": "Saudi Arabia", "disciplines": ["RALLY"], "lengthMeters": 5450, "turns": 14, "direction": "CW", "night": False, "surface": "gravel", "biome": "texas_hills", "baseWidth": 6.0, "runoff": 4.2, "street": False, "elev": [[0, 0], [0.40, 26.0], [0.75, 42.0]], "bank": [],
+    {"id": "saudi_desert", "out_rel": "rally/saudi/saudi_desert", "name": "Saudi Desert Canyon Stage", "country": "Saudi Arabia", "disciplines": ["RALLY"], "lengthMeters": 5450, "turns": 14, "direction": "CW", "night": False, "surface": "gravel", "biome": "desert_twilight", "baseWidth": 6.0, "runoff": 4.2, "street": False, "elev": [[0, 0], [0.40, 26.0], [0.75, 42.0]], "bank": [],
      "pts": [(0, -120), (380, -165), (620, -85), (565, 125), (395, 165), (285, 65), (135, 155), (-45, 195), (-295, 145), (-385, -35), (-240, -145)]},
 ]
 
@@ -169,13 +239,30 @@ BATCH_MAP = {
 def build_one(spec: dict) -> None:
     _clear_scene()
     raw_xyz = _catmull_closed(spec["pts"], target_n=180)
+    # Fix the sharp V-spike at pts[-1]->pts[0]->pts[1] on tracks where pts[-1] sits at +Y while pts[0] drops to -Y
     pts_xyz, raw_len, scale_f = adaptive_resample_and_scale(
         raw_xyz,
         float(spec["lengthMeters"]),
         closed=True,
-        corner_step_m=4.5,
-        straight_step_m=11.0,
+        corner_step_m=4.0,
+        straight_step_m=4.5,
     )
+    # Apply gentle curvature-limiting smoothing on uniform ~4m samples (guarantees R >= 18m with zero spikes)
+    n_p = len(pts_xyz)
+    for _ in range(26):
+        smoothed = []
+        for i in range(n_p):
+            a, b, c = pts_xyz[(i - 1) % n_p], pts_xyz[i], pts_xyz[(i + 1) % n_p]
+            smoothed.append([0.22 * a[0] + 0.56 * b[0] + 0.22 * c[0], 0.22 * a[1] + 0.56 * b[1] + 0.22 * c[1], 0.0])
+        pts_xyz = smoothed
+    pts_xyz, raw_len, scale_f = adaptive_resample_and_scale(
+        pts_xyz,
+        float(spec["lengthMeters"]),
+        closed=True,
+        corner_step_m=4.0,
+        straight_step_m=4.5,
+    )
+    pts_xyz = _rotate_to_straight_midpoint(pts_xyz)
     if spec.get("elev"):
         pts_xyz = apply_c2_elevation(pts_xyz, spec["elev"], closed=True, smooth_sigma=4.0)
 

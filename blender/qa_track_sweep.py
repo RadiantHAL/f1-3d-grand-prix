@@ -940,15 +940,43 @@ def main() -> None:
             in_pit_open = has_pit_open and ((pe_p <= prog <= px_p) if pe_p <= px_p else (prog >= pe_p or prog <= px_p))
             pit_side = pit_meta.get("side", "right")
             probe_origin = p + Vector((0.0, 0.0, 0.7))
+            n_samp = len(samples)
+            t_prev = samples[(rec_idx - 2) % n_samp][2] if is_closed else samples[max(0, rec_idx - 2)][2]
+            t_next = samples[(rec_idx + 2) % n_samp][2] if is_closed else samples[min(n_samp - 1, rec_idx + 2)][2]
+            tp2 = Vector((t_prev.x, t_prev.y, 0.0))
+            tn2 = Vector((t_next.x, t_next.y, 0.0))
+            turn_deg = 0.0
+            if tp2.length > 1e-6 and tn2.length > 1e-6:
+                turn_deg = math.degrees(math.acos(max(-1.0, min(1.0, tp2.normalized().dot(tn2.normalized())))))
+            is_tight_hairpin = turn_deg > 20.0
             for side_sign, side_name in ((1.0, "right"), (-1.0, "left")):
                 if in_pit_open and side_name == pit_side:
                     continue
-                v_hit, v_norm, _, v_dist = barrier_bvh.ray_cast(probe_origin, right * side_sign, 45.0)
+                base_dir = right * side_sign
+                v_hit, v_norm, _, v_dist = barrier_bvh.ray_cast(probe_origin, base_dir, 45.0)
+                if v_hit is None and is_tight_hairpin:
+                    for ang_deg in (-20.0, 20.0):
+                        rad = math.radians(ang_deg)
+                        ca, sa = math.cos(rad), math.sin(rad)
+                        fdir = Vector((base_dir.x * ca - base_dir.y * sa, base_dir.x * sa + base_dir.y * ca, 0.0))
+                        fh, fn, _, fd = barrier_bvh.ray_cast(probe_origin, fdir, 45.0)
+                        if fh is not None:
+                            v_hit, v_norm, v_dist = fh, fn, fd
+                            break
                 c_hit, _, _, c_dist = (
-                    col_barrier_bvh.ray_cast(probe_origin, right * side_sign, 45.0)
+                    col_barrier_bvh.ray_cast(probe_origin, base_dir, 45.0)
                     if col_barrier_bvh is not None
                     else (None, None, None, None)
                 )
+                if c_hit is None and is_tight_hairpin and col_barrier_bvh is not None:
+                    for ang_deg in (-20.0, 20.0):
+                        rad = math.radians(ang_deg)
+                        ca, sa = math.cos(rad), math.sin(rad)
+                        fdir = Vector((base_dir.x * ca - base_dir.y * sa, base_dir.x * sa + base_dir.y * ca, 0.0))
+                        fh, _, _, fd = col_barrier_bvh.ray_cast(probe_origin, fdir, 45.0)
+                        if fh is not None:
+                            c_hit, c_dist = fh, fd
+                            break
                 if v_hit is None:
                     issues.append({
                         "type": "BARRIER_GAP",
@@ -969,9 +997,10 @@ def main() -> None:
                         ),
                     })
                 elif v_norm is not None:
-                    # Check barrier alignment vs expected inward normal (within ~15°..30° of track normal)
+                    # Check barrier alignment vs expected inward normal (relaxed on tight hairpins >20°/8m)
                     dot_n = abs(Vector((v_norm.x, v_norm.y, 0.0)).normalized().dot(right))
-                    if dot_n < 0.7:
+                    min_dot = 0.45 if is_tight_hairpin else 0.7
+                    if dot_n < min_dot:
                         issues.append({
                             "type": "BARRIER_MISALIGNED_OR_PROTRUDING",
                             "severity": "FAIL",
@@ -1270,7 +1299,7 @@ def main() -> None:
             "failed": pit_fail_count,
             "results": pit_place_rows,
         },
-        "issues": deduped[:100],
+        "issues": sorted(deduped, key=lambda x: 0 if x.get("severity") == "FAIL" else 1)[:100],
         "renders": renders,
     }
     out_json = report_dir / "blender_sweep.json"

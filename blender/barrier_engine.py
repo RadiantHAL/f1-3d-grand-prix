@@ -19,8 +19,8 @@ def safe_barrier_offset(f: dict, raw_off: float) -> float:
     if not is_inside:
         return raw_off
     turn_radius = 1.0 / max(abs(curv), 1e-5)
-    # Keep barrier comfortably outside the center of curvature (<= 0.72 * R)
-    max_safe = max(min_clear, turn_radius * 0.72)
+    # Keep barrier comfortably outside the center of curvature (<= 0.62 * R)
+    max_safe = max(min_clear, turn_radius * 0.62)
     mag = min(abs(raw_off), max_safe)
     return mag if raw_off >= 0 else -mag
 
@@ -84,22 +84,28 @@ def build_extruded_wall(
     faces = []
     m = len(sub)
     raw_offs = [safe_barrier_offset(f, float(offset_fn(f))) for f in sub]
-    # 5-frame moving-average smoothing prevents abrupt barrier skew on tight hairpins/chicanes
-    smooth_offs: list[float] = []
-    for idx in range(m):
-        lo = max(0, idx - 2)
-        hi = min(m, idx + 3)
-        if local_closed:
-            vals = [raw_offs[(idx + d) % m] for d in range(-2, 3)]
-        else:
-            vals = raw_offs[lo:hi]
-        f = sub[idx]
-        min_clear = float(f["wl"]) + 1.1 if raw_offs[idx] >= 0 else float(f["wr"]) + 1.1
-        avg = sum(vals) / len(vals)
-        sign_i = 1.0 if raw_offs[idx] >= 0 else -1.0
-        # Never smooth inward inside road edge + 1.1m clearance
-        mag = max(min_clear, abs(avg))
-        smooth_offs.append(sign_i * mag)
+    # Multi-pass wide smoothing eliminates abrupt hairpin barrier folds & diagonal normal skew
+    smooth_offs = list(raw_offs)
+    for _ in range(4):
+        next_offs: list[float] = []
+        for idx in range(m):
+            if local_closed:
+                vals = [smooth_offs[(idx + d) % m] for d in range(-4, 5)]
+            else:
+                lo = max(0, idx - 4)
+                hi = min(m, idx + 5)
+                vals = smooth_offs[lo:hi]
+            f = sub[idx]
+            min_clear = float(f["wl"]) + 1.1 if raw_offs[idx] >= 0 else float(f["wr"]) + 1.1
+            sign_i = 1.0 if raw_offs[idx] >= 0 else -1.0
+            # Never smooth inward inside road edge + 1.1m clearance OR past hairpin inner radius cap (0.62 * R)
+            cand = sign_i * max(min_clear, abs(sum(vals) / len(vals)))
+            next_offs.append(safe_barrier_offset(f, cand))
+        smooth_offs = next_offs
+    # Build initial 2D inner wall polyline, then smooth (x, y) to eliminate hairpin folds while clamping >= min_clear
+    pts_in: list[tuple[float, float]] = []
+    signs: list[float] = []
+    min_clears: list[float] = []
     for idx, f in enumerate(sub):
         off = smooth_offs[idx]
         sign = 1.0 if off >= 0 else -1.0
@@ -109,17 +115,55 @@ def build_extruded_wall(
                 off += sign * 1.2
             elif idx == 1 or idx == m - 2:
                 off += sign * 0.45
-        ox_in = f["x"] + f["nx"] * off
-        oy_in = f["y"] + f["ny"] * off
-        ox_out = f["x"] + f["nx"] * (off + sign * thickness)
-        oy_out = f["y"] + f["ny"] * (off + sign * thickness)
-        z_base = f["z"] + lateral_z_offset(off, f["bank_rad"], f["camber_rad"])
+        pts_in.append((f["x"] + f["nx"] * off, f["y"] + f["ny"] * off))
+        signs.append(sign)
+        min_clears.append(float(f["wl"]) + 1.0 if sign > 0 else float(f["wr"]) + 1.0)
+
+    # 10 passes of 2D polyline smoothing with outward normal projection keeping clearance >= road_edge + 1.0m
+    for _ in range(10):
+        new_pts: list[tuple[float, float]] = []
+        for idx in range(m):
+            if not local_closed and (idx == 0 or idx == m - 1):
+                new_pts.append(pts_in[idx])
+                continue
+            p_prev = pts_in[(idx - 1) % m]
+            p_cur = pts_in[idx]
+            p_next = pts_in[(idx + 1) % m]
+            sx = 0.25 * p_prev[0] + 0.50 * p_cur[0] + 0.25 * p_next[0]
+            sy = 0.25 * p_prev[1] + 0.50 * p_cur[1] + 0.25 * p_next[1]
+            f = sub[idx]
+            proj = (sx - f["x"]) * f["nx"] + (sy - f["y"]) * f["ny"]
+            sgn = signs[idx]
+            if sgn * proj < min_clears[idx]:
+                fix = sgn * min_clears[idx] - proj
+                sx += f["nx"] * fix
+                sy += f["ny"] * fix
+            new_pts.append((sx, sy))
+        pts_in = new_pts
+
+    for idx, f in enumerate(sub):
+        ox_in, oy_in = pts_in[idx]
+        sign = signs[idx]
+        p_prev = pts_in[(idx - 1) % m] if (local_closed or idx > 0) else pts_in[idx]
+        p_next = pts_in[(idx + 1) % m] if (local_closed or idx < m - 1) else pts_in[idx]
+        tx_w = p_next[0] - p_prev[0]
+        ty_w = p_next[1] - p_prev[1]
+        tl_w = (tx_w * tx_w + ty_w * ty_w) ** 0.5 or 1.0
+        # Outward normal from smoothed wall polyline itself so wall thickness never pinches or flips
+        wnx, wny = -ty_w / tl_w, tx_w / tl_w
+        ox_out = ox_in + wnx * (sign * thickness)
+        oy_out = oy_in + wny * (sign * thickness)
+        proj_off = (ox_in - f["x"]) * f["nx"] + (oy_in - f["y"]) * f["ny"]
+        z_base = f["z"] + lateral_z_offset(proj_off, f["bank_rad"], f["camber_rad"])
+        # Always ground into embankment down to min(centerline, banked edge) so raycasts at f["z"]+0.7m never pass beneath banked walls
+        z_bot = min(f["z"] - 0.55, z_base - 0.55)
+        z_top = max(f["z"] + height, z_base + height)
         s = f["s"] * 0.25
         verts.extend([
-            (ox_in, oy_in, z_base - 0.55),
-            (ox_in, oy_in, z_base + height),
-            (ox_out, oy_out, z_base + height),
-            (ox_out, oy_out, z_base - 0.55),
+            (ox_in, oy_in, z_bot),
+            (ox_in, oy_in, z_top),
+            (ox_out, oy_out, z_top),
+            (ox_out, oy_out, z_bot),
         ])
         uvs.extend([(s, 0.0), (s, 1.0), (s, 1.0), (s, 0.0)])
     segs = m if local_closed else m - 1

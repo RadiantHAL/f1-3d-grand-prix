@@ -1,0 +1,23 @@
+{
+  "id": "bahrain",
+  "name": "Bahrain International Circuit (Grand Prix Layout)",
+  "country": "Sakhir, Bahrain",
+  "accessDate": "2026-12-31",
+  "lengthMeters": 5412,
+  "turns": 15,
+  "direction": "CW",
+  "pitSide": "right",
+  "elevationDeltaM": 18,
+  "maxUphillPct": 3.6,
+  "maxDownhillPct": 5.6,
+  "widthMetersRange": [14.0, 22.0],
+  "bankingDeg": null,
+  "bankingNote": "No official FIA/BIC banking angle published; road camber estimated for drainage.",
+  "fiaGrade": 1,
+  "sources": [
+    "https://www.fiawec.com/en/circuit/bahrain-international-circuit",
+    "https://www.bahraingp.com/",
+    "https://en.wikipedia.org/wiki/Bahrain_International_Circuit",
+    "https://www.f1-fansite.com/f1-circuits/bahrain-international-circuit/"
+  ]
+}

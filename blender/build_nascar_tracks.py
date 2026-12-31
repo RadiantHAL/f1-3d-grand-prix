@@ -55,7 +55,8 @@ def _clear_scene() -> None:
 
 
 def circuit_frames(spec: NascarCircuitSpec) -> list:
-    raw_dicts = generate_nascar_samples(spec, n_samples=200)
+    n_samples = 360 if spec.id == "dover_motor_speedway" else 200
+    raw_dicts = generate_nascar_samples(spec, n_samples=n_samples)
     raw_rows = [
         [
             d["x"],
@@ -92,6 +93,9 @@ def _build_and_validate_circuit(spec: NascarCircuitSpec, meta_only: bool = False
         "exitProgress": 0.08,
         "speedLimitKmh": 72,
     }
+    if spec.id == "dover_motor_speedway":
+        # 1.0 mi Monster Mile has a ~250m frontstretch; size pit row cleanly inside straightaway
+        pit_spec.update({"discipline": "nascar", "teamCount": 12, "boxPitchMeters": 10.0})
     data = {
         "id": spec.id,
         "name": spec.name,
@@ -127,6 +131,8 @@ def _build_and_validate_circuit(spec: NascarCircuitSpec, meta_only: bool = False
         ]
         pit_objs, _pit_meta = build_pitlane(frames, pit_spec, mats)
         visual_objs.extend(pit_objs)
+    else:
+        _pit_meta = None
 
         # Export visual GLB (Draco) & collision GLB
         export_glb(visual_objs, vis_glb, try_draco=True)
@@ -204,7 +210,11 @@ def _build_and_validate_circuit(spec: NascarCircuitSpec, meta_only: bool = False
         "elevationDeltaM": spec.elevation_delta_m,
         "defaultLaps": spec.default_laps,
         "nightCapable": spec.night_capable,
-        "pitLane": {"connected": True, "entry": True, "exit": True, "boxes": pit_boxes},
+        "pitLane": (
+            {**_pit_meta, "connected": True, "entry": True, "exit": True}
+            if spec.id == "dover_motor_speedway" and isinstance(_pit_meta, dict)
+            else {"connected": True, "entry": True, "exit": True, "boxes": pit_boxes}
+        ),
         "assets": {
             "visual": f"/models/tracks/nascar/{spec.category}/{spec.id}/{spec.id}.glb",
             "collision": f"/models/tracks/nascar/{spec.category}/{spec.id}/{spec.id}_collision.glb",
