@@ -1,0 +1,66 @@
+{
+  "id": "chevy_camaro_zl1_supercar",
+  "status": "FAIL",
+  "gates": {
+    "dimensions": {
+      "status": "FAIL",
+      "strict2Pct": false,
+      "flushBounds": true,
+      "errorPct": {
+        "length": 5.23,
+        "width": 2.0,
+        "height": 0.75
+      },
+      "measured": {
+        "length": 5.03,
+        "width": 2.04,
+        "height": 1.35
+      },
+      "spec": {
+        "length": 4.78,
+        "width": 2.0,
+        "height": 1.34
+      }
+    },
+    "groundContact": {
+      "status": "PASS",
+      "strict5mm": true,
+      "minY_gltf": 0.0,
+      "tolerance_m": 0.005
+    },
+    "rigging": {
+      "status": "PASS",
+      "missingLod0": [],
+      "missingLod1": [],
+      "missingLod2": []
+    },
+    "materials": {
+      "status": "PASS",
+      "count": 19,
+      "brokenImages": []
+    },
+    "performance": {
+      "status": "PASS",
+      "lod0": {
+        "tris": 0,
+        "sizeMb": 0.1439
+      },
+      "lod1": {
+        "tris": 0,
+        "sizeMb": 0.146
+      },
+      "lod2": {
+        "tris": 0,
+        "sizeMb": 0.1054
+      },
+      "collision": {
+        "tris": 0
+      }
+    },
+    "threeJsCompatibility": {
+      "status": "PASS",
+      "negativeScales": [],
+      "metaExists": true
+    }
+  }
+}

@@ -1,0 +1,66 @@
+{
+  "id": "dallara_f3_2025",
+  "status": "FAIL",
+  "gates": {
+    "dimensions": {
+      "status": "FAIL",
+      "strict2Pct": false,
+      "flushBounds": true,
+      "errorPct": {
+        "length": 2.62,
+        "width": 2.5,
+        "height": 54.21
+      },
+      "measured": {
+        "length": 5.09,
+        "width": 1.833,
+        "height": 1.6038
+      },
+      "spec": {
+        "length": 4.96,
+        "width": 1.88,
+        "height": 1.04
+      }
+    },
+    "groundContact": {
+      "status": "PASS",
+      "strict5mm": true,
+      "minY_gltf": 0.0,
+      "tolerance_m": 0.005
+    },
+    "rigging": {
+      "status": "PASS",
+      "missingLod0": [],
+      "missingLod1": [],
+      "missingLod2": []
+    },
+    "materials": {
+      "status": "PASS",
+      "count": 19,
+      "brokenImages": []
+    },
+    "performance": {
+      "status": "PASS",
+      "lod0": {
+        "tris": 0,
+        "sizeMb": 0.3076
+      },
+      "lod1": {
+        "tris": 0,
+        "sizeMb": 0.3097
+      },
+      "lod2": {
+        "tris": 0,
+        "sizeMb": 0.2732
+      },
+      "collision": {
+        "tris": 0
+      }
+    },
+    "threeJsCompatibility": {
+      "status": "PASS",
+      "negativeScales": [],
+      "metaExists": true
+    }
+  }
+}

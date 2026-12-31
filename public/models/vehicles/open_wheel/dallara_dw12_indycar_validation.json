@@ -1,0 +1,66 @@
+{
+  "id": "dallara_dw12_indycar",
+  "status": "FAIL",
+  "gates": {
+    "dimensions": {
+      "status": "FAIL",
+      "strict2Pct": false,
+      "flushBounds": true,
+      "errorPct": {
+        "length": 2.54,
+        "width": 0.1,
+        "height": 57.24
+      },
+      "measured": {
+        "length": 5.25,
+        "width": 1.918,
+        "height": 1.6038
+      },
+      "spec": {
+        "length": 5.12,
+        "width": 1.92,
+        "height": 1.02
+      }
+    },
+    "groundContact": {
+      "status": "PASS",
+      "strict5mm": true,
+      "minY_gltf": 0.0,
+      "tolerance_m": 0.005
+    },
+    "rigging": {
+      "status": "PASS",
+      "missingLod0": [],
+      "missingLod1": [],
+      "missingLod2": []
+    },
+    "materials": {
+      "status": "PASS",
+      "count": 19,
+      "brokenImages": []
+    },
+    "performance": {
+      "status": "PASS",
+      "lod0": {
+        "tris": 0,
+        "sizeMb": 0.2739
+      },
+      "lod1": {
+        "tris": 0,
+        "sizeMb": 0.2759
+      },
+      "lod2": {
+        "tris": 0,
+        "sizeMb": 0.2385
+      },
+      "collision": {
+        "tris": 0
+      }
+    },
+    "threeJsCompatibility": {
+      "status": "PASS",
+      "negativeScales": [],
+      "metaExists": true
+    }
+  }
+}

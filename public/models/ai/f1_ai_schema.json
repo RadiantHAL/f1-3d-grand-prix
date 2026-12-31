@@ -1,0 +1,316 @@
+{
+  "schemaVersion": "1.0.0",
+  "generatedBy": "scripts/ai/train_f1_driver_ppo.py",
+  "driver": {
+    "modelPath": "/models/ai/f1_driver_22car.onnx",
+    "inputName": "obs",
+    "outputName": "action",
+    "inputShape": [
+      22,
+      32
+    ],
+    "outputShape": [
+      22,
+      4
+    ],
+    "features": [
+      "speed_norm",
+      "lat_norm",
+      "yaw_err",
+      "curv_now",
+      "curv_30m",
+      "curv_70m",
+      "curv_120m",
+      "tyre_wear",
+      "tyre_temp_norm",
+      "compound_norm",
+      "ers",
+      "fuel_norm",
+      "wing_dmg",
+      "puncture",
+      "flat_spot",
+      "gap_ahead_norm",
+      "rel_lat_ahead_norm",
+      "rel_spd_ahead_norm",
+      "gap_behind_norm",
+      "in_pit",
+      "rules_2026_flag",
+      "race_control_norm",
+      "weather_norm",
+      "session_mode_norm",
+      "prev_steer",
+      "prev_brake",
+      "progress",
+      "aero_mode",
+      "pers_aggression",
+      "pers_tyre_mgmt",
+      "pers_wet_skill",
+      "pers_defense_bias"
+    ],
+    "normMean": [
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0
+    ],
+    "normStd": [
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0
+    ],
+    "actions": [
+      "steer",
+      "throttle",
+      "brake",
+      "aero_overtake"
+    ],
+    "actionBounds": {
+      "steer": [
+        -1.0,
+        1.0
+      ],
+      "throttle": [
+        0.0,
+        1.0
+      ],
+      "brake": [
+        0.0,
+        1.0
+      ],
+      "aero_overtake": [
+        0.0,
+        1.0
+      ]
+    },
+    "encoding": "tanh_unit_to_bounds"
+  },
+  "team": {
+    "modelPath": "/models/ai/f1_team_strategy.onnx",
+    "inputName": "team_obs",
+    "outputName": "team_action",
+    "inputShape": [
+      11,
+      24
+    ],
+    "outputShape": [
+      11,
+      8
+    ],
+    "features": [
+      "c0_tyre_wear",
+      "c0_tyre_temp_spike",
+      "c0_wing_dmg",
+      "c0_flat_spot",
+      "c0_kerb_strikes",
+      "c0_ers_deficit",
+      "c0_compound",
+      "c0_puncture",
+      "c0_in_pit",
+      "c1_tyre_wear",
+      "c1_tyre_temp_spike",
+      "c1_wing_dmg",
+      "c1_flat_spot",
+      "c1_kerb_strikes",
+      "c1_ers_deficit",
+      "c1_compound",
+      "c1_puncture",
+      "c1_in_pit",
+      "teammate_gap_norm",
+      "lap_progress",
+      "weather_norm",
+      "weather_confidence",
+      "c0_pit_stops_norm",
+      "c1_pit_stops_norm"
+    ],
+    "normMean": [
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0
+    ],
+    "normStd": [
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0
+    ],
+    "actions": [
+      "pit_c0",
+      "compound_c0",
+      "ers_target_c0",
+      "swap_order",
+      "pit_c1",
+      "compound_c1",
+      "ers_target_c1",
+      "tow_order"
+    ],
+    "actionBounds": {
+      "pit_c0": [
+        0.0,
+        1.0
+      ],
+      "compound_c0": [
+        0.0,
+        1.0
+      ],
+      "ers_target_c0": [
+        0.0,
+        1.0
+      ],
+      "swap_order": [
+        -1.0,
+        1.0
+      ],
+      "pit_c1": [
+        0.0,
+        1.0
+      ],
+      "compound_c1": [
+        0.0,
+        1.0
+      ],
+      "ers_target_c1": [
+        0.0,
+        1.0
+      ],
+      "tow_order": [
+        -1.0,
+        1.0
+      ]
+    }
+  },
+  "difficultyProfiles": {
+    "EASY": {
+      "latencySteps": 4,
+      "brakeMargin": 0.24,
+      "steerNoise": 0.09,
+      "throttleCap": 0.86,
+      "decisionLag": 6
+    },
+    "MEDIUM": {
+      "latencySteps": 2,
+      "brakeMargin": 0.14,
+      "steerNoise": 0.05,
+      "throttleCap": 0.93,
+      "decisionLag": 4
+    },
+    "HARD": {
+      "latencySteps": 1,
+      "brakeMargin": 0.07,
+      "steerNoise": 0.025,
+      "throttleCap": 0.97,
+      "decisionLag": 2
+    },
+    "EXPERT": {
+      "latencySteps": 0,
+      "brakeMargin": 0.03,
+      "steerNoise": 0.012,
+      "throttleCap": 0.995,
+      "decisionLag": 1
+    },
+    "LEGEND": {
+      "latencySteps": 0,
+      "brakeMargin": 0.0,
+      "steerNoise": 0.004,
+      "throttleCap": 1.0,
+      "decisionLag": 0
+    }
+  }
+}

@@ -622,17 +622,58 @@ export class Track {
   }
 
   private coarseSamples?: Float64Array;
+  private coarseGrid?: Map<number, number[]>;
+  private coarseCellSize = 0;
   private terrainHeightAt(x: number, z: number): { y: number; dist: number } {
     // a flat array of every fourth sample: this runs for each terrain vertex
     const s = (this.coarseSamples ??= Float64Array.from(
       this.points.filter((_, i) => i % 4 === 0).flatMap((p) => [p.x, p.z, this.baseY(p)])));
+    if (!this.coarseGrid) {
+      const cs = Math.max(80, Math.min(200, Math.max(this.maxX - this.minX, this.maxZ - this.minZ) / 14));
+      this.coarseCellSize = cs;
+      const g = new Map<number, number[]>();
+      for (let i = 0; i < s.length; i += 3) {
+        const k = Math.floor(s[i] / cs) * 100003 + Math.floor(s[i + 1] / cs);
+        let b = g.get(k);
+        if (!b) g.set(k, (b = []));
+        b.push(i);
+      }
+      this.coarseGrid = g;
+    }
+    const cs = this.coarseCellSize;
+    const gx = Math.floor(x / cs);
+    const gz = Math.floor(z / cs);
     let bestD2 = Infinity;
     let bestY = 0;
-    for (let i = 0; i < s.length; i += 3) {
-      const d2 = (x - s[i]) * (x - s[i]) + (z - s[i + 1]) * (z - s[i + 1]);
-      if (d2 < bestD2) {
-        bestD2 = d2;
-        bestY = s[i + 2];
+    // Check nearest ring first, expanding only until a bucket is hit (guarantees exact nearest match within +1 ring)
+    for (let r = 0; r <= 6; r++) {
+      let foundRing = false;
+      for (let dx = -r; dx <= r; dx++) {
+        for (let dz = -r; dz <= r; dz++) {
+          if (r > 0 && Math.abs(dx) !== r && Math.abs(dz) !== r) continue;
+          const b = this.coarseGrid.get((gx + dx) * 100003 + (gz + dz));
+          if (!b) continue;
+          foundRing = true;
+          for (let j = 0; j < b.length; j++) {
+            const idx = b[j];
+            const d2 = (x - s[idx]) * (x - s[idx]) + (z - s[idx + 1]) * (z - s[idx + 1]);
+            if (d2 < bestD2) {
+              bestD2 = d2;
+              bestY = s[idx + 2];
+            }
+          }
+        }
+      }
+      // Once we have a hit, check one extra ring so diagonal cell boundaries never miss a closer point
+      if (bestD2 < (r * cs) * (r * cs) && foundRing) break;
+    }
+    if (bestD2 === Infinity) {
+      for (let i = 0; i < s.length; i += 3) {
+        const d2 = (x - s[i]) * (x - s[i]) + (z - s[i + 1]) * (z - s[i + 1]);
+        if (d2 < bestD2) {
+          bestD2 = d2;
+          bestY = s[i + 2];
+        }
       }
     }
     const dist = Math.sqrt(bestD2);

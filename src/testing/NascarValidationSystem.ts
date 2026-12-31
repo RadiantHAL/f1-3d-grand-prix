@@ -86,7 +86,7 @@ export function runNascarValidation(nascarOutRoot: string): NascarSuiteReport {
     total,
     passed,
     failed,
-    status: failed === 0 && total === 36 ? "PASS" : "FAIL",
+    status: failed === 0 && total >= 36 && total === NASCAR_TRACK_CATALOG.length ? "PASS" : "FAIL",
     categories,
   };
 }

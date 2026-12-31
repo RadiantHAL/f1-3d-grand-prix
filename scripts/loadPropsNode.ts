@@ -1,8 +1,28 @@
-// Parses the prop GLBs in Node (geometry only, images stripped) so headless tests see the real models.
+// Parses the prop GLBs in Node (geometry only, images stripped, Draco decoded) so headless tests see the real models.
 import { existsSync, readFileSync } from "node:fs";
+import { NodeIO } from "@gltf-transform/core";
+import { KHRDracoMeshCompression } from "@gltf-transform/extensions";
+import draco3d from "draco3dgltf";
 import * as THREE from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { registerBlenderAsset } from "../src/game/BlenderAssets";
+
+let ioPromise: Promise<NodeIO> | null = null;
+
+function getNodeIO(): Promise<NodeIO> {
+  if (!ioPromise) {
+    const wasmPath = ["node_modules/draco3dgltf/draco_decoder_gltf.wasm", "public/draco/gltf/draco_decoder.wasm"].find((p) =>
+      existsSync(p),
+    );
+    const opts = wasmPath ? { wasmBinary: readFileSync(wasmPath) } : undefined;
+    ioPromise = draco3d.createDecoderModule(opts).then((decoder) =>
+      new NodeIO().registerExtensions([KHRDracoMeshCompression]).registerDependencies({
+        "draco3d.decoder": decoder,
+      }),
+    );
+  }
+  return ioPromise;
+}
 
 const stripImages = (buf: Buffer): ArrayBuffer => {
   const jsonLen = buf.readUInt32LE(12);
@@ -31,6 +51,27 @@ const stripImages = (buf: Buffer): ArrayBuffer => {
   return out.buffer.slice(out.byteOffset, out.byteOffset + out.byteLength) as ArrayBuffer;
 };
 
+async function decodeGlbForNode(raw: Buffer): Promise<ArrayBuffer> {
+  const jsonLen = raw.readUInt32LE(12);
+  const jsonText = raw.subarray(20, 20 + jsonLen).toString("utf8");
+  if (!jsonText.includes("KHR_draco_mesh_compression")) {
+    return stripImages(raw);
+  }
+  const io = await getNodeIO();
+  const doc = await io.readBinary(new Uint8Array(raw));
+  // Strip textures/images so Node GLTFLoader doesn't require Image/createObjectURL
+  for (const tex of doc.getRoot().listTextures()) {
+    tex.dispose();
+  }
+  for (const ext of doc.getRoot().listExtensionsUsed()) {
+    if (ext.extensionName === "KHR_draco_mesh_compression") {
+      ext.dispose();
+    }
+  }
+  const uncompressed = await io.writeBinary(doc);
+  return stripImages(Buffer.from(uncompressed));
+}
+
 export async function loadPropsNode(keys: string[]): Promise<string[]> {
   const missing: string[] = [];
   const loader = new GLTFLoader();
@@ -40,7 +81,7 @@ export async function loadPropsNode(keys: string[]): Promise<string[]> {
       missing.push(key);
       continue;
     }
-    const gltf = await loader.parseAsync(stripImages(readFileSync(path)), "");
+    const gltf = await loader.parseAsync(await decodeGlbForNode(readFileSync(path)), "");
     registerBlenderAsset(key, gltf.scene as THREE.Group);
   }
   return missing;

@@ -4,6 +4,7 @@ import { RotateCw } from "lucide-react";
 import { useTelemetryStore } from "../store/useTelemetryStore";
 import { F1AiDifficultyCard } from "./menus/F1AiDifficultyCard";
 import { F1BlueprintMap } from "../components/F1BlueprintMap";
+import { AiDevHud } from "./hud/AiDevHud";
 import type { GameUiActions } from "./gameBridge";
 
 // Lazy-load non-menu UI panels so initial Main Menu load stays lean (< 10 MB total)
@@ -69,6 +70,7 @@ export const App: React.FC<AppProps> = ({ actions }) => {
         <PauseOverlay actions={actions} />
         <DebriefOverlay actions={actions} />
       </Suspense>
+      <AiDevHud />
       {showRotateOverlay &&
         createPortal(
           <div

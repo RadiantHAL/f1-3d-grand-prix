@@ -1,0 +1,66 @@
+{
+  "id": "ferrari_296_challenge",
+  "status": "PASS",
+  "gates": {
+    "dimensions": {
+      "status": "PASS",
+      "strict2Pct": true,
+      "flushBounds": true,
+      "errorPct": {
+        "length": 0.35,
+        "width": 1.17,
+        "height": 0.84
+      },
+      "measured": {
+        "length": 4.616,
+        "width": 1.983,
+        "height": 1.2
+      },
+      "spec": {
+        "length": 4.6,
+        "width": 1.96,
+        "height": 1.19
+      }
+    },
+    "groundContact": {
+      "status": "PASS",
+      "strict5mm": true,
+      "minY_gltf": 0.0,
+      "tolerance_m": 0.005
+    },
+    "rigging": {
+      "status": "PASS",
+      "missingLod0": [],
+      "missingLod1": [],
+      "missingLod2": []
+    },
+    "materials": {
+      "status": "PASS",
+      "count": 23,
+      "brokenImages": []
+    },
+    "performance": {
+      "status": "PASS",
+      "lod0": {
+        "tris": 0,
+        "sizeMb": 0.3194
+      },
+      "lod1": {
+        "tris": 0,
+        "sizeMb": 0.1878
+      },
+      "lod2": {
+        "tris": 0,
+        "sizeMb": 0.1379
+      },
+      "collision": {
+        "tris": 0
+      }
+    },
+    "threeJsCompatibility": {
+      "status": "PASS",
+      "negativeScales": [],
+      "metaExists": true
+    }
+  }
+}

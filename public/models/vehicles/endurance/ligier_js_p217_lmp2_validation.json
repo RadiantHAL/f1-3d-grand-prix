@@ -1,0 +1,66 @@
+{
+  "id": "ligier_js_p217_lmp2",
+  "status": "FAIL",
+  "gates": {
+    "dimensions": {
+      "status": "FAIL",
+      "strict2Pct": false,
+      "flushBounds": true,
+      "errorPct": {
+        "length": 2.74,
+        "width": 0.95,
+        "height": 9.52
+      },
+      "measured": {
+        "length": 4.875,
+        "width": 1.918,
+        "height": 1.15
+      },
+      "spec": {
+        "length": 4.745,
+        "width": 1.9,
+        "height": 1.05
+      }
+    },
+    "groundContact": {
+      "status": "PASS",
+      "strict5mm": true,
+      "minY_gltf": 0.0,
+      "tolerance_m": 0.005
+    },
+    "rigging": {
+      "status": "PASS",
+      "missingLod0": [],
+      "missingLod1": [],
+      "missingLod2": []
+    },
+    "materials": {
+      "status": "PASS",
+      "count": 21,
+      "brokenImages": []
+    },
+    "performance": {
+      "status": "PASS",
+      "lod0": {
+        "tris": 0,
+        "sizeMb": 0.3132
+      },
+      "lod1": {
+        "tris": 0,
+        "sizeMb": 0.1945
+      },
+      "lod2": {
+        "tris": 0,
+        "sizeMb": 0.1394
+      },
+      "collision": {
+        "tris": 0
+      }
+    },
+    "threeJsCompatibility": {
+      "status": "PASS",
+      "negativeScales": [],
+      "metaExists": true
+    }
+  }
+}

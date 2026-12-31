@@ -1,0 +1,66 @@
+{
+  "id": "formula_e_gen3_evo",
+  "status": "FAIL",
+  "gates": {
+    "dimensions": {
+      "status": "FAIL",
+      "strict2Pct": false,
+      "flushBounds": true,
+      "errorPct": {
+        "length": 1.1,
+        "width": 5.88,
+        "height": 57.24
+      },
+      "measured": {
+        "length": 5.075,
+        "width": 1.8,
+        "height": 1.6038
+      },
+      "spec": {
+        "length": 5.02,
+        "width": 1.7,
+        "height": 1.02
+      }
+    },
+    "groundContact": {
+      "status": "PASS",
+      "strict5mm": true,
+      "minY_gltf": 0.0,
+      "tolerance_m": 0.005
+    },
+    "rigging": {
+      "status": "PASS",
+      "missingLod0": [],
+      "missingLod1": [],
+      "missingLod2": []
+    },
+    "materials": {
+      "status": "PASS",
+      "count": 19,
+      "brokenImages": []
+    },
+    "performance": {
+      "status": "PASS",
+      "lod0": {
+        "tris": 0,
+        "sizeMb": 0.2836
+      },
+      "lod1": {
+        "tris": 0,
+        "sizeMb": 0.2857
+      },
+      "lod2": {
+        "tris": 0,
+        "sizeMb": 0.2484
+      },
+      "collision": {
+        "tris": 0
+      }
+    },
+    "threeJsCompatibility": {
+      "status": "PASS",
+      "negativeScales": [],
+      "metaExists": true
+    }
+  }
+}

@@ -1,0 +1,66 @@
+{
+  "id": "audi_rs3_lms_tcr",
+  "status": "FAIL",
+  "gates": {
+    "dimensions": {
+      "status": "FAIL",
+      "strict2Pct": false,
+      "flushBounds": true,
+      "errorPct": {
+        "length": 5.46,
+        "width": 2.21,
+        "height": 0.72
+      },
+      "measured": {
+        "length": 4.83,
+        "width": 1.993,
+        "height": 1.39
+      },
+      "spec": {
+        "length": 4.58,
+        "width": 1.95,
+        "height": 1.38
+      }
+    },
+    "groundContact": {
+      "status": "PASS",
+      "strict5mm": true,
+      "minY_gltf": 0.0,
+      "tolerance_m": 0.005
+    },
+    "rigging": {
+      "status": "PASS",
+      "missingLod0": [],
+      "missingLod1": [],
+      "missingLod2": []
+    },
+    "materials": {
+      "status": "PASS",
+      "count": 19,
+      "brokenImages": []
+    },
+    "performance": {
+      "status": "PASS",
+      "lod0": {
+        "tris": 0,
+        "sizeMb": 0.2942
+      },
+      "lod1": {
+        "tris": 0,
+        "sizeMb": 0.2962
+      },
+      "lod2": {
+        "tris": 0,
+        "sizeMb": 0.2597
+      },
+      "collision": {
+        "tris": 0
+      }
+    },
+    "threeJsCompatibility": {
+      "status": "PASS",
+      "negativeScales": [],
+      "metaExists": true
+    }
+  }
+}
