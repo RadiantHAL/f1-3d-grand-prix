@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from "react";
 import type { F1CarAiState, F1DifficultyTier } from "../../ai/f1AiController";
+import type { AssistActiveFlags } from "../../ai/drivingAssists";
 
 export interface AiDevHudSnapshot {
   backend: "ONNX-WASM" | "FALLBACK";
@@ -7,6 +8,7 @@ export interface AiDevHudSnapshot {
   inferMs: number;
   stride: number;
   states: F1CarAiState[];
+  assistFlags?: AssistActiveFlags[];
 }
 
 const STATE_COLOR: Record<F1CarAiState, string> = {
@@ -96,23 +98,33 @@ export const AiDevHud: React.FC = () => {
         <div style={{ color: "#64748b", fontSize: 10 }}>Waiting for active 22-car AI telemetry…</div>
       ) : (
         <div style={{ display: "grid", gridTemplateColumns: "repeat(2, 1fr)", gap: 3 }}>
-          {states.slice(0, 22).map((st, idx) => (
-            <div
-              key={idx}
-              style={{
-                display: "flex",
-                justifyContent: "space-between",
-                alignItems: "center",
-                background: "rgba(255,255,255,0.04)",
-                padding: "2px 5px",
-                borderRadius: 3,
-                borderLeft: `2px solid ${STATE_COLOR[st]}`,
-              }}
-            >
-              <span style={{ color: "#cbd5e1" }}>#{String(idx + 1).padStart(2, "0")}</span>
-              <span style={{ color: STATE_COLOR[st], fontWeight: 700 }}>{st}</span>
-            </div>
-          ))}
+          {states.slice(0, 22).map((st, idx) => {
+            const af = snap?.assistFlags?.[idx];
+            return (
+              <div
+                key={idx}
+                style={{
+                  display: "flex",
+                  justifyContent: "space-between",
+                  alignItems: "center",
+                  background: "rgba(255,255,255,0.04)",
+                  padding: "2px 5px",
+                  borderRadius: 3,
+                  borderLeft: `2px solid ${STATE_COLOR[st]}`,
+                  gap: 3,
+                }}
+              >
+                <span style={{ color: "#cbd5e1" }}>#{String(idx + 1).padStart(2, "0")}</span>
+                <span style={{ display: "flex", gap: 2, fontSize: 7.5 }}>
+                  {af?.brk && <b style={{ color: "#ef4444" }}>BRK</b>}
+                  {af?.abs && <b style={{ color: "#f59e0b" }}>ABS</b>}
+                  {af?.tc && <b style={{ color: "#38bdf8" }}>TC</b>}
+                  {af?.str && <b style={{ color: "#a78bfa" }}>STR</b>}
+                </span>
+                <span style={{ color: STATE_COLOR[st], fontWeight: 700 }}>{st}</span>
+              </div>
+            );
+          })}
         </div>
       )}
     </aside>

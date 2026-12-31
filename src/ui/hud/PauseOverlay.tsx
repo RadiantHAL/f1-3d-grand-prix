@@ -2,6 +2,7 @@ import React, { useState } from "react";
 import { Pause, Play, RotateCcw, LogOut, Volume2, VolumeX, Radio, Eye, Keyboard, X } from "lucide-react";
 import { useTelemetryStore } from "../../store/useTelemetryStore";
 import { SegmentedControl } from "../components/SegmentedControl";
+import { DrivingAssistsPanel } from "../components/DrivingAssistsPanel";
 import type { GameUiActions } from "../gameBridge";
 
 interface PauseOverlayProps {
@@ -504,6 +505,11 @@ export const PauseOverlay: React.FC<PauseOverlayProps> = ({ actions }) => {
             </div>
           </div>
         )}
+
+        {/* Driving & Brake Assists */}
+        <div className="mt-4">
+          <DrivingAssistsPanel />
+        </div>
 
         {/* Action Buttons */}
         <div className="mt-5 flex flex-wrap justify-between gap-2 border-t border-white/10 pt-3.5">

@@ -7,6 +7,7 @@ import {
 import { useRaceSetupStore } from "../../store/useRaceSetupStore";
 import { SegmentedControl } from "../components/SegmentedControl";
 import { StatBarPanel } from "../components/StatBarPanel";
+import { DrivingAssistsPanel } from "../components/DrivingAssistsPanel";
 
 interface F1AiDifficultyCardProps {
   multiplayer?: boolean;
@@ -72,6 +73,8 @@ export const F1AiDifficultyCard: React.FC<F1AiDifficultyCardProps> = ({
           ]}
         />
       </div>
+
+      <DrivingAssistsPanel compact disabled={disabled} />
     </div>
   );
 };

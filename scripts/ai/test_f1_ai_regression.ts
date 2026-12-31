@@ -33,6 +33,13 @@ import {
   type F1RaceControlState,
   type F1WeatherState,
 } from "../../src/ai/f1AiController";
+import {
+  DIFFICULTY_ASSIST_PRESETS,
+  applyDrivingAssists,
+  applyDrivingAssistsBatch22,
+  computeRacingLineOverlay,
+  resolveAssistConfig,
+} from "../../src/ai/drivingAssists";
 
 const ROOT = path.resolve(import.meta.dir, "../..");
 const AI_DIR = path.join(ROOT, "public/models/ai");
@@ -162,3 +169,87 @@ for (const cfg of tracks) {
 }
 
 console.log(`[TELEMETRY OK] JSONL logger captured ${logger.count()} snapshots`);
+
+// 5) Brake Assist, ABS, TC, Steering Assist, Pit/Aero Assist & Racing Line activation tests (DRY & WET)
+if (DIFFICULTY_ASSIST_PRESETS.EASY.brakingAssist !== "HIGH" || DIFFICULTY_ASSIST_PRESETS.LEGEND.brakingAssist !== "OFF") {
+  throw new Error("EASY/LEGEND assist preset defaults misaligned");
+}
+const manualOverride = resolveAssistConfig("LEGEND", { brakingAssist: "HIGH", abs: "ON" });
+if (manualOverride.brakingAssist !== "HIGH" || manualOverride.abs !== "ON" || manualOverride.tractionControl !== "OFF") {
+  throw new Error("Manual assist override did not preserve non-overridden preset fields");
+}
+
+const bahrainMeta = JSON.parse(fs.readFileSync(path.join(ROOT, "public/models/tracks/f1/bahrain/bahrain_meta.json"), "utf8"));
+const bahrain = loadTrackDataFromMeta("bahrain", bahrainMeta);
+// Find sharpest corner index on Bahrain for deterministic heavy-braking test
+let sharpIdx = 0;
+let maxC = 0;
+for (let i = 0; i < bahrain.curv.length; i++) {
+  const c = Math.abs(bahrain.curv[i]);
+  if (c > maxC) { maxC = c; sharpIdx = i; }
+}
+const cornerS = Math.max(0, bahrain.cumS[sharpIdx] - 25);
+
+const dryBrkTest = applyDrivingAssists(
+  {
+    steer: 0.35, throttle: 1.0, brake: 0.0, aero: 1.0,
+    s: cornerS, lat: 4.9, speed: 82.0, yawErr: 0.25,
+    compound: 1, tyreWear: 0.45, wingDmg: 0.2, puncture: 0, inPit: 0,
+    weather: "DRY", rulesYear: 2026,
+  },
+  bahrain,
+  DIFFICULTY_ASSIST_PRESETS.EASY,
+);
+if (!dryBrkTest.telemetry.active.brk || dryBrkTest.brake <= 0 || !dryBrkTest.telemetry.active.str) {
+  throw new Error(`DRY assist failed to activate BRK/STR into Bahrain hairpin: ${JSON.stringify(dryBrkTest.telemetry)}`);
+}
+if (dryBrkTest.aero !== 0) {
+  throw new Error(`Expected 2026 aero Z-mode (0) under braking assist, got ${dryBrkTest.aero}`);
+}
+
+const wetTest = applyDrivingAssists(
+  {
+    steer: 0.4, throttle: 1.0, brake: 1.0, aero: 0.0,
+    s: cornerS, lat: 4.8, speed: 60.0, yawErr: 0.1,
+    compound: 3, tyreWear: 0.3, wingDmg: 0, puncture: 0, inPit: 0,
+    weather: "WET", rulesYear: 2026,
+  },
+  bahrain,
+  DIFFICULTY_ASSIST_PRESETS.MEDIUM,
+);
+if (!wetTest.telemetry.active.abs) {
+  throw new Error(`WET ABS failed to modulate threshold braking: ${JSON.stringify(wetTest.telemetry)}`);
+}
+
+const wetTcTest = applyDrivingAssists(
+  {
+    steer: 0.2, throttle: 1.0, brake: 0.0, aero: 0.0,
+    s: bahrain.cumS[sharpIdx], lat: 5.8, speed: 17.0, yawErr: 0.0,
+    compound: 3, tyreWear: 0.25, wingDmg: 0, puncture: 0, inPit: 0,
+    weather: "WET", rulesYear: 2026,
+  },
+  bahrain,
+  resolveAssistConfig("MEDIUM", { brakingAssist: "OFF" }),
+);
+if (!wetTcTest.telemetry.active.tc || wetTcTest.throttle >= 1.0) {
+  throw new Error(`WET TC failed to cap torque on corner exit: ${JSON.stringify(wetTcTest)}`);
+}
+
+// Batched 22-car assist smoke check + dynamic racing line overlay check
+const bSt = makeInitialBatch22State(bahrain, 2026, "RACE", "WET");
+const raw22 = new Float32Array(F1_AI_NUM_CARS * F1_AI_ACT_DIM).fill(0.5);
+const batchRes = applyDrivingAssistsBatch22(bSt, raw22, bahrain, DIFFICULTY_ASSIST_PRESETS.EASY, "WET", 2026);
+if (batchRes.flags.length !== F1_AI_NUM_CARS || batchRes.actions.some((v) => !Number.isFinite(v))) {
+  throw new Error("Batched 22-car driving assists returned invalid output");
+}
+const lineFull = computeRacingLineOverlay(bahrain, "FULL", 78, 0.9, 64);
+const lineCorners = computeRacingLineOverlay(bahrain, "CORNERS_ONLY", 78, 0.9, 64);
+const lineOff = computeRacingLineOverlay(bahrain, "OFF", 78, 0.9, 64);
+if (lineFull.length !== 64 || lineCorners.length === 0 || lineOff.length !== 0) {
+  throw new Error(`Racing line overlay mismatch: full=${lineFull.length} corners=${lineCorners.length} off=${lineOff.length}`);
+}
+console.log(
+  `[ASSISTS OK] DRY(brk=${dryBrkTest.brake.toFixed(2)},str=${dryBrkTest.telemetry.active.str},aero=${dryBrkTest.aero}) | ` +
+    `WET(abs_brk=${wetTest.brake.toFixed(2)},tc_thr=${wetTcTest.throttle.toFixed(2)}) | ` +
+    `LINE(full=${lineFull.length},corners=${lineCorners.length},off=${lineOff.length})`,
+);
