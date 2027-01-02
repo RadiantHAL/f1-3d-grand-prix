@@ -6,12 +6,13 @@ import { CLIFF_WEAR_LEFT, pitDecision, switchThreshold } from "./TyreStrategy";
 import { brakingFactor, compoundGripAt, tyreAmbientC, weatherWearMult } from "./weather/grip";
 import * as THREE from "three";
 import { Entity3D, MaterialLibrary, Math3D } from "../engine3d";
-import { disposeObject3D } from "./BlenderAssets";
+import { disposeObject3D, getF1RegYear } from "./BlenderAssets";
 import { type CarTeamSpec, type VehicleClass, VEHICLE_CLASS_SPECS } from "./CarCatalog";
 import { getNascarTrackById } from "./NascarTrackCatalog";
 import { buildF1CarModel, type F1CarRig } from "./F1CarModel";
 import { getDamageMode, VehicleDamageState, type TyreCorner, type TyrePunctureState } from "./DamageSystem";
 import { rulebookForVehicleClass } from "./RulebookConfig";
+import { getClassBoostProfile, getClassTyreProfile, type ClassTyreProfile } from "./ClassTechAndTyres";
 import { type PowerupId } from "./PowerupSystem";
 import { type Surface, Track, type TrackQuery, gridSlotPosition } from "./Track";
 import { PIT_CFG } from "./PitLane";
@@ -25,7 +26,7 @@ import { newDriverState, type DriverState } from "./autonomousAI/decodeAction";
 
 export type TireCompound = "soft" | "medium" | "hard" | "inter" | "wet";
 export type TrackWeather = "dry" | "damp" | "wet";
-export type BoostType = "ers" | "hybrid_mguk" | "rally_surge" | "gt_p2p";
+export type BoostType = "ers" | "hybrid_mguk" | "push_to_pass" | "attack_mode" | "bump_draft" | "none";
 
 export interface TireSpec {
   id: TireCompound;
@@ -1251,32 +1252,29 @@ export class Car extends Entity3D {
   }
 
   public hasErs(): boolean {
-    return this.vehicleClass === "f1" || this.vehicleClass === "endurance" || this.vehicleClass === "rally";
+    return getClassBoostProfile(this.vehicleClass, this.team?.carCode ?? this.team?.id, getF1RegYear()).hasErs;
   }
 
   public hasDrs(): boolean {
-    return rulebookForVehicleClass(this.vehicleClass).tech.allowDrs;
+    return getClassBoostProfile(this.vehicleClass, this.team?.carCode ?? this.team?.id, getF1RegYear()).hasDrs;
+  }
+
+  public getTyreProfile(): ClassTyreProfile {
+    return getClassTyreProfile(this.vehicleClass, this.team?.carCode ?? this.team?.id);
   }
 
   public getBoostType(): BoostType {
-    if (this.vehicleClass === "f1") return "ers";
-    if (this.vehicleClass === "endurance") return "hybrid_mguk";
-    if (this.vehicleClass === "rally") return "rally_surge";
-    return "gt_p2p";
+    const sys = getClassBoostProfile(this.vehicleClass, this.team?.carCode ?? this.team?.id, getF1RegYear()).system;
+    if (sys === "ers" || sys === "active_aero_override") return "ers";
+    if (sys === "hybrid_mguk") return "hybrid_mguk";
+    if (sys === "push_to_pass") return "push_to_pass";
+    if (sys === "attack_mode") return "attack_mode";
+    if (sys === "bump_draft") return "bump_draft";
+    return "none";
   }
 
   public getBoostLabel(): string {
-    if (this.vehicleClass === "nascar") return "DRAFT";
-    switch (this.getBoostType()) {
-      case "ers":
-        return "ERS";
-      case "hybrid_mguk":
-        return "HYBRID";
-      case "rally_surge":
-        return "SURGE";
-      case "gt_p2p":
-        return "P2P";
-    }
+    return getClassBoostProfile(this.vehicleClass, this.team?.carCode ?? this.team?.id, getF1RegYear()).boostLabel;
   }
 
   private evaluateErsLock(
@@ -1312,10 +1310,7 @@ export class Car extends Entity3D {
     if (this.finished) {
       return "FINISHED";
     }
-    if (
-      boostType !== "rally_surge" &&
-      (q.surface === "Gravel" || q.surface === "OffTrack" || q.surface === "Barrier")
-    ) {
+    if (q.surface === "Gravel" || q.surface === "OffTrack" || q.surface === "Barrier") {
       return "OFF TRACK";
     }
     // Class-authentic minimum deployment thresholds
@@ -1324,13 +1319,13 @@ export class Car extends Entity3D {
         ? 24 // ~100 km/h FIA MGU-K threshold
         : boostType === "hybrid_mguk"
           ? 14 // ~58 km/h LMH/LMDh hybrid assist
-          : boostType === "rally_surge"
-            ? 4 // punchy burst out of hairpins
-            : 22; // GT3 Push-to-Pass / slipstream map only at speed
+          : boostType === "attack_mode"
+            ? 12 // Formula E Attack Mode
+            : 22; // IndyCar / Supercars Push-to-Pass at speed
     if (this.speed < minSpeedMs) {
       return boostType === "ers" ? "SPEED < 100" : "LOW SPEED";
     }
-    if (boostType === "gt_p2p" && !this.inSlipstream && this.ers < 40) {
+    if (boostType === "push_to_pass" && this.ers < 20) {
       return "COOLING";
     }
     if (this.ers <= 1) {
@@ -1339,7 +1334,7 @@ export class Car extends Entity3D {
       this.ersDepletedLock = false;
     }
     if (this.ersDepletedLock || this.ers <= 1) {
-      return boostType === "gt_p2p" ? "COOLING" : "LOW BATTERY";
+      return boostType === "push_to_pass" ? "COOLING" : "LOW BATTERY";
     }
     return null;
   }
@@ -1410,14 +1405,14 @@ export class Car extends Entity3D {
     this.root.rotation.z = this.bodyPitch + Math3D.clamp(this.trackSlope, -0.22, 0.22);
     const boostType = this.getBoostType();
     const ersActive = boostType === "ers" && this.boosting && !this.pitting && !this.finished;
-    const hybridActive = boostType === "hybrid_mguk" && this.boosting && !this.pitting && !this.finished;
-    const rallySurgeActive = boostType === "rally_surge" && this.boosting && !this.pitting && !this.finished;
+    const hybridActive = (boostType === "hybrid_mguk" || boostType === "attack_mode") && this.boosting && !this.pitting && !this.finished;
+    const p2pActive = boostType === "push_to_pass" && this.boosting && !this.pitting && !this.finished;
     const now = performance.now();
     const fxStep = 1 - Math.exp(-Math.min(0.1, (now - this.boostFxAt) / 1000) * 9);
     this.boostFxAt = now;
     const targetFx = ersActive
       ? ERS_LEVELS[this.setup.ersLevel].fxScale
-      : hybridActive
+      : hybridActive || p2pActive
         ? 0.72
         : 0;
     this.boostFx += (targetFx - this.boostFx) * fxStep;
@@ -1426,7 +1421,7 @@ export class Car extends Entity3D {
     this.ersFxGroup.visible = fading;
     const flameOn =
       ersActive ||
-      rallySurgeActive ||
+      p2pActive ||
       this.exhaustPopTimer > 0 ||
       this.shiftPopTimer > 0 ||
       this.mkTurboTimer > 0 ||
@@ -2616,47 +2611,40 @@ export class Car extends Entity3D {
     }
     this.wasThrottle = effectiveThrottle;
 
-    // Class-specific boost deployment & energy harvesting
+    // Class-specific boost deployment & energy harvesting (strictly gated by hasErs!)
+    const boostProf = getClassBoostProfile(this.vehicleClass, this.team?.carCode ?? this.team?.id, getF1RegYear());
     const boostType = this.getBoostType();
     const ersSpec = ERS_LEVELS[this.setup.ersLevel];
-    this.ersLockReason = this.evaluateErsLock(
-      q,
-      track,
-      vscActive,
-      safetyCarActive,
-      redFlagActive
-    );
+    this.ersLockReason = this.hasErs()
+      ? this.evaluateErsLock(
+          q,
+          track,
+          vscActive,
+          safetyCarActive,
+          redFlagActive
+        )
+      : "NOT FITTED";
     const spaceBoost =
-      this.ersLockReason === null && controls.boost && effectiveThrottle;
+      this.hasErs() && this.ersLockReason === null && controls.boost && effectiveThrottle;
     this.boosting = spaceBoost;
 
-    if (spaceBoost) {
-      const drain =
-        boostType === "ers"
-          ? ersSpec.drainRate
-          : boostType === "hybrid_mguk"
-            ? 19.0
-            : boostType === "rally_surge"
-              ? 34.0
-              : 24.0; // GT3 P2P limited push window
-      this.ers = Math.max(this.ers - drain * dt, 0);
-    } else {
-      let regen =
-        boostType === "ers"
-          ? 7.5
-          : boostType === "hybrid_mguk"
-            ? 10.5
-            : boostType === "rally_surge"
-              ? 14.0
-              : 11.0;
-      if (controls.brake && this.speed > 32) {
-        regen = boostType === "hybrid_mguk" ? 36.0 : boostType === "rally_surge" ? 32.0 : 30.0;
-      } else if (controls.brake && this.speed > 2) {
-        regen = boostType === "hybrid_mguk" ? 22.0 : 18.0;
-      } else if (!controls.throttle) {
-        regen = 14.0;
+    if (this.hasErs()) {
+      if (spaceBoost) {
+        const drain = boostType === "ers" ? ersSpec.drainRate : boostProf.drainRate;
+        this.ers = Math.max(this.ers - drain * dt, 0);
+      } else {
+        let regen = boostProf.regenCoast * 0.6;
+        if (controls.brake && this.speed > 32) {
+          regen = boostProf.regenBrakeHigh;
+        } else if (controls.brake && this.speed > 2) {
+          regen = boostProf.regenBrakeLow;
+        } else if (!controls.throttle) {
+          regen = boostProf.regenCoast;
+        }
+        this.ers = Math.min(this.ers + regen * dt, 100);
       }
-      this.ers = Math.min(this.ers + regen * dt, 100);
+    } else {
+      this.ers = 0;
     }
 
     // Car setup aero & drivetrain modifiers + aerodynamic/suspension damage effects
@@ -2927,9 +2915,11 @@ export class Car extends Entity3D {
           ? ersSpec.speedMult
           : boostType === "hybrid_mguk"
             ? 1.07
-            : boostType === "rally_surge"
-              ? 1.04
-              : 1.02; // GT3 subtle Push-to-Pass / slipstream map
+            : boostType === "attack_mode"
+              ? 1.08
+              : boostType === "push_to_pass"
+                ? 1.05
+                : 1.0;
     const boostAccelMult =
       !spaceBoost
         ? 1.0
@@ -2937,9 +2927,11 @@ export class Car extends Entity3D {
           ? ersSpec.accelMult
           : boostType === "hybrid_mguk"
             ? 1.18
-            : boostType === "rally_surge"
-              ? 1.26
-              : 1.04;
+            : boostType === "attack_mode"
+              ? 1.22
+              : boostType === "push_to_pass"
+                ? 1.12
+                : 1.0;
     const ersSpeedMult = boostSpeedMult;
     const ersAccelMult = boostAccelMult;
     const drsSpeedMult = this.drsActive ? 1.12 : 1.0;

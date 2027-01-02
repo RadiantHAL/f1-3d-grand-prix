@@ -285,7 +285,7 @@ export const RULEBOOKS: Record<RulebookId, RulebookConfig> = {
     },
     tech: {
       allowDrs: false,
-      allowErs: false,
+      allowErs: true,
       allowAbsTc: true,
       mandatoryTwoDryCompounds: false,
       allowRefuelling: true,
@@ -297,7 +297,7 @@ export const RULEBOOKS: Record<RulebookId, RulebookConfig> = {
     },
     hud: {
       showDrs: false,
-      showErs: false,
+      showErs: true,
       showDraftTow: false,
       showFcyLimiter: true,
       showVirtualEnergy: true,
