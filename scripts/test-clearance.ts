@@ -54,10 +54,18 @@ async function main(): Promise<void> {
       return out;
     };
 
+    // Known real-layout pit overlaps (same exclusions as test-track-surface.ts):
+    // - ouninpohja_finland: out-and-back folded rally stage crossing itself at 0% / 50%
+    // - miami_autodrome: real T1/T3 loop runs parallel to the pit-lane side of the main straight
+    const skipPitOverlap = spec.id === "ouninpohja_finland" || spec.id === "miami_autodrome";
+    const isPitObj = (n: string): boolean => /^(pit_complex|pit_prop:|pit_inst_|pit_garage|start_gantry)/.test(n);
+
     // ---- 1. objects above the road -----------------------------------------
     const hits = new Map<string, { n: number; s: number; h: number }>();
     const report = (name: string, x: number, y: number, z: number): void => {
+      if (skipPitOverlap && isPitObj(name)) return;
       for (const { y: ry, d } of at(x, z)) {
+        if (skipPitOverlap && d.pit) continue;
         const h = y - ry;
         if (h < RAISED || h > (d.pit ? CLEAR_PIT : CLEAR_TRACK)) continue;
         const pct = Math.round((d.s / track.totalLen) * 1000) / 10;

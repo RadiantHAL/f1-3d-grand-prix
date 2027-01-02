@@ -1337,8 +1337,11 @@ export class Track {
         const out0z = p0.z + p0.nz * wOut0 * side;
         const out1x = p1.x + p1.nx * wOut1 * side;
         const out1z = p1.z + p1.nz * wOut1 * side;
-        const bot0 = Math.min(p0.y - 0.6, this.groundAt(in0x, in0z) - 0.55);
-        const bot1 = Math.min(p1.y - 0.6, this.groundAt(in1x, in1z) - 0.55);
+        const overLower =
+          this.otherRoadAt(in0x, in0z, p0, (dy) => dy < -1.5) ||
+          this.otherRoadAt(in1x, in1z, p1, (dy) => dy < -1.5);
+        const bot0 = overLower ? p0.y - 0.6 : Math.min(p0.y - 0.6, this.groundAt(in0x, in0z) - 0.55);
+        const bot1 = overLower ? p1.y - 0.6 : Math.min(p1.y - 0.6, this.groundAt(in1x, in1z) - 0.55);
 
         // Inner vertical wall face + top cap (anchored into terrain on slopes)
         if (side === -1) {
@@ -1449,10 +1452,11 @@ export class Track {
       const teamMat = mats.standard(team.primaryHex, 0.35, 0.2);
 
       const garage = new THREE.Group();
+      const garageExtraO = Math.abs(pitBoxPt.curvature) > 0.01 ? 2.6 : 0;
       garage.position.set(
-        pitBoxPt.x + pitBoxPt.nx * -(this.halfWidth + PIT_CFG.garageCenterO),
+        pitBoxPt.x + pitBoxPt.nx * -(this.halfWidth + PIT_CFG.garageCenterO + garageExtraO),
         0,
-        pitBoxPt.z + pitBoxPt.nz * -(this.halfWidth + PIT_CFG.garageCenterO)
+        pitBoxPt.z + pitBoxPt.nz * -(this.halfWidth + PIT_CFG.garageCenterO + garageExtraO)
       );
       garage.rotation.y = Math.atan2(-pitBoxPt.tz, pitBoxPt.tx);
       const blenderGarage = null; // keep 11 uniform garages lightweight (saves ~506 meshes / ~140k tris in browser)
