@@ -43,7 +43,7 @@
       "status": "PASS",
       "lod0": {
         "tris": 41416,
-        "sizeMb": 0.3806
+        "sizeMb": 0.3805
       },
       "lod1": {
         "tris": 16326,
@@ -51,7 +51,7 @@
       },
       "lod2": {
         "tris": 6525,
-        "sizeMb": 0.2212
+        "sizeMb": 0.2213
       },
       "collision": {
         "tris": 84

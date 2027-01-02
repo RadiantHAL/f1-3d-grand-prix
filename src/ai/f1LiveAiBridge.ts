@@ -38,6 +38,7 @@ export interface HybridAiDirective {
   aeroOvertake: boolean;
   teamPitCompound?: TireCompound | null;
   teamErsLevel?: 1 | 2 | 3;
+  strategyConfidence?: number;
   state: F1CarAiState;
 }
 
@@ -90,9 +91,14 @@ export class F1LiveAiBridge {
   private readonly teamObs = new Float32Array(F1_AI_NUM_TEAMS * F1_AI_TEAM_OBS_DIM);
   private readonly prevSteer = new Float32Array(F1_AI_NUM_CARS);
   private readonly prevBrake = new Float32Array(F1_AI_NUM_CARS);
+  private readonly prevLap = new Int32Array(F1_AI_NUM_CARS);
+  private readonly prevInPit = new Uint8Array(F1_AI_NUM_CARS);
+  private readonly resetMask = new Uint8Array(F1_AI_NUM_CARS);
+  private prevRaceControl: F1RaceControlState = "GREEN";
   private readonly carStates: F1CarAiState[] = new Array(F1_AI_NUM_CARS).fill("PUSH");
   private lastActions: Float32Array | null = null;
   private lastTeamActions: Float32Array | null = null;
+  private lastStrategyConfidence: Float32Array | null = null;
 
   public init(difficulty: F1DifficultyTier = "HARD", seed = 202601): void {
     this.difficulty = difficulty;
@@ -132,6 +138,9 @@ export class F1LiveAiBridge {
           if (msg.teamActions && msg.teamActions.length === F1_AI_NUM_TEAMS * F1_AI_TEAM_ACT_DIM) {
             this.lastTeamActions = msg.teamActions;
           }
+          if (msg.strategyConfidence && msg.strategyConfidence.length === F1_AI_NUM_TEAMS) {
+            this.lastStrategyConfidence = msg.strategyConfidence;
+          }
           this.pushDevHud(false);
         } else if (msg.type === "error") {
           this.inFlight = false;
@@ -146,7 +155,7 @@ export class F1LiveAiBridge {
       this.worker = worker;
       worker.postMessage({
         type: "init",
-        schemaUrl: "/models/ai/f1_ai_schema.json",
+        schemaUrl: "/models/ai/f1_ai_schema_v2.json",
         seed,
         difficulty,
         budgetMs: 4.5,
@@ -323,6 +332,22 @@ export class F1LiveAiBridge {
     }
 
     if (this.worker && this.ready && !this.inFlight) {
+      // Build per-car GRU hidden-state reset mask (lap wrap, pit transition, or SC/VSC restart)
+      const rcRestart = (this.prevRaceControl === "SC" || this.prevRaceControl === "VSC") && raceControl === "GREEN";
+      let anyReset = false;
+      this.resetMask.fill(0);
+      for (let i = 0; i < count; i++) {
+        const car = cars[i];
+        const inPitNow = car.inPitLane || car.pitting ? 1 : 0;
+        if (car.lap !== this.prevLap[i] || inPitNow !== this.prevInPit[i] || rcRestart) {
+          this.resetMask[i] = 1;
+          anyReset = true;
+        }
+        this.prevLap[i] = car.lap;
+        this.prevInPit[i] = inPitNow;
+      }
+      this.prevRaceControl = raceControl;
+
       this.inFlight = true;
       this.worker.postMessage({
         type: "step",
@@ -330,6 +355,7 @@ export class F1LiveAiBridge {
         teamObs: sendTeam ? this.teamObs.slice() : undefined,
         difficulty,
         substep: this.stepCount++,
+        resetHidden: anyReset ? this.resetMask.slice() : undefined,
       });
     } else if (!this.worker) {
       this.pushDevHud(false);
@@ -363,6 +389,7 @@ export class F1LiveAiBridge {
 
     let teamPitCompound: TireCompound | null = null;
     let teamErsLevel: 1 | 2 | 3 | undefined;
+    let strategyConfidence: number | undefined;
     const teamActions = this.lastTeamActions;
     if (teamActions) {
       const teamIdx = Math.floor(carIdx / 2);
@@ -372,17 +399,21 @@ export class F1LiveAiBridge {
         const pitSig = teamActions[tBase + slot * 4 + 0];
         const compSig = teamActions[tBase + slot * 4 + 1];
         const ersSig = teamActions[tBase + slot * 4 + 2];
+        strategyConfidence = this.lastStrategyConfidence?.[teamIdx];
 
         if (Number.isFinite(ersSig)) {
           teamErsLevel = ersSig > 0.66 ? 3 : ersSig > 0.33 ? 2 : 1;
         }
 
-        // Double-stack guard: never call a car into the pits while its teammate is pitting/requesting pit
+        // Double-stack guard + strategyConfidence gate (always box on puncture)
+        const hasPuncture = car.getPuncturedCornersWorldPositions().length > 0;
+        const confOk = hasPuncture || strategyConfidence === undefined || strategyConfidence >= 0.62;
         const mateIdx = teamIdx * 2 + (1 - slot);
         const mate = mateIdx < cars.length ? cars[mateIdx] : undefined;
         const mateBoxing = Boolean(mate && (mate.pitting || mate.pitRequested || mate.inPitLane));
         if (
           pitSig > 0.72 &&
+          confOk &&
           car.lap >= 2 &&
           car.lap < totalLaps &&
           !car.pitting &&
@@ -401,6 +432,7 @@ export class F1LiveAiBridge {
       aeroOvertake,
       teamPitCompound,
       teamErsLevel,
+      strategyConfidence,
       state: this.carStates[carIdx] ?? "PUSH",
     };
   }

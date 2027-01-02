@@ -389,7 +389,8 @@ def build_rear_wing_and_drs(
     half_wb = spec.wheelbase * 0.5
     x_rw = -half_wb - 0.56
     half_span = 0.485 if is_2026 else 0.51
-    y_stations = [-half_span + (2.0 * half_span) * i / 24.0 for i in range(25)]
+    mp_span = half_span - 0.014  # inset mainplane end-cap cleanly inside endplate inner face
+    y_stations = [-mp_span + (2.0 * mp_span) * i / 24.0 for i in range(25)]
 
     rw_root = create_empty("Aero_RearWing", location=(0.0, 0.0, 0.0), parent=parent, col=col, display_size=0.08)
 

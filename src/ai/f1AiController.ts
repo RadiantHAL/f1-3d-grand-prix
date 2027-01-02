@@ -11,6 +11,7 @@ export const F1_AI_ACT_DIM = 4;
 export const F1_AI_TEAM_OBS_DIM = 24;
 export const F1_AI_TEAM_ACT_DIM = 8;
 export const F1_AI_SCHEMA_VERSION = "1.0.0";
+export const F1_AI_SCHEMA_V2_VERSION = "2.0.0";
 
 export type F1DifficultyTier = "EASY" | "MEDIUM" | "HARD" | "EXPERT" | "LEGEND";
 export type F1SessionMode = "RACE" | "QUALI_OUTLAP" | "QUALI_PUSH" | "RACE_START_LAUNCH";
@@ -98,20 +99,28 @@ export interface F1AiSchema {
   schemaVersion: string;
   driver: {
     modelPath: string;
+    architecture?: string;
     inputName: string;
+    hiddenInputName?: string;
     outputName: string;
+    hiddenOutputName?: string;
     inputShape: [number, number];
+    hiddenShape?: [number, number];
     outputShape: [number, number];
+    resetHiddenOn?: string[];
+    normalizationBakedInGraph?: boolean;
     features: string[];
     normMean: number[];
     normStd: number[];
   };
   team: {
     modelPath: string;
+    architecture?: string;
     inputName: string;
     outputName: string;
     inputShape: [number, number];
     outputShape: [number, number];
+    normalizationBakedInGraph?: boolean;
     features: string[];
     normMean: number[];
     normStd: number[];
@@ -121,8 +130,13 @@ export interface F1AiSchema {
 export function validateAiSchema(schema: unknown): { ok: true; schema: F1AiSchema } | { ok: false; reason: string } {
   if (!schema || typeof schema !== "object") return { ok: false, reason: "Schema is missing or not an object" };
   const s = schema as Partial<F1AiSchema>;
-  if (s.schemaVersion !== F1_AI_SCHEMA_VERSION) {
-    return { ok: false, reason: `Schema version mismatch: got ${String(s.schemaVersion)}, expected ${F1_AI_SCHEMA_VERSION}` };
+  const isV1 = s.schemaVersion === F1_AI_SCHEMA_VERSION;
+  const isV2 = s.schemaVersion === F1_AI_SCHEMA_V2_VERSION;
+  if (!isV1 && !isV2) {
+    return {
+      ok: false,
+      reason: `Schema version mismatch: got ${String(s.schemaVersion)}, expected ${F1_AI_SCHEMA_VERSION} or ${F1_AI_SCHEMA_V2_VERSION}`,
+    };
   }
   if (
     !s.driver ||
@@ -132,6 +146,16 @@ export function validateAiSchema(schema: unknown): { ok: true; schema: F1AiSchem
     s.driver.outputShape?.[1] !== F1_AI_ACT_DIM
   ) {
     return { ok: false, reason: "Driver tensor shape mismatch" };
+  }
+  if (isV2) {
+    if (
+      !s.driver.hiddenInputName ||
+      !s.driver.hiddenOutputName ||
+      s.driver.hiddenShape?.[0] !== F1_AI_NUM_CARS ||
+      !(s.driver.hiddenShape?.[1] > 0)
+    ) {
+      return { ok: false, reason: "Driver v2 GRU hidden-state shape/names invalid" };
+    }
   }
   if (
     !s.team ||
