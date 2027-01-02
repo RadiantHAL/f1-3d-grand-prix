@@ -6,7 +6,7 @@
  * - Deterministic seeded PRNG replay
  * - Zero-crash automatic fallback to `src/ai/f1AiController.ts`
  */
-import * as ort from "onnxruntime-web";
+import * as ort from "onnxruntime-web/wasm";
 import {
   F1_AI_ACT_DIM,
   F1_AI_NUM_CARS,

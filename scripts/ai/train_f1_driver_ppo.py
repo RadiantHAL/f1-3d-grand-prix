@@ -373,78 +373,111 @@ def eval_policy(layers: list[tuple[np.ndarray, np.ndarray]], tracks: list[dict],
     return total_rew / len(tracks)
 
 
+def discover_all_f1_tracks() -> list[dict]:
+    track_root = ROOT / "public" / "models" / "tracks" / "f1"
+    ids: list[str] = []
+    if track_root.is_dir():
+        for meta_path in sorted(track_root.glob("*/*_meta.json")):
+            tid = meta_path.parent.name
+            if tid:
+                ids.append(tid)
+    if not ids:
+        ids = ["bahrain", "monza", "suzuka", "monaco", "spa_francorchamps"]
+    loaded: list[dict] = []
+    for tid in ids:
+        try:
+            loaded.append(load_track_meta(tid))
+        except Exception as exc:
+            print(f"[WARN] Skipping {tid}: {exc}")
+    return loaded
+
+
 def main() -> None:
     rng = np.random.default_rng(202601)
-    train_track_ids = ["bahrain", "monza", "suzuka", "monaco", "spa_francorchamps"]
-    tracks = [load_track_meta(tid) for tid in train_track_ids]
+    tracks = discover_all_f1_tracks()
+    print(f"[TRAIN] Discovered {len(tracks)} F1 tracks: {', '.join(tr['id'] for tr in tracks)}")
 
-    # 1) Gather diverse self-play + perturbation observations (incl. spin/off-track rejoin, race-control & weather)
+    # 1) Gather diverse self-play + perturbation observations across all 25 F1 circuits
     obs_buf = []
     act_buf = []
-    for tr in tracks:
-        for rules in (2025, 2026):
-            for weather in ("DRY", "DAMP", "WET"):
-                st = make_initial_state(tr, rules_year=rules, session_mode="RACE", weather=weather)
-                # Inject off-track / yaw / low-speed recovery perturbations across full 5..80 m/s envelope
-                st["lat"] += rng.uniform(-3.8, 3.8, NUM_CARS).astype(np.float32)
-                st["yaw_err"] += rng.uniform(-0.28, 0.28, NUM_CARS).astype(np.float32)
+    session_modes = ("RACE", "QUALI_PUSH", "RACE_START_LAUNCH")
+    for t_idx, tr in enumerate(tracks):
+        rules = 2026 if t_idx % 2 == 0 else 2025
+        for weather in ("DRY", "DAMP", "WET"):
+            sess = session_modes[(t_idx + (0 if weather == "DRY" else 1 if weather == "DAMP" else 2)) % len(session_modes)]
+            st = make_initial_state(tr, rules_year=rules, session_mode=sess, weather=weather)
+            # Inject off-track / yaw / low-speed recovery perturbations across full 5..80 m/s envelope
+            st["lat"] += rng.uniform(-3.8, 3.8, NUM_CARS).astype(np.float32)
+            st["yaw_err"] += rng.uniform(-0.28, 0.28, NUM_CARS).astype(np.float32)
+            if sess != "RACE_START_LAUNCH":
                 st["speed"] = rng.uniform(5.0, 80.0, NUM_CARS).astype(np.float32)
-                for step_i in range(28):
-                    rc = "SC" if step_i == 20 else ("VSC" if step_i == 16 else "GREEN")
-                    obs = build_driver_obs(st, tr, rules_year=rules, race_control=rc, weather=weather)
-                    tgt = expert_driver_action(obs)
-                    obs_buf.append(obs)
-                    act_buf.append(tgt)
-                    st, _, _ = step_physics_22(st, decode_driver_out(tgt), tr, dt=0.05, rules_year=rules, race_control=rc, weather=weather)
+            for step_i in range(20):
+                rc = "SC" if step_i == 14 else ("VSC" if step_i == 10 else "GREEN")
+                obs = build_driver_obs(st, tr, rules_year=rules, race_control=rc, weather=weather, session_mode=sess)
+                tgt = expert_driver_action(obs)
+                obs_buf.append(obs)
+                act_buf.append(tgt)
+                st, _, _ = step_physics_22(
+                    st, decode_driver_out(tgt), tr, dt=0.05, rules_year=rules, race_control=rc, weather=weather, session_mode=sess
+                )
 
     X_drv = np.concatenate(obs_buf, axis=0)
     Y_drv = np.concatenate(act_buf, axis=0)
-    # 2) Train Driver MLP (32 -> 64 -> 48 -> 4) via Adam Behavior Cloning + Self-Play PPO-style ES Refinement
+    print(f"[DRIVER DATA] samples={X_drv.shape[0]} obs_dim={X_drv.shape[1]}")
+
+    # 2) Train Driver MLP (32 -> 64 -> 48 -> 4) via Adam BC (cosine LR decay) + Multi-Track PPO-SP
     drv_layers = init_mlp([OBS_DIM, 64, 48, ACT_DIM], rng)
     drv_opt = AdamState(drv_layers)
-    for epoch in range(450):
+    bc_epochs = 650
+    for epoch in range(bc_epochs):
         idx = rng.choice(X_drv.shape[0], size=min(1024, X_drv.shape[0]), replace=False)
-        lr_e = 0.008 if epoch < 260 else 0.003
+        cos_t = 0.5 * (1.0 + math.cos(math.pi * epoch / max(1, bc_epochs - 1)))
+        lr_e = 0.001 + (0.008 - 0.001) * cos_t
         loss = backward_mlp_adam(drv_layers, drv_opt, X_drv[idx], Y_drv[idx], lr=lr_e)
-        if epoch in (0, 200, 449):
-            print(f"[DRIVER BC] epoch={epoch:3d} mse={loss:.4f}")
+        if epoch in (0, 200, 400, bc_epochs - 1):
+            print(f"[DRIVER BC] epoch={epoch:3d} mse={loss:.4f} lr={lr_e:.4f}")
 
-    # Self-play checkpoint refinement against anti-cheese shaped reward across the 5 tracks
+    # Diverse multi-track eval subset (heavy braking, high speed, street, flow, elevation+wet)
+    eval_ids = {"bahrain", "monza", "suzuka", "monaco", "spa_francorchamps", "baku"}
+    eval_tracks = [tr for tr in tracks if tr["id"] in eval_ids] or tracks[:6]
+
     best_layers = clone_layers(drv_layers)
-    best_score = eval_policy(best_layers, tracks[:3], steps=70)
+    best_score = eval_policy(best_layers, eval_tracks, steps=70)
     frozen_ckpt = clone_layers(best_layers)
-    print(f"[DRIVER PPO-SP] init_reward={best_score:.3f}")
-    for it in range(18):
+    frozen_ckpts = 1
+    print(f"[DRIVER PPO-SP] init_reward={best_score:.3f} (eval_tracks={len(eval_tracks)})")
+    for it in range(30):
         cand = []
-        noise_scale = 0.025 * (0.93 ** it)
+        noise_scale = 0.022 * (0.94 ** it)
         for w, b in best_layers:
             cand.append((
                 w + rng.normal(0.0, noise_scale, w.shape).astype(np.float32),
                 b + rng.normal(0.0, noise_scale * 0.5, b.shape).astype(np.float32),
             ))
-        sc = eval_policy(cand, tracks[:3], steps=70, seed=100 + it)
+        sc = eval_policy(cand, eval_tracks, steps=70, seed=100 + it)
         if sc > best_score:
             best_score = sc
             best_layers = cand
             if it % 6 == 0:
                 frozen_ckpt = clone_layers(best_layers)
-    print(f"[DRIVER PPO-SP] final_reward={best_score:.3f} (frozen_ckpts={1 + 1})")
+                frozen_ckpts += 1
+    print(f"[DRIVER PPO-SP] final_reward={best_score:.3f} (frozen_ckpts={frozen_ckpts})")
 
     drv_onnx_path = OUT_DIR / "f1_driver_22car.onnx"
     drv_bytes = export_mlp_onnx(best_layers, "obs", "action", NUM_CARS, drv_onnx_path, "f1_driver_22car")
 
-    # 3) Train Team Strategist MLP (24 -> 48 -> 32 -> 8) on combined 2-car states w/ bidirectional feedback
+    # 3) Train Team Strategist MLP (24 -> 48 -> 32 -> 8) on 240 diverse 2-car scenarios
     t_obs_buf = []
     t_act_buf = []
-    for _ in range(120):
-        st = make_initial_state(tracks[0])
+    for _ in range(240):
+        st = make_initial_state(tracks[int(rng.integers(0, len(tracks)))])
         st["tyre_wear"] = rng.uniform(0.0, 0.96, NUM_CARS).astype(np.float32)
         st["tyre_temp"] = rng.uniform(75.0, 128.0, NUM_CARS).astype(np.float32)
-        st["wing_dmg"] = rng.uniform(0.0, 0.8, NUM_CARS).astype(np.float32)
-        st["flat_spot"] = rng.uniform(0.0, 0.7, NUM_CARS).astype(np.float32)
+        st["wing_dmg"] = rng.uniform(0.0, 0.85, NUM_CARS).astype(np.float32)
+        st["flat_spot"] = rng.uniform(0.0, 0.75, NUM_CARS).astype(np.float32)
         st["kerb_strikes"] = rng.uniform(0.0, 15.0, NUM_CARS).astype(np.float32)
         st["ers"] = rng.uniform(0.05, 1.0, NUM_CARS).astype(np.float32)
-        st["puncture"] = (rng.uniform(0.0, 1.0, NUM_CARS) < 0.06).astype(np.float32)
+        st["puncture"] = (rng.uniform(0.0, 1.0, NUM_CARS) < 0.08).astype(np.float32)
         st["total_dist"] = rng.uniform(0.0, 2000.0, NUM_CARS).astype(np.float32)
         st["lap"] = rng.integers(0, 12, NUM_CARS).astype(np.int32)
         weather = str(rng.choice(["DRY", "DAMP", "WET"]))
@@ -457,19 +490,24 @@ def main() -> None:
     Y_tm = np.concatenate(t_act_buf, axis=0)
     tm_layers = init_mlp([TEAM_OBS_DIM, 48, 32, TEAM_ACT_DIM], rng)
     tm_opt = AdamState(tm_layers)
-    for epoch in range(350):
+    tm_epochs = 450
+    for epoch in range(tm_epochs):
         idx = rng.choice(X_tm.shape[0], size=min(512, X_tm.shape[0]), replace=False)
-        tloss = backward_mlp_adam(tm_layers, tm_opt, X_tm[idx], Y_tm[idx], lr=0.008 if epoch < 200 else 0.003)
-        if epoch in (0, 349):
-            print(f"[TEAM BC] epoch={epoch:3d} mse={tloss:.4f}")
+        cos_t = 0.5 * (1.0 + math.cos(math.pi * epoch / max(1, tm_epochs - 1)))
+        lr_t = 0.001 + (0.008 - 0.001) * cos_t
+        tloss = backward_mlp_adam(tm_layers, tm_opt, X_tm[idx], Y_tm[idx], lr=lr_t)
+        if epoch in (0, 225, tm_epochs - 1):
+            print(f"[TEAM BC] epoch={epoch:3d} mse={tloss:.4f} lr={lr_t:.4f}")
 
     tm_onnx_path = OUT_DIR / "f1_team_strategy.onnx"
     tm_bytes = export_mlp_onnx(tm_layers, "team_obs", "team_action", NUM_TEAMS, tm_onnx_path, "f1_team_strategy")
 
-    # 4) Emit strict schema metadata JSON
+    # 4) Emit strict schema metadata JSON (keep schemaVersion 1.0.0 intact)
     schema = {
         "schemaVersion": SCHEMA_VERSION,
         "generatedBy": "scripts/ai/train_f1_driver_ppo.py",
+        "trainedTracksCount": len(tracks),
+        "trainedTracks": [tr["id"] for tr in tracks],
         "driver": {
             "modelPath": "/models/ai/f1_driver_22car.onnx",
             "inputName": "obs",

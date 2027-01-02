@@ -33,6 +33,7 @@ import { useCareerStore } from "../store/useCareerStore";
 import { useRaceSetupStore } from "../store/useRaceSetupStore";
 import { applyDrivingAssists, resolveAssistConfig, type AssistActiveFlags } from "../ai/drivingAssists";
 import type { F1DifficultyTier, F1TrackData, F1WeatherState } from "../ai/f1AiController";
+import { F1LiveAiBridge } from "../ai/f1LiveAiBridge";
 import type { CareerModeKey, CareerRuleKey, GameUiActions } from "../ui/gameBridge";
 import { LapRecorder } from "./autonomousAI/LapRecorder";
 import { mountRecorderPanel } from "./autonomousAI/recorderPanel";
@@ -625,6 +626,7 @@ export class F1Game implements Game3D {
   private gpLaps = 20;
   private simpleLaps = 3;
   private aiDifficulty: AiDifficulty = "medium";
+  private f1AiBridge = new F1LiveAiBridge();
   private teammateTow = false;
   private lastTelemetrySyncMs = 0;
   private lowFpsAccumSecs = 0;
@@ -8903,6 +8905,12 @@ export class F1Game implements Game3D {
     this.raceControlManager.setCategory(rcCategory);
     this.syncRulebookBadge();
     this.applyAuthenticEngineSound();
+    const diffTier = (this.aiDifficulty.toUpperCase() as F1DifficultyTier);
+    this.f1AiBridge.init(
+      diffTier === "EASY" || diffTier === "MEDIUM" || diffTier === "HARD" || diffTier === "EXPERT" || diffTier === "LEGEND"
+        ? diffTier
+        : "MEDIUM"
+    );
     if (this.engine) {
       const lowMode = this.engine.graphicsQuality === "low" || this.engine.isMobileDevice;
       setLowMemoryLodMode(lowMode);
@@ -10457,6 +10465,27 @@ export class F1Game implements Game3D {
         }
       }
 
+      // Step batched 22-car ONNX Web Worker asynchronously (non-blocking, hybrid physics-guarded)
+      if (!isMpGuest && this.cars.length > 0 && this.activeRulebook.id === "F1") {
+        const diffUpper = this.aiDifficulty.toUpperCase() as F1DifficultyTier;
+        const tier: F1DifficultyTier =
+          diffUpper === "EASY" || diffUpper === "MEDIUM" || diffUpper === "HARD" || diffUpper === "EXPERT" || diffUpper === "LEGEND"
+            ? diffUpper
+            : "MEDIUM";
+        const rcState = redFlagActive ? "RED" : scActive ? "SC" : vscActive ? "VSC" : "GREEN";
+        const sessMode = this.currentMeta().isTimed ? "QUALI_PUSH" : "RACE";
+        this.f1AiBridge.tick(
+          this.cars,
+          this.track,
+          this.weather,
+          getF1RegYear() === 2025 ? 2025 : 2026,
+          rcState,
+          sessMode,
+          tier,
+          this.totalLaps
+        );
+      }
+
       for (let i = 0; i < this.cars.length; i++) {
         const car = this.cars[i];
         const remotePeer = remotePeerCarMap.get(i);
@@ -10590,7 +10619,10 @@ export class F1Game implements Game3D {
               this.currentMeta().isTimed,
               rcDir?.maxSpeedFactor ?? 1.0,
               rcDir?.maxSpeedMs ?? null,
-              rcDir?.allowOvertake ?? true
+              rcDir?.allowOvertake ?? true,
+              this.activeRulebook.id === "F1"
+                ? this.f1AiBridge.getDirective(i, this.cars, this.track, car, this.weather, this.totalLaps)
+                : undefined
             );
         if (car.isPlayer) {
           this.lapRecorder?.record(
@@ -10648,7 +10680,10 @@ export class F1Game implements Game3D {
                   this.currentMeta().isTimed,
                   rcDir?.maxSpeedFactor ?? 1.0,
                   rcDir?.maxSpeedMs ?? null,
-                  rcDir?.allowOvertake ?? true
+                  rcDir?.allowOvertake ?? true,
+                  this.activeRulebook.id === "F1"
+                    ? this.f1AiBridge.getDirective(i, this.cars, this.track, car, this.weather, this.totalLaps)
+                    : undefined
                 )
               : ctrl;
             car.update(

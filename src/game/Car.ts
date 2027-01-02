@@ -1,3 +1,4 @@
+import type { HybridAiDirective } from "../ai/f1LiveAiBridge";
 import type { GtDriver } from "./GtRoster";
 import { RACECRAFT, resolveAiMode, type AiMode } from "./AiMode";
 import { F1_AI_DIFFICULTY, f1DifficultyLevel, type F1AiDifficultyId } from "./F1AiDifficulty";
@@ -1707,7 +1708,8 @@ export class Car extends Entity3D {
     isTimedSession = false,
     rcSpeedFactor = 1.0,
     rcMaxSpeedMs: number | null = null,
-    rcAllowOvertake = true
+    rcAllowOvertake = true,
+    hybridDirective?: HybridAiDirective
   ): Controls {
     const q = track.query(this.x, this.z, this.trackY);
     const speedFrac = Math3D.clamp(this.speed / 60, 0.25, 1.0);
@@ -1816,8 +1818,12 @@ export class Car extends Entity3D {
       const entrySwing = Math3D.clamp(-farPt.curvature * 120, -1, 1) * (track.halfWidth * 0.16);
       const apexBias =
         apexSign * (track.halfWidth * 0.56) + (Math.abs(nearPt.curvature) < 0.006 ? entrySwing : 0);
+      const hybridLaneBias =
+        hybridDirective && !safetyCarActive && rcAllowOvertake && !this.finished
+          ? hybridDirective.laneBiasM * 0.45
+          : 0;
       let laneOffset = Math3D.clamp(
-        this.aiLaneOffset * 0.15 + apexBias,
+        this.aiLaneOffset * 0.15 + apexBias + hybridLaneBias,
         -track.halfWidth + 3.4,
         track.halfWidth - 3.4
       );
@@ -2039,6 +2045,21 @@ export class Car extends Entity3D {
       }
     }
 
+    if (
+      hybridDirective?.teamPitCompound &&
+      !this.finished &&
+      !this.pitRequested &&
+      !this.pitting &&
+      this.pitCooldown <= 0 &&
+      totalLaps > 1
+    ) {
+      this.pitRequested = true;
+      this.nextTireCompound = hybridDirective.teamPitCompound;
+    }
+
+    const hybridPaceScale =
+      hybridDirective && !rcNeutralized && !this.finished ? hybridDirective.paceScale : 1.0;
+
     const rawTargetSpeed = inPitApproach
       ? pitBoxDist < 15
         ? 10.5
@@ -2053,6 +2074,7 @@ export class Car extends Entity3D {
                 track.spec.streetCircuit ? 13 : weather === "wet" ? 16 : 19.5,
                 baseStraightSpeed *
                   pace *
+                  hybridPaceScale *
                   this.aiDifficultyMult *
                   weatherPaceMult *
                   Math3D.clamp(compoundGrip * wearPace, 0.68, 1.08) *
@@ -2078,8 +2100,10 @@ export class Car extends Entity3D {
             : attackingRival && marginPct > 12
               ? "rich"
               : "standard";
-        if (this.setup.fuelMix !== desiredMix) {
-          this.setup = { ...this.setup, fuelMix: desiredMix };
+        const desiredErsLevel =
+          hybridDirective?.teamErsLevel ?? this.setup.ersLevel;
+        if (this.setup.fuelMix !== desiredMix || this.setup.ersLevel !== desiredErsLevel) {
+          this.setup = { ...this.setup, fuelMix: desiredMix, ersLevel: desiredErsLevel };
         }
       }
     }
@@ -2100,7 +2124,8 @@ export class Car extends Entity3D {
       this.ers > (this.teamOrder === "push" ? 8 : craft.ers) &&
       Math.abs(diff) < 0.14 &&
       (q.isDrsZone || (attackingRival && towEnabled && maxCurv < 0.01) ||
-        (this.teamOrder === "push" && maxCurv < 0.01));
+        (this.teamOrder === "push" && maxCurv < 0.01) ||
+        Boolean(hybridDirective?.aeroOvertake && this.ers > 10 && maxCurv < 0.01));
 
     const fallbackControls: Controls = {
       throttle: this.speed < targetSpeed,
