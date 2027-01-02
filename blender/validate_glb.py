@@ -237,6 +237,7 @@ def main() -> None:
         argv = []
     parser = argparse.ArgumentParser(description="Validate exported vehicle GLBs.")
     parser.add_argument("--car", help="Single vehicle id to validate")
+    parser.add_argument("--category", help="Validate a single category (f1, gt, endurance, rally, nascar, open_wheel, touring)")
     parser.add_argument("--phase", type=int, help="Validate entire phase (1=F1, 2=GT, 3=Rally)")
     parser.add_argument("--all", action="store_true", help="Validate all 60 vehicles")
     parser.add_argument("--output-dir", default=DEFAULT_OUT_ROOT)
@@ -245,6 +246,10 @@ def main() -> None:
     targets: List[str] = []
     if args.car:
         targets = [args.car]
+    elif args.category:
+        targets = [cid for cid in all_vehicle_ids() if get_spec_by_id(cid).category == args.category]
+        if not targets:
+            parser.error(f"No vehicles found for category {args.category!r}")
     elif args.all:
         targets = all_vehicle_ids()
     elif args.phase == 1:

@@ -1,33 +1,31 @@
 {
   "id": "hyundai_elantra_n_tcr",
-  "status": "FAIL",
+  "status": "PASS",
   "gates": {
     "dimensions": {
-      "status": "FAIL",
+      "status": "PASS",
       "strict2Pct": false,
       "flushBounds": true,
       "errorPct": {
-        "length": 5.31,
+        "length": 0.95,
         "width": 2.21,
-        "height": 0
+        "height": 3.59
       },
       "measured": {
-        "length": 4.96,
+        "length": 4.665,
         "width": 1.993,
-        "height": 1.39
+        "height": 1.44
       },
       "spec": {
         "length": 4.71,
         "width": 1.95,
         "height": 1.39
-      },
-      "aeroInclusiveBbox": true,
-      "aeroNote": "Length includes front splitter & rear wing overhang; width includes side mirrors/flares."
+      }
     },
     "groundContact": {
       "status": "PASS",
       "strict5mm": true,
-      "minY_gltf": 0,
+      "minY_gltf": 0.0,
       "tolerance_m": 0.005
     },
     "rigging": {
@@ -38,25 +36,25 @@
     },
     "materials": {
       "status": "PASS",
-      "count": 19,
+      "count": 20,
       "brokenImages": []
     },
     "performance": {
       "status": "PASS",
       "lod0": {
-        "tris": 0,
-        "sizeMb": 0.1447
+        "tris": 18108,
+        "sizeMb": 0.179
       },
       "lod1": {
-        "tris": 0,
-        "sizeMb": 0.1467
+        "tris": 14476,
+        "sizeMb": 0.1748
       },
       "lod2": {
-        "tris": 0,
-        "sizeMb": 0.1102
+        "tris": 4576,
+        "sizeMb": 0.1097
       },
       "collision": {
-        "tris": 0
+        "tris": 84
       }
     },
     "threeJsCompatibility": {

@@ -80,7 +80,14 @@ def _unified_chassis_and_engine_cover(spec: F1CarSpec, x_nose_tip: float, x_cock
             cp = 3.0
 
         z_bot = (0.118 if is_2026 else 0.112) * (1.0 - 0.39 * (t ** 0.85))
+        if is_2026 and t < 0.22:
+            # Sleek spoon-tip drooping nose matching the 2026 CAD reference
+            droop = 0.018 * ((1.0 - t / 0.22) ** 1.6)
+            z_bot -= droop
+            base_half *= 0.90 + 0.10 * (t / 0.22)
         z_top = z_bot + 0.056 + 0.439 * (t ** 0.82)
+        if is_2026 and t < 0.22:
+            z_top -= 0.012 * ((1.0 - t / 0.22) ** 1.4)
         top_taper = 0.80
 
         # Smoothly blend into exact cockpit bulkhead cross-section over last 35% of nose
@@ -164,13 +171,24 @@ def _unified_chassis_and_engine_cover(spec: F1CarSpec, x_nose_tip: float, x_cock
     # Dorsal shark fin spine along engine cover (sweeps cleanly rearward from airbox peak)
     x_fin_start = x_cockpit + (x_rear - x_cockpit) * 0.44
     x_fin_end = x_cockpit + (x_rear - x_cockpit) * 0.89
-    fin_outline = [
-        (x_fin_start, spec.height - 0.025),
-        (x_fin_start - 0.38, spec.height - 0.020),
-        (x_fin_end, spec.height - (0.30 if is_2026 else 0.34) + spec.shark_fin_height * 0.42),
-        (x_fin_end, 0.50),
-        (x_fin_start, 0.58),
-    ]
+    if is_2026:
+        # Trapezoidal 2026 CAD dorsal shark fin with clean rear step
+        fin_outline = [
+            (x_fin_start, spec.height - 0.024),
+            (x_fin_start - 0.42, spec.height - 0.016),
+            (x_fin_end + 0.06, spec.height - 0.215 + spec.shark_fin_height * 0.35),
+            (x_fin_end, spec.height - 0.285 + spec.shark_fin_height * 0.32),
+            (x_fin_end, 0.48),
+            (x_fin_start, 0.56),
+        ]
+    else:
+        fin_outline = [
+            (x_fin_start, spec.height - 0.025),
+            (x_fin_start - 0.38, spec.height - 0.020),
+            (x_fin_end, spec.height - 0.34 + spec.shark_fin_height * 0.42),
+            (x_fin_end, 0.50),
+            (x_fin_start, 0.58),
+        ]
     add_plate_strip(bm, fin_outline, y_center=0.0, thickness=0.014)
     return bm
 
@@ -198,16 +216,20 @@ def _sidepod_half(spec: F1CarSpec, side: int):
         hw = max(0.052, (w_outer - w_inner) * 0.5)
         y_center = side * (w_inner + hw)
 
-        z_bot = 0.092 + undercut * (0.92 - 0.50 * t)
+        z_bot = 0.092 + undercut * (1.06 - 0.52 * t)
         z_top = spec.sidepod_shoulder_z * (1.0 - 0.44 * (t ** 1.28))
+        # Concave upper waterslide downwash valley along mid-sidepod
+        if 0.14 < t < 0.84:
+            valley_k = math.sin(((t - 0.14) / 0.70) * math.pi)
+            z_top -= (0.042 if is_2026 else 0.032) * valley_k
         if spec.sidepod_style == "waterside":
             z_top -= spec.waterside_depth * math.sin(t * math.pi)
         elif spec.sidepod_style == "high_shoulder":
             z_top *= 1.03
 
-        # Overbite intake lip at leading edge
-        if t < 0.11:
-            z_bot += 0.062 * (1.0 - t / 0.11)
+        # Sharper overbite intake hood lip at leading edge
+        if t < 0.13:
+            z_bot += (0.078 if is_2026 else 0.068) * ((1.0 - t / 0.13) ** 1.2)
 
         z_top = max(z_top, z_bot + 0.072)
         ring = rounded_rect_ring(
@@ -225,12 +247,13 @@ def _sidepod_half(spec: F1CarSpec, side: int):
 
     add_lofted_tube(bm, sections, closed_profile=True, cap_start=True, cap_end=True)
 
-    # Upper cooling louvre gills
-    for g in range(max(6, spec.cooling_gills)):
-        gx = 0.14 - g * 0.082
+    # Upper cooling louvre gills (crisp angled slats)
+    n_gills = max(7, spec.cooling_gills)
+    for g in range(n_gills):
+        gx = 0.18 - g * 0.076
         gz = spec.sidepod_shoulder_z * (0.90 - g * 0.015)
-        gy = side * (max_sp_w * 0.61)
-        add_box(bm, (gx, gy, gz), (0.044, 0.115, 0.012))
+        gy = side * (max_sp_w * 0.60)
+        add_box(bm, (gx, gy, gz), (0.038, 0.125, 0.011))
 
     # Recessed dark front cooling inlet frame backed solidly by sidepod core
     bm_inlet = bmesh.new()
@@ -260,15 +283,32 @@ def _halo_and_mirrors(spec: F1CarSpec):
     for side in (-1, 1):
         ensure_cylinder_between(bm_halo, (0.01, side * 0.27, 0.655), (-0.08, side * 0.21, 0.48), 0.025, 0.029, segments=10)
 
-    # Dual-stalk sculpted aero mirrors anchored inside cockpit wall & sidepod shoulder
+    # Dual-stalk sculpted aero mirror pods anchored inside cockpit wall & sidepod shoulder
     bm_mirrors = bmesh.new()
     for side in (-1, 1):
         my = side * (0.50 if spec.year >= 2026 else 0.54)
         mz = 0.575
-        add_box(bm_mirrors, (0.56, my, mz), (0.145, 0.145, 0.046))
+        pod_sections = [
+            rounded_rect_ring(0.64, my, mz - 0.014, mz + 0.016, 0.040, 2.4, n_pts=14, top_taper=0.82, bottom_taper=0.78),
+            rounded_rect_ring(0.57, my, mz - 0.022, mz + 0.025, 0.076, 2.6, n_pts=14, top_taper=0.88, bottom_taper=0.82),
+            rounded_rect_ring(0.49, my, mz - 0.020, mz + 0.022, 0.070, 2.8, n_pts=14, top_taper=0.90, bottom_taper=0.86),
+        ]
+        add_lofted_tube(bm_mirrors, pod_sections, closed_profile=True, cap_start=True, cap_end=True)
+        # Outer vertical mirror endplate vane
+        add_box(bm_mirrors, (0.54, my + side * 0.074, mz + 0.002), (0.14, 0.009, 0.056))
         # Upper horizontal & lower diagonal aero stays
         ensure_cylinder_between(bm_mirrors, (0.56, side * 0.20, 0.55), (0.56, side * (abs(my) - 0.05), mz - 0.01), 0.011, 0.009, segments=8, flatten_z=0.40)
         ensure_cylinder_between(bm_mirrors, (0.56, side * (abs(my) - 0.06), 0.44), (0.56, my, mz - 0.02), 0.011, 0.009, segments=8, flatten_z=0.40)
+
+    # Cockpit-shoulder vertical vortex vanes flanking the rear Halo legs (matches 2026 CAD reference)
+    for side in (-1, 1):
+        vane_out = [
+            (0.08, 0.54),
+            (0.05, 0.67),
+            (-0.18, 0.64),
+            (-0.22, 0.53),
+        ]
+        add_plate_strip(bm_halo, vane_out, y_center=side * (0.335 if spec.year >= 2026 else 0.365), thickness=0.010)
 
     return bm_halo, bm_mirrors
 
@@ -356,11 +396,12 @@ def build_f1_body(
             bm_uv.to_mesh(mesh)
             bm_uv.free()
 
-    # Driver-cooling nose tip inlet & roll-hoop airbox intake recess (flush on front of roll-hoop peak)
+    # Driver-cooling nose tip inlet, roll-hoop airbox intake recess & internal vertical splitter vane
     bm_vents = bmesh.new()
     add_box(bm_vents, (x_nose_tip + 0.008, 0.0, 0.135), (0.04, 0.075, 0.028))
     x_airbox = x_cockpit + (x_rear - x_cockpit) * 0.405
     add_box(bm_vents, (x_airbox, 0.0, spec.height - 0.085), (0.065, 0.13, 0.09))
+    add_box(bm_vents, (x_airbox + 0.022, 0.0, spec.height - 0.085), (0.042, 0.012, 0.086))
     parts.append(create_mesh_object(f"{spec.id}_AirIntakes", bm_vents, mats["carbon_matte"], col=col))
 
     # Halo & sculpted aero mirrors
@@ -368,16 +409,19 @@ def build_f1_body(
     parts.append(create_mesh_object(f"{spec.id}_Halo", bm_halo, mats["carbon"], col=col))
     parts.append(create_mesh_object(f"{spec.id}_Mirrors", bm_mirrors, mats["paint_secondary"], col=col))
 
-    # Rear crash structure & central exhaust tailpipe shroud (overlaps 10 cm into engine cover tail)
+    # Rear crash structure, central exhaust tailpipe & twin auxiliary wastegate pipes
     bm_crash = bmesh.new()
     add_box(bm_crash, (-half_wb - 0.38, 0.0, 0.27), (0.48, 0.14, 0.155))
     ensure_cylinder_between(bm_crash, (-half_wb - 0.14, 0.0, 0.37), (-half_wb - 0.56, 0.0, 0.38), 0.056, 0.052, segments=16)
+    for side in (-1, 1):
+        ensure_cylinder_between(bm_crash, (-half_wb - 0.22, side * 0.068, 0.34), (-half_wb - 0.54, side * 0.072, 0.35), 0.020, 0.018, segments=10)
     parts.append(create_mesh_object(f"{spec.id}_RearCrash", bm_crash, mats["exhaust"], col=col))
 
-    # Pitot tube sensor boom ahead of cockpit
+    # Aero-rake pitot mast ahead of cockpit with horizontal cross-probe
     bm_pitot = bmesh.new()
-    ensure_cylinder_between(bm_pitot, (1.18, 0.0, 0.49), (1.18, 0.0, 0.625), 0.005, 0.004, segments=8)
-    ensure_cylinder_between(bm_pitot, (1.18, 0.0, 0.625), (1.31, 0.0, 0.625), 0.004, 0.003, segments=8)
+    ensure_cylinder_between(bm_pitot, (1.18, 0.0, 0.49), (1.18, 0.0, 0.635), 0.005, 0.004, segments=8)
+    ensure_cylinder_between(bm_pitot, (1.18, 0.0, 0.635), (1.33, 0.0, 0.635), 0.004, 0.003, segments=8)
+    ensure_cylinder_between(bm_pitot, (1.22, -0.048, 0.618), (1.22, 0.048, 0.618), 0.0035, 0.0035, segments=6)
     parts.append(create_mesh_object(f"{spec.id}_Pitot", bm_pitot, mats["titanium"], col=col))
 
     body_shell = join_objects(parts, "Body_Shell", parent=parent, col=col)

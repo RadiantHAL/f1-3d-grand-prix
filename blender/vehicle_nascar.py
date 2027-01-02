@@ -538,4 +538,20 @@ def build_nascar_vehicle(
     add_box(bm_rl, (-hl + 0.02, 0.0, 0.34), (0.04, 0.08, 0.08))
     create_mesh_object("Rain_Light", bm_rl, mats["rain_light"], parent=chassis_root, col=col, smooth=False)
 
+    # 2026 Next Gen Motorsport Hardware: twin hood cooling louvre vents, roof camera pod,
+    # escape-hatch trim, right-side NACA duct, splitter tie-rods & dual side-skirt exhaust tips
+    bm_nhw = bmesh.new()
+    if not is_truck:
+        for side in (-1.0, 1.0):
+            # Twin Next Gen hood cooling louvre vent panels embedded flush into hood slope
+            add_box(bm_nhw, (hl - 0.96, side * 0.32, smooth_deck(0.80) - 0.002), (0.40, 0.24, 0.016))
+            # Dual side-skirt exhaust tips exiting ahead of rear wheels
+            add_box(bm_nhw, (-0.36, side * (hw - 0.02), rh + 0.092), (0.24, 0.042, 0.046))
+        # Roof broadcast camera pod + roof escape-hatch trim bezel seated flush on roof crown
+        add_box(bm_nhw, (0.02, 0.0, 1.280), (0.18, 0.075, 0.042))
+        add_box(bm_nhw, (-0.18, 0.24, 1.268), (0.28, 0.22, 0.016))
+        # Right-side rear quarter window NACA cooling duct
+        add_box(bm_nhw, (-0.72, hw * 0.78, 1.04), (0.16, 0.036, 0.085))
+    create_mesh_object("NASCAR_Hardware", bm_nhw, mats["carbon_matte"], parent=chassis_root, col=col, smooth=False)
+
     create_empty("Exhaust_Anchor", location=(0.06, hw * 0.98, rh + 0.092), parent=chassis_root, col=col, display_size=0.06)

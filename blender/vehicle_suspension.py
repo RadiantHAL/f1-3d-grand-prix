@@ -49,11 +49,14 @@ def build_suspension_arms(
     else:
         ensure_cylinder_between(bm, (-0.06, -side * 0.08, -0.11), (-0.08, inboard_y, 0.16), 0.016, 0.016, segments=8)
 
-    # Steering track rod (front) or driveshaft (rear)
+    # Steering track rod (front) or driveshaft + rear toe-link arm (rear)
     if is_front:
         ensure_cylinder_between(bm, (-0.11, -side * 0.09, -0.02), (-0.10, inboard_y, -0.03), 0.011, 0.011, segments=8)
     else:
         ensure_cylinder_between(bm, (0.0, -side * 0.04, 0.0), (0.0, inboard_y, 0.0), 0.022, 0.020, segments=10)
+        ensure_cylinder_between(bm, (0.14, -side * 0.075, -0.06), (0.12, inboard_y, -0.07), 0.012, 0.012, segments=8)
+    # Compact outboard upright clevis fairing
+    ensure_cylinder_between(bm, (0.0, -side * 0.06, 0.08), (0.0, -side * 0.06, 0.14), 0.028, 0.024, segments=8)
 
     obj = create_mesh_object(f"suspension_arm_{corner}", bm, mats["carbon"], parent=parent, col=col)
     return obj

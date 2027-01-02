@@ -9,12 +9,12 @@
       "errorPct": {
         "length": 2.36,
         "width": 0.17,
-        "height": 5.46
+        "height": 5.66
       },
       "measured": {
         "length": 4.099,
         "width": 1.773,
-        "height": 1.508
+        "height": 1.511
       },
       "spec": {
         "length": 4.005,
@@ -42,16 +42,16 @@
     "performance": {
       "status": "PASS",
       "lod0": {
-        "tris": 24310,
-        "sizeMb": 0.2161
+        "tris": 25018,
+        "sizeMb": 0.2262
       },
       "lod1": {
-        "tris": 14514,
-        "sizeMb": 0.1973
+        "tris": 14481,
+        "sizeMb": 0.2026
       },
       "lod2": {
-        "tris": 4899,
-        "sizeMb": 0.1422
+        "tris": 4688,
+        "sizeMb": 0.1429
       },
       "collision": {
         "tris": 24

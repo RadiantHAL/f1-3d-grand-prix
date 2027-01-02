@@ -1,33 +1,31 @@
 {
   "id": "oreca_07_lmp2",
-  "status": "FAIL",
+  "status": "PASS",
   "gates": {
     "dimensions": {
-      "status": "FAIL",
+      "status": "PASS",
       "strict2Pct": false,
       "flushBounds": true,
       "errorPct": {
-        "length": 2.74,
+        "length": 1.89,
         "width": 1.21,
-        "height": 9.52
+        "height": 7.13
       },
       "measured": {
-        "length": 4.875,
+        "length": 4.835,
         "width": 1.918,
-        "height": 1.15
+        "height": 1.125
       },
       "spec": {
         "length": 4.745,
         "width": 1.895,
         "height": 1.05
-      },
-      "aeroInclusiveBbox": true,
-      "aeroNote": "Height includes shark fin / roof camera; length includes splitter & rear wing."
+      }
     },
     "groundContact": {
       "status": "PASS",
       "strict5mm": true,
-      "minY_gltf": 0,
+      "minY_gltf": 0.0,
       "tolerance_m": 0.005
     },
     "rigging": {
@@ -44,19 +42,19 @@
     "performance": {
       "status": "PASS",
       "lod0": {
-        "tris": 0,
-        "sizeMb": 0.3083
+        "tris": 66344,
+        "sizeMb": 0.3175
       },
       "lod1": {
-        "tris": 0,
-        "sizeMb": 0.1945
+        "tris": 19440,
+        "sizeMb": 0.1976
       },
       "lod2": {
-        "tris": 0,
-        "sizeMb": 0.1357
+        "tris": 6177,
+        "sizeMb": 0.134
       },
       "collision": {
-        "tris": 0
+        "tris": 24
       }
     },
     "threeJsCompatibility": {

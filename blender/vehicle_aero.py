@@ -62,7 +62,7 @@ def build_front_wing(
 
     fw_root = create_empty("Aero_FrontWing", location=(0.0, 0.0, 0.0), parent=parent, col=col, display_size=0.10)
 
-    # 1. Mainplane + central nose pylons (`front_wing_main`)
+    # 1. Mainplane + central nose pylons + slot-gap separator brackets (`front_wing_main`)
     bm_main = bmesh.new()
     y_full = [(-half_span + (2.0 * half_span) * i / 28.0) for i in range(29)]
     add_extruded_airfoil(
@@ -70,7 +70,11 @@ def build_front_wing(
         y_stations=y_full,
         chord_fn=lambda y: (0.23 if is_2026 else 0.25) * (1.0 - 0.20 * (abs(y) / half_span) ** 1.8),
         x_le_fn=lambda y: x_fw - 0.15 * (abs(y) / half_span) ** 1.6,
-        z_le_fn=lambda y: 0.095 + 0.042 * (abs(y) / half_span) ** 2.2,
+        z_le_fn=lambda y: (
+            0.095
+            - (0.014 * (1.0 - (abs(y) / half_span) ** 2) if is_2026 else 0.0)
+            + 0.042 * (abs(y) / half_span) ** 2.2
+        ),
         aoa_deg_fn=lambda y: -4.5 * (1.0 - 0.30 * (abs(y) / half_span)),
         thickness_ratio=0.13,
         camber=0.09,
@@ -79,6 +83,10 @@ def build_front_wing(
     # Central nose mounting pylons anchored solidly under nosecone (zero top poke-through)
     for side in (-1, 1):
         add_box(bm_main, (x_fw - 0.18, side * 0.075, 0.132), (0.24, 0.018, 0.072))
+        # 3 inter-element slot-gap separator brackets per side
+        for sy in (0.28, 0.52, 0.74):
+            y_pos = side * sy * (half_span / 0.90)
+            add_box(bm_main, (x_fw - 0.22, y_pos, 0.145), (0.085, 0.008, 0.072))
     fw_main = create_mesh_object("front_wing_main", bm_main, mats["carbon"], parent=fw_root, col=col)
     _smooth_35(fw_main)
 
@@ -141,8 +149,9 @@ def build_front_wing(
             thickness=0.016,
             y_curve_fn=lambda x, z, s=side: s * 0.018 * max(0.0, (z - 0.14) / 0.22),
         )
-        # Outwash diveplane canard
+        # Outwash diveplane canard + curved bottom footplate lip (kept inside half_span + 0.025)
         add_box(bm_ep, (x_fw - 0.26, side * (half_span + 0.022), 0.205), (0.26, 0.030, 0.012))
+        add_box(bm_ep, (x_fw - 0.24, side * (half_span + 0.016), 0.102), (0.48, 0.034, 0.014))
         ep_obj = create_mesh_object(f"front_wing_endplate_{tag}", bm_ep, mats["paint_secondary"], parent=fw_root, col=col)
         _smooth_35(ep_obj)
 
@@ -154,22 +163,43 @@ def build_front_wing(
         frac_obj = create_mesh_object(f"front_wing_fracture_{tag}", bm_frac, mats["damage_carbon"], parent=fw_root, col=col)
         frac_obj.hide_render = True
 
-    # 4. 2026-only inward-swept front wheel-wake control boards (`WakeBoard_L/R`)
+    # 4. 2026-only multi-slat inwash front wheel-wake control boards (`WakeBoard_L/R`)
     if is_2026:
         for side, tag in ((-1, "L"), (1, "R")):
             bm_wb = bmesh.new()
             wb_out = [
-                (half_wb - 0.36, 0.11),
+                (half_wb - 0.36, 0.10),
                 (half_wb - 0.42, 0.46),
-                (half_wb - 0.72, 0.48),
+                (half_wb - 0.72, 0.44),
                 (half_wb - 0.76, 0.10),
             ]
             add_plate_strip(
                 bm_wb,
                 wb_out,
-                y_center=side * 0.64,
+                y_center=side * 0.65,
                 thickness=0.014,
                 y_curve_fn=lambda x, _z, s=side: -s * 0.12 * max(0.0, (half_wb - 0.36 - x) / 0.40),
+            )
+            # 4 stacked horizontal aerodynamic louvre slats curving inward to floor leading edge
+            for si in range(4):
+                sz = 0.15 + si * 0.068
+                ensure_cylinder_between(
+                    bm_wb,
+                    (half_wb - 0.44, side * 0.64, sz),
+                    (half_wb - 0.80, side * 0.44, sz + 0.018),
+                    0.024,
+                    0.020,
+                    segments=6,
+                    flatten_z=0.22,
+                )
+            # Diagonal structural mounting strut anchoring into chassis flank
+            ensure_cylinder_between(
+                bm_wb,
+                (half_wb - 0.56, side * 0.57, 0.34),
+                (half_wb - 0.66, side * 0.25, 0.26),
+                0.012,
+                0.012,
+                segments=6,
             )
             wb_obj = create_mesh_object(f"WakeBoard_{tag}", bm_wb, mats["carbon"], parent=parent, col=col)
             _smooth_35(wb_obj)
@@ -198,12 +228,37 @@ def build_floor_and_diffuser(
 
     edge_y = floor_w * 0.5 + 0.014
     for side in (-1, 1):
-        # 2025 has sculpted floor-edge wings; 2026 has simpler flat edge strip
+        # 2025 has sculpted floor-edge wings; 2026 has scroll wing + slotted tyre-squirt gills
         if is_2026:
             add_box(bm_floor, (-0.18, side * edge_y, 0.076), (1.72, 0.042, 0.012))
+            # Longitudinal floor-edge scroll wing ahead of rear tyres
+            add_box(bm_floor, (-0.62, side * (edge_y + 0.012), 0.092), (0.68, 0.036, 0.018))
+            # 4 angled carbon tyre-squirt gill strake bars (matches ref_2026_top.png)
+            for gi in range(4):
+                gx = -0.78 - gi * 0.095
+                ensure_cylinder_between(
+                    bm_floor,
+                    (gx, side * (edge_y - 0.08), 0.080),
+                    (gx - 0.05, side * (edge_y + 0.025), 0.084),
+                    0.012,
+                    0.010,
+                    segments=6,
+                    flatten_z=0.35,
+                )
             fence_ys = (0.34, 0.54)
         else:
             add_box(bm_floor, (-0.18, side * edge_y, 0.084), (2.02, 0.075, 0.015))
+            for gi in range(3):
+                gx = -0.82 - gi * 0.10
+                ensure_cylinder_between(
+                    bm_floor,
+                    (gx, side * (edge_y - 0.09), 0.082),
+                    (gx - 0.05, side * (edge_y + 0.028), 0.086),
+                    0.012,
+                    0.010,
+                    segments=6,
+                    flatten_z=0.35,
+                )
             fence_ys = (0.36, 0.54, 0.72)
         for fi, fy in enumerate(fence_ys):
             fence_out = [
@@ -292,17 +347,36 @@ def build_rear_wing_and_drs(
                 n_side=5,
             )
 
-    # Swan-neck mounting pylon(s) + DRS/Active-Aero actuator pod (anchored deeply into RearCrash)
+    # Over-arching curved swan-neck mounting pylon(s) + teardrop DRS/Active-Aero actuator pod
+    def _add_swan_pylon(py_y: float) -> None:
+        p0, p1, p2, p3 = (
+            (-half_wb - 0.30, 0.30),
+            (x_rw + 0.24, 0.80),
+            (x_rw + 0.16, 0.96),
+            (x_rw + 0.06, 0.79),
+        )
+        pts = []
+        for k_i in range(9):
+            t_b = k_i / 8.0
+            mt = 1.0 - t_b
+            px = mt**3 * p0[0] + 3 * mt**2 * t_b * p1[0] + 3 * mt * t_b**2 * p2[0] + t_b**3 * p3[0]
+            pz = mt**3 * p0[1] + 3 * mt**2 * t_b * p1[1] + 3 * mt * t_b**2 * p2[1] + t_b**3 * p3[1]
+            pts.append((px, py_y, pz))
+        for a, b in zip(pts, pts[1:]):
+            ensure_cylinder_between(bm_asm, a, b, 0.022, 0.018, segments=8, flatten_z=0.36)
+
     if spec.rear_wing_style == "swan_twin" or is_2026:
         for side in (-1, 1):
-            ensure_cylinder_between(bm_asm, (-half_wb - 0.34, side * 0.068, 0.28), (x_rw + 0.08, side * 0.068, 0.78), 0.022, 0.017, segments=8, flatten_z=0.35)
+            _add_swan_pylon(side * 0.072)
     else:
-        ensure_cylinder_between(bm_asm, (-half_wb - 0.34, 0.0, 0.28), (x_rw + 0.08, 0.0, 0.78), 0.026, 0.020, segments=8, flatten_z=0.30)
-    add_box(bm_asm, (x_rw - 0.04, 0.0, 0.86), (0.16, 0.044, 0.052))
+        _add_swan_pylon(0.0)
+    # Streamlined teardrop DRS/Active-Aero actuator pod on centerline
+    add_box(bm_asm, (x_rw - 0.03, 0.0, 0.865), (0.18, 0.044, 0.048))
+    add_box(bm_asm, (x_rw + 0.08, 0.0, 0.865), (0.07, 0.032, 0.034))
     asm_obj = create_mesh_object("rear_wing_assembly", bm_asm, mats["carbon"], parent=rw_root, col=col)
     _smooth_35(asm_obj)
 
-    # 2. Detachable left & right rear wing endplates (`rear_wing_endplate_L/R`)
+    # 2. Detachable left & right rear wing endplates (inward-pinched 2026 lower waist)
     ep_out = [
         (x_rw + 0.22, 0.62 if is_2026 else 0.33),
         (x_rw + 0.18, 0.96 if is_2026 else 0.94),
@@ -312,7 +386,13 @@ def build_rear_wing_and_drs(
     ]
     for side, tag in ((-1, "L"), (1, "R")):
         bm_ep = bmesh.new()
-        add_plate_strip(bm_ep, ep_out, y_center=side * half_span, thickness=0.018)
+        add_plate_strip(
+            bm_ep,
+            ep_out,
+            y_center=side * half_span,
+            thickness=0.018,
+            y_curve_fn=(lambda _x, z, s=side: -s * 0.038 * max(0.0, (0.72 - z) / 0.12)) if is_2026 else None,
+        )
         ep_obj = create_mesh_object(f"rear_wing_endplate_{tag}", bm_ep, mats["paint_primary"], parent=rw_root, col=col)
         _smooth_35(ep_obj)
 

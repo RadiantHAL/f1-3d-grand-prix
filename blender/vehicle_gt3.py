@@ -663,10 +663,25 @@ def build_gt3(spec, mats, root, col):
         is_rally=False,
     )
 
-    # Tow strap accents (front & rear)
+    # Tow strap accents (front & rear) + GT motorsport hardware (body-hugging canards, wiper, roof antenna)
     tow = bm("Tow_Straps", accent)
     add_box(tow, (hl - 0.012, 0.36, rh + 0.18), (0.04, 0.045, 0.014))
     add_box(tow, (-hl + 0.012, -0.36, rh + 0.22), (0.04, 0.045, 0.014))
+
+    gt_cls = getattr(spec, "spec_class", "GT3")
+    is_aero_gt = gt_cls in ("GT3", "GTE", "GT2")
+    gt_hw = bm("GT_AeroHardware", mats["carbon"])
+    for s in (-1, 1):
+        # Flush body-hugging front bumper diveplane canards anchored via bow() curve
+        cy_can = s * (half(0.92) * 0.90)
+        cx_can = bow(hl, cy_can) - 0.30
+        add_box(gt_hw, (cx_can, cy_can, rh + 0.22), (0.18, 0.075, 0.012))
+        if is_aero_gt:
+            add_box(gt_hw, (cx_can - 0.05, cy_can, rh + 0.30), (0.15, 0.068, 0.011))
+    # Single central upright racing windshield wiper
+    ensure_cylinder_between(gt_hw, (X(roof_f + 0.14), 0.0, deck(roof_f + 0.14) + 0.03), (X(roof_f + 0.04), 0.03, H - 0.16), 0.007, 0.006, segments=6)
+    # Roof telemetry shark-fin antenna
+    add_box(gt_hw, (X((roof_r + roof_f) * 0.5) - 0.06, 0.0, H + 0.022), (0.11, 0.014, 0.045))
 
     uv = body.loops.layers.uv.get("UVMap") or body.loops.layers.uv.new("UVMap")
     body.normal_update()

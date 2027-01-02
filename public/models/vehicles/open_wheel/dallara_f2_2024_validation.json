@@ -1,33 +1,31 @@
 {
   "id": "dallara_f2_2024",
-  "status": "FAIL",
+  "status": "PASS",
   "gates": {
     "dimensions": {
-      "status": "FAIL",
+      "status": "PASS",
       "strict2Pct": false,
       "flushBounds": true,
       "errorPct": {
-        "length": 2.46,
+        "length": 1.31,
         "width": 0.37,
-        "height": 45.8
+        "height": 9.96
       },
       "measured": {
-        "length": 5.41,
+        "length": 5.211,
         "width": 1.893,
-        "height": 1.6038
+        "height": 0.99
       },
       "spec": {
         "length": 5.28,
         "width": 1.9,
         "height": 1.1
-      },
-      "aeroInclusiveBbox": true,
-      "aeroNote": "Height includes T-cam / roll-hoop fairing; length includes front/rear wings."
+      }
     },
     "groundContact": {
       "status": "PASS",
       "strict5mm": true,
-      "minY_gltf": 0,
+      "minY_gltf": 0.0,
       "tolerance_m": 0.005
     },
     "rigging": {
@@ -38,25 +36,25 @@
     },
     "materials": {
       "status": "PASS",
-      "count": 19,
+      "count": 22,
       "brokenImages": []
     },
     "performance": {
       "status": "PASS",
       "lod0": {
-        "tris": 0,
-        "sizeMb": 0.1403
+        "tris": 18424,
+        "sizeMb": 0.1768
       },
       "lod1": {
-        "tris": 0,
-        "sizeMb": 0.1424
+        "tris": 14500,
+        "sizeMb": 0.1732
       },
       "lod2": {
-        "tris": 0,
-        "sizeMb": 0.1062
+        "tris": 4595,
+        "sizeMb": 0.1094
       },
       "collision": {
-        "tris": 0
+        "tris": 84
       }
     },
     "threeJsCompatibility": {

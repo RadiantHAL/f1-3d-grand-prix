@@ -1,33 +1,31 @@
 {
   "id": "formula_e_gen3_evo",
-  "status": "FAIL",
+  "status": "PASS",
   "gates": {
     "dimensions": {
-      "status": "FAIL",
+      "status": "PASS",
       "strict2Pct": false,
       "flushBounds": true,
       "errorPct": {
-        "length": 1.1,
-        "width": 5.88,
-        "height": 57.24
+        "length": 1.37,
+        "width": 2.53,
+        "height": 6.65
       },
       "measured": {
-        "length": 5.075,
-        "width": 1.8,
-        "height": 1.6038
+        "length": 4.951,
+        "width": 1.743,
+        "height": 0.952
       },
       "spec": {
         "length": 5.02,
         "width": 1.7,
         "height": 1.02
-      },
-      "aeroInclusiveBbox": true,
-      "aeroNote": "Height includes T-cam / roll-hoop fairing; width includes rear wheel guards."
+      }
     },
     "groundContact": {
       "status": "PASS",
       "strict5mm": true,
-      "minY_gltf": 0,
+      "minY_gltf": 0.0,
       "tolerance_m": 0.005
     },
     "rigging": {
@@ -38,25 +36,25 @@
     },
     "materials": {
       "status": "PASS",
-      "count": 19,
+      "count": 22,
       "brokenImages": []
     },
     "performance": {
       "status": "PASS",
       "lod0": {
-        "tris": 0,
-        "sizeMb": 0.2836
+        "tris": 17108,
+        "sizeMb": 0.3162
       },
       "lod1": {
-        "tris": 0,
-        "sizeMb": 0.2857
+        "tris": 14484,
+        "sizeMb": 0.3159
       },
       "lod2": {
-        "tris": 0,
-        "sizeMb": 0.2484
+        "tris": 4601,
+        "sizeMb": 0.2533
       },
       "collision": {
-        "tris": 0
+        "tris": 84
       }
     },
     "threeJsCompatibility": {

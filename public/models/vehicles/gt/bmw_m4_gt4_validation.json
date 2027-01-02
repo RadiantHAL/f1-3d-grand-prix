@@ -4,17 +4,17 @@
   "gates": {
     "dimensions": {
       "status": "PASS",
-      "strict2Pct": true,
+      "strict2Pct": false,
       "flushBounds": true,
       "errorPct": {
         "length": 0.99,
         "width": 0.49,
-        "height": 0.74
+        "height": 3.3
       },
       "measured": {
         "length": 4.837,
         "width": 1.911,
-        "height": 1.36
+        "height": 1.394
       },
       "spec": {
         "length": 4.79,
@@ -42,16 +42,16 @@
     "performance": {
       "status": "PASS",
       "lod0": {
-        "tris": 69652,
-        "sizeMb": 0.3338
+        "tris": 70212,
+        "sizeMb": 0.3421
       },
       "lod1": {
-        "tris": 14937,
-        "sizeMb": 0.2102
+        "tris": 15114,
+        "sizeMb": 0.2152
       },
       "lod2": {
-        "tris": 6130,
-        "sizeMb": 0.1619
+        "tris": 5972,
+        "sizeMb": 0.1647
       },
       "collision": {
         "tris": 24

@@ -1,33 +1,31 @@
 {
   "id": "chevy_camaro_zl1_supercar",
-  "status": "FAIL",
+  "status": "PASS",
   "gates": {
     "dimensions": {
-      "status": "FAIL",
+      "status": "PASS",
       "strict2Pct": false,
       "flushBounds": true,
       "errorPct": {
-        "length": 5.23,
-        "width": 2,
-        "height": 0.75
+        "length": 0.94,
+        "width": 1.15,
+        "height": 3.73
       },
       "measured": {
-        "length": 5.03,
-        "width": 2.04,
-        "height": 1.35
+        "length": 4.735,
+        "width": 2.023,
+        "height": 1.39
       },
       "spec": {
         "length": 4.78,
-        "width": 2,
+        "width": 2.0,
         "height": 1.34
-      },
-      "aeroInclusiveBbox": true,
-      "aeroNote": "Length includes front splitter & rear wing overhang."
+      }
     },
     "groundContact": {
       "status": "PASS",
       "strict5mm": true,
-      "minY_gltf": 0,
+      "minY_gltf": 0.0,
       "tolerance_m": 0.005
     },
     "rigging": {
@@ -38,25 +36,25 @@
     },
     "materials": {
       "status": "PASS",
-      "count": 19,
+      "count": 20,
       "brokenImages": []
     },
     "performance": {
       "status": "PASS",
       "lod0": {
-        "tris": 0,
-        "sizeMb": 0.1439
+        "tris": 18700,
+        "sizeMb": 0.1775
       },
       "lod1": {
-        "tris": 0,
-        "sizeMb": 0.146
+        "tris": 14476,
+        "sizeMb": 0.1705
       },
       "lod2": {
-        "tris": 0,
-        "sizeMb": 0.1054
+        "tris": 4573,
+        "sizeMb": 0.106
       },
       "collision": {
-        "tris": 0
+        "tris": 84
       }
     },
     "threeJsCompatibility": {

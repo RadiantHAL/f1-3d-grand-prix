@@ -97,7 +97,12 @@ def _make_tire_geom(
             try:
                 f = bm.faces.new((r0[j], r1[j], r1[nj], r0[nj]))
                 if mode != "shredded" and j in (1, 11):
-                    f.material_index = 1
+                    if radial_segments >= 48:
+                        # 3 crisp Pirelli-style circumferential compound arcs with ~18° rubber gaps
+                        phase_deg = (i / radial_segments) * 360.0 % 120.0
+                        f.material_index = 1 if phase_deg < 102.0 else 0
+                    else:
+                        f.material_index = 1
                 else:
                     f.material_index = 0
             except ValueError:

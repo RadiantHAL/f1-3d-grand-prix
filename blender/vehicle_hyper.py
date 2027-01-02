@@ -27,8 +27,8 @@ H = {
  "acura_arx06":         car((.38, 1.3), .36, .75, .22, (.42, .71, .34, 1.06), 1.11, "jewel"),
  "aston_valkyrie_lmh":  car((.28, 2.0), .28, .78, .24, (.30, .73, .36, 1.07), 1.09, "ell", tunnels=True),
  "genesis_gmr001":      car((.26, 2.4), .30, .76, .12, (.44, .72, .32, 1.07), 1.08, "twoline"),
- "oreca_07_lmp2":       car((.30, 2.0), .22, .72, .16, (.43, .71, .34, 1.05), 1.09, "slash"),
- "ligier_js_p217_lmp2": car((.28, 2.2), .26, .74, .14, (.44, .70, .33, 1.05), 1.10, "quad"),
+ "oreca_07_lmp2":       car((.30, 2.0), .22, .72, .16, (.43, .71, .34, 1.03), 1.05, "slash", wing=.96),
+ "ligier_js_p217_lmp2": car((.28, 2.2), .26, .74, .14, (.44, .70, .33, 1.03), 1.06, "quad", wing=.96),
 }
 
 
@@ -337,17 +337,33 @@ def build_hyper(spec, mats, root, col):
             bar(wing, (a[0], sd * .32, a[1]), (b[0], sd * .32, b[1]), .019)
     create_empty("DRS_Flap", location=(wx - .12, 0, wz + .06), parent=root, col=col, display_size=.07)
 
-    # Splitter lip following the nose, diffuser, tail lights
+    # Splitter lip following the nose, diffuser, tail lights (inset on LMP2 for strict spec length)
     lip = bm("Front_Lip", mats["carbon"])
     wl = half(.98) * .9
     ys = [wl * (i / 12 - 1) for i in range(25)]
-    outline = [(bow(hl, y) + .08, y) for y in ys] + [(hl - .65, y) for y in reversed(ys)]
+    lip_ext = 0.0 if spec.id in ("oreca_07_lmp2", "ligier_js_p217_lmp2") else 0.08
+    outline = [(bow(hl, y) + lip_ext, y) for y in ys] + [(hl - .65, y) for y in reversed(ys)]
     plates = [[lip.verts.new((x, y, rh + dz)) for x, y in outline] for dz in (-.012, .012)]
     lip.faces.new(plates[0])
     lip.faces.new(plates[1])
     for i in range(len(outline)):
         n = (i + 1) % len(outline)
         lip.faces.new((plates[0][i], plates[0][n], plates[1][n], plates[1][i]))
+
+    # FIA WEC / LMP2 front-fender pressure-relief wheel-arch louvre slats, wiper & pitot probe
+    # (mirrors already provided cleanly by Body_Mirrors!)
+    wec_hw = bm("WEC_Hardware", mats["carbon"])
+    for sd in (-1, 1):
+        # 4 front-fender wheel-arch relief louvre slats atop each front pod
+        for li in range(4):
+            lx = axles[1] + 0.14 - li * 0.095
+            add_box(wec_hw, (lx, sd * (hw * 0.72), c["pod"] + 0.012), (0.045, 0.24, 0.012))
+        # Front splitter vertical aero strakes seated solidly onto the front lip
+        sy_str = sd * (wl * 0.72)
+        add_box(wec_hw, (bow(hl, sy_str) - 0.10, sy_str, rh + 0.055), (0.18, 0.014, 0.085))
+    # Central endurance windshield wiper & canopy pitot probe
+    ensure_cylinder_between(wec_hw, (X(tf_c) - 0.04, 0.0, centre(tf_c) + 0.02), (X(tf_c) - 0.26, 0.02, roof - 0.12), 0.007, 0.006, segments=6)
+    ensure_cylinder_between(wec_hw, (X(tr_c) + 0.25, 0.0, roof + 0.02), (X(tr_c) + 0.25, 0.0, min(spec.height + 0.04, roof + 0.06)), 0.004, 0.004, segments=6)
     diff = bm("Aero_Diffuser", mats["carbon"])
     add_box(diff, (0, 0, rh + .005), (L * .74, hw * 1.7, .02))
     for y in (-.7, -.47, -.23, 0, .23, .47, .7):

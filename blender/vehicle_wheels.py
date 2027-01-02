@@ -96,7 +96,7 @@ def build_wheel_and_brakes(
     )
 
     if spec.category == "f1":
-        # Outer F1 aero wheel cover disc (slightly recessed inside outer rim lip)
+        # Outer F1 aero wheel cover disc + stepped concentric aero rings (matches 2026 CAD reference)
         cover_y = outer_sign * (hw * 0.70)
         ensure_cylinder_between(
             bm_rim,
@@ -104,8 +104,18 @@ def build_wheel_and_brakes(
             (0.0, cover_y, 0.0),
             r_in - 0.006,
             r_in - 0.012,
-            segments=24,
+            segments=28,
         )
+        # Stepped concentric aero rings + lock-nut collar
+        for ring_frac, ring_depth in ((0.82, 0.010), (0.60, 0.016), (0.38, 0.020)):
+            ensure_cylinder_between(
+                bm_rim,
+                (0.0, cover_y, 0.0),
+                (0.0, cover_y + outer_sign * ring_depth, 0.0),
+                (r_in - 0.010) * ring_frac,
+                (r_in - 0.014) * ring_frac,
+                segments=24,
+            )
     else:
         add_sidewall_lettering(spec, suffix, outer_sign * (hw + .004), (rim_r + radius) / 2, wheel_pivot, col)
     create_mesh_object(f"Rim_Mesh_{suffix}", bm_rim, mats["rim_metal"], parent=wheel_pivot, col=col)
@@ -138,12 +148,23 @@ def build_wheel_and_brakes(
         disc_r,
         segments=24,
     )
+    # Central machined rotor bell hat
+    ensure_cylinder_between(
+        bm_disc,
+        (0.0, disc_y - 0.024, 0.0),
+        (0.0, disc_y + 0.024, 0.0),
+        disc_r * 0.56,
+        disc_r * 0.54,
+        segments=16,
+    )
     create_mesh_object(f"Brake_Disc_{suffix}", bm_disc, mats["brake_disc"], parent=wheel_pivot, col=col)
 
-    # 4. Knuckle-mounted 6-piston brake caliper (parented to Steer_* or Susp_*, NEVER rotating with Wheel_*!)
+    # 4. Knuckle-mounted 6-piston brake caliper with twin bridge ribs (never rotating with Wheel_*)
     bm_cal = bmesh.new()
     cal_x = -disc_r * 0.78
     add_box(bm_cal, (cal_x, disc_y, 0.025), (0.075, 0.068, 0.165))
+    for rz in (-0.032, 0.078):
+        add_box(bm_cal, (cal_x + 0.016, disc_y, rz), (0.052, 0.074, 0.014))
     create_mesh_object(f"Brake_Caliper_{suffix}", bm_cal, mats["brake_caliper"], parent=caliper_parent, col=col)
 
     # 5. Carbon brake duct scoop (F1 cars)

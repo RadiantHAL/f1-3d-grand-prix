@@ -27,7 +27,7 @@
   "dimensionsMeasured": {
     "length_m": 4.196,
     "width_m": 1.823,
-    "height_m": 1.255,
+    "height_m": 1.2895,
     "ground_min_y_gltf": 0.0
   },
   "aeroConfig": {
@@ -52,16 +52,16 @@
   },
   "stats": {
     "lod0": {
-      "tris": 69100,
-      "sizeMb": 0.3522
+      "tris": 69660,
+      "sizeMb": 0.3605
     },
     "lod1": {
-      "tris": 15012,
-      "sizeMb": 0.212
+      "tris": 15199,
+      "sizeMb": 0.2168
     },
     "lod2": {
-      "tris": 6329,
-      "sizeMb": 0.1585
+      "tris": 6165,
+      "sizeMb": 0.1616
     },
     "collision": {
       "tris": 24,

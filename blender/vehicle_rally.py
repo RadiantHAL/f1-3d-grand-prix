@@ -366,6 +366,27 @@ def build_rally_vehicle(
     add_box(bm_diff, (-hl + 0.14, 0.0, rh + 0.11), (0.28, W * 0.62, 0.14))
     create_mesh_object("Aero_Diffuser", bm_diff, mats["titanium"], parent=chassis_root, col=col)
 
+    # ── 5b. Authentic Rally Hardware (aero paddle mirrors, twin roof antennas, wipers, bonnet pins, intercooler slats) ──
+    bm_rhw = bmesh.new()
+    x_mir = X(roof_f + 0.08)
+    z_mir = belt(roof_f + 0.08) + 0.09
+    for s in (-1, 1):
+        my = s * min(hw - 0.045, hw * 0.94)
+        # Wide carbon Rally1 paddle mirrors or classic Group B/A pod mirrors
+        mw_dim = 0.105 if spec.spec_class == "Rally1" else 0.082
+        add_box(bm_rhw, (x_mir, my, z_mir), (0.125, mw_dim, 0.056))
+        ensure_cylinder_between(bm_rhw, (x_mir + 0.01, s * (hw * 0.78), z_mir - 0.05), (x_mir, my, z_mir - 0.01), 0.011, 0.009, segments=6)
+        # Twin roof telemetry/GPS whip antennas (kept within height budget)
+        ensure_cylinder_between(bm_rhw, (X(roof_r) + 0.22, s * 0.12, H - 0.01), (X(roof_r) + 0.19, s * 0.12, H + 0.08), 0.005, 0.003, segments=6)
+        # Twin parked windshield wipers
+        ensure_cylinder_between(bm_rhw, (X(base_f - 0.02), s * 0.22, belt(base_f) + 0.02), (X(base_f - 0.09), s * 0.22 - 0.18, belt(base_f) + 0.14), 0.007, 0.006, segments=6)
+        # Hood bonnet latch pins
+        add_box(bm_rhw, (hl - 0.42, s * 0.44, belt(0.90) + 0.012), (0.045, 0.032, 0.014))
+    # Front bumper intercooler grille slats
+    for gz in (rh + 0.14, rh + 0.20, rh + 0.26):
+        add_box(bm_rhw, (hl - 0.02, 0.0, gz), (0.04, W * 0.50, 0.012))
+    create_mesh_object("Rally_Hardware", bm_rhw, mats["carbon_matte"], parent=chassis_root, col=col)
+
     # ── 6. Authentic Rear Rally Wing (Aero_RearWing + DRS_Flap) ──
     wing_span_h = W * 0.44
     is_roof = spec.body_style in ("hatchback_modern", "crossover_rally1")

@@ -1,33 +1,31 @@
 {
   "id": "honda_civic_type_r_tcr",
-  "status": "FAIL",
+  "status": "PASS",
   "gates": {
     "dimensions": {
-      "status": "FAIL",
+      "status": "PASS",
       "strict2Pct": false,
       "flushBounds": true,
       "errorPct": {
-        "length": 5.45,
+        "length": 0.98,
         "width": 2.21,
-        "height": 0.72
+        "height": 3.62
       },
       "measured": {
-        "length": 4.84,
+        "length": 4.545,
         "width": 1.993,
-        "height": 1.39
+        "height": 1.43
       },
       "spec": {
         "length": 4.59,
         "width": 1.95,
         "height": 1.38
-      },
-      "aeroInclusiveBbox": true,
-      "aeroNote": "Length includes front splitter & rear wing overhang; width includes side mirrors/flares."
+      }
     },
     "groundContact": {
       "status": "PASS",
       "strict5mm": true,
-      "minY_gltf": 0,
+      "minY_gltf": 0.0,
       "tolerance_m": 0.005
     },
     "rigging": {
@@ -38,25 +36,25 @@
     },
     "materials": {
       "status": "PASS",
-      "count": 19,
+      "count": 20,
       "brokenImages": []
     },
     "performance": {
       "status": "PASS",
       "lod0": {
-        "tris": 0,
-        "sizeMb": 0.1557
+        "tris": 18188,
+        "sizeMb": 0.1902
       },
       "lod1": {
-        "tris": 0,
-        "sizeMb": 0.1578
+        "tris": 14474,
+        "sizeMb": 0.186
       },
       "lod2": {
-        "tris": 0,
-        "sizeMb": 0.1212
+        "tris": 4578,
+        "sizeMb": 0.1204
       },
       "collision": {
-        "tris": 0
+        "tris": 84
       }
     },
     "threeJsCompatibility": {
