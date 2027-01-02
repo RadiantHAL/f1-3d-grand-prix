@@ -257,9 +257,12 @@ def step_physics_22(
             lat_ahead[i] = lat[j]
             speed_ahead[i] = speed[j]
 
-    # Slipstream TOW (STD vs AGGRO + TOW)
+    # Slipstream TOW (STD vs AGGRO + TOW) & dirty-air wake coupling (downforce loss + temp spike)
     tow_ok = (gap_ahead > 3.5) & (gap_ahead < 48.0) & (np.abs(lat - lat_ahead) < 2.6) & (in_pit < 0.5)
     tow_gain = np.where(tow_ok, (0.045 + 0.025 * tow_aggro) * (1.0 - gap_ahead / 52.0), 0.0).astype(np.float32)
+    dirty_ok = (gap_ahead > 3.5) & (gap_ahead < 25.0) & (np.abs(lat - lat_ahead) < 3.2) & (in_pit < 0.5)
+    dirty_air = np.where(dirty_ok, 1.0 - gap_ahead / 25.0, 0.0).astype(np.float32)
+    base_grip = np.maximum(0.32, (base_grip * (1.0 - 0.06 * dirty_air)).astype(np.float32))
 
     # 2025 DRS vs 2026 Active Aero (X/Z mode) & Manual Override (MOM)
     in_braking = (brake > 0.18) | (np.abs(curv_ahead) > 0.011)
@@ -297,9 +300,14 @@ def step_physics_22(
     else:
         eff_throttle = throttle
 
-    # Power & drag (scaled by fuel load, tyre/wing/puncture damage, aero boost & tow)
+    # Power & drag (scaled by fuel load, tyre/wing/puncture damage, aero boost, 2026 super-clipping & tow)
     top_speed = (91.0 if rules_year == 2026 else 93.0) * (1.0 + aero_boost + tow_gain) * (1.0 - 0.12 * wing_dmg - 0.35 * puncture)
     engine_accel = (12.8 - 0.015 * fuel) * (1.0 + 0.35 * overtake_on) * (1.0 - 0.25 * puncture)
+    if rules_year == 2026:
+        # 2026 electrical derate (super-clipping) above 290 km/h unless Overtake Mode active
+        clip_ok = (speed > 80.5) & (overtake_on < 0.5) & (in_pit < 0.5)
+        derate = np.where(clip_ok, np.maximum(0.68, 1.0 - (speed - 80.5) * 0.018), 1.0).astype(np.float32)
+        engine_accel = (engine_accel * derate).astype(np.float32)
     drag = 0.00145 * speed * speed * (1.0 - 0.22 * aero_mode)
     brake_dec = 28.5 * base_grip * brake
     ax = engine_accel * eff_throttle - drag - brake_dec
@@ -324,15 +332,26 @@ def step_physics_22(
             speed[i] = 0.0
             ax[i] = 0.0
             if pit_timer[i] <= 0.0:
-                # Fresh tyres & repaired wing
-                wear[i] = 0.0
-                puncture[i] = 0.0
-                flat_spot[i] = 0.0
-                wing_dmg[i] = max(0.0, wing_dmg[i] - 0.85)
-                temp[i] = 85.0
-                pit_stops[i] += 1
-                if target_compound is not None:
-                    comp[i] = int(np.clip(target_compound[i], 0, 4))
+                # 12 m safe pit-release hold: delay release if rival approaching on fast lane
+                blocked_release = False
+                for j in range(NUM_CARS):
+                    if j != i and in_pit[j] > 0.5 and pit_timer[j] <= 0.0:
+                        d_behind = float((s[i] - s[j]) % total)
+                        if 0.0 < d_behind < 12.0:
+                            blocked_release = True
+                            break
+                if blocked_release:
+                    pit_timer[i] = dt
+                else:
+                    # Fresh tyres & repaired wing
+                    wear[i] = 0.0
+                    puncture[i] = 0.0
+                    flat_spot[i] = 0.0
+                    wing_dmg[i] = max(0.0, wing_dmg[i] - 0.85)
+                    temp[i] = 85.0
+                    pit_stops[i] += 1
+                    if target_compound is not None:
+                        comp[i] = int(np.clip(target_compound[i], 0, 4))
         elif pit_done[i]:
             prog_i = float(s[i] % total) / total
             xp = float(track["pit_exit_p"])
@@ -389,7 +408,7 @@ def step_physics_22(
     wear_inc = (0.00055 + 0.000018 * speed * speed * (np.abs(curv) + 0.002)) * COMPOUND_WEAR_RATE[comp] * tyre_save * dt
     wear = np.clip(wear + np.where(in_pit > 0.5, 0.0, wear_inc), 0.0, 0.98).astype(np.float32)
     temp_target = 84.0 + 0.22 * speed + 240.0 * np.abs(curv) * (speed * 0.025) + np.where(on_kerb, 6.0, 0.0)
-    temp = np.clip(temp + (temp_target - temp) * (0.18 * dt), 65.0, 132.0).astype(np.float32)
+    temp = np.clip(temp + (temp_target - temp) * (0.18 * dt) + 0.9 * dirty_air * dt, 65.0, 132.0).astype(np.float32)
     lockup = (brake > 0.92) & (speed > 32.0) & (np.abs(steer) > 0.25)
     flat_spot = np.clip(flat_spot + np.where(lockup, 0.08 * dt, 0.0), 0.0, 1.0).astype(np.float32)
     fuel = np.clip(fuel - (0.032 + 0.018 * eff_throttle) * dt, 0.0, 100.0).astype(np.float32)

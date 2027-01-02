@@ -30,7 +30,7 @@
     "zandvoort"
   ],
   "driver": {
-    "modelPath": "/models/ai/f1_driver_22car.onnx",
+    "modelPath": "/models/ai/archive/v1/f1_driver_22car.onnx",
     "inputName": "obs",
     "outputName": "action",
     "inputShape": [
@@ -170,7 +170,7 @@
     "encoding": "tanh_unit_to_bounds"
   },
   "team": {
-    "modelPath": "/models/ai/f1_team_strategy.onnx",
+    "modelPath": "/models/ai/archive/v1/f1_team_strategy.onnx",
     "inputName": "team_obs",
     "outputName": "team_action",
     "inputShape": [

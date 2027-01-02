@@ -1,9 +1,9 @@
 /**
- * Client-side Web Worker running batched `[22, 32]` Driver and `[11, 24]` Team
- * Strategist inference via `onnxruntime-web` (`wasm`), with:
- * - Strict `schemaVersion` validation against `/models/ai/f1_ai_schema.json`
+ * Client-side Web Worker running batched `[22, 32]` (+ `[22, 32]` GRU hidden state)
+ * Driver and `[11, 24]` Team Strategist inference via `onnxruntime-web` (`wasm`), with:
+ * - Strict `schemaVersion` validation (`v2.0.0` GRU default, automatic rollback to `archive/v1` `v1.0.0`)
  * - Adaptive frame-time budget / automatic stride (`stride = 1..4`)
- * - Deterministic seeded PRNG replay
+ * - Deterministic seeded PRNG replay & per-car GRU hidden-state resets
  * - Zero-crash automatic fallback to `src/ai/f1AiController.ts`
  */
 import * as ort from "onnxruntime-web/wasm";
@@ -67,50 +67,68 @@ let lastActions: Float32Array | null = null;
 let lastTeamActions: Float32Array | null = null;
 let lastStrategyConfidence: Float32Array | null = null;
 
+async function tryLoadSchema(schemaUrl: string): Promise<F1AiSchema> {
+  const resp = await fetch(schemaUrl);
+  if (!resp.ok) throw new Error(`HTTP ${resp.status} fetching ${schemaUrl}`);
+  const parsed = validateAiSchema(await resp.json());
+  if (!parsed.ok) throw new Error(parsed.reason);
+
+  ort.env.wasm.numThreads = 1;
+  const drv = await ort.InferenceSession.create(parsed.schema.driver.modelPath, {
+    executionProviders: ["wasm"],
+  });
+  const tm = await ort.InferenceSession.create(parsed.schema.team.modelPath, {
+    executionProviders: ["wasm"],
+  });
+  driverSession = drv;
+  teamSession = tm;
+  activeSchema = parsed.schema;
+  if (parsed.schema.driver.hiddenInputName && parsed.schema.driver.hiddenOutputName && parsed.schema.driver.hiddenShape) {
+    hiddenDim = parsed.schema.driver.hiddenShape[1];
+    hiddenState = new Float32Array(F1_AI_NUM_CARS * hiddenDim);
+  } else {
+    hiddenDim = 0;
+    hiddenState = null;
+  }
+  return parsed.schema;
+}
+
 async function initWorker(msg: AiWorkerInitMessage): Promise<AiWorkerResponse> {
   if (typeof msg.seed === "number") rng = createSeededRng(msg.seed);
   if (msg.difficulty) difficulty = msg.difficulty;
   if (typeof msg.budgetMs === "number") budgetMs = Math.max(1.0, msg.budgetMs);
 
-  const schemaUrl = msg.schemaUrl ?? "/models/ai/f1_ai_schema.json";
+  const primaryUrl = msg.schemaUrl ?? "/models/ai/f1_ai_schema_v2.json";
+  const rollbackUrl = "/models/ai/archive/v1/f1_ai_schema.json";
   try {
-    const resp = await fetch(schemaUrl);
-    if (!resp.ok) throw new Error(`HTTP ${resp.status} fetching ${schemaUrl}`);
-    const parsed = validateAiSchema(await resp.json());
-    if (!parsed.ok) {
-      backend = "FALLBACK";
-      return { type: "ready", backend, reason: parsed.reason };
-    }
-    activeSchema = parsed.schema;
-    if (activeSchema.driver.hiddenInputName && activeSchema.driver.hiddenOutputName && activeSchema.driver.hiddenShape) {
-      hiddenDim = activeSchema.driver.hiddenShape[1];
-      hiddenState = new Float32Array(F1_AI_NUM_CARS * hiddenDim);
-    } else {
-      hiddenDim = 0;
-      hiddenState = null;
-    }
-
-    ort.env.wasm.numThreads = 1;
-    driverSession = await ort.InferenceSession.create(activeSchema.driver.modelPath, {
-      executionProviders: ["wasm"],
-    });
-    teamSession = await ort.InferenceSession.create(activeSchema.team.modelPath, {
-      executionProviders: ["wasm"],
-    });
+    const loaded = await tryLoadSchema(primaryUrl);
     backend = "ONNX-WASM";
-    return {
-      type: "ready",
-      backend,
-      schemaVersion: activeSchema.schemaVersion,
-    };
-  } catch (err) {
+    return { type: "ready", backend, schemaVersion: loaded.schemaVersion };
+  } catch (primaryErr) {
+    if (primaryUrl !== rollbackUrl) {
+      try {
+        const rb = await tryLoadSchema(rollbackUrl);
+        backend = "ONNX-WASM";
+        return {
+          type: "ready",
+          backend,
+          schemaVersion: rb.schemaVersion,
+          reason: `Rolled back to v1: ${primaryErr instanceof Error ? primaryErr.message : String(primaryErr)}`,
+        };
+      } catch {
+        // Fall through to deterministic heuristic fallback
+      }
+    }
     driverSession = null;
     teamSession = null;
+    activeSchema = null;
+    hiddenState = null;
+    hiddenDim = 0;
     backend = "FALLBACK";
     return {
       type: "ready",
       backend,
-      reason: err instanceof Error ? err.message : String(err),
+      reason: primaryErr instanceof Error ? primaryErr.message : String(primaryErr),
     };
   }
 }

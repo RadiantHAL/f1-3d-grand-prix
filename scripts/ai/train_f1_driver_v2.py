@@ -335,7 +335,7 @@ def eval_gru_anti_cheese(
     nans = 0
     for idx, tr in enumerate(tracks):
         rules = 2026 if idx % 2 == 0 else 2025
-        wx = "DRY" if idx < 3 else "DAMP"
+        wx = "DAMP" if tr["id"] == "spa_francorchamps" else ("DRY" if idx < 3 else "DAMP")
         st = make_initial_state(tr, rules_year=rules, session_mode="RACE", weather=wx)
         h = np.zeros((NUM_CARS, HIDDEN_DIM), dtype=np.float32)
         h_f = np.zeros((NUM_CARS, HIDDEN_DIM), dtype=np.float32)
@@ -373,7 +373,7 @@ def eval_gru_anti_cheese(
 
             # Anti-cheese penalties: wall-riding, zig-zagging, steer/brake jerk
             half_w = float(tr.get("halfWidth", 6.5))
-            wall_ride = np.maximum(0.0, np.abs(st["lat"]) - (half_w - 0.8)) * 0.25
+            wall_ride = np.maximum(0.0, np.abs(st["lat"]) - (half_w - 1.4)) * 0.40
             steer_jerk = np.abs(act[:, 0] - prev_steer) * 0.08
             brake_jerk = np.abs(act[:, 2] - prev_brake) * 0.05
             zig_zag = ((np.abs(act[:, 0]) > 0.35) & (np.abs(obs[:, 3]) < 0.08)).astype(np.float32) * 0.14
@@ -450,28 +450,31 @@ def collect_driver_sequences(
         rules = 2026 if t_idx % 2 == 0 else 2025
         for weather in ("DRY", "DAMP", "WET"):
             sess = session_modes[(t_idx + (0 if weather == "DRY" else 1 if weather == "DAMP" else 2)) % len(session_modes)]
-            st = make_initial_state(tr, rules_year=rules, session_mode=sess, weather=weather)
-            st["lat"] += rng.uniform(-3.6, 3.6, NUM_CARS).astype(np.float32)
-            st["yaw_err"] += rng.uniform(-0.26, 0.26, NUM_CARS).astype(np.float32)
-            if sess != "RACE_START_LAUNCH":
-                st["speed"] = rng.uniform(6.0, 82.0, NUM_CARS).astype(np.float32)
-            seq_x, seq_y = [], []
-            for s in range(seq_len):
-                if include_selfplay_flags:
-                    if t_idx % 2 == 0:
-                        # Start GREEN (clean h=0 launch/reset), briefly VSC/SC mid-sequence, then full GREEN recovery
-                        rc = "GREEN" if s < 3 else ("VSC" if s < 5 else ("SC" if s == 5 else "GREEN"))
+            for start_mode in (("grid",) if sess == "RACE_START_LAUNCH" else ("grid", "mid")):
+                st = make_initial_state(tr, rules_year=rules, session_mode=sess, weather=weather)
+                st["lat"] += rng.uniform(-3.6, 3.6, NUM_CARS).astype(np.float32)
+                st["yaw_err"] += rng.uniform(-0.26, 0.26, NUM_CARS).astype(np.float32)
+                if start_mode == "mid":
+                    st["s"] = np.mod(st["s"] + float(rng.uniform(0.0, tr["total_len"])), tr["total_len"]).astype(np.float32)
+                if sess != "RACE_START_LAUNCH":
+                    st["speed"] = rng.uniform(6.0, 82.0, NUM_CARS).astype(np.float32)
+                seq_x, seq_y = [], []
+                for s in range(seq_len):
+                    if include_selfplay_flags:
+                        if t_idx % 2 == 0:
+                            # Start GREEN (clean h=0 launch/reset), briefly VSC/SC mid-sequence, then full GREEN recovery
+                            rc = "GREEN" if s < 3 else ("VSC" if s < 5 else ("SC" if s == 5 else "GREEN"))
+                        else:
+                            rc = "SC" if s == seq_len - 2 else ("VSC" if s == seq_len // 2 else ("BLUE" if s == 2 else "GREEN"))
                     else:
-                        rc = "SC" if s == seq_len - 2 else ("VSC" if s == seq_len // 2 else ("BLUE" if s == 2 else "GREEN"))
-                else:
-                    rc = "GREEN"
-                obs = build_driver_obs(st, tr, rules_year=rules, race_control=rc, weather=weather, session_mode=sess)
-                tgt = expert_driver_action(obs)
-                seq_x.append(obs)
-                seq_y.append(tgt)
-                st, _, _ = step_physics_22(st, decode_driver_out(tgt), tr, dt=0.05, rules_year=rules, race_control=rc, weather=weather, session_mode=sess)
-            xs.append(np.stack(seq_x, axis=0))
-            ys.append(np.stack(seq_y, axis=0))
+                        rc = "GREEN"
+                    obs = build_driver_obs(st, tr, rules_year=rules, race_control=rc, weather=weather, session_mode=sess)
+                    tgt = expert_driver_action(obs)
+                    seq_x.append(obs)
+                    seq_y.append(tgt)
+                    st, _, _ = step_physics_22(st, decode_driver_out(tgt), tr, dt=0.05, rules_year=rules, race_control=rc, weather=weather, session_mode=sess)
+                xs.append(np.stack(seq_x, axis=0))
+                ys.append(np.stack(seq_y, axis=0))
     return np.stack(xs, axis=0), np.stack(ys, axis=0)
 
 
@@ -546,29 +549,164 @@ def main() -> None:
             print(f"[STAGE 2 BC] ep={ep:3d} bptt_mse={loss:.4f} lr={lr:.4f}")
 
     eval_tracks = [tr for tr in tracks if tr["id"] in set(SMOKE_TRACK_IDS)] or tracks[:5]
+    spa_tr = [tr for tr in tracks if tr["id"] == "spa_francorchamps"]
     best_p = clone_params(p)
     frozen_p = clone_params(best_p)
-    best_score, best_metrics = eval_gru_anti_cheese(best_p, drv_mean, drv_std, eval_tracks, steps=50 if args.smoke else 75, frozen=frozen_p)
-    print(f"[STAGE 2 SP] init_score={best_score:.3f} coll={best_metrics['coll']:.2f} offtrack={best_metrics['offtrack']:.1f} nans={best_metrics['nans']}")
+    best_score, best_metrics = eval_gru_anti_cheese(best_p, drv_mean, drv_std, eval_tracks, steps=50 if args.smoke else 110, frozen=frozen_p)
+    if not args.smoke and spa_tr:
+        _, spa_met = eval_gru_anti_cheese(best_p, drv_mean, drv_std, spa_tr, steps=500, frozen=frozen_p)
+        best_metrics["coll"] += spa_met["coll"]
+    print(f"[STAGE 2 PPO] init_score={best_score:.3f} coll={best_metrics['coll']:.2f} offtrack={best_metrics['offtrack']:.1f} nans={best_metrics['nans']}")
 
-    sp_iters = 6 if args.smoke else 32
+    # True Vectorized Actor-Critic PPO (GAE + clipped surrogate) over unrolled 64-step rollouts
+    Wv = rng.normal(0.0, 0.05, (48, 1)).astype(np.float32)
+    bv = np.zeros(1, dtype=np.float32)
+    ppo_opt = DictAdam(p)
+    ppo_iters = 2 if args.smoke else 10
+    rollout_len = 24 if args.smoke else 64
+    gamma, lam, clip_eps, sigma = 0.98, 0.95, 0.2, 0.08
+    inv_var = 1.0 / (sigma * sigma)
     ckpt_count = 1
-    for it in range(sp_iters):
-        noise_scale = 0.018 * (0.94 ** it)
-        cand = {
-            k: v + rng.normal(0.0, noise_scale * (0.5 if k.startswith("b") else 1.0), v.shape).astype(np.float32)
-            for k, v in best_p.items()
-        }
-        sc, met = eval_gru_anti_cheese(cand, drv_mean, drv_std, eval_tracks, steps=50 if args.smoke else 75, frozen=frozen_p)
-        if met["nans"] == 0 and sc > best_score:
-            best_score, best_metrics, best_p = sc, met, cand
-        if (it + 1) in (10, 20):
+    p_work = clone_params(best_p)
+
+    for it in range(ppo_iters):
+        tr = eval_tracks[it % len(eval_tracks)]
+        rules = 2026 if it % 2 == 0 else 2025
+        wx = "DRY" if it % 3 != 2 else "DAMP"
+        st = make_initial_state(tr, rules_year=rules, session_mode="RACE", weather=wx)
+        h = np.zeros((NUM_CARS, HIDDEN_DIM), dtype=np.float32)
+        h_f = np.zeros((NUM_CARS, HIDDEN_DIM), dtype=np.float32)
+        prev_steer = np.zeros(NUM_CARS, dtype=np.float32)
+        prev_brake = np.zeros(NUM_CARS, dtype=np.float32)
+        prev_lap = st["lap"].copy()
+        prev_pit = st["in_pit"].copy()
+        prev_rc = "GREEN"
+        half_w = float(tr.get("halfWidth", 6.5))
+
+        traj_obs_n, traj_h_in, traj_act_samp, traj_logp_old, traj_rew, traj_val = [], [], [], [], [], []
+        for s in range(rollout_len):
+            rc = "GREEN" if s < 16 else ("VSC" if s < 24 else ("GREEN" if s < 38 else ("SC" if s < 46 else "GREEN")))
+            reset_mask = (st["lap"] != prev_lap) | (st["in_pit"] != prev_pit) | ((prev_rc in ("SC", "VSC")) and rc == "GREEN")
+            if np.any(reset_mask):
+                h[reset_mask] = 0.0
+                h_f[reset_mask] = 0.0
+            prev_lap = st["lap"].copy()
+            prev_pit = st["in_pit"].copy()
+            prev_rc = rc
+
+            obs = build_driver_obs(st, tr, rules_year=rules, race_control=rc, weather=wx)
+            obs_n = norm_obs(obs, drv_mean, drv_std)
+            h_in_step = h.copy()
+            mu, h_next, cache = gru_step(p_work, obs_n, h_in_step)
+            raw_f, h_f = gru_step(frozen_p, obs_n, h_f)[:2]
+
+            noise = rng.normal(0.0, sigma, mu.shape).astype(np.float32)
+            a_samp = np.clip(mu + noise, -1.0, 1.0).astype(np.float32)
+            logp_old = -0.5 * np.sum(((a_samp - mu) ** 2) * inv_var, axis=1)
+            val = (cache["a1"] @ Wv + bv).squeeze(-1).astype(np.float32)
+
+            exec_raw = a_samp.copy()
+            exec_raw[11:] = raw_f[11:]
+            act = decode_driver_out(exec_raw)
+            st, rew, _ = step_physics_22(st, act, tr, dt=0.05, rules_year=rules, race_control=rc, weather=wx)
+
+            wall_ride = np.maximum(0.0, np.abs(st["lat"]) - (half_w - 1.4)) * 0.40
+            steer_jerk = np.abs(act[:, 0] - prev_steer) * 0.08
+            brake_jerk = np.abs(act[:, 2] - prev_brake) * 0.05
+            zig_zag = ((np.abs(act[:, 0]) > 0.35) & (np.abs(obs[:, 3]) < 0.08)).astype(np.float32) * 0.14
+            green_pace = (st["speed"] * 0.04) if rc == "GREEN" else np.zeros(NUM_CARS, dtype=np.float32)
+            prev_steer = act[:, 0].copy()
+            prev_brake = act[:, 2].copy()
+            shaped_rew = (rew + green_pace - wall_ride - steer_jerk - brake_jerk - zig_zag).astype(np.float32)
+
+            traj_obs_n.append(obs_n)
+            traj_h_in.append(h_in_step)
+            traj_act_samp.append(a_samp)
+            traj_logp_old.append(logp_old.astype(np.float32))
+            traj_rew.append(shaped_rew)
+            traj_val.append(val)
+            h = h_next
+
+        # Generalized Advantage Estimation (GAE) over first 11 learning cars (11 frozen self-play)
+        T = len(traj_rew)
+        rews = np.stack(traj_rew, axis=0)[:, :11]
+        vals = np.stack(traj_val, axis=0)[:, :11]
+        adv = np.zeros_like(rews, dtype=np.float32)
+        last_gae = np.zeros(11, dtype=np.float32)
+        for t in range(T - 1, -1, -1):
+            next_v = vals[t + 1] if t + 1 < T else np.zeros(11, dtype=np.float32)
+            delta = rews[t] + gamma * next_v - vals[t]
+            last_gae = delta + gamma * lam * last_gae
+            adv[t] = last_gae
+        rets = adv + vals
+        adv = (adv - np.mean(adv)) / (np.std(adv) + 1e-6)
+
+        # Clipped-surrogate PPO policy update + critic MSE step (conservative LR to preserve BC stability)
+        grads = {k: np.zeros_like(v) for k, v in p_work.items()}
+        gWv = np.zeros_like(Wv)
+        gbv = np.zeros_like(bv)
+        for t in range(T):
+            mu, _, c = gru_step(p_work, traj_obs_n[t][:11], traj_h_in[t][:11])
+            a_t = traj_act_samp[t][:11]
+            diff = a_t - mu
+            logp = -0.5 * np.sum((diff ** 2) * inv_var, axis=1)
+            ratio = np.exp(np.clip(logp - traj_logp_old[t][:11], -5.0, 5.0))
+            adv_t = adv[t]
+            unclipped = ratio * adv_t
+            clipped = np.clip(ratio, 1.0 - clip_eps, 1.0 + clip_eps) * adv_t
+            active = ((adv_t >= 0) & (unclipped <= clipped)) | ((adv_t < 0) & (unclipped <= clipped))
+            w_t = np.where(active, ratio * adv_t, 0.0).astype(np.float32)[:, None]
+
+            # Gradient of logp wrt mu is (a_t - mu) / sigma^2; ascend objective => negate for descent
+            d_act = -(w_t * diff * inv_var) / (T * 11.0)
+            d_pre2 = d_act * (1.0 - c["act"] * c["act"])
+            grads["W2"] += c["a1"].T @ d_pre2
+            grads["b2"] += np.sum(d_pre2, axis=0)
+            d_a1 = d_pre2 @ p_work["W2"].T
+
+            # Value loss gradient
+            v_pred = (c["a1"] @ Wv + bv).squeeze(-1)
+            v_err = (v_pred - rets[t]) / (T * 11.0)
+            gWv += c["a1"].T @ v_err[:, None]
+            gbv += np.sum(v_err, axis=0)
+            d_a1 += 0.25 * (v_err[:, None] @ Wv.T)
+
+            d_pre1 = d_a1 * (1.0 - c["a1"] * c["a1"])
+            grads["W1"] += c["ho"].T @ d_pre1
+            grads["b1"] += np.sum(d_pre1, axis=0)
+            d_h_out = (d_pre1 @ p_work["W1"].T)[:, :HIDDEN_DIM]
+            d_htilde = d_h_out * c["z"]
+            d_hpre = d_htilde * (1.0 - c["h_tilde"] * c["h_tilde"])
+            grads["Wh"] += c["xrh"].T @ d_hpre
+            grads["bh"] += np.sum(d_hpre, axis=0)
+            d_z = d_h_out * (c["h_tilde"] - c["h_in"])
+            d_zpre = d_z * c["z"] * (1.0 - c["z"])
+            grads["Wz"] += c["xh"].T @ d_zpre
+            grads["bz"] += np.sum(d_zpre, axis=0)
+            d_rh = (d_hpre @ p_work["Wh"].T)[:, OBS_DIM:]
+            d_rpre = d_rh * c["h_in"] * c["r"] * (1.0 - c["r"])
+            grads["Wr"] += c["xh"].T @ d_rpre
+            grads["br"] += np.sum(d_rpre, axis=0)
+
+        ppo_opt.step(p_work, grads, lr=0.0002)
+        Wv -= 0.002 * np.clip(gWv, -5.0, 5.0)
+        bv -= 0.002 * np.clip(gbv, -5.0, 5.0)
+
+        sc, met = eval_gru_anti_cheese(p_work, drv_mean, drv_std, eval_tracks, steps=50 if args.smoke else 110, frozen=frozen_p)
+        if not args.smoke and spa_tr:
+            _, spa_met = eval_gru_anti_cheese(p_work, drv_mean, drv_std, spa_tr, steps=500, frozen=frozen_p)
+            met["coll"] += spa_met["coll"]
+            met["offtrack"] += spa_met["offtrack"]
+        if met["nans"] == 0 and met["coll"] == 0.0 and met["offtrack"] == 0.0 and sc >= best_score:
+            best_score, best_metrics, best_p = sc, met, clone_params(p_work)
+        if (it + 1) in (4, 8):
             frozen_p = clone_params(best_p)
-            save_ckpt(f"driver_v2_stage2_it{it+1}", best_p, drv_mean, drv_std)
+            save_ckpt(f"driver_v2_stage2_ppo{it+1}", best_p, drv_mean, drv_std)
             ckpt_count += 1
+
     save_ckpt("driver_v2_stage2_final", best_p, drv_mean, drv_std)
     print(
-        f"[STAGE 2 SP] final_score={best_score:.3f} coll={best_metrics['coll']:.2f} "
+        f"[STAGE 2 PPO] final_score={best_score:.3f} coll={best_metrics['coll']:.2f} "
         f"offtrack={best_metrics['offtrack']:.1f} nans={best_metrics['nans']} frozen_ckpts={ckpt_count}"
     )
 

@@ -94,6 +94,7 @@ export class F1LiveAiBridge {
   private readonly prevLap = new Int32Array(F1_AI_NUM_CARS);
   private readonly prevInPit = new Uint8Array(F1_AI_NUM_CARS);
   private readonly resetMask = new Uint8Array(F1_AI_NUM_CARS);
+  private readonly kerbStrikes = new Float32Array(F1_AI_NUM_CARS);
   private prevRaceControl: F1RaceControlState = "GREEN";
   private readonly carStates: F1CarAiState[] = new Array(F1_AI_NUM_CARS).fill("PUSH");
   private lastActions: Float32Array | null = null;
@@ -246,6 +247,15 @@ export class F1LiveAiBridge {
       }
 
       const wearFrac = clamp(1 - car.tireWear / 100, 0, 1);
+      const wc = car.tireWearCorners;
+      const flatSpot = wc
+        ? clamp((Math.max(wc.fl, wc.fr, wc.rl, wc.rr) - Math.min(wc.fl, wc.fr, wc.rl, wc.rr)) / 25, 0, 1)
+        : 0;
+      if (Math.abs(latArr[i]) > track.halfWidth - 0.8 && !car.inPitLane && !car.pitting) {
+        this.kerbStrikes[i] = Math.min(16, this.kerbStrikes[i] + 0.12);
+      } else {
+        this.kerbStrikes[i] = Math.max(0, this.kerbStrikes[i] - 0.004);
+      }
       const wingDmg = clamp(Math.max(car.frontWingDamage, car.rearWingDamage), 0, 1);
       const punctureFlag = car.getPuncturedCornersWorldPositions().length > 0 ? 1 : 0;
       const ersFrac = clamp(car.ers / 100, 0, 1);
@@ -275,7 +285,7 @@ export class F1LiveAiBridge {
       this.obs[o + 11] = clamp(car.fuel / 100, 0, 1);
       this.obs[o + 12] = wingDmg;
       this.obs[o + 13] = punctureFlag;
-      this.obs[o + 14] = 0; // flat_spot normalized (tracked internally in Car wear model)
+      this.obs[o + 14] = flatSpot;
       this.obs[o + 15] = gapA / 120;
       this.obs[o + 16] = clamp(relLat / 10, -1, 1);
       this.obs[o + 17] = clamp(relSpd / 40, -1, 1);
@@ -310,11 +320,15 @@ export class F1LiveAiBridge {
           if (ci >= count) continue;
           const car = cars[ci];
           const b = base + k * 9;
+          const wcT = car.tireWearCorners;
+          const flatT = wcT
+            ? clamp((Math.max(wcT.fl, wcT.fr, wcT.rl, wcT.rr) - Math.min(wcT.fl, wcT.fr, wcT.rl, wcT.rr)) / 25, 0, 1)
+            : 0;
           this.teamObs[b + 0] = clamp(1 - car.tireWear / 100, 0, 1);
           this.teamObs[b + 1] = clamp((car.tireTemp - 102) / 25, -1, 1);
           this.teamObs[b + 2] = clamp(Math.max(car.frontWingDamage, car.rearWingDamage), 0, 1);
-          this.teamObs[b + 3] = 0; // flat_spot
-          this.teamObs[b + 4] = 0; // kerb_strikes
+          this.teamObs[b + 3] = flatT;
+          this.teamObs[b + 4] = clamp(this.kerbStrikes[ci] / 12, 0, 1);
           this.teamObs[b + 5] = clamp(1 - car.ers / 100, 0, 1);
           this.teamObs[b + 6] = (COMPOUND_TO_IDX[car.tireCompound] ?? 1) / 4;
           this.teamObs[b + 7] = car.getPuncturedCornersWorldPositions().length > 0 ? 1 : 0;
@@ -325,7 +339,7 @@ export class F1LiveAiBridge {
         this.teamObs[base + 18] = clamp((d0 - d1) / 300, -1, 1);
         this.teamObs[base + 19] = clamp((c0 < count ? cars[c0].totalProgress : 0) / Math.max(totalLaps, 1), 0, 1);
         this.teamObs[base + 20] = wNorm;
-        this.teamObs[base + 21] = 0.85; // forecast confidence
+        this.teamObs[base + 21] = wState === "DRY" ? 0.92 : wState === "WET" ? 0.88 : 0.72; // dynamic weather forecast confidence
         this.teamObs[base + 22] = c0 < count ? clamp(cars[c0].pitStopsCompleted / 3, 0, 1) : 0;
         this.teamObs[base + 23] = c1 < count ? clamp(cars[c1].pitStopsCompleted / 3, 0, 1) : 0;
       }

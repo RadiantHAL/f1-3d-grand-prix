@@ -43,24 +43,41 @@ import {
 
 const ROOT = path.resolve(import.meta.dir, "../..");
 const AI_DIR = path.join(ROOT, "public/models/ai");
+const V1_ARCHIVE_DIR = path.join(AI_DIR, "archive/v1");
 
-// 1) Schema check + mismatch guard
-const schemaRaw = JSON.parse(fs.readFileSync(path.join(AI_DIR, "f1_ai_schema.json"), "utf8"));
-const valid = validateAiSchema(schemaRaw);
-if (!valid.ok) throw new Error(`Schema validation failed: ${valid.reason}`);
-const badCheck = validateAiSchema({ ...schemaRaw, schemaVersion: "9.9.9" });
+// 1) Schema check for BOTH active v2 (GRU) and archived v1 (MLP rollback) + mismatch guard
+const schemaV2Raw = JSON.parse(fs.readFileSync(path.join(AI_DIR, "f1_ai_schema_v2.json"), "utf8"));
+const validV2 = validateAiSchema(schemaV2Raw);
+if (!validV2.ok) throw new Error(`v2 schema validation failed: ${validV2.reason}`);
+const schemaV1Raw = JSON.parse(fs.readFileSync(path.join(V1_ARCHIVE_DIR, "f1_ai_schema.json"), "utf8"));
+const validV1 = validateAiSchema(schemaV1Raw);
+if (!validV1.ok) throw new Error(`v1 archive schema validation failed: ${validV1.reason}`);
+const badCheck = validateAiSchema({ ...schemaV2Raw, schemaVersion: "9.9.9" });
 if (badCheck.ok) throw new Error("Expected mismatched schemaVersion to fail validation");
-console.log(`[SCHEMA OK] v${valid.schema.schemaVersion} (mismatch guard PASS)`);
+console.log(`[SCHEMA OK] active=v${validV2.schema.schemaVersion} rollback=v${validV1.schema.schemaVersion} (mismatch guard PASS)`);
 
-// 2) Load both real ONNX models via onnxruntime-web WASM
-const drvBytes = fs.readFileSync(path.join(AI_DIR, "f1_driver_22car.onnx"));
-const tmBytes = fs.readFileSync(path.join(AI_DIR, "f1_team_strategy.onnx"));
+// 2) Load active v2 (GRU) + archived v1 rollback ONNX models via onnxruntime-web WASM
+const drvV2Bytes = fs.readFileSync(path.join(AI_DIR, "f1_driver_22car_v2.onnx"));
+const tmV2Bytes = fs.readFileSync(path.join(AI_DIR, "f1_team_strategy_v2.onnx"));
+const drvV1Bytes = fs.readFileSync(path.join(V1_ARCHIVE_DIR, "f1_driver_22car.onnx"));
 ort.env.wasm.numThreads = 1;
-const drvSession = await ort.InferenceSession.create(drvBytes, { executionProviders: ["wasm"] });
-const tmSession = await ort.InferenceSession.create(tmBytes, { executionProviders: ["wasm"] });
+const drvSession = await ort.InferenceSession.create(drvV2Bytes, { executionProviders: ["wasm"] });
+const tmSession = await ort.InferenceSession.create(tmV2Bytes, { executionProviders: ["wasm"] });
+const drvV1Session = await ort.InferenceSession.create(drvV1Bytes, { executionProviders: ["wasm"] });
+const hiddenDim = validV2.schema.driver.hiddenShape![1];
 console.log(
-  `[ONNX WASM OK] driver=${(drvBytes.byteLength / 1024).toFixed(1)}KB team=${(tmBytes.byteLength / 1024).toFixed(1)}KB`,
+  `[ONNX WASM OK] v2_driver=${(drvV2Bytes.byteLength / 1024).toFixed(1)}KB (GRU H=${hiddenDim}) ` +
+    `v2_team=${(tmV2Bytes.byteLength / 1024).toFixed(1)}KB | v1_rollback=${(drvV1Bytes.byteLength / 1024).toFixed(1)}KB`,
 );
+// Smoke-check v1 archive session stays loadable & finite
+{
+  const dummyObs = new Float32Array(F1_AI_NUM_CARS * F1_AI_OBS_DIM);
+  const v1Res = await drvV1Session.run({ [validV1.schema.driver.inputName]: new ort.Tensor("float32", dummyObs, [F1_AI_NUM_CARS, F1_AI_OBS_DIM]) });
+  const v1Out = v1Res[validV1.schema.driver.outputName].data as Float32Array;
+  if (v1Out.length !== F1_AI_NUM_CARS * F1_AI_ACT_DIM || v1Out.some((x) => !Number.isFinite(x))) {
+    throw new Error("Archived v1 rollback ONNX output invalid");
+  }
+}
 
 // 3) Difficulty spread check (EASY < MEDIUM < HARD < EXPERT <= LEGEND mean speed on Monza)
 const monzaMeta = JSON.parse(fs.readFileSync(path.join(ROOT, "public/models/tracks/f1/monza/monza_meta.json"), "utf8"));
@@ -98,26 +115,48 @@ for (const cfg of tracks) {
   const tr = loadTrackDataFromMeta(cfg.id, meta);
   let st = makeInitialBatch22State(tr, cfg.rules, "RACE", cfg.weather);
   const rng = createSeededRng(2026);
+  const h = new Float32Array(F1_AI_NUM_CARS * hiddenDim);
+  const prevLap = new Int32Array(st.lap);
+  const prevPit = new Float32Array(st.inPit);
+  let prevRc: F1RaceControlState = "GREEN";
   let nanFound = false;
   let pitTriggered = 0;
+  let hiddenResets = 0;
 
   for (let step = 0; step < 120; step++) {
     const rc: F1RaceControlState = step >= 80 && step < 92 ? "VSC" : step >= 55 && step < 65 ? "YELLOW" : "GREEN";
+    const rcRestart = (prevRc === "SC" || prevRc === "VSC") && rc === "GREEN";
+    for (let i = 0; i < F1_AI_NUM_CARS; i++) {
+      if (st.lap[i] !== prevLap[i] || st.inPit[i] !== prevPit[i] || rcRestart) {
+        h.fill(0, i * hiddenDim, (i + 1) * hiddenDim);
+        hiddenResets++;
+      }
+    }
+    prevLap.set(st.lap);
+    prevPit.set(st.inPit);
+    prevRc = rc;
+
     const obs = buildDriverObs(st, tr, cfg.rules, rc, cfg.weather);
     const t0 = performance.now();
-    const res = await drvSession.run({ [valid.schema.driver.inputName]: new ort.Tensor("float32", obs, [F1_AI_NUM_CARS, F1_AI_OBS_DIM]) });
+    const res = await drvSession.run({
+      [validV2.schema.driver.inputName]: new ort.Tensor("float32", obs, [F1_AI_NUM_CARS, F1_AI_OBS_DIM]),
+      [validV2.schema.driver.hiddenInputName!]: new ort.Tensor("float32", h, [F1_AI_NUM_CARS, hiddenDim]),
+    });
     const inferMs = performance.now() - t0;
-    const raw = res[valid.schema.driver.outputName].data as Float32Array;
-    if (raw.length !== F1_AI_NUM_CARS * F1_AI_ACT_DIM) {
-      throw new Error(`${cfg.id}: bad driver output len ${raw.length}`);
+    const raw = res[validV2.schema.driver.outputName].data as Float32Array;
+    const hOut = res[validV2.schema.driver.hiddenOutputName!].data as Float32Array;
+    if (raw.length !== F1_AI_NUM_CARS * F1_AI_ACT_DIM || hOut.length !== h.length) {
+      throw new Error(`${cfg.id}: bad v2 driver output len raw=${raw.length} hOut=${hOut.length}`);
     }
+    if (hOut.some((v) => !Number.isFinite(v))) nanFound = true;
+    h.set(hOut);
     const act = decodeDriverActions(raw, "HARD", rng);
 
     let boxReq: Float32Array | undefined;
     if (step % 20 === 0) {
       const tObs = buildTeamObs(st, cfg.weather, 0.85, 10);
-      const tRes = await tmSession.run({ [valid.schema.team.inputName]: new ort.Tensor("float32", tObs, [F1_AI_NUM_TEAMS, F1_AI_TEAM_OBS_DIM]) });
-      const tRaw = tRes[valid.schema.team.outputName].data as Float32Array;
+      const tRes = await tmSession.run({ [validV2.schema.team.inputName]: new ort.Tensor("float32", tObs, [F1_AI_NUM_TEAMS, F1_AI_TEAM_OBS_DIM]) });
+      const tRaw = tRes[validV2.schema.team.outputName].data as Float32Array;
       if (tRaw.length !== F1_AI_NUM_TEAMS * F1_AI_TEAM_ACT_DIM) {
         throw new Error(`${cfg.id}: bad team output len ${tRaw.length}`);
       }
@@ -164,7 +203,7 @@ for (const cfg of tracks) {
   }
   console.log(
     `[REGRESSION PASS] ${cfg.id.padEnd(18)} rules=${cfg.rules} wx=${cfg.weather.padEnd(4)} ` +
-      `mean_spd=${meanSpd.toFixed(1)}m/s max_dist=${maxDist.toFixed(0)}m pit_calls=${pitTriggered} NaNs=0`,
+      `mean_spd=${meanSpd.toFixed(1)}m/s max_dist=${maxDist.toFixed(0)}m pit_calls=${pitTriggered} h_resets=${hiddenResets} NaNs=0`,
   );
 }
 

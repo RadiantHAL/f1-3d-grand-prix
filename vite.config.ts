@@ -31,9 +31,27 @@ export default defineConfig({
     chunkSizeWarningLimit: 850,
     rollupOptions: {
       output: {
-        manualChunks: {
-          three: ["three"],
-          react: ["react", "react-dom", "zustand", "lucide-react"],
+        manualChunks(id) {
+          if (id.includes("node_modules/three/")) return "three";
+          if (
+            id.includes("node_modules/react/") ||
+            id.includes("node_modules/react-dom/") ||
+            id.includes("node_modules/zustand/") ||
+            id.includes("node_modules/lucide-react/")
+          ) {
+            return "react";
+          }
+          if (
+            id.includes("/src/game/realTrackSplines") ||
+            id.includes("/src/game/circuitData") ||
+            id.includes("/src/game/TrackPresets")
+          ) {
+            return "tracks";
+          }
+          if (id.includes("/src/ai/")) {
+            return "ai";
+          }
+          return undefined;
         },
       },
     },

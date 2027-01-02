@@ -421,7 +421,10 @@ export function stepF1Batch22(
           ? c === 3 ? 0.93 : c === 4 ? 0.84 : 0.74
           : c === 4 ? 0.86 : c === 3 ? 0.76 : 0.56;
     const wetBonus = weather === "DRY" ? 0 : (pers[2] - 0.7) * 0.14;
-    const baseGrip = Math.max(0.32, COMPOUND_GRIP[c] * (wGrip + wetBonus) * (1 - 0.28 * wear[i]) * (1 - 0.22 * wingDmg[i]) * (1 - 0.45 * puncture[i]));
+    const dirtyOk = gapAhead[i] > 3.5 && gapAhead[i] < 25 && Math.abs(lat[i] - latAhead[i]) < 3.2 && inPit[i] < 0.5;
+    const dirtyAir = dirtyOk ? 1 - gapAhead[i] / 25 : 0;
+    const rawGrip = Math.max(0.32, COMPOUND_GRIP[c] * (wGrip + wetBonus) * (1 - 0.28 * wear[i]) * (1 - 0.22 * wingDmg[i]) * (1 - 0.45 * puncture[i]));
+    const baseGrip = Math.max(0.32, rawGrip * (1 - 0.06 * dirtyAir));
 
     const towOk = gapAhead[i] > 3.5 && gapAhead[i] < 48 && Math.abs(lat[i] - latAhead[i]) < 2.6 && inPit[i] < 0.5;
     const towGain = towOk ? (0.045 + 0.025 * towAggro) * (1 - gapAhead[i] / 52) : 0;
@@ -460,7 +463,10 @@ export function stepF1Batch22(
     }
 
     const topSpeed = (rulesYear === 2026 ? 91 : 93) * (1 + aeroBoost + towGain) * (1 - 0.12 * wingDmg[i] - 0.35 * puncture[i]);
-    const engineAccel = (12.8 - 0.015 * fuel[i]) * (1 + 0.35 * overtakeOn[i]) * (1 - 0.25 * puncture[i]);
+    let engineAccel = (12.8 - 0.015 * fuel[i]) * (1 + 0.35 * overtakeOn[i]) * (1 - 0.25 * puncture[i]);
+    if (rulesYear === 2026 && speed[i] > 80.5 && overtakeOn[i] < 0.5 && inPit[i] < 0.5) {
+      engineAccel *= Math.max(0.68, 1 - (speed[i] - 80.5) * 0.018);
+    }
     const drag = 0.00145 * speed[i] * speed[i] * (1 - 0.22 * aeroMode[i]);
     const brakeDec = 28.5 * baseGrip * brake;
     let ax = engineAccel * effThrottle - drag - brakeDec;
@@ -482,13 +488,27 @@ export function stepF1Batch22(
       speed[i] = 0;
       ax = 0;
       if (pitTimer[i] <= 0) {
-        wear[i] = 0;
-        puncture[i] = 0;
-        flatSpot[i] = 0;
-        wingDmg[i] = Math.max(0, wingDmg[i] - 0.85);
-        temp[i] = 85;
-        pitStops[i] += 1;
-        if (opts.targetCompound) comp[i] = clamp(opts.targetCompound[i], 0, 4);
+        let blockedRelease = false;
+        for (let j = 0; j < F1_AI_NUM_CARS; j++) {
+          if (j !== i && inPit[j] > 0.5 && pitTimer[j] <= 0) {
+            const dBehind = posMod(s[i] - s[j], total);
+            if (dBehind > 0 && dBehind < 12) {
+              blockedRelease = true;
+              break;
+            }
+          }
+        }
+        if (blockedRelease) {
+          pitTimer[i] = dt;
+        } else {
+          wear[i] = 0;
+          puncture[i] = 0;
+          flatSpot[i] = 0;
+          wingDmg[i] = Math.max(0, wingDmg[i] - 0.85);
+          temp[i] = 85;
+          pitStops[i] += 1;
+          if (opts.targetCompound) comp[i] = clamp(opts.targetCompound[i], 0, 4);
+        }
       }
     } else if (inPit[i] > 0.5 && pitTimer[i] <= 0) {
       const progI = posMod(s[i], total) / total;
@@ -531,7 +551,7 @@ export function stepF1Batch22(
     const wearInc = (0.00055 + 0.000018 * speed[i] * speed[i] * (Math.abs(curv[i]) + 0.002)) * COMPOUND_WEAR_RATE[c] * tyreSave * dt;
     if (inPit[i] < 0.5) wear[i] = clamp(wear[i] + wearInc, 0, 0.98);
     const tempTarget = 84 + 0.22 * speed[i] + 240 * Math.abs(curv[i]) * (speed[i] * 0.025) + (onKerb ? 6 : 0);
-    temp[i] = clamp(temp[i] + (tempTarget - temp[i]) * (0.18 * dt), 65, 132);
+    temp[i] = clamp(temp[i] + (tempTarget - temp[i]) * (0.18 * dt) + 0.9 * dirtyAir * dt, 65, 132);
     if (brake > 0.92 && speed[i] > 32 && Math.abs(steer) > 0.25) flatSpot[i] = clamp(flatSpot[i] + 0.08 * dt, 0, 1);
     fuel[i] = clamp(fuel[i] - (0.032 + 0.018 * effThrottle) * dt, 0, 100);
   }

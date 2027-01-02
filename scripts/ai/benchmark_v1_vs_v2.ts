@@ -72,7 +72,7 @@ async function runEval(
   const tmSess = await ort.InferenceSession.create(tmBytes, { executionProviders: ["wasm"] });
 
   const hiddenDim: number = isV2 ? schema.driver.hiddenShape[1] : 0;
-  const steps = 400;
+  const steps = 1200;
   const dt = 0.05;
   const logLines: string[] = [];
 
@@ -105,8 +105,9 @@ async function runEval(
     let prevRc: F1RaceControlState = "GREEN";
 
     for (let step = 0; step < steps; step++) {
+      const wxNow: F1WeatherState = step >= 600 && cfg.weather === "DRY" ? "DAMP" : cfg.weather;
       const rc: F1RaceControlState =
-        step >= 180 && step < 200 ? "SC" : step >= 100 && step < 120 ? "VSC" : step >= 45 && step < 60 ? "YELLOW" : "GREEN";
+        step >= 820 && step < 860 ? "SC" : step >= 420 && step < 460 ? "VSC" : step >= 180 && step < 210 ? "YELLOW" : "GREEN";
 
       // Reset GRU hidden state on lap wrap, pit entry/exit, or SC/VSC restart to GREEN
       if (isV2) {
@@ -122,7 +123,7 @@ async function runEval(
       }
       prevRc = rc;
 
-      const obs = buildDriverObs(st, tr, cfg.rules, rc, cfg.weather);
+      const obs = buildDriverObs(st, tr, cfg.rules, rc, wxNow);
       const feeds: Record<string, ort.Tensor> = {
         [schema.driver.inputName]: new ort.Tensor("float32", obs, [F1_AI_NUM_CARS, F1_AI_OBS_DIM]),
       };
@@ -153,7 +154,7 @@ async function runEval(
       const act = decodeDriverActions(raw, "HARD", rng);
       let boxReq: Float32Array | undefined;
       if (step % 25 === 0) {
-        const tObs = buildTeamObs(st, cfg.weather, 0.85, 10);
+        const tObs = buildTeamObs(st, wxNow, wxNow === "DAMP" ? 0.72 : 0.90, 10);
         const tRes = await tmSess.run({
           [schema.team.inputName]: new ort.Tensor("float32", tObs, [F1_AI_NUM_TEAMS, F1_AI_TEAM_OBS_DIM]),
         });
@@ -177,7 +178,7 @@ async function runEval(
         }
       }
 
-      st = stepF1Batch22(st, act, tr, { dt, rulesYear: cfg.rules, raceControl: rc, weather: cfg.weather, boxRequest: boxReq });
+      st = stepF1Batch22(st, act, tr, { dt, rulesYear: cfg.rules, raceControl: rc, weather: wxNow, boxRequest: boxReq });
       if (step % 20 === 19) {
         const order = Array.from({ length: F1_AI_NUM_CARS }, (_, i) => i).sort((a, b) => st.totalDist[b] - st.totalDist[a]);
         for (let pos = 0; pos < F1_AI_NUM_CARS; pos++) {
