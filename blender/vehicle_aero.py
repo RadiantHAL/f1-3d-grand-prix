@@ -69,10 +69,10 @@ def build_front_wing(
         bm=bm_main,
         y_stations=y_full,
         chord_fn=lambda y: (0.23 if is_2026 else 0.25) * (1.0 - 0.20 * (abs(y) / half_span) ** 1.8),
-        x_le_fn=lambda y: x_fw - 0.15 * (abs(y) / half_span) ** 1.6,
+        x_le_fn=lambda y: x_fw - (0.15 if is_2026 else 0.19) * (abs(y) / half_span) ** (1.6 if is_2026 else 1.65),
         z_le_fn=lambda y: (
             0.095
-            - (0.014 * (1.0 - (abs(y) / half_span) ** 2) if is_2026 else 0.0)
+            - ((0.014 if is_2026 else 0.018) * (1.0 - (abs(y) / half_span) ** 2))
             + 0.042 * (abs(y) / half_span) ** 2.2
         ),
         aoa_deg_fn=lambda y: -4.5 * (1.0 - 0.30 * (abs(y) / half_span)),
@@ -86,7 +86,22 @@ def build_front_wing(
         # 3 inter-element slot-gap separator brackets per side
         for sy in (0.28, 0.52, 0.74):
             y_pos = side * sy * (half_span / 0.90)
-            add_box(bm_main, (x_fw - 0.22, y_pos, 0.145), (0.085, 0.008, 0.072))
+            if is_2026:
+                add_box(bm_main, (x_fw - 0.22, y_pos, 0.145), (0.085, 0.008, 0.072))
+            else:
+                # 2025 horseshoe/chord-spanning slot-gap separator clips bridging all 4 elements
+                sweep_dx = -0.19 * (abs(y_pos) / half_span) ** 1.65
+                add_box(bm_main, (x_fw - 0.20 + sweep_dx, y_pos, 0.148), (0.115, 0.010, 0.074))
+                add_box(bm_main, (x_fw - 0.34 + sweep_dx, y_pos, 0.188), (0.115, 0.010, 0.076))
+                ensure_cylinder_between(
+                    bm_main,
+                    (x_fw - 0.14 + sweep_dx, y_pos, 0.138),
+                    (x_fw - 0.40 + sweep_dx, y_pos, 0.220),
+                    0.011,
+                    0.010,
+                    segments=6,
+                    flatten_z=0.55,
+                )
     fw_main = create_mesh_object("front_wing_main", bm_main, mats["carbon"], parent=fw_root, col=col)
     _smooth_35(fw_main)
 
@@ -121,7 +136,11 @@ def build_front_wing(
                 bm=bm_flap,
                 y_stations=[y - py for y in y_half],
                 chord_fn=lambda yl, cb=chord_base, p_y=py: cb * (1.0 - 0.24 * (abs(yl + p_y) / half_span) ** 1.7),
-                x_le_fn=lambda yl, xo=x_offset, p_x=px, p_y=py: (x_fw + xo - 0.15 * (abs(yl + p_y) / half_span) ** 1.6) - p_x,
+                x_le_fn=lambda yl, xo=x_offset, p_x=px, p_y=py: (
+                    x_fw
+                    + xo
+                    - (0.15 if is_2026 else 0.19) * (abs(yl + p_y) / half_span) ** (1.6 if is_2026 else 1.65)
+                ) - p_x,
                 z_le_fn=lambda yl, zo=z_offset, p_z=pz, p_y=py: (zo + 0.040 * (abs(yl + p_y) / half_span) ** 2.2) - p_z,
                 aoa_deg_fn=lambda yl, ab=aoa_base, p_y=py: ab * (1.0 - 0.32 * (abs(yl + p_y) / half_span)),
                 thickness_ratio=0.13,
@@ -133,13 +152,24 @@ def build_front_wing(
         _smooth_35(flap_obj)
 
     # 3. Sculpted curved endplates + outwash diveplanes (`front_wing_endplate_L/R`)
-    ep_outline = [
-        (x_fw + 0.04, 0.095),
-        (x_fw - 0.02, 0.32 if is_2026 else 0.345),
-        (x_fw - 0.34, 0.33 if is_2026 else 0.355),
-        (x_fw - 0.52, 0.21),
-        (x_fw - 0.50, 0.095),
-    ]
+    if is_2026:
+        ep_outline = [
+            (x_fw + 0.04, 0.095),
+            (x_fw - 0.02, 0.32),
+            (x_fw - 0.34, 0.33),
+            (x_fw - 0.52, 0.21),
+            (x_fw - 0.50, 0.095),
+        ]
+    else:
+        # 2025 swept crescent endplate curving smoothly up from mainplane tip
+        ep_outline = [
+            (x_fw + 0.02, 0.095),
+            (x_fw - 0.10, 0.24),
+            (x_fw - 0.22, 0.365),
+            (x_fw - 0.44, 0.355),
+            (x_fw - 0.54, 0.19),
+            (x_fw - 0.50, 0.095),
+        ]
     for side, tag in ((-1, "L"), (1, "R")):
         bm_ep = bmesh.new()
         add_plate_strip(
@@ -147,10 +177,22 @@ def build_front_wing(
             ep_outline,
             y_center=side * half_span,
             thickness=0.016,
-            y_curve_fn=lambda x, z, s=side: s * 0.018 * max(0.0, (z - 0.14) / 0.22),
+            y_curve_fn=lambda x, z, s=side: s * (0.018 if is_2026 else 0.022) * max(0.0, (z - 0.14) / 0.22),
         )
         # Outwash diveplane canard + curved bottom footplate lip (kept inside half_span + 0.025)
-        add_box(bm_ep, (x_fw - 0.26, side * (half_span + 0.022), 0.205), (0.26, 0.030, 0.012))
+        if is_2026:
+            add_box(bm_ep, (x_fw - 0.26, side * (half_span + 0.022), 0.205), (0.26, 0.030, 0.012))
+        else:
+            # Angled S-curved 2025 outer diveplane flick (stays within |y| <= 1.018 m)
+            ensure_cylinder_between(
+                bm_ep,
+                (x_fw - 0.14, side * (half_span + 0.012), 0.172),
+                (x_fw - 0.42, side * (half_span + 0.020), 0.232),
+                0.016,
+                0.014,
+                segments=8,
+                flatten_z=0.32,
+            )
         add_box(bm_ep, (x_fw - 0.24, side * (half_span + 0.016), 0.102), (0.48, 0.034, 0.014))
         ep_obj = create_mesh_object(f"front_wing_endplate_{tag}", bm_ep, mats["paint_secondary"], parent=fw_root, col=col)
         _smooth_35(ep_obj)
@@ -247,9 +289,26 @@ def build_floor_and_diffuser(
                 )
             fence_ys = (0.34, 0.54)
         else:
+            # 2025 sculpted floor-edge wing + upward-curled mid-floor scroll lip + 4 tyre-squirt gills
             add_box(bm_floor, (-0.18, side * edge_y, 0.084), (2.02, 0.075, 0.015))
-            for gi in range(3):
-                gx = -0.82 - gi * 0.10
+            scroll_out = [
+                (0.46, 0.082),
+                (0.32, 0.138),
+                (-0.08, 0.122),
+                (-0.56, 0.102),
+                (-0.72, 0.095),
+                (-0.72, 0.078),
+                (0.46, 0.078),
+            ]
+            add_plate_strip(
+                bm_floor,
+                scroll_out,
+                y_center=side * (edge_y + 0.010),
+                thickness=0.016,
+                y_curve_fn=lambda _x, z, s=side: s * 0.020 * max(0.0, (z - 0.08) / 0.06),
+            )
+            for gi in range(4):
+                gx = -0.74 - gi * 0.10
                 ensure_cylinder_between(
                     bm_floor,
                     (gx, side * (edge_y - 0.09), 0.082),
@@ -259,6 +318,24 @@ def build_floor_and_diffuser(
                     segments=6,
                     flatten_z=0.35,
                 )
+            # Tall outward-flared 2025 outer Venturi tunnel entrance scythe fence
+            scythe_out = [
+                (1.24, 0.072),
+                (1.16, 0.325),
+                (0.84, 0.285),
+                (0.58, 0.115),
+                (0.56, 0.072),
+            ]
+            add_plate_strip(
+                bm_floor,
+                scythe_out,
+                y_center=side * 0.74,
+                thickness=0.014,
+                y_curve_fn=lambda x, z, s=side: s * (
+                    0.065 * max(0.0, (z - 0.07) / 0.25)
+                    + 0.035 * max(0.0, (1.20 - x) / 0.65)
+                ),
+            )
             fence_ys = (0.36, 0.54, 0.72)
         for fi, fy in enumerate(fence_ys):
             fence_out = [
@@ -318,14 +395,17 @@ def build_rear_wing_and_drs(
 
     # 1. Rear wing assembly (mainplane + pylons + actuator + 2025 twin beam wing)
     bm_asm = bmesh.new()
-    spoon_drop = 0.045 if spec.rear_wing_style == "curved_spoon" else 0.012
+    if is_2026:
+        spoon_drop = 0.045 if spec.rear_wing_style == "curved_spoon" else 0.012
+    else:
+        spoon_drop = 0.052 if spec.rear_wing_style == "curved_spoon" else 0.036
     aoa_mp = -18.0 if spec.rear_wing_style == "high_downforce" else -12.0
     add_extruded_airfoil(
         bm=bm_asm,
         y_stations=y_stations,
         chord_fn=lambda y: 0.25 - 0.03 * (abs(y) / half_span) ** 2,
         x_le_fn=lambda y: x_rw + 0.14,
-        z_le_fn=lambda y: (0.74 if is_2026 else 0.72) + spoon_drop * (abs(y) / half_span) ** 2,
+        z_le_fn=lambda y: (0.74 if is_2026 else 0.71) + spoon_drop * (abs(y) / half_span) ** 2,
         aoa_deg_fn=lambda _y: aoa_mp,
         thickness_ratio=0.14,
         camber=0.12,
@@ -376,14 +456,24 @@ def build_rear_wing_and_drs(
     asm_obj = create_mesh_object("rear_wing_assembly", bm_asm, mats["carbon"], parent=rw_root, col=col)
     _smooth_35(asm_obj)
 
-    # 2. Detachable left & right rear wing endplates (inward-pinched 2026 lower waist)
-    ep_out = [
-        (x_rw + 0.22, 0.62 if is_2026 else 0.33),
-        (x_rw + 0.18, 0.96 if is_2026 else 0.94),
-        (x_rw - 0.20, 0.98 if is_2026 else 0.96),
-        (x_rw - 0.21, 0.62),
-        (x_rw - 0.12, 0.62 if is_2026 else 0.33),
-    ]
+    # 2. Detachable left & right rear wing endplates (inward-pinched lower waist)
+    if is_2026:
+        ep_out = [
+            (x_rw + 0.22, 0.62),
+            (x_rw + 0.18, 0.96),
+            (x_rw - 0.20, 0.98),
+            (x_rw - 0.21, 0.62),
+            (x_rw - 0.12, 0.62),
+        ]
+    else:
+        ep_out = [
+            (x_rw + 0.22, 0.35),
+            (x_rw + 0.18, 0.945),
+            (x_rw - 0.20, 0.965),
+            (x_rw - 0.21, 0.68),
+            (x_rw - 0.06, 0.56),
+            (x_rw - 0.04, 0.35),
+        ]
     for side, tag in ((-1, "L"), (1, "R")):
         bm_ep = bmesh.new()
         add_plate_strip(
@@ -391,12 +481,16 @@ def build_rear_wing_and_drs(
             ep_out,
             y_center=side * half_span,
             thickness=0.018,
-            y_curve_fn=(lambda _x, z, s=side: -s * 0.038 * max(0.0, (0.72 - z) / 0.12)) if is_2026 else None,
+            y_curve_fn=(
+                (lambda _x, z, s=side: -s * 0.038 * max(0.0, (0.72 - z) / 0.12))
+                if is_2026
+                else (lambda _x, z, s=side: -s * 0.078 * max(0.0, (0.70 - z) / 0.37))
+            ),
         )
         ep_obj = create_mesh_object(f"rear_wing_endplate_{tag}", bm_ep, mats["paint_primary"], parent=rw_root, col=col)
         _smooth_35(ep_obj)
 
-    # 3. Hinged upper flap (`DRS_Flap`) — 2025 single DRS flap vs 2026 dual-element Active Aero upper wing
+    # 3. Hinged upper flap (`DRS_Flap`) — 2025 single spoon DRS flap vs 2026 dual-element Active Aero upper wing
     hinge_pos = (x_rw - 0.14, 0.0, 0.905)
     drs_pivot = create_empty("DRS_Flap", location=hinge_pos, parent=parent, col=col, display_size=0.08)
     bm_drs = bmesh.new()
@@ -418,9 +512,9 @@ def build_rear_wing_and_drs(
         add_extruded_airfoil(
             bm=bm_drs,
             y_stations=[(-half_span + 0.02) + (2.0 * (half_span - 0.02)) * i / 14.0 for i in range(15)],
-            chord_fn=lambda _y: 0.19,
+            chord_fn=lambda y: 0.195 * (1.0 - 0.22 * (abs(y) / half_span) ** 4),
             x_le_fn=lambda _y: 0.17,
-            z_le_fn=lambda _y: -0.085,
+            z_le_fn=lambda y: -0.092 + (spoon_drop * 0.82) * (abs(y) / half_span) ** 2,
             aoa_deg_fn=lambda _y: -26.0,
             thickness_ratio=0.12,
             camber=0.09,

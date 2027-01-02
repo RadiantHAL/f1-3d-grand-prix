@@ -7,13 +7,13 @@
       "strict2Pct": false,
       "flushBounds": true,
       "errorPct": {
-        "length": 0.5,
-        "width": 1.7,
+        "length": 0.85,
+        "width": 1.5,
         "height": 9.09
       },
       "measured": {
-        "length": 5.602,
-        "width": 2.034,
+        "length": 5.582,
+        "width": 2.03,
         "height": 1.044
       },
       "spec": {
@@ -42,16 +42,16 @@
     "performance": {
       "status": "PASS",
       "lod0": {
-        "tris": 40816,
-        "sizeMb": 0.3997
+        "tris": 41440,
+        "sizeMb": 0.4016
       },
       "lod1": {
-        "tris": 16119,
-        "sizeMb": 0.3116
+        "tris": 16318,
+        "sizeMb": 0.3142
       },
       "lod2": {
-        "tris": 6454,
-        "sizeMb": 0.2417
+        "tris": 6527,
+        "sizeMb": 0.2424
       },
       "collision": {
         "tris": 84

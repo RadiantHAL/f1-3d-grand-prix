@@ -84,10 +84,17 @@ def _unified_chassis_and_engine_cover(spec: F1CarSpec, x_nose_tip: float, x_cock
             # Sleek spoon-tip drooping nose matching the 2026 CAD reference
             droop = 0.018 * ((1.0 - t / 0.22) ** 1.6)
             z_bot -= droop
-            base_half *= 0.90 + 0.10 * (t / 0.22)
+            hw *= 0.90 + 0.10 * (t / 0.22)
+        elif not is_2026 and t < 0.28:
+            # Sleek pointed 2025 spoon nosecone resting cleanly on front wing mainplane/2nd element
+            droop = 0.022 * ((1.0 - t / 0.28) ** 1.5)
+            z_bot -= droop
+            hw *= 0.64 + 0.36 * (t / 0.28)
         z_top = z_bot + 0.056 + 0.439 * (t ** 0.82)
         if is_2026 and t < 0.22:
             z_top -= 0.012 * ((1.0 - t / 0.22) ** 1.4)
+        elif not is_2026 and t < 0.28:
+            z_top -= 0.016 * ((1.0 - t / 0.28) ** 1.4)
         top_taper = 0.80
 
         # Smoothly blend into exact cockpit bulkhead cross-section over last 35% of nose
@@ -183,10 +190,10 @@ def _unified_chassis_and_engine_cover(spec: F1CarSpec, x_nose_tip: float, x_cock
         ]
     else:
         fin_outline = [
-            (x_fin_start, spec.height - 0.025),
-            (x_fin_start - 0.38, spec.height - 0.020),
-            (x_fin_end, spec.height - 0.34 + spec.shark_fin_height * 0.42),
-            (x_fin_end, 0.50),
+            (x_fin_start, spec.height - 0.028),
+            (x_fin_start - 0.30, spec.height - 0.045),
+            (x_fin_end, spec.height - 0.38 + spec.shark_fin_height * 0.34),
+            (x_fin_end, 0.48),
             (x_fin_start, 0.58),
         ]
     add_plate_strip(bm, fin_outline, y_center=0.0, thickness=0.014)
@@ -221,7 +228,7 @@ def _sidepod_half(spec: F1CarSpec, side: int):
         # Concave upper waterslide downwash valley along mid-sidepod
         if 0.14 < t < 0.84:
             valley_k = math.sin(((t - 0.14) / 0.70) * math.pi)
-            z_top -= (0.042 if is_2026 else 0.032) * valley_k
+            z_top -= (0.042 if is_2026 else 0.050) * valley_k
         if spec.sidepod_style == "waterside":
             z_top -= spec.waterside_depth * math.sin(t * math.pi)
         elif spec.sidepod_style == "high_shoulder":
@@ -229,7 +236,7 @@ def _sidepod_half(spec: F1CarSpec, side: int):
 
         # Sharper overbite intake hood lip at leading edge
         if t < 0.13:
-            z_bot += (0.078 if is_2026 else 0.068) * ((1.0 - t / 0.13) ** 1.2)
+            z_bot += (0.078 if is_2026 else 0.084) * ((1.0 - t / 0.13) ** 1.2)
 
         z_top = max(z_top, z_bot + 0.072)
         ring = rounded_rect_ring(
@@ -402,6 +409,28 @@ def build_f1_body(
     x_airbox = x_cockpit + (x_rear - x_cockpit) * 0.405
     add_box(bm_vents, (x_airbox, 0.0, spec.height - 0.085), (0.065, 0.13, 0.09))
     add_box(bm_vents, (x_airbox + 0.022, 0.0, spec.height - 0.085), (0.042, 0.012, 0.086))
+    if spec.year < 2026:
+        # 2025 twin lateral nose-mounted FOM camera winglet pods + roll-hoop airbox cooling ears
+        x_cam = x_cockpit + (x_nose_tip - x_cockpit) * 0.54
+        z_cam = 0.255
+        for side in (-1, 1):
+            pod_secs = [
+                rounded_rect_ring(x_cam + 0.055, side * 0.195, z_cam - 0.012, z_cam + 0.013, 0.062, 2.6, n_pts=12, top_taper=0.86, bottom_taper=0.86),
+                rounded_rect_ring(x_cam, side * 0.195, z_cam - 0.015, z_cam + 0.016, 0.072, 2.8, n_pts=12, top_taper=0.90, bottom_taper=0.90),
+                rounded_rect_ring(x_cam - 0.055, side * 0.190, z_cam - 0.011, z_cam + 0.012, 0.065, 2.4, n_pts=12, top_taper=0.84, bottom_taper=0.84),
+            ]
+            add_lofted_tube(bm_vents, pod_secs, closed_profile=True, cap_start=True, cap_end=True)
+            # Forward camera lens barrel at outer tip
+            ensure_cylinder_between(
+                bm_vents,
+                (x_cam + 0.062, side * 0.245, z_cam),
+                (x_cam - 0.020, side * 0.245, z_cam),
+                0.011,
+                0.011,
+                segments=10,
+            )
+            # Roll-hoop airbox auxiliary cooling "ears" / side horns tucked flush against intake flank
+            add_box(bm_vents, (x_airbox - 0.04, side * 0.095, spec.height - 0.095), (0.12, 0.036, 0.048))
     parts.append(create_mesh_object(f"{spec.id}_AirIntakes", bm_vents, mats["carbon_matte"], col=col))
 
     # Halo & sculpted aero mirrors

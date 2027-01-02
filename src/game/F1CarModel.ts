@@ -284,11 +284,12 @@ function buildWheelAssembly(
     return wheelGroup;
   }
 
-  // 2025 FIA 18-inch F1 wheel with mandatory aero wheel cover + 3-arc compound sidewall markings
+  // 2025 FIA 18-inch F1 wheel with smooth flush dished aero wheel cover + 3-arc compound sidewall markings
+  const grooveMat = mats.standard(0x0b0d11, 0.6, 0.2);
   wheelGroup.add(
     MeshBuilder.createCylinder(
       rimR,
-      rimR,
+      rimR * 0.96,
       0.018,
       20,
       coverMat,
@@ -296,13 +297,24 @@ function buildWheelAssembly(
       Math.PI / 2,
       false
     ),
+    MeshBuilder.createTorus(
+      rimR * 0.94,
+      0.010,
+      6,
+      22,
+      Math.PI * 2,
+      grooveMat,
+      [0, 0, coverZ + sideSign * 0.005],
+      [0, 0, 0],
+      false
+    ),
     MeshBuilder.createCylinder(
-      rimR * 0.62,
-      rimR * 0.62,
-      0.014,
-      16,
+      isLeft ? rimR * 0.88 : rimR * 0.42,
+      isLeft ? rimR * 0.42 : rimR * 0.88,
+      0.018,
+      20,
       coverMat,
-      [0, 0, coverZ + sideSign * 0.009],
+      [0, 0, coverZ + sideSign * 0.010],
       Math.PI / 2,
       false
     )
@@ -2037,6 +2049,14 @@ function buildCarBody(
       MeshBuilder.createBox(is2026 ? 1.80 : 1.96, 0.016, 0.068, carbonMat, [-0.18, 0.088, side * edgeZ], false),
       MeshBuilder.createBox(is2026 ? 1.76 : 1.92, 0.012, 0.022, accentMat, [-0.18, 0.098, side * (edgeZ + 0.027)], false)
     );
+    if (!is2026) {
+      // 2025 tall flared outer Venturi entrance scythe fence + curled mid-floor scroll lip
+      const scythe = MeshBuilder.createBox(0.58, 0.24, 0.014, carbonMat, [0.92, 0.19, side * 0.77], false);
+      scythe.rotation.x = -side * 0.22;
+      scythe.rotation.y = side * 0.12;
+      const scrollLip = MeshBuilder.createBox(1.16, 0.036, 0.022, carbonMat, [-0.12, 0.115, side * (edgeZ + 0.01)], false);
+      root.add(scythe, scrollLip);
+    }
     // 3 forward Venturi intake fences per side (zero pre-2022 bargeboards)
     for (let fi = 0; fi < 3; fi++) {
       const fz = side * ((is2026 ? 0.33 : 0.36) + fi * (is2026 ? 0.16 : 0.18));
@@ -2175,6 +2195,15 @@ function buildCarBody(
   const noseDecal = MeshBuilder.createBox(0.38, 0.014, 0.25, decalMat, [2.16, 0.37, 0], false);
   noseDecal.rotation.z = -0.10;
   root.add(noseDecal);
+  if (!is2026) {
+    // 2025 twin lateral nose-side FOM camera pods
+    for (const side of [-1, 1]) {
+      root.add(
+        MeshBuilder.createBox(0.11, 0.026, 0.13, carbonMat, [1.98, 0.26, side * 0.20], false),
+        MeshBuilder.createBox(0.06, 0.022, 0.022, carbonMat, [2.01, 0.26, side * 0.255], false)
+      );
+    }
+  }
 
   // FIA Front Wing (detachable local pivot; 2026: 1.80m narrower 3-element; 2025: 2.00m 4-element)
   const fwSpan = is2026 ? 1.80 : 2.00;
@@ -2455,22 +2484,35 @@ function buildCarBody(
   const rearW = is2026 ? 0.375 : 0.405;
   const frontZ = is2026 ? 0.77 : 0.811;
   const rearZ = is2026 ? 0.74 : 0.78;
+  const addOverWheelHood25 = (steerGroup: THREE.Group, inboardSign: number) => {
+    const segA = MeshBuilder.createBox(0.18, 0.014, 0.15, carbonMat, [-0.17, wheelR + 0.016, inboardSign * 0.092], false);
+    segA.rotation.z = 0.28;
+    const segB = MeshBuilder.createBox(0.20, 0.014, 0.15, carbonMat, [0.02, wheelR + 0.032, inboardSign * 0.068], false);
+    const segC = MeshBuilder.createBox(0.18, 0.014, 0.13, carbonMat, [0.19, wheelR + 0.010, inboardSign * 0.088], false);
+    segC.rotation.z = -0.32;
+    const stanchion = MeshBuilder.createBox(0.08, 0.26, 0.024, carbonMat, [-0.16, 0.16, inboardSign * (frontW * 0.5 + 0.028)], false);
+    steerGroup.add(segA, segB, segC, stanchion);
+  };
   const frontLeftSteer = new THREE.Group();
   frontLeftSteer.position.set(axleX, wheelR, -frontZ);
   const flWheel = buildWheelAssembly(spec, true, true, tireRingMat, mats, wheelR, frontW, false, is2026);
-  frontLeftSteer.add(
-    flWheel,
-    MeshBuilder.createBox(is2026 ? 0.24 : 0.30, is2026 ? 0.34 : 0.26, 0.022, carbonMat, [is2026 ? -0.34 : 0.04, is2026 ? 0.06 : 0.28, is2026 ? 0.12 : 0.19])
-  );
+  frontLeftSteer.add(flWheel);
+  if (is2026) {
+    frontLeftSteer.add(MeshBuilder.createBox(0.24, 0.34, 0.022, carbonMat, [-0.34, 0.06, 0.12]));
+  } else {
+    addOverWheelHood25(frontLeftSteer, 1);
+  }
   root.add(frontLeftSteer);
 
   const frontRightSteer = new THREE.Group();
   frontRightSteer.position.set(axleX, wheelR, frontZ);
   const frWheel = buildWheelAssembly(spec, true, false, tireRingMat, mats, wheelR, frontW, false, is2026);
-  frontRightSteer.add(
-    frWheel,
-    MeshBuilder.createBox(is2026 ? 0.24 : 0.30, is2026 ? 0.34 : 0.26, 0.022, carbonMat, [is2026 ? -0.34 : 0.04, is2026 ? 0.06 : 0.28, is2026 ? -0.12 : -0.19])
-  );
+  frontRightSteer.add(frWheel);
+  if (is2026) {
+    frontRightSteer.add(MeshBuilder.createBox(0.24, 0.34, 0.022, carbonMat, [-0.34, 0.06, -0.12]));
+  } else {
+    addOverWheelHood25(frontRightSteer, -1);
+  }
   root.add(frontRightSteer);
 
   const rlWheel = buildWheelAssembly(spec, false, true, tireRingMat, mats, wheelR, rearW, false, is2026);
@@ -2494,7 +2536,7 @@ function buildCarBody(
     // Cockpit-shoulder vertical vortex vanes flanking Halo
     root.add(MeshBuilder.createBox(0.26, 0.13, 0.012, carbonMat, [-0.05, 0.60, side * (is2026 ? 0.34 : 0.37)], false));
     // Slotted floor-edge tyre-squirt gill bars
-    for (let gi = 0; gi < (is2026 ? 4 : 3); gi++) {
+    for (let gi = 0; gi < 4; gi++) {
       const gill = MeshBuilder.createBox(0.11, 0.012, 0.10, carbonMat, [-0.80 - gi * 0.095, 0.092, side * (edgeZ - 0.02)], false);
       gill.rotation.y = side * 0.45;
       root.add(gill);

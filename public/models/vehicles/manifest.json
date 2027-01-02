@@ -375,15 +375,15 @@
       "meta": "/models/vehicles/f1/alpine_a525_meta.json",
       "validation": "/models/vehicles/f1/alpine_a525_validation.json",
       "tris": {
-        "lod0": 40448,
-        "lod1": 16064,
-        "lod2": 6546,
+        "lod0": 41072,
+        "lod1": 16252,
+        "lod2": 6636,
         "collision": 84
       },
       "sizeMb": {
-        "lod0": 0.367,
-        "lod1": 0.2827,
-        "lod2": 0.2142
+        "lod0": 0.369,
+        "lod1": 0.2848,
+        "lod2": 0.2152
       }
     },
     {
@@ -429,15 +429,15 @@
       "meta": "/models/vehicles/f1/aston_martin_amr25_meta.json",
       "validation": "/models/vehicles/f1/aston_martin_amr25_validation.json",
       "tris": {
-        "lod0": 40680,
-        "lod1": 16114,
-        "lod2": 6550,
+        "lod0": 41304,
+        "lod1": 16302,
+        "lod2": 6636,
         "collision": 84
       },
       "sizeMb": {
-        "lod0": 0.3844,
-        "lod1": 0.2977,
-        "lod2": 0.2279
+        "lod0": 0.3862,
+        "lod1": 0.2999,
+        "lod2": 0.2287
       }
     },
     {
@@ -462,7 +462,7 @@
         "collision": 84
       },
       "sizeMb": {
-        "lod0": 0.3818,
+        "lod0": 0.3819,
         "lod1": 0.2977,
         "lod2": 0.2276
       }
@@ -489,9 +489,9 @@
         "collision": 84
       },
       "sizeMb": {
-        "lod0": 0.3884,
+        "lod0": 0.3885,
         "lod1": 0.303,
-        "lod2": 0.2323
+        "lod2": 0.2324
       }
     },
     {
@@ -510,15 +510,15 @@
       "meta": "/models/vehicles/f1/cadillac_c25_meta.json",
       "validation": "/models/vehicles/f1/cadillac_c25_validation.json",
       "tris": {
-        "lod0": 40792,
-        "lod1": 16140,
-        "lod2": 6566,
+        "lod0": 41416,
+        "lod1": 16340,
+        "lod2": 6644,
         "collision": 84
       },
       "sizeMb": {
-        "lod0": 0.3676,
-        "lod1": 0.2792,
-        "lod2": 0.209
+        "lod0": 0.3693,
+        "lod1": 0.2817,
+        "lod2": 0.2099
       }
     },
     {
@@ -564,15 +564,15 @@
       "meta": "/models/vehicles/f1/ferrari_sf25_meta.json",
       "validation": "/models/vehicles/f1/ferrari_sf25_validation.json",
       "tris": {
-        "lod0": 40656,
-        "lod1": 16104,
-        "lod2": 6556,
+        "lod0": 41280,
+        "lod1": 16306,
+        "lod2": 6636,
         "collision": 84
       },
       "sizeMb": {
-        "lod0": 0.372,
-        "lod1": 0.2858,
-        "lod2": 0.2162
+        "lod0": 0.3737,
+        "lod1": 0.2878,
+        "lod2": 0.2166
       }
     },
     {
@@ -618,15 +618,15 @@
       "meta": "/models/vehicles/f1/haas_vf25_meta.json",
       "validation": "/models/vehicles/f1/haas_vf25_validation.json",
       "tris": {
-        "lod0": 40856,
-        "lod1": 16170,
-        "lod2": 6596,
+        "lod0": 41480,
+        "lod1": 16368,
+        "lod2": 6680,
         "collision": 84
       },
       "sizeMb": {
-        "lod0": 0.3628,
-        "lod1": 0.2755,
-        "lod2": 0.2056
+        "lod0": 0.3648,
+        "lod1": 0.2779,
+        "lod2": 0.2064
       }
     },
     {
@@ -672,15 +672,15 @@
       "meta": "/models/vehicles/f1/mclaren_mcl39_meta.json",
       "validation": "/models/vehicles/f1/mclaren_mcl39_validation.json",
       "tris": {
-        "lod0": 40792,
-        "lod1": 16140,
-        "lod2": 6566,
+        "lod0": 41416,
+        "lod1": 16340,
+        "lod2": 6644,
         "collision": 84
       },
       "sizeMb": {
-        "lod0": 0.3789,
-        "lod1": 0.2903,
-        "lod2": 0.2204
+        "lod0": 0.3806,
+        "lod1": 0.293,
+        "lod2": 0.2212
       }
     },
     {
@@ -726,15 +726,15 @@
       "meta": "/models/vehicles/f1/mercedes_w16_meta.json",
       "validation": "/models/vehicles/f1/mercedes_w16_validation.json",
       "tris": {
-        "lod0": 41176,
-        "lod1": 16238,
-        "lod2": 6606,
+        "lod0": 41800,
+        "lod1": 16444,
+        "lod2": 6694,
         "collision": 84
       },
       "sizeMb": {
-        "lod0": 0.3968,
-        "lod1": 0.3065,
-        "lod2": 0.2354
+        "lod0": 0.3987,
+        "lod1": 0.3092,
+        "lod2": 0.236
       }
     },
     {
@@ -780,15 +780,15 @@
       "meta": "/models/vehicles/f1/racing_bulls_vcarb02_meta.json",
       "validation": "/models/vehicles/f1/racing_bulls_vcarb02_validation.json",
       "tris": {
-        "lod0": 40768,
-        "lod1": 16130,
-        "lod2": 6564,
+        "lod0": 41392,
+        "lod1": 16330,
+        "lod2": 6640,
         "collision": 84
       },
       "sizeMb": {
-        "lod0": 0.371,
-        "lod1": 0.282,
-        "lod2": 0.212
+        "lod0": 0.3728,
+        "lod1": 0.2846,
+        "lod2": 0.2128
       }
     },
     {
@@ -813,7 +813,7 @@
         "collision": 84
       },
       "sizeMb": {
-        "lod0": 0.368,
+        "lod0": 0.3681,
         "lod1": 0.282,
         "lod2": 0.2115
       }
@@ -834,15 +834,15 @@
       "meta": "/models/vehicles/f1/redbull_rb21_meta.json",
       "validation": "/models/vehicles/f1/redbull_rb21_validation.json",
       "tris": {
-        "lod0": 40608,
-        "lod1": 16086,
-        "lod2": 6558,
+        "lod0": 41232,
+        "lod1": 16286,
+        "lod2": 6632,
         "collision": 84
       },
       "sizeMb": {
-        "lod0": 0.3724,
-        "lod1": 0.2848,
-        "lod2": 0.2156
+        "lod0": 0.3741,
+        "lod1": 0.2871,
+        "lod2": 0.2164
       }
     },
     {
@@ -869,7 +869,7 @@
       "sizeMb": {
         "lod0": 0.3694,
         "lod1": 0.2849,
-        "lod2": 0.215
+        "lod2": 0.2151
       }
     },
     {
@@ -888,15 +888,15 @@
       "meta": "/models/vehicles/f1/sauber_c45_meta.json",
       "validation": "/models/vehicles/f1/sauber_c45_validation.json",
       "tris": {
-        "lod0": 40816,
-        "lod1": 16132,
-        "lod2": 6560,
+        "lod0": 41440,
+        "lod1": 16332,
+        "lod2": 6646,
         "collision": 84
       },
       "sizeMb": {
-        "lod0": 0.3997,
-        "lod1": 0.3116,
-        "lod2": 0.2417
+        "lod0": 0.4016,
+        "lod1": 0.3142,
+        "lod2": 0.2424
       }
     },
     {
@@ -915,15 +915,15 @@
       "meta": "/models/vehicles/f1/williams_fw47_meta.json",
       "validation": "/models/vehicles/f1/williams_fw47_validation.json",
       "tris": {
-        "lod0": 40608,
-        "lod1": 16086,
-        "lod2": 6558,
+        "lod0": 41232,
+        "lod1": 16286,
+        "lod2": 6634,
         "collision": 84
       },
       "sizeMb": {
-        "lod0": 0.3844,
-        "lod1": 0.298,
-        "lod2": 0.2289
+        "lod0": 0.3862,
+        "lod1": 0.3003,
+        "lod2": 0.2294
       }
     },
     {

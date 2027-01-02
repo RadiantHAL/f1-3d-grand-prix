@@ -12,7 +12,7 @@ import bpy
 
 from vehicle_base import create_mesh_object, ensure_cylinder_between
 from vehicle_config import F1CarSpec
-from vehicle_geometry import add_box
+from vehicle_geometry import add_box, add_lofted_tube, rounded_rect_ring
 
 
 def build_wheel_and_brakes(
@@ -96,25 +96,51 @@ def build_wheel_and_brakes(
     )
 
     if spec.category == "f1":
-        # Outer F1 aero wheel cover disc + stepped concentric aero rings (matches 2026 CAD reference)
         cover_y = outer_sign * (hw * 0.70)
-        ensure_cylinder_between(
-            bm_rim,
-            (0.0, cover_y - outer_sign * 0.016, 0.0),
-            (0.0, cover_y, 0.0),
-            r_in - 0.006,
-            r_in - 0.012,
-            segments=28,
-        )
-        # Stepped concentric aero rings + lock-nut collar
-        for ring_frac, ring_depth in ((0.82, 0.010), (0.60, 0.016), (0.38, 0.020)):
+        if spec.year >= 2026:
+            # 2026 outer F1 aero wheel cover disc + stepped concentric aero rings
             ensure_cylinder_between(
                 bm_rim,
+                (0.0, cover_y - outer_sign * 0.016, 0.0),
                 (0.0, cover_y, 0.0),
-                (0.0, cover_y + outer_sign * ring_depth, 0.0),
-                (r_in - 0.010) * ring_frac,
-                (r_in - 0.014) * ring_frac,
-                segments=24,
+                r_in - 0.006,
+                r_in - 0.012,
+                segments=28,
+            )
+            for ring_frac, ring_depth in ((0.82, 0.010), (0.60, 0.016), (0.38, 0.020)):
+                ensure_cylinder_between(
+                    bm_rim,
+                    (0.0, cover_y, 0.0),
+                    (0.0, cover_y + outer_sign * ring_depth, 0.0),
+                    (r_in - 0.010) * ring_frac,
+                    (r_in - 0.014) * ring_frac,
+                    segments=24,
+                )
+        else:
+            # 2025 smooth flush slightly-convex carbon aero dish cover with recessed outer perimeter groove
+            ensure_cylinder_between(
+                bm_rim,
+                (0.0, cover_y - outer_sign * 0.016, 0.0),
+                (0.0, cover_y - outer_sign * 0.002, 0.0),
+                r_in - 0.004,
+                r_in - 0.012,
+                segments=28,
+            )
+            ensure_cylinder_between(
+                bm_rim,
+                (0.0, cover_y - outer_sign * 0.008, 0.0),
+                (0.0, cover_y + outer_sign * 0.006, 0.0),
+                r_in - 0.020,
+                r_in - 0.036,
+                segments=28,
+            )
+            ensure_cylinder_between(
+                bm_rim,
+                (0.0, cover_y + outer_sign * 0.006, 0.0),
+                (0.0, cover_y + outer_sign * 0.015, 0.0),
+                r_in - 0.036,
+                0.065,
+                segments=28,
             )
     else:
         add_sidewall_lettering(spec, suffix, outer_sign * (hw + .004), (rim_r + radius) / 2, wheel_pivot, col)
@@ -173,20 +199,47 @@ def build_wheel_and_brakes(
         add_box(bm_duct, (0.08, disc_y - outer_sign * 0.04, 0.02), (0.14, 0.045, 0.18))
         create_mesh_object(f"Brake_Duct_{suffix}", bm_duct, mats["carbon"], parent=caliper_parent, col=col)
 
-        # 6. 2025-only over-wheel front eyebrow winglets mounted on Steer_FL / Steer_FR (omitted on 2026!)
+        # 6. 2025-only wide sculpted curved over-wheel deflector hoods on Steer_FL / Steer_FR (omitted on 2026!)
         if spec.year < 2026 and suffix.startswith("F"):
             bm_eyebrow = bmesh.new()
-            eyebrow_pts = [
-                (0.24, -outer_sign * 0.09, radius + 0.040),
-                (0.04, -outer_sign * 0.11, radius + 0.062),
-                (-0.20, -outer_sign * 0.12, radius + 0.036),
-                (-0.28, -outer_sign * 0.15, radius - 0.045),
+            hood_specs = [
+                (-0.18, -outer_sign * (hw + 0.032), 0.110, 0.126, 0.028),
+                (-0.26, -outer_sign * (hw + 0.018), 0.220, 0.236, 0.044),
+                (-0.21, -outer_sign * (hw * 0.64), radius + 0.008, radius + 0.022, 0.062),
+                (-0.10, -outer_sign * (hw * 0.44), radius + 0.020, radius + 0.034, 0.072),
+                (0.02, -outer_sign * (hw * 0.40), radius + 0.022, radius + 0.036, 0.072),
+                (0.14, -outer_sign * (hw * 0.46), radius + 0.012, radius + 0.026, 0.064),
+                (0.24, -outer_sign * (hw * 0.56), radius - 0.008, radius + 0.006, 0.046),
             ]
-            for i in range(len(eyebrow_pts) - 1):
-                ensure_cylinder_between(bm_eyebrow, eyebrow_pts[i], eyebrow_pts[i + 1], 0.034, 0.028, segments=8, flatten_z=0.22)
-            # Solid carbon support strut anchoring eyebrow directly into the brake duct hub
-            ensure_cylinder_between(bm_eyebrow, (-0.28, -outer_sign * 0.15, radius - 0.045), (0.0, disc_y - outer_sign * 0.04, 0.02), 0.020, 0.022, segments=8, flatten_z=0.35)
-            create_mesh_object(f"OverWheel_Winglet_{suffix}", bm_eyebrow, mats["carbon"], parent=caliper_parent, col=col)
+            hood_rings = [
+                rounded_rect_ring(
+                    x=hx,
+                    y_center=hy,
+                    z_bottom=hz_b,
+                    z_top=hz_t,
+                    half_width=hhw,
+                    corner_pow=2.8,
+                    n_pts=14,
+                    top_taper=0.92,
+                    bottom_taper=0.94,
+                )
+                for (hx, hy, hz_b, hz_t, hhw) in hood_specs
+            ]
+            add_lofted_tube(bm_eyebrow, hood_rings, closed_profile=True, cap_start=True, cap_end=True)
+            # Swept solid inboard root anchoring deflector directly into the brake duct face
+            root_secs = [
+                rounded_rect_ring(-0.18, -outer_sign * (hw + 0.032), 0.108, 0.126, 0.028, 2.4, n_pts=10),
+                rounded_rect_ring(-0.08, -outer_sign * (hw + 0.022), 0.042, 0.076, 0.024, 2.4, n_pts=10),
+                rounded_rect_ring(0.02, disc_y - outer_sign * 0.04, 0.010, 0.046, 0.022, 2.4, n_pts=10),
+            ]
+            add_lofted_tube(bm_eyebrow, root_secs, closed_profile=True, cap_start=True, cap_end=True)
+            ew_obj = create_mesh_object(f"OverWheel_Winglet_{suffix}", bm_eyebrow, mats["carbon"], parent=caliper_parent, col=col)
+            if ew_obj.data.polygons:
+                ew_obj.data.polygons.foreach_set("use_smooth", [True] * len(ew_obj.data.polygons))
+                try:
+                    ew_obj.data.set_sharp_from_angle(angle=math.radians(40))
+                except Exception:
+                    pass
 
 
 def add_sidewall_lettering(spec, suffix, y, r, parent, col):
